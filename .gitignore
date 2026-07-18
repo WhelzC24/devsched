@@ -28,6 +28,35 @@ dist-ssr
 .env.local
 .env.*.local
 
+# Build output
+dist/
+dist-ssr/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Logs
+*.log
+vite-server.err
+
+# Temporary files
+*.txt
+!README.md
+
+# OpenCode / Open Design
+.superpowers/
+.od-skills/
+graphify-out/
+reports/
+skills-lock.json
+
+# System files
+${APPDATA}/
+.DS_Store
+Thumbs.db
+
 # Playwright
 /test-results/
 /playwright-report/
