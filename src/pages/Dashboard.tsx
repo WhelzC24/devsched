@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import useTasks from '../hooks/useTasks'
 import useAuth from '../hooks/useAuth'
-import useNotifications from '../hooks/useNotifications'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { format, isToday, parseISO, startOfMonth, endOfMonth } from 'date-fns'
 import { supabase } from '../lib/supabase'
+import RecentAlertsCard from './RecentAlertsCard'
 import {
   ClipboardList, AlarmClock, Handshake, CheckCircle2, Plus,
   AlertTriangle
@@ -24,7 +24,6 @@ interface InstitutionEvent {
 export default function Dashboard() {
   const { tasks } = useTasks()
   const { user } = useAuth()
-  const { notifications, markAllRead } = useNotifications()
   const displayName = user?.full_name || user?.email?.split('@')[0] || 'User'
   const location = useLocation()
   const search = location.search
@@ -106,12 +105,6 @@ export default function Dashboard() {
       })))
     })
   }, [])
-
-  // Derive alerts from useNotifications (handles personal + broadcasts properly)
-  const alerts = notifications.slice(0, 4).map(n => ({
-    text: n.title,
-    time: new Date(n.created_at).toLocaleDateString(),
-  }))
 
   // Calendar widget
   const today = new Date()
@@ -340,33 +333,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Recent Alerts */}
-        <div className="glass-card p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-bold text-deep-50">Recent Alerts</h3>
-            <button onClick={markAllRead} className="text-xs text-accent hover:text-accent-dark font-medium">Mark All Read</button>
-          </div>
-          <div className="space-y-3">
-            {alerts.map((alert, i) => {
-              const DefaultIcon = AlertTriangle
-              return (
-                <div key={i} className="flex items-start gap-3 px-2 py-2 rounded-lg hover:bg-accent/3 transition-colors">
-                  <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${alert.bg || 'bg-amber/8'}`}>
-                    {alert.icon ? (
-                      <alert.icon className={`h-4 w-4 ${alert.color || 'text-amber'}`} />
-                    ) : (
-                      <DefaultIcon className="h-4 w-4 text-amber" />
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-xs text-deep-100">{alert.text}</div>
-                    <div className="text-[10px] text-deep-400 mt-0.5">{alert.time}</div>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </div>
+        <RecentAlertsCard search={search} />
       </div>
     </div>
   )

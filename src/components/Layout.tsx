@@ -31,6 +31,7 @@ const SETTINGS_LINKS = [
 
 const INSTRUCTOR_LINKS = [
   { to: '/instructor-dashboard?tab=dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/courses', label: 'Courses', icon: BookOpen },
   { to: '/instructor-dashboard?tab=students', label: 'My Students', icon: BookOpen },
   { to: '/instructor-dashboard?tab=assignments', label: 'Assignments', icon: CheckSquare },
   { to: '/instructor-dashboard?tab=projects', label: 'Group Projects', icon: Briefcase },
@@ -42,6 +43,8 @@ const ADMIN_LINKS = [
   { to: '/admin-dashboard?tab=calendar', label: 'Institutional Calendar', icon: CalendarDays },
   { to: '/admin-dashboard?tab=schedule', label: 'Class Schedules', icon: Upload },
   { to: '/admin-dashboard?tab=announcements', label: 'Announcements', icon: Megaphone },
+  { to: '/admin-dashboard?tab=courses', label: 'Course Oversight', icon: BookOpen },
+  { to: '/admin-dashboard?tab=projects', label: 'Project Oversight', icon: Briefcase },
   { to: '/admin-dashboard?tab=overview', label: 'Overview', icon: LayoutDashboard },
   { to: '/admin-dashboard?tab=users', label: 'Users', icon: Users },
   { to: '/admin-dashboard?tab=audit', label: 'Audit Log', icon: Shield },

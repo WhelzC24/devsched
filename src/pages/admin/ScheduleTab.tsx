@@ -1,4 +1,4 @@
-import { FileText, Upload, Download, Loader2 } from 'lucide-react'
+import { FileText, Upload, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 interface ScheduleTabProps {
@@ -86,8 +86,8 @@ export default function ScheduleTab({
         </div>
       </div>
 
-      {/* Upload History + Templates */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      {/* Upload History */}
+      <div className="grid grid-cols-1 gap-5">
         <div className="glass-card p-5">
           <h3 className="text-sm font-bold text-deep-50 mb-4">Upload History</h3>
           <div className="space-y-2">
@@ -117,42 +117,6 @@ export default function ScheduleTab({
           </div>
         </div>
 
-        <div className="glass-card p-5">
-          <h3 className="text-sm font-bold text-deep-50 mb-4">Schedule Templates</h3>
-          <div className="space-y-3">
-            {[
-              {
-                name: 'Class Schedule Template',
-                desc: 'Standard CSV format for class schedules',
-                format: 'CSV',
-              },
-              {
-                name: 'Exam Schedule Template',
-                desc: 'JSON format with date, time, room fields',
-                format: 'JSON',
-              },
-              {
-                name: 'Holiday Calendar Template',
-                desc: 'Quick CSV for one-off events',
-                format: 'CSV',
-              },
-            ].map((tpl, i) => (
-              <div
-                key={i}
-                className="flex items-center justify-between p-3 rounded-lg bg-surface-warm/20 hover:bg-surface-warm/40 transition-colors"
-              >
-                <div>
-                  <div className="text-xs font-medium text-deep-50">{tpl.name}</div>
-                  <div className="text-[10px] text-deep-400 mt-0.5">{tpl.desc}</div>
-                </div>
-                <button onClick={onDownloadTemplate} className="btn btn-ghost text-[10px] py-1.5 px-3">
-                  <Download className="h-3 w-3" />
-                  {tpl.format}
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
       </div>
     </div>
   )

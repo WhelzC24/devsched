@@ -12,10 +12,12 @@ import { DashboardSkeleton, KanbanSkeleton, CalendarSkeleton } from './component
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Tasks = lazy(() => import('./pages/Tasks'))
 const Projects = lazy(() => import('./pages/Projects'))
+const ProjectWorkspace = lazy(() => import('./pages/ProjectWorkspace'))
 const Auth = lazy(() => import('./pages/Auth'))
 const Calendar = lazy(() => import('./pages/Calendar'))
 const Notifications = lazy(() => import('./pages/Notifications'))
 const Courses = lazy(() => import('./pages/Courses'))
+const CourseWorkspace = lazy(() => import('./pages/CourseWorkspace'))
 const PriorityMatrix = lazy(() => import('./pages/PriorityMatrix'))
 const Resources = lazy(() => import('./pages/Resources'))
 const Preferences = lazy(() => import('./pages/Preferences'))
@@ -90,9 +92,11 @@ export default function App() {
           <Route path="dashboard" element={<LazyPage component={Dashboard} skeleton={<DashboardSkeleton />} />} />
           <Route path="tasks" element={<LazyPage component={Tasks} skeleton={<KanbanSkeleton />} />} />
           <Route path="projects" element={<LazyPage component={Projects} skeleton={<DashboardSkeleton />} />} />
+          <Route path="projects/:projectId" element={<LazyPage component={ProjectWorkspace} skeleton={<DashboardSkeleton />} />} />
           <Route path="calendar" element={<LazyPage component={Calendar} skeleton={<CalendarSkeleton />} />} />
           <Route path="notifications" element={<LazyPage component={Notifications} skeleton={<KanbanSkeleton />} />} />
           <Route path="courses" element={<LazyPage component={Courses} skeleton={<DashboardSkeleton />} />} />
+          <Route path="courses/:courseId" element={<LazyPage component={CourseWorkspace} skeleton={<DashboardSkeleton />} />} />
           <Route path="priority-matrix" element={<LazyPage component={PriorityMatrix} skeleton={<DashboardSkeleton />} />} />
           <Route path="resources" element={<LazyPage component={Resources} skeleton={<DashboardSkeleton />} />} />
           <Route path="preferences" element={<LazyPage component={Preferences} skeleton={<DashboardSkeleton />} />} />

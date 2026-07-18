@@ -39,6 +39,7 @@ __pycache__/
 
 # Logs
 *.log
+*.err
 vite-server.err
 
 # Temporary files
@@ -50,6 +51,7 @@ vite-server.err
 .od-skills/
 graphify-out/
 reports/
+.playwright-mcp/
 skills-lock.json
 
 # System files

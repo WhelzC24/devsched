@@ -1,14 +1,15 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { format, parseISO } from 'date-fns'
-import { Plus, Upload, CheckCircle2, Clock, Calendar, Users, Briefcase, X } from 'lucide-react'
+import { Plus, CheckCircle2, Clock, Calendar, Users, Briefcase, X } from 'lucide-react'
 import { toast } from 'sonner'
 import useAuth from '../hooks/useAuth'
 
 interface ProjectTab {
   id: string
   name: string
+  description: string | null
   status?: 'active' | 'delayed'
 }
 
@@ -17,7 +18,6 @@ export default function Projects() {
   const search = location.search
   const { user } = useAuth()
   const [activeTab, setActiveTab] = useState('')
-  const csvInputRef = useRef<HTMLInputElement>(null)
 
   const [tabs, setTabs] = useState<ProjectTab[]>([])
 
@@ -37,13 +37,14 @@ export default function Projects() {
     async function fetchProjects() {
       const { data } = await supabase
         .from('projects')
-        .select('id, name, status')
+        .select('id, name, description, status')
         .order('created_at', { ascending: true })
 
       if (data) {
         const mapped: ProjectTab[] = data.map((p: any) => ({
           id: p.id,
           name: p.name,
+          description: p.description,
           status: (p.status === 'delayed' ? 'delayed' : 'active') as 'active' | 'delayed',
         }))
         setTabs(mapped)
@@ -69,7 +70,8 @@ export default function Projects() {
         const mapped = data.map((t: any) => ({
           phase: t.title,
           status: t.status === 'completed' ? 'Completed' : t.status === 'in_progress' ? 'In Progress' : 'Not Started',
-          date: t.due_date ? `Due ${format(new Date(t.due_date + 'T00:00:00'), 'MMM d')}` : '',
+          date: t.due_date ? `Due ${format(parseISO(t.due_date), 'MMM d')}` : '',
+          dueDate: t.due_date,
           progress: t.status === 'completed' ? 100 : t.status === 'in_progress' ? 50 : 0,
           color: t.status === 'completed' ? 'bg-emerald' : t.status === 'in_progress' ? 'bg-accent' : 'bg-deep-400',
           tag: t.status === 'completed' ? 'Done' : t.status === 'in_progress' ? 'On Track' : 'Upcoming',
@@ -96,8 +98,6 @@ export default function Projects() {
             initials,
             name: fullName,
             role: m.role || 'Member',
-            progress: 50,
-            tasks: '0/0 tasks',
             color: 'from-accent to-accent-dark',
           }
         })
@@ -119,8 +119,8 @@ export default function Projects() {
         const mapped = data.map((t: any) => ({
           title: t.title,
           status: t.status,
-          assignee: t.assigned_to ? 'User' : '—',
-          due: t.due_date ? format(new Date(t.due_date + 'T00:00:00'), 'MMM d') : undefined,
+          assignee: t.assigned_to ? 'Assigned' : 'Unassigned',
+          due: t.due_date ? format(parseISO(t.due_date), 'MMM d') : undefined,
           completed: t.status === 'completed' && t.updated_at ? format(parseISO(t.updated_at), 'MMM d') : undefined,
           color: t.status === 'completed' ? 'text-emerald' : t.status === 'in_progress' ? 'text-accent-light' : 'text-amber',
         }))
@@ -140,7 +140,6 @@ export default function Projects() {
 
       if (data) {
         const mapped = data.map((t: any) => ({
-          user: 'System',
           action: `${t.status === 'completed' ? 'completed' : 'updated'} "${t.title}"`,
           time: t.updated_at ? format(parseISO(t.updated_at), 'MMM d, h:mm a') : 'Now',
           icon: t.status === 'completed' ? CheckCircle2 : Clock,
@@ -158,6 +157,13 @@ export default function Projects() {
     fetchActivityLog()
   }, [activeTab])
 
+  const completedMilestones = milestones.filter(m => m.status === 'Completed').length
+  const pendingMilestones = milestones.filter(m => m.status !== 'Completed').length
+  const projectProgress = milestones.length > 0 ? Math.round((completedMilestones / milestones.length) * 100) : 0
+  const nextMilestone = [...milestones]
+    .filter(m => m.dueDate)
+    .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())[0]
+
   return (
     <div>
       {/* Header */}
@@ -172,15 +178,6 @@ export default function Projects() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <input ref={csvInputRef} type="file" accept=".csv" className="hidden" onChange={e => {
-            const file = e.target.files?.[0]
-            if (file) toast.success(`"${file.name}" selected`, { description: 'CSV import parsing coming soon' })
-            e.target.value = ''
-          }} />
-          <button onClick={() => csvInputRef.current?.click()} className="btn btn-ghost text-xs py-2 px-4">
-            <Upload className="h-3.5 w-3.5" />
-            Import CSV
-          </button>
           <button onClick={() => setShowNewProject(true)} className="btn btn-primary text-xs py-2 px-4 rounded-full">
             <Plus className="h-3.5 w-3.5" />
             New Project
@@ -223,27 +220,31 @@ export default function Projects() {
             <div className="flex items-start justify-between mb-3">
               <div>
                 <h3 className="text-base font-bold text-deep-50">{active?.name || 'Project'}</h3>
-                <p className="text-xs text-deep-300 mt-1">Centralized Academic Workload Optimization & Collaborative Project Tracking</p>
+                {active?.description && <p className="text-xs text-deep-300 mt-1">{active.description}</p>}
               </div>
               <span className="tag-pill bg-emerald/8 text-emerald-dark flex items-center gap-1.5 text-[10px]">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald" />
                 {active?.status === 'delayed' ? 'Delayed' : 'On Track'}
               </span>
             </div>
-            <div className="flex items-center gap-4 text-[11px] text-deep-300 mb-4">
-              <span className="flex items-center gap-1"><Calendar className="h-3 w-3" /> Deadline: July 15, 2026</span>
-              <span className="flex items-center gap-1"><Users className="h-3 w-3" /> Supervisor: Prof. Santos</span>
-            </div>
+            {nextMilestone && (
+              <div className="flex items-center gap-4 text-[11px] text-deep-300 mb-4">
+                <span className="flex items-center gap-1"><Calendar className="h-3 w-3" /> Next due: {format(parseISO(nextMilestone.dueDate), 'MMM d, yyyy')}</span>
+              </div>
+            )}
 
             <div className="grid grid-cols-4 gap-3 mb-4">
-              <div><div className="text-lg font-bold text-emerald-dark">68%</div><div className="text-[10px] text-deep-400">PROGRESS</div></div>
+              <div><div className="text-lg font-bold text-emerald-dark">{projectProgress}%</div><div className="text-[10px] text-deep-400">PROGRESS</div></div>
               <div><div className="text-lg font-bold text-deep-50">{milestones.length}</div><div className="text-[10px] text-deep-400">TOTAL TASKS</div></div>
-              <div><div className="text-lg font-bold text-amber-dark">{sprintTasks.filter(t => t.status !== 'completed').length}</div><div className="text-[10px] text-deep-400">PENDING</div></div>
+              <div><div className="text-lg font-bold text-amber-dark">{pendingMilestones}</div><div className="text-[10px] text-deep-400">PENDING</div></div>
               <div><div className="text-lg font-bold text-deep-50">{teamMembers.length}</div><div className="text-[10px] text-deep-400">MEMBERS</div></div>
             </div>
             <div className="progress-bar">
-              <div className="progress-bar-fill bg-emerald" style={{ width: '68%' }} />
+              <div className="progress-bar-fill bg-emerald" style={{ width: `${projectProgress}%` }} />
             </div>
+            <Link to={`/projects/${activeTab}`} className="btn btn-primary mt-4 inline-flex px-4 py-2 text-xs">
+              Open Workspace
+            </Link>
           </div>
         )
       })()}
@@ -253,7 +254,7 @@ export default function Projects() {
         <div className="glass-card p-5">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-bold text-deep-50">Project Milestones</h3>
-            <button onClick={() => toast.info('Milestone editor coming soon')} className="text-xs text-accent hover:text-accent-dark font-medium">Edit Plan</button>
+            <Link to={activeTab ? `/projects/${activeTab}` : '/projects'} className="text-xs text-accent hover:text-accent-dark font-medium">Open Board</Link>
           </div>
           <div className="space-y-4">
             {milestones.length === 0 ? (
@@ -290,7 +291,7 @@ export default function Projects() {
         <div className="glass-card p-5">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-bold text-deep-50">Team Members</h3>
-            <button onClick={() => toast.info('Invite feature coming soon')} className="text-xs text-accent hover:text-accent-dark font-medium">Invite +</button>
+            <Link to={activeTab ? `/projects/${activeTab}` : '/projects'} className="text-xs text-accent hover:text-accent-dark font-medium">Manage Team</Link>
           </div>
           <div className="space-y-4">
             {teamMembers.length === 0 ? (
@@ -305,28 +306,9 @@ export default function Projects() {
                     <div className="text-sm font-semibold text-deep-100">{member.name}</div>
                     <div className="text-[10px] text-deep-400">{member.role}</div>
                   </div>
-                  <div className="text-right">
-                    <div className="text-[11px] font-medium text-deep-300">{member.tasks}</div>
-                    <div className="mt-1 w-16 progress-bar">
-                      <div className="progress-bar-fill bg-accent" style={{ width: `${member.progress}%` }} />
-                    </div>
-                  </div>
                 </div>
               ))
             )}
-          </div>
-
-          <div className="mt-4 pt-4 border-t border-border-cream">
-            <div className="text-[10px] font-semibold text-deep-400 uppercase tracking-wider mb-2">SUPERVISOR</div>
-            <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber to-amber-dark text-white text-xs font-bold">
-                PS
-              </div>
-              <div>
-                <div className="text-xs font-semibold text-deep-100">Prof. Santos</div>
-                <div className="text-[10px] text-deep-400">Thesis Adviser · Read-only</div>
-              </div>
-            </div>
           </div>
         </div>
       </div>
@@ -336,7 +318,7 @@ export default function Projects() {
         <div className="glass-card p-5">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-bold text-deep-50">Current Sprint Tasks</h3>
-            <Link to={`/tasks${search}`} className="text-xs text-accent hover:text-accent-dark font-medium">View Board →</Link>
+            <Link to={activeTab ? `/projects/${activeTab}` : `/tasks${search}`} className="text-xs text-accent hover:text-accent-dark font-medium">View Board →</Link>
           </div>
           <div className="space-y-2">
             {sprintTasks.length === 0 ? (
@@ -372,7 +354,7 @@ export default function Projects() {
         <div className="glass-card p-5">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-bold text-deep-50">Team Activity Log</h3>
-            <button onClick={() => toast.info('Full activity log coming soon')} className="text-xs text-accent hover:text-accent-dark font-medium">Full Log →</button>
+            <Link to={activeTab ? `/projects/${activeTab}` : '/projects'} className="text-xs text-accent hover:text-accent-dark font-medium">Full Log →</Link>
           </div>
           <div className="space-y-3">
             {activityLog.length === 0 ? (
@@ -382,9 +364,7 @@ export default function Projects() {
                 <div key={i} className="flex items-start gap-3 px-2 py-2">
                   <log.icon className={`h-4 w-4 mt-0.5 shrink-0 ${log.color}`} />
                   <div className="flex-1 min-w-0">
-                    <div className="text-xs text-deep-100">
-                      <span className="font-semibold">{log.user}</span> {log.action}
-                    </div>
+                    <div className="text-xs text-deep-100">{log.action}</div>
                     <div className="text-[10px] text-deep-400 mt-0.5">{log.time}</div>
                   </div>
                 </div>
@@ -431,10 +411,10 @@ export default function Projects() {
                       toast.success('Project created', { description: newProjectName.trim() })
                       setShowNewProject(false)
                       setNewProjectName('')
-                      const { data } = await supabase.from('projects').select('id, name, status').order('created_at', { ascending: true })
-                      if (data) {
-                        setTabs(data.map((p: any) => ({ id: p.id, name: p.name, status: p.status === 'delayed' ? 'delayed' : 'active' })))
-                      }
+                       const { data } = await supabase.from('projects').select('id, name, description, status').order('created_at', { ascending: true })
+                       if (data) {
+                         setTabs(data.map((p: any) => ({ id: p.id, name: p.name, description: p.description, status: p.status === 'delayed' ? 'delayed' : 'active' })))
+                       }
                     }
                     setCreatingProject(false)
                   }}

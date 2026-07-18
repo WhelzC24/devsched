@@ -1,35 +1,42 @@
 import { useSearchParams } from 'react-router-dom'
-import { Calendar, Upload, Megaphone, LayoutDashboard, Users, Shield } from 'lucide-react'
+import { BookOpen, Briefcase, Calendar, LayoutDashboard, Megaphone, Shield, Upload, Users } from 'lucide-react'
 import CalendarTab from './admin/CalendarTab'
 import ScheduleTab from './admin/ScheduleTab'
 import AnnouncementsTab from './admin/AnnouncementsTab'
 import OverviewTab from './admin/OverviewTab'
 import UsersTab from './admin/UsersTab'
 import AuditLogsTab from './admin/AuditLogsTab'
+import CoursesOversightTab from './admin/CoursesOversightTab'
+import ProjectsOversightTab from './admin/ProjectsOversightTab'
 import { supabase } from '../lib/supabase'
 import { useState, useEffect, useRef } from 'react'
 import { toast } from 'sonner'
+
+type LiveEvent = {
+  title: string
+  created_at: string | null
+}
 
 export default function AdminDashboard() {
   const [searchParams, setSearchParams] = useSearchParams()
   const tab = searchParams.get('tab') || 'calendar'
 
-  const [liveEvents, setLiveEvents] = useState<any[]>([])
+  const [liveEvents, setLiveEvents] = useState<LiveEvent[]>([])
   const [uploadDrag, setUploadDrag] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    supabase.from('institutional_events').select('*').order('date', { ascending: true }).then(({ data }) => {
-      setLiveEvents(data || [])
+    supabase.from('institutional_events').select('*').order('event_date', { ascending: true }).then(({ data }) => {
+      setLiveEvents((data || []) as LiveEvent[])
     })
   }, [])
 
   const recentUploads = [...liveEvents]
-    .sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-    .map((ev: any) => ({
+    .sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime())
+    .map((ev) => ({
       file: ev.title + ' events',
       events: '1 event',
-      deployed: ev.created_at,
+      deployed: ev.created_at || '',
       status: 'Live',
       statusColor: 'text-emerald',
       statusBg: 'bg-emerald-500/15',
@@ -43,7 +50,7 @@ export default function AdminDashboard() {
   }
 
   function handleDownloadTemplate() {
-    const csv = 'Title,Type,Date,Start Time,End Time,Location,Description\nExample: Midterm Exam,exam,2026-07-20,08:00,11:00,CL 204, Midterm examination\n'
+    const csv = 'Title,Type,Date,Start Time,End Time,Location,Description\n'
     const blob = new Blob([csv], { type: 'text/csv' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -57,6 +64,8 @@ export default function AdminDashboard() {
     { id: 'calendar', label: 'Institutional Calendar', icon: Calendar },
     { id: 'schedule', label: 'Class Schedules', icon: Upload },
     { id: 'announcements', label: 'Announcements', icon: Megaphone },
+    { id: 'courses', label: 'Course Oversight', icon: BookOpen },
+    { id: 'projects', label: 'Project Oversight', icon: Briefcase },
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'users', label: 'Users', icon: Users },
     { id: 'audit', label: 'Audit Log', icon: Shield },
@@ -96,6 +105,8 @@ export default function AdminDashboard() {
         />
       )}
       {tab === 'announcements' && <AnnouncementsTab />}
+      {tab === 'courses' && <CoursesOversightTab />}
+      {tab === 'projects' && <ProjectsOversightTab />}
       {tab === 'overview' && <OverviewTab switchTab={switchTab} />}
       {tab === 'users' && <UsersTab />}
       {tab === 'audit' && <AuditLogsTab />}

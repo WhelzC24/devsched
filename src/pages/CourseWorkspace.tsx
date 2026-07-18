@@ -1,0 +1,643 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { ArrowLeft, BookOpen, CheckCircle2, ExternalLink, FileText, Loader2, MessageSquare, Plus, Send, Users } from 'lucide-react'
+import { toast } from 'sonner'
+import useAuth from '../hooks/useAuth'
+import { supabase } from '../lib/supabase'
+
+type CourseSection = {
+  id: string
+  code: string | null
+  name: string
+  instructor_id: string
+  profiles: { full_name: string | null } | null
+}
+
+type CoursePost = {
+  id: string
+  title: string
+  body: string
+  post_type: 'announcement' | 'discussion'
+  created_at: string
+  profiles: { full_name: string | null } | null
+}
+
+type CourseMaterial = {
+  id: string
+  title: string
+  description: string | null
+  url: string | null
+  file_path: string | null
+  created_at: string
+}
+
+type CourseTask = {
+  id: string
+  title: string
+  description: string | null
+  status: string | null
+  priority: string | null
+  due_date: string | null
+  assigned_to: string | null
+  created_by: string | null
+}
+
+type Enrollment = {
+  id: string
+  student_id: string
+  profiles: { full_name: string | null; email: string | null } | null
+}
+
+type AssignmentSubmission = {
+  id: string
+  task_id: string
+  student_id: string
+  content: string | null
+  attachment_url: string | null
+  status: 'submitted' | 'returned' | 'graded'
+  grade: number | null
+  feedback: string | null
+  submitted_at: string
+  profiles: { full_name: string | null; email: string | null } | null
+}
+
+type ReviewDraft = {
+  grade: string
+  feedback: string
+}
+
+type AssignmentForm = {
+  title: string
+  description: string
+  priority: 'low' | 'medium' | 'high' | 'critical'
+  dueDate: string
+}
+
+const priorityClasses: Record<string, string> = {
+  low: 'bg-emerald/10 text-emerald-dark',
+  medium: 'bg-amber/10 text-amber',
+  high: 'bg-rose/10 text-rose',
+  critical: 'bg-rose/15 text-rose',
+}
+
+function formatDate(value: string | null) {
+  if (!value) return 'No due date'
+  return new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
+function formatDateTime(value: string) {
+  return new Date(value).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+}
+
+function toSingleProfile<T extends { profiles: { full_name: string | null; email?: string | null } | { full_name: string | null; email?: string | null }[] | null }>(row: T) {
+  return {
+    ...row,
+    profiles: Array.isArray(row.profiles) ? row.profiles[0] ?? null : row.profiles,
+  }
+}
+
+export default function CourseWorkspace() {
+  const { courseId } = useParams()
+  const { user } = useAuth()
+  const [loading, setLoading] = useState(true)
+  const [course, setCourse] = useState<CourseSection | null>(null)
+  const [posts, setPosts] = useState<CoursePost[]>([])
+  const [materials, setMaterials] = useState<CourseMaterial[]>([])
+  const [assignments, setAssignments] = useState<CourseTask[]>([])
+  const [roster, setRoster] = useState<Enrollment[]>([])
+  const [submissions, setSubmissions] = useState<AssignmentSubmission[]>([])
+  const [postForm, setPostForm] = useState({ title: '', body: '' })
+  const [materialForm, setMaterialForm] = useState({ title: '', description: '', url: '' })
+  const [assignmentForm, setAssignmentForm] = useState<AssignmentForm>({
+    title: '',
+    description: '',
+    priority: 'medium',
+    dueDate: '',
+  })
+  const [submissionDrafts, setSubmissionDrafts] = useState<Record<string, string>>({})
+  const [reviewDrafts, setReviewDrafts] = useState<Record<string, ReviewDraft>>({})
+  const [saving, setSaving] = useState(false)
+
+  const canTeach = user?.role === 'instructor' || user?.role === 'admin'
+
+  const loadWorkspace = useCallback(async () => {
+    if (!courseId) return
+    setLoading(true)
+
+    try {
+      const { data: courseData, error: courseError } = await supabase
+        .from('course_sections')
+        .select('id, name, code, instructor_id, profiles:instructor_id(full_name)')
+        .eq('id', courseId)
+        .single()
+
+      if (courseError) throw courseError
+
+      const [postsResult, materialsResult, tasksResult, rosterResult] = await Promise.all([
+        supabase
+          .from('course_posts')
+          .select('id, title, body, post_type, created_at, profiles:author_id(full_name)')
+          .eq('section_id', courseId)
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('course_materials')
+          .select('id, title, description, url, file_path, created_at')
+          .eq('section_id', courseId)
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('tasks')
+          .select('id, title, description, status, priority, due_date, assigned_to, created_by')
+          .eq('section_id', courseId)
+          .order('due_date', { ascending: true }),
+        supabase
+          .from('enrollments')
+          .select('id, student_id, profiles:student_id(full_name, email)')
+          .eq('section_id', courseId),
+      ])
+
+      if (postsResult.error) throw postsResult.error
+      if (materialsResult.error) throw materialsResult.error
+      if (tasksResult.error) throw tasksResult.error
+      if (rosterResult.error) throw rosterResult.error
+
+      const courseTasks = (tasksResult.data ?? []) as CourseTask[]
+      const taskIds = courseTasks.map(task => task.id)
+      let submissionRows: AssignmentSubmission[] = []
+
+      if (taskIds.length > 0) {
+        const { data, error } = await supabase
+          .from('assignment_submissions')
+          .select('id, task_id, student_id, content, attachment_url, status, grade, feedback, submitted_at, profiles:student_id(full_name, email)')
+          .in('task_id', taskIds)
+          .order('submitted_at', { ascending: false })
+
+        if (error) throw error
+        submissionRows = ((data ?? []) as unknown as AssignmentSubmission[]).map(toSingleProfile)
+      }
+
+      setCourse(toSingleProfile(courseData as unknown as CourseSection))
+      setPosts(((postsResult.data ?? []) as unknown as CoursePost[]).map(toSingleProfile))
+      setMaterials((materialsResult.data ?? []) as unknown as CourseMaterial[])
+      setAssignments(courseTasks)
+      setRoster(((rosterResult.data ?? []) as unknown as Enrollment[]).map(toSingleProfile))
+      setSubmissions(submissionRows)
+    } catch (error) {
+      toast.error('Course workspace failed to load', {
+        description: error instanceof Error ? error.message : 'Please try again.',
+      })
+    } finally {
+      setLoading(false)
+    }
+  }, [courseId])
+
+  useEffect(() => {
+    void Promise.resolve().then(loadWorkspace)
+  }, [loadWorkspace])
+
+  async function createPost() {
+    if (!courseId || !user?.id || !postForm.title.trim()) return
+    setSaving(true)
+    try {
+      const { error } = await supabase.from('course_posts').insert({
+        section_id: courseId,
+        author_id: user.id,
+        title: postForm.title.trim(),
+        body: postForm.body.trim(),
+        post_type: 'announcement',
+      })
+      if (error) throw error
+      toast.success('Course post published')
+      setPostForm({ title: '', body: '' })
+      await loadWorkspace()
+    } catch (error) {
+      toast.error('Post was not saved', { description: error instanceof Error ? error.message : 'Please try again.' })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function addMaterial() {
+    if (!courseId || !user?.id || !materialForm.title.trim() || !materialForm.url.trim()) return
+    setSaving(true)
+    try {
+      const { error } = await supabase.from('course_materials').insert({
+        section_id: courseId,
+        created_by: user.id,
+        title: materialForm.title.trim(),
+        description: materialForm.description.trim() || null,
+        url: materialForm.url.trim(),
+      })
+      if (error) throw error
+      toast.success('Material added')
+      setMaterialForm({ title: '', description: '', url: '' })
+      await loadWorkspace()
+    } catch (error) {
+      toast.error('Material was not saved', { description: error instanceof Error ? error.message : 'Please try again.' })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function createAssignment() {
+    if (!courseId || !user?.id || !course || !assignmentForm.title.trim()) return
+    setSaving(true)
+    try {
+      const dueDate = assignmentForm.dueDate
+        ? new Date(`${assignmentForm.dueDate}T23:59:00`).toISOString()
+        : null
+
+      const { error } = await supabase.from('tasks').insert({
+        section_id: courseId,
+        created_by: user.id,
+        title: assignmentForm.title.trim(),
+        description: assignmentForm.description.trim() || null,
+        priority: assignmentForm.priority,
+        due_date: dueDate,
+        status: 'todo',
+        course: course.code || course.name,
+      })
+
+      if (error) throw error
+      toast.success('Assignment created')
+      setAssignmentForm({ title: '', description: '', priority: 'medium', dueDate: '' })
+      await loadWorkspace()
+    } catch (error) {
+      toast.error('Assignment was not saved', { description: error instanceof Error ? error.message : 'Please try again.' })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function submitAssignment(taskId: string) {
+    if (!user?.id) return
+    const content = submissionDrafts[taskId]?.trim()
+    if (!content) return
+    setSaving(true)
+    try {
+      const { error } = await supabase.from('assignment_submissions').upsert({
+        task_id: taskId,
+        student_id: user.id,
+        content,
+        status: 'submitted',
+        submitted_at: new Date().toISOString(),
+      }, { onConflict: 'task_id,student_id' })
+      if (error) throw error
+      toast.success('Assignment submitted')
+      setSubmissionDrafts(current => ({ ...current, [taskId]: '' }))
+      await loadWorkspace()
+    } catch (error) {
+      toast.error('Submission failed', { description: error instanceof Error ? error.message : 'Please try again.' })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function reviewSubmission(submission: AssignmentSubmission) {
+    const draft = reviewDrafts[submission.id]
+    if (!draft?.feedback.trim() && !draft?.grade.trim()) return
+    setSaving(true)
+    try {
+      const { error } = await supabase
+        .from('assignment_submissions')
+        .update({
+          feedback: draft.feedback.trim() || null,
+          grade: draft.grade.trim() ? Number(draft.grade) : null,
+          status: draft.grade.trim() ? 'graded' : 'returned',
+          reviewed_at: new Date().toISOString(),
+        })
+        .eq('id', submission.id)
+
+      if (error) throw error
+      toast.success('Submission reviewed')
+      await loadWorkspace()
+    } catch (error) {
+      toast.error('Review failed', { description: error instanceof Error ? error.message : 'Please try again.' })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center text-sm text-deep-400">
+        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+        Loading course workspace...
+      </div>
+    )
+  }
+
+  if (!course) {
+    return (
+      <div className="rounded-xl border border-dashed border-border-warm bg-surface p-8 text-center">
+        <p className="text-sm font-medium text-deep-100">Course not found</p>
+        <Link to="/courses" className="mt-3 inline-flex text-xs font-semibold text-accent hover:text-accent-dark">Back to courses</Link>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-5">
+      <header className="rounded-2xl border border-border-cream bg-surface p-5">
+        <Link to="/courses" className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-deep-400 hover:text-accent">
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to courses
+        </Link>
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <span className="rounded-md border border-accent/25 bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent-dark">
+              {course.code || 'COURSE'}
+            </span>
+            <h1 className="mt-3 text-2xl font-bold tracking-tight text-deep-50">{course.name}</h1>
+            <p className="mt-1 text-sm text-deep-300">Instructor: {course.profiles?.full_name || 'Not assigned'}</p>
+          </div>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-xl bg-surface-warm/60 px-4 py-2">
+              <div className="text-lg font-bold text-deep-50">{assignments.length}</div>
+              <div className="text-[10px] uppercase tracking-wider text-deep-400">Assignments</div>
+            </div>
+            <div className="rounded-xl bg-surface-warm/60 px-4 py-2">
+              <div className="text-lg font-bold text-deep-50">{materials.length}</div>
+              <div className="text-[10px] uppercase tracking-wider text-deep-400">Materials</div>
+            </div>
+            <div className="rounded-xl bg-surface-warm/60 px-4 py-2">
+              <div className="text-lg font-bold text-deep-50">{roster.length}</div>
+              <div className="text-[10px] uppercase tracking-wider text-deep-400">Students</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div className="grid gap-5 xl:grid-cols-[1.4fr_0.9fr]">
+        <div className="space-y-5">
+          <section className="glass-card p-5">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-bold text-deep-50">Course Stream</h2>
+                <p className="mt-1 text-xs text-deep-400">Instructor posts and class updates.</p>
+              </div>
+              <MessageSquare className="h-4 w-4 text-accent" />
+            </div>
+
+            {canTeach && (
+              <div className="mb-4 rounded-xl border border-border-cream bg-surface-warm/30 p-3">
+                <input
+                  className="input-field w-full"
+                  placeholder="Announcement title"
+                  value={postForm.title}
+                  onChange={event => setPostForm(form => ({ ...form, title: event.target.value }))}
+                />
+                <textarea
+                  className="input-field mt-2 min-h-[80px] w-full resize-y"
+                  placeholder="Write a course update..."
+                  value={postForm.body}
+                  onChange={event => setPostForm(form => ({ ...form, body: event.target.value }))}
+                />
+                <button onClick={createPost} disabled={saving || !postForm.title.trim()} className="btn btn-primary mt-2 px-3 py-2 text-xs disabled:opacity-60">
+                  <Send className="h-3.5 w-3.5" />
+                  Publish Post
+                </button>
+              </div>
+            )}
+
+            <div className="space-y-3">
+              {posts.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-6 text-center text-xs text-deep-400">
+                  No course posts yet.
+                </div>
+              ) : posts.map(post => (
+                <article key={post.id} className="rounded-xl border border-border-cream bg-surface px-4 py-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-semibold text-deep-100">{post.title}</h3>
+                      <p className="mt-1 text-[11px] text-deep-400">{post.profiles?.full_name || 'Instructor'} · {formatDateTime(post.created_at)}</p>
+                    </div>
+                    <span className="tag-pill bg-accent/10 text-accent-dark">{post.post_type}</span>
+                  </div>
+                  {post.body && <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-deep-300">{post.body}</p>}
+                </article>
+              ))}
+            </div>
+          </section>
+
+          <section className="glass-card p-5">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-bold text-deep-50">Assignments</h2>
+                <p className="mt-1 text-xs text-deep-400">Coursework, submissions, and instructor review.</p>
+              </div>
+              <CheckCircle2 className="h-4 w-4 text-emerald" />
+            </div>
+
+            {canTeach && (
+              <div className="mb-4 rounded-xl border border-border-cream bg-surface-warm/30 p-3">
+                <div className="grid gap-2 md:grid-cols-[1fr_150px_150px]">
+                  <input
+                    className="input-field w-full"
+                    placeholder="Assignment title"
+                    value={assignmentForm.title}
+                    onChange={event => setAssignmentForm(form => ({ ...form, title: event.target.value }))}
+                  />
+                  <select
+                    className="input-field w-full"
+                    value={assignmentForm.priority}
+                    onChange={event => setAssignmentForm(form => ({ ...form, priority: event.target.value as AssignmentForm['priority'] }))}
+                    aria-label="Assignment priority"
+                  >
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                    <option value="critical">Critical</option>
+                  </select>
+                  <input
+                    className="input-field w-full"
+                    type="date"
+                    value={assignmentForm.dueDate}
+                    onChange={event => setAssignmentForm(form => ({ ...form, dueDate: event.target.value }))}
+                    aria-label="Assignment due date"
+                  />
+                </div>
+                <textarea
+                  className="input-field mt-2 min-h-[70px] w-full resize-y"
+                  placeholder="Assignment instructions"
+                  value={assignmentForm.description}
+                  onChange={event => setAssignmentForm(form => ({ ...form, description: event.target.value }))}
+                />
+                <button onClick={createAssignment} disabled={saving || !assignmentForm.title.trim()} className="btn btn-primary mt-2 px-3 py-2 text-xs disabled:opacity-60">
+                  <Plus className="h-3.5 w-3.5" />
+                  Create Assignment
+                </button>
+              </div>
+            )}
+
+            <div className="space-y-3">
+              {assignments.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-6 text-center text-xs text-deep-400">
+                  No course assignments yet.
+                </div>
+              ) : assignments.map(assignment => {
+                const taskSubmissions = submissions.filter(submission => submission.task_id === assignment.id)
+                const mySubmission = taskSubmissions.find(submission => submission.student_id === user?.id)
+                return (
+                  <article key={assignment.id} className="rounded-xl border border-border-cream bg-surface p-4">
+                    <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                      <div>
+                        <h3 className="text-sm font-semibold text-deep-100">{assignment.title}</h3>
+                        <p className="mt-1 text-xs leading-5 text-deep-400">{assignment.description || 'No description provided.'}</p>
+                        <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
+                          <span className="rounded bg-surface-warm px-2 py-1 text-deep-300">Due {formatDate(assignment.due_date)}</span>
+                          <span className={`rounded px-2 py-1 ${priorityClasses[assignment.priority || 'medium']}`}>{assignment.priority || 'medium'}</span>
+                          <span className="rounded bg-surface-warm px-2 py-1 text-deep-300">{taskSubmissions.length}/{roster.length} submitted</span>
+                        </div>
+                      </div>
+                      {mySubmission && (
+                        <span className="tag-pill bg-emerald/10 text-emerald-dark">{mySubmission.status}</span>
+                      )}
+                    </div>
+
+                    {!canTeach && (
+                      <div className="mt-4 rounded-xl border border-border-cream bg-surface-warm/30 p-3">
+                        {mySubmission ? (
+                          <div className="text-xs text-deep-300">
+                            <p className="font-semibold text-deep-100">Submitted {formatDateTime(mySubmission.submitted_at)}</p>
+                            <p className="mt-2 whitespace-pre-wrap">{mySubmission.content}</p>
+                            {mySubmission.feedback && <p className="mt-2 rounded-lg bg-surface px-3 py-2">Feedback: {mySubmission.feedback}</p>}
+                            {mySubmission.grade !== null && <p className="mt-2 font-semibold text-accent-dark">Grade: {mySubmission.grade}</p>}
+                          </div>
+                        ) : (
+                          <>
+                            <textarea
+                              className="input-field min-h-[80px] w-full resize-y"
+                              placeholder="Write your answer or paste your submission link..."
+                              value={submissionDrafts[assignment.id] || ''}
+                              onChange={event => setSubmissionDrafts(current => ({ ...current, [assignment.id]: event.target.value }))}
+                            />
+                            <button onClick={() => submitAssignment(assignment.id)} disabled={saving || !submissionDrafts[assignment.id]?.trim()} className="btn btn-primary mt-2 px-3 py-2 text-xs disabled:opacity-60">
+                              Submit Assignment
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    )}
+
+                    {canTeach && taskSubmissions.length > 0 && (
+                      <div className="mt-4 space-y-2">
+                        {taskSubmissions.map(submission => {
+                          const draft = reviewDrafts[submission.id] || { grade: submission.grade?.toString() || '', feedback: submission.feedback || '' }
+                          return (
+                            <div key={submission.id} className="rounded-xl border border-border-cream bg-surface-warm/30 p-3">
+                              <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+                                <div className="text-xs text-deep-300">
+                                  <p className="font-semibold text-deep-100">{submission.profiles?.full_name || submission.profiles?.email || 'Student'}</p>
+                                  <p className="mt-1 whitespace-pre-wrap">{submission.content}</p>
+                                </div>
+                                <span className="tag-pill bg-emerald/10 text-emerald-dark">{submission.status}</span>
+                              </div>
+                              <div className="mt-3 grid gap-2 md:grid-cols-[90px_1fr_auto]">
+                                <input
+                                  className="input-field py-2 text-xs"
+                                  placeholder="Grade"
+                                  value={draft.grade}
+                                  onChange={event => setReviewDrafts(current => ({ ...current, [submission.id]: { ...draft, grade: event.target.value } }))}
+                                />
+                                <input
+                                  className="input-field py-2 text-xs"
+                                  placeholder="Feedback"
+                                  value={draft.feedback}
+                                  onChange={event => setReviewDrafts(current => ({ ...current, [submission.id]: { ...draft, feedback: event.target.value } }))}
+                                />
+                                <button onClick={() => reviewSubmission(submission)} disabled={saving} className="btn btn-primary px-3 py-2 text-xs disabled:opacity-60">
+                                  Review
+                                </button>
+                              </div>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </article>
+                )
+              })}
+            </div>
+          </section>
+        </div>
+
+        <aside className="space-y-5">
+          <section className="glass-card p-5">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-bold text-deep-50">Materials</h2>
+                <p className="mt-1 text-xs text-deep-400">Links and files for this course.</p>
+              </div>
+              <FileText className="h-4 w-4 text-accent" />
+            </div>
+
+            {canTeach && (
+              <div className="mb-4 space-y-2 rounded-xl border border-border-cream bg-surface-warm/30 p-3">
+                <input className="input-field w-full" placeholder="Material title" value={materialForm.title} onChange={event => setMaterialForm(form => ({ ...form, title: event.target.value }))} />
+                <input className="input-field w-full" placeholder="https://resource-link" value={materialForm.url} onChange={event => setMaterialForm(form => ({ ...form, url: event.target.value }))} />
+                <textarea className="input-field min-h-[60px] w-full resize-y" placeholder="Optional note" value={materialForm.description} onChange={event => setMaterialForm(form => ({ ...form, description: event.target.value }))} />
+                <button onClick={addMaterial} disabled={saving || !materialForm.title.trim() || !materialForm.url.trim()} className="btn btn-primary px-3 py-2 text-xs disabled:opacity-60">Add Material</button>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              {materials.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-6 text-center text-xs text-deep-400">No materials yet.</div>
+              ) : materials.map(material => (
+                <a key={material.id} href={material.url || '#'} target="_blank" rel="noopener noreferrer" className="block rounded-xl border border-border-cream bg-surface px-3 py-3 transition-colors hover:border-accent/30">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-semibold text-deep-100">{material.title}</p>
+                      {material.description && <p className="mt-1 text-xs leading-5 text-deep-400">{material.description}</p>}
+                    </div>
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0 text-deep-400" />
+                  </div>
+                </a>
+              ))}
+            </div>
+          </section>
+
+          <section className="glass-card p-5">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-bold text-deep-50">Roster</h2>
+                <p className="mt-1 text-xs text-deep-400">Students enrolled in this section.</p>
+              </div>
+              <Users className="h-4 w-4 text-accent" />
+            </div>
+
+            {roster.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-6 text-center text-xs text-deep-400">No students enrolled yet.</div>
+            ) : (
+              <div className="space-y-2">
+                {roster.map(enrollment => (
+                  <div key={enrollment.id} className="flex items-center gap-3 rounded-xl border border-border-cream bg-surface px-3 py-2">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent-dark">
+                      {(enrollment.profiles?.full_name || enrollment.profiles?.email || 'S').slice(0, 2).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-semibold text-deep-100">{enrollment.profiles?.full_name || 'Student'}</p>
+                      <p className="truncate text-[11px] text-deep-400">{enrollment.profiles?.email || 'No email'}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="glass-card p-5">
+            <div className="flex items-start gap-3">
+              <BookOpen className="mt-0.5 h-4 w-4 text-accent" />
+              <div>
+                <h2 className="text-sm font-bold text-deep-50">Native Classroom Module</h2>
+                <p className="mt-1 text-xs leading-5 text-deep-400">
+                  This workspace keeps course posts, materials, assignments, roster, submissions, and feedback inside DevSched using Supabase.
+                </p>
+              </div>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </div>
+  )
+}

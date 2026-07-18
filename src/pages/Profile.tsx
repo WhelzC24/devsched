@@ -12,13 +12,12 @@ export default function Profile() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const role = user?.role || 'student'
-  const displayName = user?.full_name || user?.email?.split('@')[0] || 'User'
-  const initials = displayName.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)
 
   const [fullName, setFullName] = useState(user?.full_name || '')
   const [department, setDepartment] = useState('')
   const [studentId, setStudentId] = useState('')
   const [yearLevel, setYearLevel] = useState('')
+  const [memberSince, setMemberSince] = useState('')
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
 
@@ -28,21 +27,29 @@ export default function Profile() {
   const [pwSuccess, setPwSuccess] = useState('')
   const [changingPw, setChangingPw] = useState(false)
 
+  const displayName = fullName.trim() || user?.full_name || user?.email?.split('@')[0] || 'User'
+  const initials = displayName.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)
+
   useEffect(() => {
     if (!user?.id) return
-    supabase.from('profiles')
-      .select('department, student_id, year_level')
-      .eq('id', user.id)
-      .single()
-      .then(({ data }) => {
+    const userId = user.id
+    const userFullName = user.full_name || ''
+    async function loadProfile() {
+      const { data } = await supabase.from('profiles')
+        .select('full_name, department, student_id, year_level, created_at')
+        .eq('id', userId)
+        .single()
+
         if (data) {
+          setFullName(data.full_name || userFullName)
           setDepartment(data.department || '')
           setStudentId(data.student_id || '')
           setYearLevel(data.year_level || '')
+          setMemberSince(data.created_at ? new Date(data.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '')
         }
-      })
-      .catch(() => {})
-  }, [user?.id])
+    }
+    void Promise.resolve().then(loadProfile)
+  }, [user?.id, user?.full_name])
 
   const handleSaveProfile = async () => {
     if (!user?.id) return
@@ -181,10 +188,11 @@ export default function Profile() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-deep-300 mb-1.5">Full Name</label>
+            <label htmlFor="profile-full-name" className="block text-xs font-medium text-deep-300 mb-1.5">Full Name</label>
             <div className="relative">
               <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-deep-400" />
               <input
+                id="profile-full-name"
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
@@ -283,7 +291,7 @@ export default function Profile() {
           {[
             { label: 'Role', value: roleLabel },
             { label: 'Department', value: department || '—' },
-            { label: 'Member Since', value: user?.created_at ? new Date(user.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '—' },
+            { label: 'Member Since', value: memberSince || '—' },
             { label: 'Status', value: 'Active' },
           ].map((item) => (
             <div key={item.label} className="rounded-xl bg-surface-warm/40 px-4 py-3">

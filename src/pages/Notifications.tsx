@@ -1,5 +1,5 @@
 import useNotifications from '../hooks/useNotifications'
-import { Bell, Calendar, CheckSquare, AlertTriangle, UserPlus, Info, ShieldAlert, ExternalLink, CheckCheck } from 'lucide-react'
+import { Bell, Calendar, CheckSquare, AlertTriangle, UserPlus, Info, ShieldAlert, ExternalLink, CheckCheck, Megaphone } from 'lucide-react'
 import { useState } from 'react'
 
 const TYPE_ICONS: Record<string, React.ElementType> = {
@@ -12,6 +12,9 @@ const TYPE_ICONS: Record<string, React.ElementType> = {
   system_alert: ShieldAlert,
   urgent_admin: ShieldAlert,
   info: Info,
+  announcement: Megaphone,
+  emergency: ShieldAlert,
+  holiday: Calendar,
 }
 
 const TYPE_COLORS: Record<string, string> = {
@@ -24,6 +27,9 @@ const TYPE_COLORS: Record<string, string> = {
   system_alert: 'text-amber bg-amber/8',
   urgent_admin: 'text-rose bg-rose/10',
   info: 'text-deep-300 bg-surface-warm/50',
+  announcement: 'text-accent bg-accent/8',
+  emergency: 'text-rose bg-rose/10',
+  holiday: 'text-emerald bg-emerald/8',
 }
 
 const TABS = ['All', 'Deadlines', 'Collaborative', 'System', 'Institutional', 'Read'] as const
@@ -32,8 +38,8 @@ type Tab = typeof TABS[number]
 function getTypeGroup(type: string): Tab {
   if (type === 'task_due_soon') return 'Deadlines'
   if (['task_assigned', 'task_completed', 'project_update'].includes(type)) return 'Collaborative'
-  if (['system_alert', 'urgent_admin', 'info'].includes(type)) return 'System'
-  if (type === 'new_event') return 'Institutional'
+  if (['system_alert', 'urgent_admin', 'info', 'emergency'].includes(type)) return 'System'
+  if (['new_event', 'announcement', 'holiday'].includes(type)) return 'Institutional'
   return 'All'
 }
 

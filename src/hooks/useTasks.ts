@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { TasksRepository } from '../lib/repositories/tasks'
+import { useCallback, useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
 
 export type TaskStatus = 'todo' | 'in_progress' | 'under_review' | 'completed' | 'cancelled'
 export type TaskPriority = 'low' | 'medium' | 'high' | 'critical'
@@ -24,26 +24,44 @@ type TasksState = {
   loading: boolean
   tasks: Task[]
   error: string | null
-  createTask: (title: string, options?: any) => Promise<Task>
-  updateTask: (id: string, updates: any) => Promise<Task>
+  createTask: (title: string, options?: TaskCreateOptions) => Promise<Task>
+  updateTask: (id: string, updates: TaskUpdateInput) => Promise<Task>
   deleteTask: (id: string) => Promise<void>
 }
 
-function mapRow(row: any): Task {
+type TaskCreateOptions = {
+  description?: string | null
+  priority?: TaskPriority
+  dueDate?: string | null
+  projectId?: string | null
+  assignedTo?: string | null
+  course?: string | null
+  createdBy?: string
+}
+
+type TaskUpdateInput = Partial<{
+  title: string
+  description: string | null
+  status: TaskStatus
+  priority: TaskPriority
+  due_date: string | null
+  project_id: string | null
+  assigned_to: string | null
+  course: string | null
+  section_id: string | null
+}>
+
+function mapCreateOptions(title: string, options?: TaskCreateOptions) {
   return {
-    id: row.id,
-    project_id: row.projectId,
-    title: row.title,
-    description: row.description,
-    status: row.status as TaskStatus,
-    priority: row.priority as TaskPriority,
-    due_date: row.dueDate,
-    assigned_to: row.assignedTo,
-    created_by: row.createdBy,
-    course: row.course,
-    section_id: row.sectionId,
-    created_at: row.createdAt,
-    updated_at: row.updatedAt,
+    title,
+    description: options?.description,
+    priority: options?.priority || 'medium',
+    due_date: options?.dueDate,
+    project_id: options?.projectId,
+    assigned_to: options?.assignedTo,
+    course: options?.course,
+    created_by: options?.createdBy,
+    status: 'todo' as TaskStatus,
   }
 }
 
@@ -52,13 +70,19 @@ export default function useTasks(projectId?: string): TasksState {
   const [tasks, setTasks] = useState<Task[]>([])
   const [error, setError] = useState<string | null>(null)
 
-  const fetchTasks = async () => {
+  const fetchTasks = useCallback(async () => {
     try {
-      setLoading(true)
-      const rows = projectId
-        ? await TasksRepository.findByProject(projectId)
-        : await TasksRepository.findAll()
-      setTasks(rows.map(mapRow))
+      let query = supabase
+        .from('tasks')
+        .select('*')
+        .order('created_at', { ascending: false })
+
+      if (projectId) query = query.eq('project_id', projectId)
+
+      const { data, error } = await query
+      if (error) throw error
+
+      setTasks((data || []) as Task[])
       setError(null)
     } catch (err) {
       setError((err as Error).message)
@@ -66,38 +90,45 @@ export default function useTasks(projectId?: string): TasksState {
     } finally {
       setLoading(false)
     }
-  }
-
-  useEffect(() => {
-    fetchTasks()
   }, [projectId])
 
-  const createTask = async (title: string, options?: any) => {
+  useEffect(() => {
+    void Promise.resolve().then(fetchTasks)
+  }, [fetchTasks])
+
+  const createTask = async (title: string, options?: TaskCreateOptions) => {
     try {
-      const newTask = await TasksRepository.create({
-        title,
-        description: options?.description,
-        priority: options?.priority || 'medium',
-        dueDate: options?.dueDate,
-        projectId: options?.projectId,
-        assignedTo: options?.assignedTo,
-        course: options?.course,
-        createdBy: options?.createdBy,
-        status: 'todo',
-      })
-      setTasks([mapRow(newTask), ...tasks])
-      return mapRow(newTask)
+      const { data, error } = await supabase
+        .from('tasks')
+        .insert(mapCreateOptions(title, options))
+        .select()
+        .single()
+
+      if (error) throw error
+
+      const newTask = data as Task
+      setTasks(current => [newTask, ...current])
+      return newTask
     } catch (err) {
       setError((err as Error).message)
       throw err
     }
   }
 
-  const updateTask = async (id: string, updates: any) => {
+  const updateTask = async (id: string, updates: TaskUpdateInput) => {
     try {
-      const updated = await TasksRepository.update(id, updates)
-      setTasks(tasks.map(t => t.id === id ? mapRow(updated) : t))
-      return mapRow(updated)
+      const { data, error } = await supabase
+        .from('tasks')
+        .update(updates)
+        .eq('id', id)
+        .select()
+        .single()
+
+      if (error) throw error
+
+      const updated = data as Task
+      setTasks(current => current.map(t => t.id === id ? updated : t))
+      return updated
     } catch (err) {
       setError((err as Error).message)
       throw err
@@ -106,8 +137,9 @@ export default function useTasks(projectId?: string): TasksState {
 
   const deleteTask = async (id: string) => {
     try {
-      await TasksRepository.delete(id)
-      setTasks(tasks.filter(t => t.id !== id))
+      const { error } = await supabase.from('tasks').delete().eq('id', id)
+      if (error) throw error
+      setTasks(current => current.filter(t => t.id !== id))
     } catch (err) {
       setError((err as Error).message)
       throw err

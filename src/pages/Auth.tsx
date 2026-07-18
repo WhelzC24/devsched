@@ -15,7 +15,6 @@ export default function Auth() {
   const [showPassword, setShowPassword] = useState(false)
   const [fullName, setFullName] = useState('')
   const [resetSent, setResetSent] = useState(false)
-  const [mounted, setMounted] = useState(false)
   const showDemoCredentials = import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO_CREDENTIALS === 'true'
 
   // Post-signup onboarding flow
@@ -23,11 +22,6 @@ export default function Auth() {
   const [selectedRole, setSelectedRole] = useState<'student' | 'instructor' | null>(null)
   const [studentId, setStudentId] = useState('')
   const [pendingUserId, setPendingUserId] = useState<string | null>(null)
-
-  useEffect(() => {
-    const t = setTimeout(() => setMounted(true), 50)
-    return () => clearTimeout(t)
-  }, [])
 
   // Detect OAuth onboarding redirect
   useEffect(() => {
@@ -281,66 +275,66 @@ export default function Auth() {
               </div>
             )}
 
-            {/* Demo credentials — hidden during onboarding */}
+            {/* Demo credentials - hidden during onboarding */}
             {signupStep === 'form' && mode === 'signin' && showDemoCredentials && (
               <>
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail('testuser@bisu.edu.ph')
-                  setPassword('TestPassword123!')
-                }}
-                className="mb-5 w-full rounded-xl border border-dashed border-amber/30 bg-amber/5 px-4 py-3 text-left transition-all duration-200 hover:border-amber/50 hover:bg-amber/8 active:scale-[0.99] group"
-              >
-                <div className="flex items-center gap-2 mb-1">
-                  <BookOpen className="h-3.5 w-3.5 text-amber" />
-                  <p className="text-[10px] font-semibold text-amber uppercase tracking-wider">Demo Account</p>
-                  <span className="ml-auto text-[9px] text-deep-400 font-medium opacity-0 group-hover:opacity-100 transition-opacity">Click to autofill</span>
-                </div>
-                <p className="text-[11px] text-deep-300">
-                  <span className="font-mono text-deep-200">testuser@bisu.edu.ph</span>
-                  {' / '}
-                  <span className="font-mono text-deep-200">TestPassword123!</span>
-                </p>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail('instructor@bisu.edu.ph')
-                  setPassword('instructor')
-                }}
-                className="mb-5 w-full rounded-xl border border-dashed border-violet-400/30 bg-violet-500/5 px-4 py-3 text-left transition-all duration-200 hover:border-violet-400/50 hover:bg-violet-500/8 active:scale-[0.99] group"
-              >
-                <div className="flex items-center gap-2 mb-1">
-                  <GraduationCap className="h-3.5 w-3.5 text-violet-500" />
-                  <p className="text-[10px] font-semibold text-violet-500 uppercase tracking-wider">Instructor Demo</p>
-                  <span className="ml-auto text-[9px] text-deep-400 font-medium opacity-0 group-hover:opacity-100 transition-opacity">Click to autofill</span>
-                </div>
-                <p className="text-[11px] text-deep-300">
-                  <span className="font-mono text-deep-200">instructor@bisu.edu.ph</span>
-                  {' / '}
-                  <span className="font-mono text-deep-200">instructor</span>
-                </p>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail('admin@gmail.com')
-                  setPassword('admin')
-                }}
-                className="mb-5 w-full rounded-xl border border-dashed border-emerald-500/30 bg-emerald-500/5 px-4 py-3 text-left transition-all duration-200 hover:border-emerald-500/50 hover:bg-emerald-500/8 active:scale-[0.99] group"
-              >
-                <div className="flex items-center gap-2 mb-1">
-                  <Shield className="h-3.5 w-3.5 text-emerald-500" />
-                  <p className="text-[10px] font-semibold text-emerald-500 uppercase tracking-wider">Admin Demo</p>
-                  <span className="ml-auto text-[9px] text-deep-400 font-medium opacity-0 group-hover:opacity-100 transition-opacity">Click to autofill</span>
-                </div>
-                <p className="text-[11px] text-deep-300">
-                  <span className="font-mono text-deep-200">admin@gmail.com</span>
-                  {' / '}
-                  <span className="font-mono text-deep-200">admin</span>
-                </p>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmail('visual.student@bisu.edu.ph')
+                    setPassword('VisualTest123!')
+                  }}
+                  className="mb-5 w-full rounded-xl border border-dashed border-amber/30 bg-amber/5 px-4 py-3 text-left transition-all duration-200 hover:border-amber/50 hover:bg-amber/8 active:scale-[0.99] group"
+                >
+                  <div className="flex items-center gap-2 mb-1">
+                    <BookOpen className="h-3.5 w-3.5 text-amber" />
+                    <p className="text-[10px] font-semibold text-amber uppercase tracking-wider">Demo Account</p>
+                    <span className="ml-auto text-[9px] text-deep-400 font-medium opacity-0 group-hover:opacity-100 transition-opacity">Click to autofill</span>
+                  </div>
+                  <p className="text-[11px] text-deep-300">
+                    <span className="font-mono text-deep-200">visual.student@bisu.edu.ph</span>
+                    {' / '}
+                    <span className="font-mono text-deep-200">VisualTest123!</span>
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmail('visual.instructor@bisu.edu.ph')
+                    setPassword('VisualTest123!')
+                  }}
+                  className="mb-5 w-full rounded-xl border border-dashed border-violet-400/30 bg-violet-500/5 px-4 py-3 text-left transition-all duration-200 hover:border-violet-400/50 hover:bg-violet-500/8 active:scale-[0.99] group"
+                >
+                  <div className="flex items-center gap-2 mb-1">
+                    <GraduationCap className="h-3.5 w-3.5 text-violet-500" />
+                    <p className="text-[10px] font-semibold text-violet-500 uppercase tracking-wider">Instructor Demo</p>
+                    <span className="ml-auto text-[9px] text-deep-400 font-medium opacity-0 group-hover:opacity-100 transition-opacity">Click to autofill</span>
+                  </div>
+                  <p className="text-[11px] text-deep-300">
+                    <span className="font-mono text-deep-200">visual.instructor@bisu.edu.ph</span>
+                    {' / '}
+                    <span className="font-mono text-deep-200">VisualTest123!</span>
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmail('visual.admin@bisu.edu.ph')
+                    setPassword('VisualTest123!')
+                  }}
+                  className="mb-5 w-full rounded-xl border border-dashed border-emerald-500/30 bg-emerald-500/5 px-4 py-3 text-left transition-all duration-200 hover:border-emerald-500/50 hover:bg-emerald-500/8 active:scale-[0.99] group"
+                >
+                  <div className="flex items-center gap-2 mb-1">
+                    <Shield className="h-3.5 w-3.5 text-emerald-500" />
+                    <p className="text-[10px] font-semibold text-emerald-500 uppercase tracking-wider">Admin Demo</p>
+                    <span className="ml-auto text-[9px] text-deep-400 font-medium opacity-0 group-hover:opacity-100 transition-opacity">Click to autofill</span>
+                  </div>
+                  <p className="text-[11px] text-deep-300">
+                    <span className="font-mono text-deep-200">visual.admin@bisu.edu.ph</span>
+                    {' / '}
+                    <span className="font-mono text-deep-200">VisualTest123!</span>
+                  </p>
+                </button>
               </>
             )}
 

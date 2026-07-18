@@ -1,23 +1,8 @@
 import { useState, useRef, useEffect } from 'react'
-import React from 'react'
 import { supabase } from '../lib/supabase'
 import useAuth from '../hooks/useAuth'
-import { Upload, Link2, FileText, ExternalLink, Trash2, Loader2, Plus, BookOpen, Wrench, GraduationCap, Brain, Code, Database, Palette, Terminal, Globe, Package, Landmark, Search, Files, Award, Swords, Video, Folder } from 'lucide-react'
+import { Upload, Link2, FileText, ExternalLink, Trash2, Loader2, Plus } from 'lucide-react'
 import { toast } from 'sonner'
-
-type ResourceLink = {
-  title: string
-  url: string
-  description: string
-  icon: string
-}
-
-type ResourceCategory = {
-  name: string
-  icon: string
-  color: string
-  items: ResourceLink[]
-}
 
 interface UploadedFile {
   id: string
@@ -28,78 +13,6 @@ interface UploadedFile {
   task_id: string | null
   created_at: string
 }
-
-const categoryIcons: Record<string, React.ElementType> = {
-  Documentation: BookOpen,
-  Tools: Wrench,
-  Academic: GraduationCap,
-  Learning: Brain,
-}
-
-const itemIcons: Record<string, React.ElementType> = {
-  code: Code,
-  database: Database,
-  palette: Palette,
-  terminal: Terminal,
-  github: ExternalLink,
-  globe: Globe,
-  package: Package,
-  landmark: Landmark,
-  search: Search,
-  'file-text': FileText,
-  files: Files,
-  award: Award,
-  swords: Swords,
-  video: Video,
-  folder: Folder,
-}
-
-const categories: ResourceCategory[] = [
-  {
-    name: 'Documentation',
-    icon: 'book-open',
-    color: 'accent',
-    items: [
-      { title: 'React Docs', url: 'https://react.dev', description: 'Official React reference and tutorials', icon: 'code' },
-      { title: 'Supabase Docs', url: 'https://supabase.com/docs', description: 'Database, auth, and storage docs', icon: 'database' },
-      { title: 'Tailwind CSS', url: 'https://tailwindcss.com/docs', description: 'Utility-first CSS framework', icon: 'palette' },
-      { title: 'TypeScript Handbook', url: 'https://www.typescriptlang.org/docs/', description: 'TypeScript language reference', icon: 'file-type' },
-    ],
-  },
-  {
-    name: 'Tools',
-    icon: 'wrench',
-    color: 'emerald',
-    items: [
-      { title: 'VS Code', url: 'https://code.visualstudio.com', description: 'Code editor with rich extension ecosystem', icon: 'terminal' },
-      { title: 'GitHub', url: 'https://github.com', description: 'Version control and collaboration', icon: 'github' },
-      { title: 'Vercel', url: 'https://vercel.com', description: 'Frontend deployment and hosting', icon: 'globe' },
-      { title: 'npm', url: 'https://www.npmjs.com', description: 'Package registry and CLI', icon: 'package' },
-    ],
-  },
-  {
-    name: 'Academic',
-    icon: 'graduation-cap',
-    color: 'amber',
-    items: [
-      { title: 'BISU Portal', url: 'https://www.bisu.edu.ph', description: 'University official portal', icon: 'landmark' },
-      { title: 'Google Scholar', url: 'https://scholar.google.com', description: 'Academic papers and citations', icon: 'search' },
-      { title: 'IEEE Xplore', url: 'https://ieeexplore.ieee.org', description: 'Technical papers in CS and engineering', icon: 'file-text' },
-      { title: 'arXiv', url: 'https://arxiv.org', description: 'Open-access research preprints', icon: 'files' },
-    ],
-  },
-  {
-    name: 'Learning',
-    icon: 'brain',
-    color: 'rose',
-    items: [
-      { title: 'freeCodeCamp', url: 'https://www.freecodecamp.org', description: 'Free coding certifications', icon: 'award' },
-      { title: 'The Odin Project', url: 'https://www.theodinproject.com', description: 'Full-stack curriculum', icon: 'swords' },
-      { title: 'CS50', url: 'https://cs50.harvard.edu', description: 'Harvard intro to CS', icon: 'video' },
-      { title: 'DevSched Repo', url: 'https://github.com', description: 'This project source code', icon: 'folder' },
-    ],
-  },
-]
 
 function formatSize(bytes: number) {
   if (bytes < 1024) return bytes + ' B'
@@ -116,22 +29,23 @@ export default function Resources() {
   const [taskLink, setTaskLink] = useState('')
 
   useEffect(() => {
-    supabase.storage.from('resources').list('', { sortBy: { column: 'created_at', order: 'desc' } })
+    const folder = user?.id || ''
+    supabase.storage.from('resources').list(folder, { sortBy: { column: 'created_at', order: 'desc' } })
       .then(({ data, error }) => {
         if (!error && data) {
           setFiles(data.map(f => ({
             id: f.id ?? '',
-            name: f.name ?? '',
+            name: folder ? `${folder}/${f.name ?? ''}` : f.name ?? '',
             size: f.metadata?.size || 0,
             type: f.metadata?.mimetype || 'application/octet-stream',
-            url: supabase.storage.from('resources').getPublicUrl(f.name).data.publicUrl,
+            url: supabase.storage.from('resources').getPublicUrl(folder ? `${folder}/${f.name}` : f.name).data.publicUrl,
             task_id: null,
             created_at: f.created_at ?? '',
           })))
         }
         setLoading(false)
       })
-  })
+  }, [user?.id])
 
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -270,38 +184,6 @@ export default function Resources() {
         </p>
       </div>
 
-      {/* Resource categories */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {categories.map((cat) => (
-          <div key={cat.name} className="rounded-2xl border border-border-cream bg-surface p-4">
-            <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-deep-400 mb-3">
-              {React.createElement(categoryIcons[cat.name] || BookOpen, { className: 'h-3.5 w-3.5' })}
-              {cat.name}
-            </h3>
-            <div className="space-y-2">
-              {cat.items.map((item) => {
-                const ItemIcon = itemIcons[item.icon] || ExternalLink
-                return (
-                  <a
-                    key={item.title}
-                    href={item.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-surface-warm/50 transition-colors group"
-                  >
-                    <ItemIcon className="h-4 w-4 shrink-0 text-deep-400" />
-                    <div className="flex-1 min-w-0">
-                      <div className="text-xs font-medium text-deep-100 group-hover:text-accent-dark transition-colors">{item.title}</div>
-                      <div className="text-[10px] text-deep-400 truncate">{item.description}</div>
-                    </div>
-                    <ExternalLink className="h-3 w-3 shrink-0 text-deep-400 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </a>
-                )
-              })}
-            </div>
-          </div>
-        ))}
-      </div>
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, type ElementType } from 'react'
 import { Calendar, Download, Plus, AlertTriangle, X, Save } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -7,6 +7,7 @@ import useAuth from '../../hooks/useAuth'
 import WorkloadHeatmap from './WorkloadHeatmap'
 import GroupProjectsOverview from './GroupProjectsOverview'
 import StudentTableOverview from './StudentTableOverview'
+import RecentAlertsCard from '../RecentAlertsCard'
 
 type BottleneckTask = {
   id: string
@@ -24,7 +25,16 @@ type BottleneckInfo = {
   tasks: BottleneckTask[]
 } | null
 
-function DashboardTab({ stats }: { stats: any[] }) {
+type DashboardStat = {
+  icon: ElementType
+  value: string | number
+  label: string
+  sub: string
+  color: string
+  bg: string
+}
+
+function DashboardTab({ stats }: { stats: DashboardStat[] }) {
   const navigate = useNavigate()
   const { user } = useAuth()
   const [searchParams] = useSearchParams()
@@ -75,7 +85,7 @@ function DashboardTab({ stats }: { stats: any[] }) {
             created_by: t.created_by,
             creator_name: nameMap[t.created_by] || 'Unknown',
             course: t.course,
-            isOwn: t.created_by === user.id,
+            isOwn: t.created_by === user?.id,
           })
         }
 
@@ -220,10 +230,11 @@ function DashboardTab({ stats }: { stats: any[] }) {
         </div>
       )}
 
-      {/* Heatmap + Group Projects */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      {/* Heatmap + Group Projects + Alerts */}
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
         <WorkloadHeatmap />
         <GroupProjectsOverview />
+        <RecentAlertsCard search={search} />
       </div>
 
       {/* Student Table */}

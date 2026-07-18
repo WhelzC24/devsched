@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { Plus, CheckSquare, MessageSquare, ExternalLink, X, Bell, AlertTriangle, Send, ListTodo } from 'lucide-react'
 import { toast } from 'sonner'
@@ -307,6 +308,8 @@ export default function ProjectsTab() {
       const notifications = members.map(m => ({
         user_id: m.user_id,
         title: alertTitle.trim(),
+        message: alertMessage.trim(),
+        link: `/projects/${alertProjectId}`,
         type: 'project_alert',
         created_at: new Date().toISOString(),
       }))
@@ -428,10 +431,10 @@ export default function ProjectsTab() {
                   <CheckSquare className="h-3 w-3" />
                   Tasks
                 </button>
-                <button onClick={() => toast.info('Activity feed coming soon')} className="btn btn-ghost text-[10px] py-1.5 px-3">
+                <Link to={`/projects/${p.id}`} className="btn btn-ghost text-[10px] py-1.5 px-3">
                   <MessageSquare className="h-3 w-3" />
                   Activity
-                </button>
+                </Link>
                 <button
                   onClick={() => openAlertModal(p.id)}
                   className="btn btn-ghost text-[10px] py-1.5 px-3"
@@ -439,13 +442,13 @@ export default function ProjectsTab() {
                   <Bell className="h-3 w-3" />
                   Alert Group
                 </button>
-                <button
-                  onClick={() => openTaskBoard(p.id)}
+                <Link
+                  to={`/projects/${p.id}`}
                   className="btn btn-ghost text-[10px] py-1.5 px-3 ml-auto"
                 >
                   <ExternalLink className="h-3 w-3" />
                   Open
-                </button>
+                </Link>
               </div>
 
               {/* Expanded task board */}

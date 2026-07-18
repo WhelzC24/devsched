@@ -48,7 +48,7 @@ export default function Tasks() {
     }
   }, [location.search])
 
-  const courses = ['DCIT 26', 'DCIT 50', 'DCIT 23', 'Thesis', 'Research', 'Personal']
+  const courses = Array.from(new Set(tasks.map(task => task.course).filter(Boolean))).sort() as string[]
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault()
@@ -117,7 +117,7 @@ export default function Tasks() {
     if (source.droppableId === destination.droppableId && source.index === destination.index) return
     if (source.droppableId !== destination.droppableId) {
       try {
-        await updateTask(draggableId, { status: destination.droppableId })
+        await updateTask(draggableId, { status: destination.droppableId as TaskStatus })
       } catch (err) {
         console.error('Failed to update task status:', err)
       }

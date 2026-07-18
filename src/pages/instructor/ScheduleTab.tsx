@@ -21,6 +21,19 @@ type DeadlineEntry = {
   submissions: string
 }
 
+type InstitutionalEventRow = {
+  event_date: string | null
+  start_time: string | null
+  end_time: string | null
+  title: string
+  description: string | null
+  location: string | null
+}
+
+function formatDate(d: Date) {
+  return d.toISOString().split('T')[0]
+}
+
 export default function ScheduleTab() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -29,18 +42,23 @@ export default function ScheduleTab() {
   const [deadlines, setDeadlines] = useState<DeadlineEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshKey, setRefreshKey] = useState(0)
-  const [now] = useState(() => new Date())
+  const [week] = useState(() => {
+    const now = new Date()
+    const monday = new Date(now)
+    const dayOfWeek = monday.getDay() // 0=Sun, 1=Mon...
+    const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek
+    monday.setDate(monday.getDate() + diffToMonday)
 
-  // Compute the current week's Monday (or fallback to today)
-  const monday = new Date(now)
-  const dayOfWeek = monday.getDay() // 0=Sun, 1=Mon...
-  const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek
-  monday.setDate(monday.getDate() + diffToMonday)
+    const friday = new Date(monday)
+    friday.setDate(monday.getDate() + 4)
 
-  const friday = new Date(monday)
-  friday.setDate(monday.getDate() + 4)
-
-  const formatDate = (d: Date) => d.toISOString().split('T')[0]
+    return {
+      todayIso: formatDate(now),
+      mondayIso: formatDate(monday),
+      fridayIso: formatDate(friday),
+      label: `Week · ${monday.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}–${friday.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`,
+    }
+  })
 
   useEffect(() => {
     async function loadSchedule() {
@@ -49,8 +67,8 @@ export default function ScheduleTab() {
         const { data: classEvents } = await supabase
           .from('institutional_events')
           .select('*')
-          .gte('event_date', formatDate(monday))
-          .lte('event_date', formatDate(friday))
+          .gte('event_date', week.mondayIso)
+          .lte('event_date', week.fridayIso)
           .eq('event_type', 'class')
           .order('event_date', { ascending: true })
           .order('start_time', { ascending: true })
@@ -59,7 +77,7 @@ export default function ScheduleTab() {
         const { data: deadlineEvents } = await supabase
           .from('institutional_events')
           .select('*')
-          .gte('event_date', formatDate(now))
+          .gte('event_date', week.todayIso)
           .eq('event_type', 'deadline')
           .order('event_date', { ascending: true })
           .limit(10)
@@ -84,7 +102,7 @@ export default function ScheduleTab() {
 
         // Build deadlines
         if (deadlineEvents) {
-          const mapped: DeadlineEntry[] = deadlineEvents.map((ev: any) => ({
+          const mapped: DeadlineEntry[] = (deadlineEvents as InstitutionalEventRow[]).map((ev) => ({
             date: ev.event_date
               ? new Date(ev.event_date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
               : '—',
@@ -100,12 +118,12 @@ export default function ScheduleTab() {
         setLoading(false)
       }
     }
-    loadSchedule()
-  }, [refreshKey])
+    void Promise.resolve().then(loadSchedule)
+  }, [refreshKey, week])
 
   function handleExportSchedule() {
     const icsLines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//DevSched//Schedule//EN']
-    for (const [day, entries] of Object.entries(scheduleData)) {
+    for (const entries of Object.values(scheduleData)) {
       for (const entry of entries) {
         icsLines.push('BEGIN:VEVENT')
         icsLines.push(`SUMMARY:${entry.course}`)
@@ -125,7 +143,7 @@ export default function ScheduleTab() {
     toast.success('Schedule exported', { description: 'weekly_schedule.ics' })
   }
 
-  const weekLabel = `Week · ${monday.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}–${friday.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
+  const weekLabel = week.label
 
   return (
     <div className="space-y-5">

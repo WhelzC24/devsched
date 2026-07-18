@@ -21,8 +21,28 @@
 
 ## DATABASE SCHEMA CHANGES
 
-- Whenever you make changes to the database schema, ALWAYS run the drizzle generate and migrate commands
-- NEVER run drizzle push!
+- This project uses Supabase PostgreSQL migrations, not Drizzle.
+- Whenever you change the database schema, create a new SQL migration under `supabase/migrations/` and apply it through the Supabase migration workflow or Supabase MCP migration tool.
+- Never use Drizzle commands (`drizzle generate`, `drizzle migrate`, or `drizzle push`) for this project.
+- Keep browser data access on `supabase-js`; do not introduce direct Postgres connection strings or server-only database clients into React/Vite code.
+
+## THESIS ALIGNMENT
+
+DevSched must remain aligned with the thesis document in `docs/[CHECKED 05.22] LANIBA & MAGALLEN CHAPTER 1-2.docx`:
+
+- Thesis title: `DevSched: A Progressive Web Application for Centralized Academic Workload Optimization and Collaborative Project Tracking`.
+- The system must qualify as a standalone Progressive Web Application for BISU Calape students, instructors, and administrators.
+- The system must use its own centralized Supabase database; real-time API integration with external LMS/registrar systems is outside the thesis scope.
+- Do not reintroduce Google Classroom API, Monday.com API, Moodle/Canvas/Blackboard API, or registrar API integrations unless the thesis scope is explicitly revised.
+- Native Classroom-inspired features are allowed when implemented inside DevSched: courses, course posts, materials, assignments, submissions, grading, feedback, and roster views.
+- Native Monday.com-inspired features are allowed when implemented inside DevSched: project boards, assignees, task statuses, comments, activity feed, member invites, workload, and progress tracking.
+- Core thesis modules to preserve and improve: Administrative Module, Personalized Task Management Module, and Collaborative Module.
+- Administrative Module should support institutional calendar/events, announcements, schedules, users, and centralized schedule/calendar management.
+- Personalized Task Management Module should support task CRUD, deadlines, status tracking, priority matrix/Eisenhower-style prioritization, progress views, reminders/notifications, and calendar visibility.
+- Collaborative Module should support shared project boards, team members/invites, assigned sub-tasks, progress tracking, group alerts/comments/activity, and instructor visibility into student workloads.
+- PWA qualification matters: keep service worker/PWA support, responsive layouts, cross-platform browser use, and basic offline/cached access expectations intact.
+- For thesis defensibility, prefer deterministic prioritization and explicit user-defined inputs over predictive AI/ML unless the thesis is revised.
+- When adding or changing features, describe them as native DevSched modules, not external platform integrations, unless an actual approved integration exists.
 
 ## TESTING
 
