@@ -1,0 +1,11 @@
+; "builtin" config from C:\Program Files\nodejs\node_modules\npm\npmrc
+
+prefix = "C:\\Users\\WHLZCY\\reactjs_projects\\devsched\\${APPDATA}\\npm"
+
+; node bin location = C:\Program Files\nodejs\node.exe
+; node version = v26.4.0
+; npm local prefix = C:\Users\WHLZCY\reactjs_projects\devsched
+; npm version = 11.17.0
+; cwd = C:\Users\WHLZCY\reactjs_projects\devsched
+; HOME = C:\Users\WHLZCY
+; Run `npm config ls -l` to show all defaults.
