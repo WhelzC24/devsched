@@ -10,7 +10,17 @@ type Project = {
   description: string | null
   status: string | null
   due_date: string | null
+  archived_at: string | null
   created_by: string | null
+  section_id: string | null
+  course_sections: CourseSection | CourseSection[] | null
+}
+
+type CourseSection = {
+  name: string
+  code: string | null
+  year_level: string | null
+  section: string | null
 }
 
 type Profile = {
@@ -38,11 +48,23 @@ type ProjectRow = Project & {
   comments: number
   activity: number
   nextDueDate: string | null
+  courseName: string | null
+  yearLevel: string | null
+  sectionName: string | null
 }
 
 function formatDate(value: string | null) {
   if (!value) return 'No due date'
   return new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
+function singleSection(section: CourseSection | CourseSection[] | null) {
+  return Array.isArray(section) ? section[0] ?? null : section
+}
+
+function formatCourseName(section: CourseSection | null) {
+  if (!section) return null
+  return section.code ? `${section.code} - ${section.name}` : section.name
 }
 
 export default function ProjectsOversightTab() {
@@ -53,7 +75,7 @@ export default function ProjectsOversightTab() {
     setLoading(true)
     try {
       const [projectsResult, profilesResult, membersResult, tasksResult, commentsResult, activityResult] = await Promise.all([
-        supabase.from('projects').select('id, name, description, status, due_date, created_by').order('created_at', { ascending: false }),
+        supabase.from('projects').select('id, name, description, status, due_date, archived_at, created_by, section_id, course_sections(name, code, year_level, section)').order('created_at', { ascending: false }),
         supabase.from('profiles').select('id, full_name, email'),
         supabase.from('project_members').select('project_id, user_id'),
         supabase.from('tasks').select('project_id, status, due_date').not('project_id', 'is', null),
@@ -88,6 +110,9 @@ export default function ProjectsOversightTab() {
           comments: (commentsResult.data ?? []).filter(comment => comment.project_id === project.id).length,
           activity: (activityResult.data ?? []).filter(item => item.project_id === project.id).length,
           nextDueDate,
+          courseName: formatCourseName(singleSection(project.course_sections)),
+          yearLevel: singleSection(project.course_sections)?.year_level ?? null,
+          sectionName: singleSection(project.course_sections)?.section ?? null,
         }
       }))
     } catch (error) {
@@ -103,10 +128,11 @@ export default function ProjectsOversightTab() {
 
   const totals = useMemo(() => projects.reduce((acc, project) => ({
     projects: acc.projects + 1,
+    archived: acc.archived + (project.archived_at ? 1 : 0),
     members: acc.members + project.members,
     tasks: acc.tasks + project.tasks,
     completed: acc.completed + project.completedTasks,
-  }), { projects: 0, members: 0, tasks: 0, completed: 0 }), [projects])
+  }), { projects: 0, archived: 0, members: 0, tasks: 0, completed: 0 }), [projects])
 
   if (loading) {
     return <div className="glass-card flex items-center gap-2 p-5 text-sm text-deep-300"><Loader2 className="h-4 w-4 animate-spin" /> Loading project oversight...</div>
@@ -116,7 +142,7 @@ export default function ProjectsOversightTab() {
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { icon: Briefcase, value: totals.projects, label: 'Projects', sub: 'Tracked groups', tone: 'text-accent bg-accent/10' },
+          { icon: Briefcase, value: totals.projects, label: 'Projects', sub: `${totals.archived} archived`, tone: 'text-accent bg-accent/10' },
           { icon: Users, value: totals.members, label: 'Members', sub: 'Team seats', tone: 'text-emerald bg-emerald/10' },
           { icon: BarChart3, value: totals.tasks, label: 'Tasks', sub: 'Board cards', tone: 'text-amber bg-amber/10' },
           { icon: CheckCircle2, value: totals.completed, label: 'Done', sub: 'Completed cards', tone: 'text-rose bg-rose/10' },
@@ -145,7 +171,12 @@ export default function ProjectsOversightTab() {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="text-sm font-bold text-deep-50">{project.name}</div>
-                    <div className="mt-1 text-[11px] text-deep-400">Owner: {project.owner?.full_name || project.owner?.email || 'Unassigned'} · {project.status || 'active'}</div>
+                    <div className="mt-1 text-[11px] text-deep-400">Owner: {project.owner?.full_name || project.owner?.email || 'Unassigned'} · {project.archived_at ? 'Archived' : project.status || 'active'}</div>
+                    <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-deep-400">
+                      <span className="rounded bg-surface px-2 py-1">Course: {project.courseName || 'Not assigned'}</span>
+                      <span className="rounded bg-surface px-2 py-1">Year: {project.yearLevel || 'No year'}</span>
+                      <span className="rounded bg-surface px-2 py-1">Section: {project.sectionName || 'No section'}</span>
+                    </div>
                   </div>
                   <Link to={`/projects/${project.id}`} className="btn btn-ghost px-3 py-2 text-xs">Open Workspace</Link>
                 </div>

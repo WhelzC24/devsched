@@ -1,5 +1,24 @@
 import { supabase } from '../lib/supabase'
 
+type TaskUpdatePayload = {
+  title?: string
+  description?: string
+  status?: string
+  priority?: string
+  due_date?: string
+  assigned_to?: string
+}
+
+type NotificationInsert = {
+  user_id: string | null
+  type: string
+  title: string
+  message: string
+  created_at: string
+  read: boolean
+  audience: 'all' | 'students' | 'instructors' | null
+}
+
 // Helper to get current user's ID
 async function getCurrentUserId() {
   const { data: { user }, error } = await supabase.auth.getUser()
@@ -9,7 +28,7 @@ async function getCurrentUserId() {
 
 // Projects service
 export const projectsService = {
-  async createProject(name: string, description?: string) {
+  async createProject(name: string, description?: string, sectionId?: string) {
     const created_by = await getCurrentUserId()
     const { data, error } = await supabase.from('projects').insert([
       {
@@ -17,6 +36,7 @@ export const projectsService = {
         description,
         status: 'active',
         created_by,
+        section_id: sectionId || null,
       },
     ]).select().single()
 
@@ -89,7 +109,7 @@ export const tasksService = {
       assignedTo?: string
     }
   ) {
-    const payload: any = {}
+    const payload: TaskUpdatePayload = {}
     if (updates.title !== undefined) payload.title = updates.title
     if (updates.description !== undefined) payload.description = updates.description
     if (updates.status !== undefined) payload.status = updates.status
@@ -188,7 +208,7 @@ export const announcementsService = {
     }
 
     // Build individual notification rows + broadcast record
-    const notifications: any[] = users.map((u: { id: string }) => ({
+    const notifications: NotificationInsert[] = users.map((u: { id: string }) => ({
       user_id: u.id,
       type,
       title,

@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
-import useTasks from '../hooks/useTasks'
+import { useCallback, useEffect, useState } from 'react'
+import useTasks, { type Task } from '../hooks/useTasks'
 import useAuth from '../hooks/useAuth'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { format, isToday, parseISO, startOfMonth, endOfMonth } from 'date-fns'
 import { supabase } from '../lib/supabase'
 import RecentAlertsCard from './RecentAlertsCard'
+import { getDashboardGroupProjects, type DashboardGroupProject } from './dashboardGroupProjects'
 import {
   ClipboardList, AlarmClock, Handshake, CheckCircle2, Plus,
   AlertTriangle
@@ -21,9 +22,29 @@ interface InstitutionEvent {
   location: string | null
 }
 
+function isOpenTask(task: Task) {
+  return task.status !== 'completed' && task.status !== 'cancelled'
+}
+
+function daysFromToday(value: string | null) {
+  if (!value) return null
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const due = new Date(value)
+  due.setHours(0, 0, 0, 0)
+  return Math.round((due.getTime() - today.getTime()) / 86_400_000)
+}
+
+function taskAction(task: Task, search: string) {
+  if (task.project_id) return { label: 'Open Project', href: `/projects/${task.project_id}${search}` }
+  if (task.section_id) return { label: 'Open Course', href: `/courses/${task.section_id}${search}` }
+  return { label: 'Open Task', href: `/tasks${search}` }
+}
+
 export default function Dashboard() {
   const { tasks } = useTasks()
   const { user } = useAuth()
+  const userId = user?.id
   const displayName = user?.full_name || user?.email?.split('@')[0] || 'User'
   const location = useLocation()
   const search = location.search
@@ -76,6 +97,12 @@ export default function Dashboard() {
   const highPriorityThisWeek = dueThisWeek.filter((t) => t.priority === 'high')
   const completedTasks = tasks.filter((t) => t.status === 'completed')
   const completionRate = tasks.length > 0 ? Math.round((completedTasks.length / tasks.length) * 100) : 0
+  const attentionItems = tasks
+    .filter(isOpenTask)
+    .map(task => ({ task, days: daysFromToday(task.due_date) }))
+    .filter(({ task, days }) => days !== null && (days <= 7 || ['high', 'critical'].includes(task.priority)))
+    .sort((a, b) => (a.days ?? 99) - (b.days ?? 99))
+    .slice(0, 5)
 
   // Today's schedule (from institutional_events)
   const [scheduleItems, setScheduleItems] = useState<{ time: string; title: string; location: string; type: string; color: string }[]>([])
@@ -94,17 +121,74 @@ export default function Dashboard() {
     })
   }, [])
 
-  const [groupProjects, setGroupProjects] = useState<{ name: string; progress: number; color: string; members: number }[]>([])
+  const [groupProjects, setGroupProjects] = useState<DashboardGroupProject[]>([])
+  const loadGroupProjects = useCallback(async () => {
+    if (!userId) {
+      setGroupProjects([])
+      return
+    }
+
+    const [{ data: memberships, error: membershipsError }, { data: ownedProjects, error: ownedProjectsError }] = await Promise.all([
+      supabase
+        .from('project_members')
+        .select('project_id')
+        .eq('user_id', userId),
+      supabase
+        .from('projects')
+        .select('id, name')
+        .eq('created_by', userId)
+        .is('archived_at', null),
+    ])
+
+    if (membershipsError || ownedProjectsError) {
+      console.error('Failed to load group project memberships:', membershipsError || ownedProjectsError)
+      setGroupProjects([])
+      return
+    }
+
+    const projectIds = Array.from(new Set([
+      ...(memberships || []).map(member => member.project_id).filter(Boolean),
+      ...(ownedProjects || []).map(project => project.id).filter(Boolean),
+    ])) as string[]
+
+    if (projectIds.length === 0) {
+      setGroupProjects([])
+      return
+    }
+
+    const [projectsResult, tasksResult, membersResult] = await Promise.all([
+      supabase
+        .from('projects')
+        .select('id, name')
+        .in('id', projectIds)
+        .is('archived_at', null)
+        .order('created_at', { ascending: true }),
+      supabase
+        .from('tasks')
+        .select('project_id, status')
+        .in('project_id', projectIds),
+      supabase
+        .from('project_members')
+        .select('project_id')
+        .in('project_id', projectIds),
+    ])
+
+    if (projectsResult.error || tasksResult.error || membersResult.error) {
+      console.error('Failed to load group project progress:', projectsResult.error || tasksResult.error || membersResult.error)
+      setGroupProjects([])
+      return
+    }
+
+    setGroupProjects(getDashboardGroupProjects(
+      (projectsResult.data || []) as Array<{ id: string; name: string }>,
+      (tasksResult.data || []) as Array<{ project_id: string | null; status: string | null }>,
+      (membersResult.data || []) as Array<{ project_id: string | null }>,
+    ))
+  }, [userId])
+
   useEffect(() => {
-    supabase.from('projects').select('*').then(({ data }) => {
-      if (data) setGroupProjects(data.map((p: Record<string, unknown>) => ({
-        name: p.name as string,
-        progress: (p.progress as number) || 0,
-        color: (p.progress as number) >= 80 ? 'bg-emerald' : (p.progress as number) >= 50 ? 'bg-accent-light' : 'bg-amber',
-        members: (p.member_count as number) || 1,
-      })))
-    })
-  }, [])
+    void Promise.resolve().then(loadGroupProjects)
+  }, [loadGroupProjects])
 
   // Calendar widget
   const today = new Date()
@@ -180,6 +264,44 @@ export default function Dashboard() {
             <div className="text-[10px] font-medium text-deep-400 mt-1">{stat.sub}</div>
           </div>
         ))}
+      </div>
+
+      <div className="glass-card p-5">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-bold text-deep-50">What Needs Attention</h3>
+            <p className="mt-1 text-xs text-deep-400">Your next course assignments and project tasks.</p>
+          </div>
+          <Link to={`/tasks${search}`} className="text-xs font-semibold text-accent hover:text-accent-dark">View workload →</Link>
+        </div>
+        {attentionItems.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-6 text-center">
+            <p className="text-sm font-medium text-deep-100">You’re all caught up.</p>
+            <p className="mt-1 text-xs text-deep-400">New course work and project tasks will appear here.</p>
+          </div>
+        ) : (
+          <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+            {attentionItems.map(({ task, days }) => {
+              const action = taskAction(task, search)
+              const dueLabel = days === null ? 'No due date' : days < 0 ? `${Math.abs(days)} day${days === -1 ? '' : 's'} overdue` : days === 0 ? 'Due today' : `Due in ${days} day${days === 1 ? '' : 's'}`
+              return (
+                <Link key={task.id} to={action.href} className="rounded-xl border border-border-cream bg-surface px-4 py-3 transition-colors hover:border-accent/30">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-deep-100">{task.title}</p>
+                      <p className="mt-1 text-[11px] text-deep-400">{task.project_id ? 'Project task' : task.section_id ? 'Course assignment' : 'Personal task'}</p>
+                    </div>
+                    <span className={`rounded px-2 py-1 text-[10px] font-semibold ${days !== null && days < 0 ? 'bg-rose/10 text-rose' : 'bg-amber/10 text-amber'}`}>{dueLabel}</span>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between text-[11px]">
+                    <span className="text-deep-400">Priority: {task.priority}</span>
+                    <span className="font-semibold text-accent-dark">{action.label}</span>
+                  </div>
+                </Link>
+              )
+            })}
+          </div>
+        )}
       </div>
 
       {/* Middle row: Tasks + Calendar */}
@@ -319,8 +441,8 @@ export default function Dashboard() {
             </Link>
           </div>
           <div className="space-y-4">
-            {groupProjects.map((proj, i) => (
-              <div key={i}>
+            {groupProjects.map((proj) => (
+              <Link key={proj.id} to={`/projects/${proj.id}${search}`} className="block rounded-lg p-2 -mx-2 hover:bg-accent/5 transition-colors">
                 <div className="flex items-center justify-between mb-1.5">
                   <span className="text-xs font-medium text-deep-100">{proj.name}</span>
                   <span className="text-[11px] text-deep-400">{proj.progress}%</span>
@@ -328,8 +450,15 @@ export default function Dashboard() {
                 <div className="progress-bar">
                   <div className={`progress-bar-fill ${proj.color}`} style={{ width: `${proj.progress}%` }} />
                 </div>
-              </div>
+                <div className="mt-1 text-[10px] font-medium text-deep-400">{proj.members} member{proj.members === 1 ? '' : 's'}</div>
+              </Link>
             ))}
+            {groupProjects.length === 0 && (
+              <div className="rounded-xl border border-dashed border-deep-400/40 bg-surface px-4 py-8 text-center">
+                <p className="text-sm font-medium text-deep-200">No group projects yet</p>
+                <p className="mt-1 text-xs text-deep-400">Joined projects will show progress here.</p>
+              </div>
+            )}
           </div>
         </div>
 

@@ -1,7 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Toaster } from 'sonner'
-import * as Tooltip from '@radix-ui/react-tooltip'
 import Layout from './components/Layout'
 import ProtectedRoute from './components/ProtectedRoute'
 import PageTransition from './components/PageTransition'
@@ -30,11 +29,6 @@ const Profile = lazy(() => import('./pages/Profile'))
 function CatchAllRedirect() {
   const location = useLocation()
   return <Navigate to={`/auth${location.search}`} replace />
-}
-
-function Redirect({ to }: { to: string }) {
-  const location = useLocation()
-  return <Navigate to={`${to}${location.search}`} replace />
 }
 
 /** Redirect index route based on user role */
@@ -66,7 +60,7 @@ function LazyPage({
 
 export default function App() {
   return (
-    <Tooltip.Provider delayDuration={200}>
+    <>
       <Routes>
         <Route path="/auth" element={
           <Suspense fallback={
@@ -112,19 +106,9 @@ export default function App() {
               <LazyPage component={AdminDashboard} skeleton={<DashboardSkeleton />} />
             </ProtectedRoute>
           } />
-          {/* Progress */}
           <Route path="progress" element={
             <LazyPage component={Progress} skeleton={<DashboardSkeleton />} />
           } />
-          {/* Redirect stubs for sidebar links without pages yet */}
-          <Route path="instructor-students" element={<Redirect to="/instructor-dashboard" />} />
-          <Route path="instructor-assignments" element={<Redirect to="/instructor-dashboard" />} />
-          <Route path="instructor-projects" element={<Redirect to="/instructor-dashboard" />} />
-          <Route path="instructor-schedule" element={<Redirect to="/instructor-dashboard" />} />
-          <Route path="admin-calendar" element={<Redirect to="/admin-dashboard" />} />
-          <Route path="admin-schedule" element={<Redirect to="/admin-dashboard" />} />
-          <Route path="admin-users" element={<Redirect to="/admin-dashboard" />} />
-          <Route path="admin-analytics" element={<Redirect to="/admin-dashboard" />} />
         </Route>
         <Route path="*" element={<CatchAllRedirect />} />
       </Routes>
@@ -135,6 +119,6 @@ export default function App() {
           className: 'text-xs',
         }}
       />
-    </Tooltip.Provider>
+    </>
   )
 }

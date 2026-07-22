@@ -8,6 +8,34 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 
+type StudentSectionRow = {
+  course_sections: {
+    name: string
+    code: string | null
+    year_level: string | null
+    section: string | null
+  } | Array<{
+    name: string
+    code: string | null
+    year_level: string | null
+    section: string | null
+  }> | null
+}
+
+function singleSection(section: StudentSectionRow['course_sections']) {
+  return Array.isArray(section) ? section[0] ?? null : section
+}
+
+function courseName(section: NonNullable<ReturnType<typeof singleSection>>) {
+  return section.code ? `${section.code} - ${section.name}` : section.name
+}
+
+const SECTION_OPTIONS = ['Block A', 'Block B'] as const
+
+function sectionSelectValue(section: string | null | undefined) {
+  return section && SECTION_OPTIONS.includes(section as (typeof SECTION_OPTIONS)[number]) ? section : ''
+}
+
 export default function Profile() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
@@ -17,6 +45,7 @@ export default function Profile() {
   const [department, setDepartment] = useState('')
   const [studentId, setStudentId] = useState('')
   const [yearLevel, setYearLevel] = useState('')
+  const [studentSection, setStudentSection] = useState<ReturnType<typeof singleSection>>(null)
   const [memberSince, setMemberSince] = useState('')
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -35,21 +64,34 @@ export default function Profile() {
     const userId = user.id
     const userFullName = user.full_name || ''
     async function loadProfile() {
-      const { data } = await supabase.from('profiles')
+      const [profileResult, enrollmentResult] = await Promise.all([
+        supabase.from('profiles')
         .select('full_name, department, student_id, year_level, created_at')
         .eq('id', userId)
-        .single()
+          .single(),
+        role === 'student'
+          ? supabase
+            .from('enrollments')
+            .select('course_sections(name, code, year_level, section)')
+            .eq('student_id', userId)
+            .limit(1)
+          : Promise.resolve({ data: [] }),
+      ])
 
-        if (data) {
-          setFullName(data.full_name || userFullName)
-          setDepartment(data.department || '')
-          setStudentId(data.student_id || '')
-          setYearLevel(data.year_level || '')
-          setMemberSince(data.created_at ? new Date(data.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '')
-        }
+      const data = profileResult.data
+      if (data) {
+        setFullName(data.full_name || userFullName)
+        setDepartment(data.department || '')
+        setStudentId(data.student_id || '')
+        setYearLevel(data.year_level || '')
+        setMemberSince(data.created_at ? new Date(data.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '')
+      }
+
+      const row = (enrollmentResult.data?.[0] ?? null) as unknown as StudentSectionRow | null
+      setStudentSection(singleSection(row?.course_sections ?? null))
     }
     void Promise.resolve().then(loadProfile)
-  }, [user?.id, user?.full_name])
+  }, [role, user?.id, user?.full_name])
 
   const handleSaveProfile = async () => {
     if (!user?.id) return
@@ -261,6 +303,19 @@ export default function Profile() {
                   </select>
                 </div>
               </div>
+              <div>
+                <label htmlFor="profile-section" className="block text-xs font-medium text-deep-300 mb-1.5">Section</label>
+                <select
+                  id="profile-section"
+                  value={sectionSelectValue(studentSection?.section)}
+                  disabled
+                  className="input-field"
+                >
+                  <option value="">Not assigned</option>
+                  {SECTION_OPTIONS.map(section => <option key={section} value={section}>{section}</option>)}
+                </select>
+                <p className="mt-1 text-[11px] text-deep-400">Admins manage official section assignment.</p>
+              </div>
             </>
           )}
         </div>
@@ -290,7 +345,11 @@ export default function Profile() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           {[
             { label: 'Role', value: roleLabel },
-            { label: 'Department', value: department || '—' },
+            { label: role === 'student' ? 'Course' : 'Department', value: role === 'student' ? (studentSection ? courseName(studentSection) : department || '—') : department || '—' },
+            ...(role === 'student' ? [
+              { label: 'Year', value: studentSection?.year_level || yearLevel || '—' },
+              { label: 'Section', value: studentSection?.section || '—' },
+            ] : []),
             { label: 'Member Since', value: memberSince || '—' },
             { label: 'Status', value: 'Active' },
           ].map((item) => (

@@ -67,7 +67,6 @@ const quadrantDefs: QuadrantDef[] = [
 
 const filterCourses = [
   { label: 'All Courses' },
-  { label: 'DCIT 26' },
   { label: 'DCIT 50' },
   { label: 'DCIT 23' },
   { label: 'Thesis' },

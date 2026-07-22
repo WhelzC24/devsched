@@ -4,9 +4,43 @@ import { tasksService } from '../../lib/services'
 import { toast } from 'sonner'
 import { Search, Plus, Clock, FileText, MessageSquare, ArrowUpRight, X } from 'lucide-react'
 
+type StudentOption = { id: string; full_name: string }
+type TaskRow = {
+  id: string
+  title: string
+  course: string | null
+  due_date: string | null
+  description: string | null
+  priority: string | null
+  created_at: string | null
+  assigned_to: string | null
+  status: string | null
+}
+type Assignment = {
+  id: string
+  title: string
+  course: string
+  due: string
+  due_date_raw: string | null
+  submissions: number
+  total: number
+  status: string
+  statusColor: string
+  statusBg: string
+  description: string | null
+  priority: string | null
+  created_at: string | null
+  assigned_to: string | null
+  raw_status: string | null
+}
+
+function errorMessage(err: unknown) {
+  return err instanceof Error ? err.message : 'An unexpected error occurred.'
+}
+
 export default function AssignmentsTab() {
-  const [assignments, setAssignments] = useState<any[]>([])
-  const [students, setStudents] = useState<{ id: string; full_name: string }[]>([])
+  const [assignments, setAssignments] = useState<Assignment[]>([])
+  const [students, setStudents] = useState<StudentOption[]>([])
   const [activeStatus, setActiveStatus] = useState('All')
 
   // Modal states
@@ -26,7 +60,7 @@ export default function AssignmentsTab() {
   const [creating, setCreating] = useState(false)
 
   // Selected assignment for view/feedback
-  const [selectedAssignment, setSelectedAssignment] = useState<any>(null)
+  const [selectedAssignment, setSelectedAssignment] = useState<Assignment | null>(null)
 
   // Feedback text
   const [feedbackText, setFeedbackText] = useState('')
@@ -42,7 +76,7 @@ export default function AssignmentsTab() {
       .order('created_at', { ascending: false })
       .then(({ data }) => {
         if (data) {
-          const mapped = data.map((t: any) => {
+          const mapped = (data as TaskRow[]).map((t) => {
             let displayStatus = 'Active'
             let statusColor = 'text-emerald'
             let statusBg = 'bg-emerald-500/15'
@@ -88,7 +122,7 @@ export default function AssignmentsTab() {
       .select('id, full_name')
       .eq('role', 'student')
       .then(({ data }) => {
-        if (data) setStudents(data)
+        if (data) setStudents(data as StudentOption[])
       })
   }, [])
 
@@ -123,21 +157,21 @@ export default function AssignmentsTab() {
       toast.success('Assignment created', { description: `"${createForm.title}" has been created.` })
       setShowCreateModal(false)
       setRefreshKey((k) => k + 1)
-    } catch (err: any) {
-      toast.error('Failed to create assignment', { description: err?.message || 'An unexpected error occurred.' })
+    } catch (err: unknown) {
+      toast.error('Failed to create assignment', { description: errorMessage(err) })
     } finally {
       setCreating(false)
     }
   }
 
   // ── View Assignment ───────────────────────────────────────
-  function handleOpenView(task: any) {
+  function handleOpenView(task: Assignment) {
     setSelectedAssignment(task)
     setShowViewModal(true)
   }
 
   // ── Feedback ──────────────────────────────────────────────
-  function handleOpenFeedback(task: any) {
+  function handleOpenFeedback(task: Assignment) {
     setSelectedAssignment(task)
     setFeedbackText('')
     setShowFeedbackModal(true)
@@ -170,8 +204,8 @@ export default function AssignmentsTab() {
       toast.success('Feedback submitted', { description: `Feedback on "${selectedAssignment.title}" has been sent.` })
       setShowFeedbackModal(false)
       setFeedbackText('')
-    } catch (err: any) {
-      toast.error('Failed to submit feedback', { description: err?.message || 'An unexpected error occurred.' })
+    } catch (err: unknown) {
+      toast.error('Failed to submit feedback', { description: errorMessage(err) })
     } finally {
       setSubmittingFeedback(false)
     }
@@ -183,7 +217,7 @@ export default function AssignmentsTab() {
   )
 
   // ── Create Modal ──────────────────────────────────────────
-  function CreateModal() {
+  function renderCreateModal() {
     if (!showCreateModal) return null
     return (
       <div
@@ -304,7 +338,7 @@ export default function AssignmentsTab() {
   }
 
   // ── View Modal ────────────────────────────────────────────
-  function ViewModal() {
+  function renderViewModal() {
     if (!showViewModal || !selectedAssignment) return null
     const a = selectedAssignment
 
@@ -368,7 +402,7 @@ export default function AssignmentsTab() {
               </div>
               <div>
                 <label className="text-[11px] font-semibold text-deep-400 uppercase tracking-wider">Priority</label>
-                <span className={`tag-pill text-[9px] mt-1 inline-block ${priorityColors[a.priority] || 'text-deep-300 bg-deep-600/30'}`}>
+                <span className={`tag-pill text-[9px] mt-1 inline-block ${a.priority ? priorityColors[a.priority] : 'text-deep-300 bg-deep-600/30'}`}>
                   {priorityLabel}
                 </span>
               </div>
@@ -398,7 +432,7 @@ export default function AssignmentsTab() {
   }
 
   // ── Feedback Modal ────────────────────────────────────────
-  function FeedbackModal() {
+  function renderFeedbackModal() {
     if (!showFeedbackModal || !selectedAssignment) return null
     const a = selectedAssignment
 
@@ -533,9 +567,9 @@ export default function AssignmentsTab() {
       </div>
 
       {/* Modals */}
-      <CreateModal />
-      <ViewModal />
-      <FeedbackModal />
+      {renderCreateModal()}
+      {renderViewModal()}
+      {renderFeedbackModal()}
     </div>
   )
 }

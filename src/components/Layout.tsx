@@ -33,8 +33,6 @@ const INSTRUCTOR_LINKS = [
   { to: '/instructor-dashboard?tab=dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/courses', label: 'Courses', icon: BookOpen },
   { to: '/instructor-dashboard?tab=students', label: 'My Students', icon: BookOpen },
-  { to: '/instructor-dashboard?tab=assignments', label: 'Assignments', icon: CheckSquare },
-  { to: '/instructor-dashboard?tab=projects', label: 'Group Projects', icon: Briefcase },
   { to: '/calendar', label: 'Calendar', icon: CalendarDays },
   { to: '/instructor-dashboard?tab=schedule', label: 'Course Schedule', icon: Calendar },
 ]
@@ -49,6 +47,28 @@ const ADMIN_LINKS = [
   { to: '/admin-dashboard?tab=users', label: 'Users', icon: Users },
   { to: '/admin-dashboard?tab=audit', label: 'Audit Log', icon: Shield },
 ]
+
+type StudentSectionRow = {
+  course_sections: {
+    name: string
+    code: string | null
+    year_level: string | null
+    section: string | null
+  } | Array<{
+    name: string
+    code: string | null
+    year_level: string | null
+    section: string | null
+  }> | null
+}
+
+function singleSection(section: StudentSectionRow['course_sections']) {
+  return Array.isArray(section) ? section[0] ?? null : section
+}
+
+function courseName(section: NonNullable<ReturnType<typeof singleSection>>) {
+  return section.code ? `${section.code} - ${section.name}` : section.name
+}
 
 interface SidebarLinkProps {
   to: string;
@@ -159,6 +179,7 @@ export default function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [taskCount, setTaskCount] = useState(0)
   const [signingOut, setSigningOut] = useState(false)
+  const [studentSection, setStudentSection] = useState<ReturnType<typeof singleSection>>(null)
   const search = location.search
 
   useEffect(() => {
@@ -169,6 +190,29 @@ export default function Layout() {
     })
     return () => { cancelled = true }
   }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    queueMicrotask(() => {
+      if (cancelled) return
+      if (user?.role !== 'student' || !user.id) {
+        setStudentSection(null)
+        return
+      }
+
+      supabase
+        .from('enrollments')
+        .select('course_sections(name, code, year_level, section)')
+        .eq('student_id', user.id)
+        .limit(1)
+        .then(({ data }) => {
+          if (cancelled) return
+          const row = (data?.[0] ?? null) as unknown as StudentSectionRow | null
+          setStudentSection(singleSection(row?.course_sections ?? null))
+        })
+    })
+    return () => { cancelled = true }
+  }, [user?.id, user?.role])
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -205,7 +249,7 @@ export default function Layout() {
 
   const displayName = user?.full_name || user?.email?.split('@')[0] || 'User'
   const initials = getInitials(displayName)
-  const roleSubtitle = role === 'instructor' ? 'DCIT 26 · Instructor' : role === 'admin' ? 'BISU Calape · Admin' : '3B · Computer Science'
+  const roleSubtitle = role === 'instructor' ? 'Instructor' : role === 'admin' ? 'Administrator' : 'Student'
 
   const pageTitles: Record<string, { title: string; subtitle?: string }> = {
     '/': { title: role === 'admin' ? 'Admin Dashboard' : role === 'instructor' ? 'Instructor Dashboard' : 'Overview' },
@@ -215,7 +259,7 @@ export default function Layout() {
     '/projects': { title: 'Collaborative Projects', subtitle: 'Team task tracking & milestones' },
     '/notifications': { title: 'Notifications', subtitle: `${unreadCount} unread` },
     '/priority-matrix': { title: 'Priority Matrix', subtitle: 'Eisenhower method sorting' },
-    '/instructor-dashboard': { title: 'Instructor Dashboard', subtitle: 'DCIT 26 – Intelligent Systems' },
+    '/instructor-dashboard': { title: 'Instructor Dashboard' },
     '/admin-dashboard': { title: 'Admin Panel', subtitle: 'BISU Calape Campus' },
     '/resources': { title: 'Resources'},
     '/courses': { title: 'My Courses'},
@@ -289,6 +333,15 @@ export default function Layout() {
             <div className="flex-1 min-w-0">
               <div className="text-sm font-semibold text-deep-100 truncate group-hover:text-accent transition-colors">{displayName}</div>
               <div className="text-[11px] text-deep-300 truncate">{roleSubtitle}</div>
+              {role === 'student' && studentSection && (
+                <div className="mt-1 space-y-0.5 text-[10px] text-deep-400">
+                  <div className="truncate">Course: {courseName(studentSection)}</div>
+                  <div className="flex gap-1">
+                    <span>Year: {studentSection.year_level || 'No year'}</span>
+                    <span>Section: {studentSection.section || 'No section'}</span>
+                  </div>
+                </div>
+              )}
             </div>
           </button>
           <button

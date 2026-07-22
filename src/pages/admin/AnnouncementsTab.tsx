@@ -1,24 +1,71 @@
 import { useState, useEffect } from 'react'
-import { Megaphone, Send, AlertTriangle, CalendarDays, Info, Bell, Users, X } from 'lucide-react'
+import { Megaphone, Send, AlertTriangle, CalendarDays, Info, Bell, Users, X, type LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { announcementsService } from '../../lib/services'
 
 /* ─── Types ─────────────────────────────────── */
+type AnnouncementType = 'emergency' | 'schedule_change' | 'announcement' | 'holiday'
+type AnnouncementAudience = 'all' | 'students' | 'instructors'
+
 interface Announcement {
   id: string
-  type: 'emergency' | 'schedule_change' | 'announcement' | 'holiday'
+  type: AnnouncementType
   title: string
   message: string
-  audience: 'all' | 'students' | 'instructors'
+  audience: AnnouncementAudience
   sentAt: string
   status: 'sent' | 'scheduled' | 'draft'
 }
 
-const TYPE_CONFIG: Record<string, { icon: any; color: string }> = {
+const TYPE_CONFIG: Record<AnnouncementType, { icon: LucideIcon; color: string }> = {
   emergency: { icon: AlertTriangle, color: 'text-rose bg-rose-500/10 border-rose-500/20' },
   schedule_change: { icon: CalendarDays, color: 'text-amber bg-amber-500/10 border-amber-500/20' },
   announcement: { icon: Megaphone, color: 'text-accent-light bg-accent-light/10 border-accent-light/20' },
   holiday: { icon: Info, color: 'text-emerald bg-emerald-500/10 border-emerald-500/20' },
+}
+
+const ANNOUNCEMENT_TYPES: Array<{ type: AnnouncementType; label: string; icon: LucideIcon }> = [
+  { type: 'emergency', label: 'Emergency Alert', icon: AlertTriangle },
+  { type: 'holiday', label: 'Holiday Notice', icon: Info },
+  { type: 'schedule_change', label: 'Schedule Change', icon: CalendarDays },
+  { type: 'announcement', label: 'General Notice', icon: Megaphone },
+]
+
+const typeColors: Record<AnnouncementType, string> = {
+  emergency: 'bg-rose-500/10 text-rose border-rose-500/20',
+  schedule_change: 'bg-amber-500/10 text-amber border-amber-500/20',
+  announcement: 'bg-accent-light/10 text-accent-light border-accent-light/20',
+  holiday: 'bg-emerald-500/10 text-emerald border-emerald-500/20',
+}
+
+const typeLabels: Record<AnnouncementType, string> = {
+  emergency: 'Emergency',
+  schedule_change: 'Schedule Change',
+  announcement: 'Announcement',
+  holiday: 'Holiday',
+}
+
+const audienceLabels: Record<AnnouncementAudience, string> = {
+  all: 'All Users',
+  students: 'Students Only',
+  instructors: 'Instructors Only',
+}
+
+const isAnnouncementType = (value: string): value is AnnouncementType => value in TYPE_CONFIG
+const toAudience = (value: string | null): AnnouncementAudience => value === 'students' || value === 'instructors' ? value : 'all'
+
+function mapAnnouncementRecord(r: Awaited<ReturnType<typeof announcementsService.getBroadcastHistory>>[number]): Announcement {
+  return {
+    id: r.id,
+    type: isAnnouncementType(r.type) ? r.type : 'announcement',
+    title: r.title,
+    message: r.message,
+    audience: toAudience(r.audience),
+    sentAt: new Date(r.created_at).toLocaleString('en-US', {
+      month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit',
+    }),
+    status: 'sent',
+  }
 }
 
 function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
@@ -43,10 +90,10 @@ export default function AnnouncementsTab() {
   const [announcements, setAnnouncements] = useState<Announcement[]>([])
   const [loading, setLoading] = useState(true)
   const [showNewModal, setShowNewModal] = useState(false)
-  const [type, setType] = useState<'emergency' | 'schedule_change' | 'announcement' | 'holiday'>('announcement')
+  const [type, setType] = useState<AnnouncementType>('announcement')
   const [title, setTitle] = useState('')
   const [message, setMessage] = useState('')
-  const [audience, setAudience] = useState<'all' | 'students' | 'instructors'>('all')
+  const [audience, setAudience] = useState<AnnouncementAudience>('all')
   const [scheduleDate, setScheduleDate] = useState('')
   const [showConfirm, setShowConfirm] = useState(false)
   const [sending, setSending] = useState(false)
@@ -54,32 +101,19 @@ export default function AnnouncementsTab() {
   // Load broadcast history from DB on mount
   useEffect(() => {
     let cancelled = false
-    setLoading(true)
-
-    announcementsService.getBroadcastHistory()
-      .then((records) => {
-        if (cancelled) return
-        const mapped: Announcement[] = records.map((r) => ({
-          id: r.id,
-          type: (['emergency', 'schedule_change', 'announcement', 'holiday'].includes(r.type)
-            ? r.type
-            : 'announcement') as Announcement['type'],
-          title: r.title,
-          message: r.message,
-          audience: (r.audience === 'students' || r.audience === 'instructors' ? r.audience : 'all') as Announcement['audience'],
-          sentAt: new Date(r.created_at).toLocaleString('en-US', {
-            month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit',
-          }),
-          status: 'sent',
-        }))
-        setAnnouncements(mapped)
-      })
-      .catch(() => {
-        // Silently degrade — the UI shows empty state
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
+    queueMicrotask(() => {
+      setLoading(true)
+      announcementsService.getBroadcastHistory()
+        .then((records) => {
+          if (!cancelled) setAnnouncements(records.map(mapAnnouncementRecord))
+        })
+        .catch(() => {
+          // Silently degrade — the UI shows empty state
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false)
+        })
+    })
 
     return () => { cancelled = true }
   }, [])
@@ -110,45 +144,12 @@ export default function AnnouncementsTab() {
 
       // Refresh the broadcast history list
       const records = await announcementsService.getBroadcastHistory()
-      const mapped: Announcement[] = records.map((r) => ({
-        id: r.id,
-        type: (['emergency', 'schedule_change', 'announcement', 'holiday'].includes(r.type)
-          ? r.type
-          : 'announcement') as Announcement['type'],
-        title: r.title,
-        message: r.message,
-        audience: (r.audience === 'students' || r.audience === 'instructors' ? r.audience : 'all') as Announcement['audience'],
-        sentAt: new Date(r.created_at).toLocaleString('en-US', {
-          month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit',
-        }),
-        status: 'sent',
-      }))
-      setAnnouncements(mapped)
-    } catch (err: any) {
-      toast.error('Failed to send announcement', { description: err?.message || 'Unknown error' })
+      setAnnouncements(records.map(mapAnnouncementRecord))
+    } catch (err: unknown) {
+      toast.error('Failed to send announcement', { description: err instanceof Error ? err.message : 'Unknown error' })
     } finally {
       setSending(false)
     }
-  }
-
-  const typeColors: Record<string, string> = {
-    emergency: 'bg-rose-500/10 text-rose border-rose-500/20',
-    schedule_change: 'bg-amber-500/10 text-amber border-amber-500/20',
-    announcement: 'bg-accent-light/10 text-accent-light border-accent-light/20',
-    holiday: 'bg-emerald-500/10 text-emerald border-emerald-500/20',
-  }
-
-  const typeLabels: Record<string, string> = {
-    emergency: 'Emergency',
-    schedule_change: 'Schedule Change',
-    announcement: 'Announcement',
-    holiday: 'Holiday',
-  }
-
-  const audienceLabels: Record<string, string> = {
-    all: 'All Users',
-    students: 'Students Only',
-    instructors: 'Instructors Only',
   }
 
   return (
@@ -169,15 +170,10 @@ export default function AnnouncementsTab() {
 
       {/* Quick compose cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {[
-          { type: 'emergency', label: 'Emergency Alert', icon: AlertTriangle },
-          { type: 'holiday', label: 'Holiday Notice', icon: Info },
-          { type: 'schedule_change', label: 'Schedule Change', icon: CalendarDays },
-          { type: 'announcement', label: 'General Notice', icon: Megaphone },
-        ].map((btn) => (
+        {ANNOUNCEMENT_TYPES.map((btn) => (
           <button
             key={btn.type}
-            onClick={() => { setType(btn.type as any); setShowNewModal(true) }}
+            onClick={() => { setType(btn.type); setShowNewModal(true) }}
             className={`stat-card flex flex-col items-center gap-2 py-5 ${TYPE_CONFIG[btn.type].color}`}
           >
             <btn.icon className="h-5 w-5" />
@@ -239,13 +235,13 @@ export default function AnnouncementsTab() {
           <div>
             <label className="text-[11px] font-semibold text-deep-300 uppercase tracking-wider">Type</label>
             <div className="grid grid-cols-2 gap-2 mt-1.5">
-              {Object.entries(typeLabels).map(([key, label]) => {
+              {ANNOUNCEMENT_TYPES.map(({ type: key, label }) => {
                 const cfg = TYPE_CONFIG[key]
                 const Ico = cfg.icon
                 return (
                   <button
                     key={key}
-                    onClick={() => setType(key as any)}
+                    onClick={() => setType(key)}
                     className={`flex items-center gap-2 rounded-lg px-3 py-2.5 text-xs font-medium transition-all border ${
                       type === key
                         ? cfg.color + ' ring-1 ring-inset ring-white/10'
@@ -286,7 +282,7 @@ export default function AnnouncementsTab() {
               <select
                 className="input-field mt-1.5 w-full text-xs py-2"
                 value={audience}
-                onChange={(e) => setAudience(e.target.value as any)}
+                onChange={(e) => setAudience(toAudience(e.target.value))}
               >
                 <option value="all">All Users</option>
                 <option value="students">Students Only</option>

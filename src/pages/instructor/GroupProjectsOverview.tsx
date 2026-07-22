@@ -2,9 +2,38 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useNavigate } from 'react-router-dom'
 
+type ProjectRow = {
+  id: string
+  name: string
+  status: string | null
+  due_date: string | null
+}
+
+type ProjectMemberRow = {
+  profiles: { full_name: string | null } | { full_name: string | null }[] | null
+}
+
+type TaskStatusRow = { status: string | null }
+
+type GroupProject = {
+  id: string
+  name: string
+  status: string
+  statusColor: string
+  statusBg: string
+  progress: number
+  progressColor: string
+  members: string
+  due: string
+}
+
+function singleProfile(profile: ProjectMemberRow['profiles']) {
+  return Array.isArray(profile) ? profile[0] ?? null : profile
+}
+
 function GroupProjectsOverview() {
   const navigate = useNavigate()
-  const [groupProjects, setGroupProjects] = useState<any[]>([])
+  const [groupProjects, setGroupProjects] = useState<GroupProject[]>([])
 
   useEffect(() => {
     async function loadGroupProjects() {
@@ -12,20 +41,21 @@ function GroupProjectsOverview() {
         const { data: projects } = await supabase
           .from('projects')
           .select('*')
+          .is('archived_at', null)
           .order('created_at', { ascending: false })
           .limit(5)
 
         if (!projects) return
 
         const enriched = await Promise.all(
-          projects.map(async (p: any) => {
+          (projects as ProjectRow[]).map(async (p) => {
             const { data: members } = await supabase
               .from('project_members')
               .select('user_id, profiles(full_name)')
               .eq('project_id', p.id)
 
             const memberNames = (members || [])
-              .map((m: any) => m.profiles?.full_name || '—')
+              .map((m) => singleProfile((m as unknown as ProjectMemberRow).profiles)?.full_name || '—')
               .join(', ')
 
             const { data: tasks } = await supabase
@@ -34,7 +64,7 @@ function GroupProjectsOverview() {
               .eq('project_id', p.id)
 
             const totalTasks = tasks?.length || 0
-            const doneTasks = tasks?.filter((t: any) => t.status === 'completed').length || 0
+            const doneTasks = ((tasks || []) as TaskStatusRow[]).filter(t => t.status === 'completed').length
             const progress = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0
 
             let displayStatus = 'On Track'

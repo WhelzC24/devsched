@@ -2,9 +2,16 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 
+type HeatmapCell = {
+  day: number
+  density: number
+  bottleneck: boolean
+  count: number
+}
+
 function WorkloadHeatmap() {
   const navigate = useNavigate()
-  const [heatmapGrid, setHeatmapGrid] = useState<any[]>([])
+  const [heatmapGrid, setHeatmapGrid] = useState<HeatmapCell[]>([])
 
   useEffect(() => {
     async function loadHeatmap() {

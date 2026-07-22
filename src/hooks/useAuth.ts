@@ -84,7 +84,7 @@ export default function useAuth() {
             .then(async ({ data, error }) => {
               if (!active) return
 
-              let needsOnboard = false
+              let needsOnboard: boolean
 
               // Auto-create profile if trigger didn't (e.g. OAuth race condition)
               if (error || !data) {

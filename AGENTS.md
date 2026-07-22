@@ -19,6 +19,12 @@
 - Use the best model for the task - premium models for complex tasks (like coding) and mid-tier models for simpler tasks, like documentation
 - After completing features (large or small), always run commands like lint, type check and next build to check code quality
 
+## PONYTAIL / MINIMALISM POLICY
+
+- Ponytail is enabled project-locally to encourage smaller diffs, reuse existing code, and avoid over-engineering.
+- If Ponytail guidance conflicts with DevSched's thesis scope, Supabase/RLS safety, PWA requirements, UI design system, accessibility, tests, or visual verification, follow the DevSched-specific rule instead.
+- Minimal means smallest correct production change, not skipping schema migrations, security policies, error handling, tests, or thesis-critical workflows.
+
 ## DATABASE SCHEMA CHANGES
 
 - This project uses Supabase PostgreSQL migrations, not Drizzle.
@@ -54,6 +60,16 @@ DevSched must remain aligned with the thesis document in `docs/[CHECKED 05.22] L
 
 - Always follow the UI design system when creating or reviewing components or pages.
 - Design System: @DESIGN.md
+
+## USER EXPERIENCE / FRIENDLINESS
+
+- DevSched must be as user-friendly as possible for BISU Calape students, instructors, and administrators; optimize for clear academic workflows over technical/internal terminology.
+- Every feature should make the next action obvious with plain labels, visible primary actions, helpful empty states, and clear success/error feedback.
+- Avoid exposing raw implementation labels like `manager`, `member_id`, or database-oriented names in the UI when a user-facing label is clearer, such as `Group Leader`, `Instructor`, `Student`, `Assignment`, or `Submission`.
+- For student-facing flows, reduce cognitive load: show due dates, status, priority, progress, and ownership clearly without requiring users to inspect multiple pages.
+- For instructor/admin flows, keep monitoring and oversight easy: provide direct links to related course/project workspaces, members, submissions, activity, and deadlines.
+- Maintain accessibility basics: associated labels, keyboard-usable controls, readable focus states, meaningful button text, and responsive layouts.
+- For UX-sensitive changes, visually verify with Playwright MCP on the relevant role portal and check browser console/Supabase request failures.
 
 ## graphify
 

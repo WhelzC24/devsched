@@ -48,19 +48,97 @@ describe('native course workspace', () => {
 
   it('does not rely on Google Classroom API integration', () => {
     const workspace = source('src/pages/CourseWorkspace.tsx')
+    const courses = source('src/pages/Courses.tsx')
 
     expect(workspace).not.toContain('classroom.googleapis.com')
     expect(workspace).not.toContain('VITE_GOOGLE_CLIENT_ID')
+    expect(courses).not.toContain('classroom.googleapis.com')
+  })
+
+  it('supports native class-code enrollment without external classroom APIs', () => {
+    const courses = source('src/pages/Courses.tsx')
+    const workspace = source('src/pages/CourseWorkspace.tsx')
+
+    expect(courses).toContain('Join Course')
+    expect(courses).toContain("supabase.rpc('join_course_by_code'")
+    expect(workspace).toContain("supabase.rpc('get_course_class_code'")
+    expect(workspace).toContain('Class Code:')
+    expect(workspace).not.toContain('id, name, code, year_level, section, class_code, instructor_id')
+  })
+
+  it('lets instructors create handled course workspaces natively', () => {
+    const courses = source('src/pages/Courses.tsx')
+    const migration = source('supabase/migrations/20260724_004_instructor_created_course_workspaces.sql')
+    const dedupeMigration = source('supabase/migrations/20260724_005_deduplicate_course_workspace_insert_policy.sql')
+
+    expect(courses).toContain('Create Course Workspace')
+    expect(courses).toContain('DevSched generates the course code and class code automatically')
+    expect(courses).toContain("source: 'instructor'")
+    expect(courses).toContain('created_by: user.id')
+    expect(courses).toContain("const SECTION_OPTIONS = ['Block A', 'Block B'] as const")
+    expect(courses).not.toContain('workspaceForm.code')
+    expect(courses).not.toContain('placeholder="Course code"')
+    expect(source('supabase/migrations/20260724_006_generate_course_code_for_new_sections.sql')).toContain("new.code = 'DSC-' || new.class_code")
+    expect(dedupeMigration).toContain('course_sections_insert_admin_or_instructor_workspace')
+    expect(dedupeMigration).toContain('drop policy if exists instructors_insert_course_workspaces')
+    expect(migration).toContain("source = 'instructor'")
+    expect(dedupeMigration).toContain('instructor_id = (select auth.uid())')
   })
 
   it('keeps instructor course creation flows inside the native workspace', () => {
     const workspace = source('src/pages/CourseWorkspace.tsx')
+    const layout = source('src/components/Layout.tsx')
+    const instructorDashboard = source('src/pages/InstructorDashboard.tsx')
 
     expect(workspace).toContain('Publish Post')
     expect(workspace).toContain('Add Material')
     expect(workspace).toContain('Create Assignment')
+    expect(workspace).toContain('Create Group Project')
     expect(workspace).toContain('Assignment title')
     expect(workspace).toContain('Assignment instructions')
     expect(workspace).toContain('Assignment due date')
+    expect(workspace).toContain('Group project title')
+    expect(workspace).toContain('Select Group Leader')
+    expect(workspace).toContain("section_id: courseId")
+    expect(workspace).toContain("role: studentId === projectForm.leaderId ? 'manager' : 'member'")
+    expect(layout).not.toContain("label: 'Assignments'")
+    expect(layout).not.toContain("label: 'Group Projects'")
+    expect(instructorDashboard).toContain('Assignments and group projects are now managed inside each handled course')
+  })
+
+  it('shows course-scoped project progress and instructor priority signals', () => {
+    const workspace = source('src/pages/CourseWorkspace.tsx')
+
+    expect(workspace).toContain("select('project_id, status, due_date, assigned_to')")
+    expect(workspace).toContain("select('project_id, role, profiles:user_id(full_name, email, role)')")
+    expect(workspace).toContain("select('project_id, summary, created_at')")
+    expect(workspace).toContain('Priority Matrix')
+    expect(workspace).toContain('Urgent course work and project progress signals')
+    expect(workspace).toContain('project.progress')
+    expect(workspace).toContain('project.completedTaskCount')
+    expect(workspace).toContain('project.overdueTaskCount')
+    expect(workspace).toContain('Group Leader: {project.groupLeader}')
+    expect(workspace).toContain('Open Project →')
+  })
+
+  it('restricts course assignment task creation to handled sections', () => {
+    const taskPolicyMigration = source('supabase/migrations/20260721_003_restrict_course_task_creation_to_handled_sections.sql')
+
+    const securityFixMigration = source('supabase/migrations/20260724_001_fix_high_priority_authorization_bugs.sql')
+
+    expect(taskPolicyMigration).toContain('section_id is null')
+    expect(taskPolicyMigration).toContain('cs.instructor_id = (select auth.uid())')
+    expect(taskPolicyMigration).toContain("p.role = 'admin'")
+    expect(securityFixMigration).toContain('project_id is not null')
+    expect(securityFixMigration).toContain('and private.can_manage_project(project_id)')
+  })
+
+  it('clears stale course workspace state before loading another course', () => {
+    const workspace = source('src/pages/CourseWorkspace.tsx')
+
+    expect(workspace).toContain('const clearWorkspace = useCallback')
+    expect(workspace).toContain('setCourse(null)')
+    expect(workspace).toContain('setAssignments([])')
+    expect(workspace).toContain('setProjects([])')
   })
 })

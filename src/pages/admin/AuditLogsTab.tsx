@@ -2,14 +2,24 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
 import { Shield, ShieldAlert, LogOut, Search } from 'lucide-react'
 
+type AuditLog = {
+  id: string
+  event_type: string
+  email: string | null
+  user_id: string | null
+  user_agent: string | null
+  ip_address: string | null
+  created_at: string
+}
+
 export default function AuditLogsTab() {
-  const [logs, setLogs] = useState<any[]>([])
+  const [logs, setLogs] = useState<AuditLog[]>([])
   const [logLoading, setLogLoading] = useState(true)
   const [logFilter, setLogFilter] = useState<string>('all')
   const [logSearch, setLogSearch] = useState('')
 
   useEffect(() => {
-    let query = supabase
+    const query = supabase
       .from('audit_logs')
       .select('*')
       .order('created_at', { ascending: false })
@@ -17,7 +27,7 @@ export default function AuditLogsTab() {
 
     supabase.auth.getUser().then(() => {
       query.then(({ data }) => {
-        setLogs(data || [])
+        setLogs((data || []) as AuditLog[])
         setLogLoading(false)
       })
     })
@@ -122,7 +132,7 @@ export default function AuditLogsTab() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((log: any) => {
+                {filtered.map((log) => {
                   const ev = getEventDetails(log.event_type)
                   return (
                     <tr key={log.id}>

@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { format, parseISO } from 'date-fns'
-import { Plus, CheckCircle2, Clock, Calendar, Users, Briefcase, X } from 'lucide-react'
+import { Plus, CheckCircle2, Clock, Calendar, Users, Briefcase, X, type LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import useAuth from '../hooks/useAuth'
 
@@ -11,6 +11,120 @@ interface ProjectTab {
   name: string
   description: string | null
   status?: 'active' | 'delayed'
+  archivedAt: string | null
+  courseLabel: string | null
+  yearLabel: string | null
+  sectionLabel: string | null
+}
+
+type CourseSectionRef = {
+  id: string
+  name: string
+  code: string | null
+  year_level: string | null
+  section: string | null
+}
+
+type CourseOption = {
+  id: string
+  label: string
+}
+
+type EnrollmentCourseOptionRow = {
+  course_sections: CourseSectionRef | CourseSectionRef[] | null
+}
+
+type ProjectRow = {
+  id: string
+  name: string
+  description: string | null
+  status: string | null
+  archived_at: string | null
+  section_id: string | null
+  course_sections: CourseSectionRef | CourseSectionRef[] | null
+}
+
+type TaskRow = {
+  title: string
+  status: string | null
+  due_date: string | null
+  updated_at: string | null
+  assigned_to: string | null
+}
+
+type ProjectMemberRow = {
+  role: string | null
+  profiles: { full_name: string | null; role: string | null } | { full_name: string | null; role: string | null }[] | null
+}
+
+type Milestone = {
+  phase: string
+  status: 'Completed' | 'In Progress' | 'Not Started'
+  date: string
+  dueDate: string | null
+  progress: number
+  color: string
+  tag: 'Done' | 'On Track' | 'Upcoming'
+  tagColor: string
+}
+
+type TeamMember = {
+  initials: string
+  name: string
+  role: string
+  color: string
+}
+
+type SprintTask = {
+  title: string
+  status: string | null
+  assignee: string
+  due?: string
+  completed?: string
+  color: string
+}
+
+type ActivityItem = {
+  action: string
+  time: string
+  icon: LucideIcon
+  color: string
+}
+
+function toProjectTab(project: ProjectRow): ProjectTab {
+  const course = singleCourse(project.course_sections)
+  return {
+    id: project.id,
+    name: project.name,
+    description: project.description,
+    status: project.status === 'delayed' ? 'delayed' : 'active',
+    archivedAt: project.archived_at,
+    courseLabel: course ? formatCourseName(course) : null,
+    yearLabel: course?.year_level ?? null,
+    sectionLabel: course?.section ?? null,
+  }
+}
+
+function singleCourse(course: CourseSectionRef | CourseSectionRef[] | null) {
+  return Array.isArray(course) ? course[0] ?? null : course
+}
+
+function formatCourseName(course: CourseSectionRef) {
+  return course.code ? `${course.code} - ${course.name}` : course.name
+}
+
+function formatCourseOption(course: CourseSectionRef) {
+  return [formatCourseName(course), course.year_level ? `Year: ${course.year_level}` : null, course.section ? `Section: ${course.section}` : null].filter(Boolean).join(' | ')
+}
+
+function singleProfile(profile: ProjectMemberRow['profiles']) {
+  return Array.isArray(profile) ? profile[0] ?? null : profile
+}
+
+function projectRoleLabel(role: string | null, profileRole?: string | null) {
+  if (role === 'manager') return 'Group Leader'
+  if (role === 'owner') return profileRole === 'student' ? 'Group Leader' : profileRole === 'admin' ? 'Administrator' : 'Instructor'
+  return 'Member'
 }
 
 export default function Projects() {
@@ -18,46 +132,87 @@ export default function Projects() {
   const search = location.search
   const { user } = useAuth()
   const [activeTab, setActiveTab] = useState('')
+  const [projectView, setProjectView] = useState<'active' | 'archived'>('active')
 
   const [tabs, setTabs] = useState<ProjectTab[]>([])
 
-  const [milestones, setMilestones] = useState<any[]>([])
+  const [milestones, setMilestones] = useState<Milestone[]>([])
 
-  const [teamMembers, setTeamMembers] = useState<any[]>([])
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([])
 
-  const [sprintTasks, setSprintTasks] = useState<any[]>([])
+  const [sprintTasks, setSprintTasks] = useState<SprintTask[]>([])
 
-  const [activityLog, setActivityLog] = useState<any[]>([])
+  const [activityLog, setActivityLog] = useState<ActivityItem[]>([])
 
   const [showNewProject, setShowNewProject] = useState(false)
   const [newProjectName, setNewProjectName] = useState('')
+  const [newProjectSectionId, setNewProjectSectionId] = useState('')
   const [creatingProject, setCreatingProject] = useState(false)
+  const [courseOptions, setCourseOptions] = useState<CourseOption[]>([])
+
+  useEffect(() => {
+    async function fetchCourseOptions() {
+      if (!user) return
+
+      if (user.role === 'student') {
+        const { data } = await supabase
+          .from('enrollments')
+          .select('course_sections(id, name, code, year_level, section)')
+          .eq('student_id', user.id)
+
+        setCourseOptions(((data ?? []) as unknown as EnrollmentCourseOptionRow[])
+          .map(enrollment => singleCourse(enrollment.course_sections))
+          .filter((course): course is CourseSectionRef => Boolean(course))
+          .map(course => ({ id: course.id, label: formatCourseOption(course) })))
+        return
+      }
+
+      let query = supabase
+        .from('course_sections')
+        .select('id, name, code, year_level, section')
+        .order('name', { ascending: true })
+
+      if (user.role === 'instructor') query = query.eq('instructor_id', user.id)
+
+      const { data } = await query
+      setCourseOptions(((data ?? []) as CourseSectionRef[]).map(course => ({ id: course.id, label: formatCourseOption(course) })))
+    }
+
+    void Promise.resolve().then(fetchCourseOptions)
+  }, [user])
 
   useEffect(() => {
     async function fetchProjects() {
       const { data } = await supabase
         .from('projects')
-        .select('id, name, description, status')
+        .select('id, name, description, status, archived_at, section_id, course_sections(id, name, code, year_level, section)')
         .order('created_at', { ascending: true })
 
       if (data) {
-        const mapped: ProjectTab[] = data.map((p: any) => ({
-          id: p.id,
-          name: p.name,
-          description: p.description,
-          status: (p.status === 'delayed' ? 'delayed' : 'active') as 'active' | 'delayed',
-        }))
+        const mapped = (data as ProjectRow[]).map(toProjectTab)
         setTabs(mapped)
-        if (mapped.length > 0 && !activeTab) {
-          setActiveTab(mapped[0].id)
-        }
+        setActiveTab(current => current || mapped[0]?.id || '')
       }
     }
     fetchProjects()
   }, [])
 
+  const visibleTabs = useMemo(
+    () => tabs.filter(tab => projectView === 'archived' ? Boolean(tab.archivedAt) : !tab.archivedAt),
+    [projectView, tabs]
+  )
+
+  useEffect(() => {
+    let cancelled = false
+    queueMicrotask(() => {
+      if (!cancelled && !visibleTabs.some(tab => tab.id === activeTab)) setActiveTab(visibleTabs[0]?.id || '')
+    })
+    return () => { cancelled = true }
+  }, [activeTab, visibleTabs])
+
   useEffect(() => {
     if (!activeTab) return
+    let cancelled = false
 
     async function fetchMilestones() {
       const { data } = await supabase
@@ -66,17 +221,22 @@ export default function Projects() {
         .eq('project_id', activeTab)
         .order('created_at', { ascending: true })
 
+      if (cancelled) return
       if (data) {
-        const mapped = data.map((t: any) => ({
-          phase: t.title,
-          status: t.status === 'completed' ? 'Completed' : t.status === 'in_progress' ? 'In Progress' : 'Not Started',
-          date: t.due_date ? `Due ${format(parseISO(t.due_date), 'MMM d')}` : '',
-          dueDate: t.due_date,
-          progress: t.status === 'completed' ? 100 : t.status === 'in_progress' ? 50 : 0,
-          color: t.status === 'completed' ? 'bg-emerald' : t.status === 'in_progress' ? 'bg-accent' : 'bg-deep-400',
-          tag: t.status === 'completed' ? 'Done' : t.status === 'in_progress' ? 'On Track' : 'Upcoming',
-          tagColor: t.status === 'completed' ? 'bg-emerald/8 text-emerald-dark' : t.status === 'in_progress' ? 'bg-accent/8 text-accent-dark' : 'bg-amber/8 text-amber-dark',
-        }))
+        const mapped = (data as TaskRow[]).map((t) => {
+          const status: Milestone['status'] = t.status === 'completed' ? 'Completed' : t.status === 'in_progress' ? 'In Progress' : 'Not Started'
+          const tag: Milestone['tag'] = t.status === 'completed' ? 'Done' : t.status === 'in_progress' ? 'On Track' : 'Upcoming'
+          return {
+            phase: t.title,
+            status,
+            date: t.due_date ? `Due ${format(parseISO(t.due_date), 'MMM d')}` : '',
+            dueDate: t.due_date,
+            progress: t.status === 'completed' ? 100 : t.status === 'in_progress' ? 50 : 0,
+            color: t.status === 'completed' ? 'bg-emerald' : t.status === 'in_progress' ? 'bg-accent' : 'bg-deep-400',
+            tag,
+            tagColor: t.status === 'completed' ? 'bg-emerald/8 text-emerald-dark' : t.status === 'in_progress' ? 'bg-accent/8 text-accent-dark' : 'bg-amber/8 text-amber-dark',
+          }
+        })
         setMilestones(mapped)
       } else {
         setMilestones([])
@@ -89,16 +249,17 @@ export default function Projects() {
         .select('*, profiles:user_id(id, full_name, role)')
         .eq('project_id', activeTab)
 
+      if (cancelled) return
       if (data) {
-        const mapped = data.map((m: any) => {
-          const profile = m.profiles || {}
-          const fullName: string = profile.full_name || 'Unknown'
+        const mapped = (data as unknown as ProjectMemberRow[]).map((m) => {
+          const profile = singleProfile(m.profiles)
+          const fullName: string = profile?.full_name || 'Unknown'
           const initials = fullName.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()
           return {
             initials,
             name: fullName,
-            role: m.role || 'Member',
-            color: 'from-accent to-accent-dark',
+            role: projectRoleLabel(m.role, profile?.role),
+            color: 'bg-accent-dark',
           }
         })
         setTeamMembers(mapped)
@@ -115,8 +276,9 @@ export default function Projects() {
         .order('created_at', { ascending: false })
         .limit(10)
 
+      if (cancelled) return
       if (data) {
-        const mapped = data.map((t: any) => ({
+        const mapped = (data as TaskRow[]).map((t) => ({
           title: t.title,
           status: t.status,
           assignee: t.assigned_to ? 'Assigned' : 'Unassigned',
@@ -138,8 +300,9 @@ export default function Projects() {
         .order('updated_at', { ascending: false })
         .limit(5)
 
+      if (cancelled) return
       if (data) {
-        const mapped = data.map((t: any) => ({
+        const mapped = (data as TaskRow[]).map((t) => ({
           action: `${t.status === 'completed' ? 'completed' : 'updated'} "${t.title}"`,
           time: t.updated_at ? format(parseISO(t.updated_at), 'MMM d, h:mm a') : 'Now',
           icon: t.status === 'completed' ? CheckCircle2 : Clock,
@@ -151,17 +314,25 @@ export default function Projects() {
       }
     }
 
-    fetchMilestones()
-    fetchTeamMembers()
-    fetchSprintTasks()
-    fetchActivityLog()
+    queueMicrotask(() => {
+      if (cancelled) return
+      setMilestones([])
+      setTeamMembers([])
+      setSprintTasks([])
+      setActivityLog([])
+      fetchMilestones()
+      fetchTeamMembers()
+      fetchSprintTasks()
+      fetchActivityLog()
+    })
+    return () => { cancelled = true }
   }, [activeTab])
 
   const completedMilestones = milestones.filter(m => m.status === 'Completed').length
   const pendingMilestones = milestones.filter(m => m.status !== 'Completed').length
   const projectProgress = milestones.length > 0 ? Math.round((completedMilestones / milestones.length) * 100) : 0
   const nextMilestone = [...milestones]
-    .filter(m => m.dueDate)
+    .filter((m): m is Milestone & { dueDate: string } => Boolean(m.dueDate))
     .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())[0]
 
   return (
@@ -178,6 +349,11 @@ export default function Projects() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          {(['active', 'archived'] as const).map(view => (
+            <button key={view} onClick={() => setProjectView(view)} className={`btn text-xs py-2 px-4 rounded-full ${projectView === view ? 'btn-primary' : 'btn-ghost'}`}>
+              {view === 'active' ? 'Active' : 'Archived'}
+            </button>
+          ))}
           <button onClick={() => setShowNewProject(true)} className="btn btn-primary text-xs py-2 px-4 rounded-full">
             <Plus className="h-3.5 w-3.5" />
             New Project
@@ -187,7 +363,7 @@ export default function Projects() {
 
       {/* Project tabs */}
       <div className="flex items-center gap-1 mb-5 border-b border-border-cream pb-2">
-        {tabs.map((tab) => (
+        {visibleTabs.map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
@@ -213,14 +389,20 @@ export default function Projects() {
       </div>
 
       {/* Project overview card */}
-      {tabs.length > 0 && (() => {
-        const active = tabs.find(t => t.id === activeTab)
+      {visibleTabs.length > 0 && (() => {
+        const active = visibleTabs.find(t => t.id === activeTab)
         return (
           <div className="glass-card p-5 mb-5">
             <div className="flex items-start justify-between mb-3">
               <div>
                 <h3 className="text-base font-bold text-deep-50">{active?.name || 'Project'}</h3>
                 {active?.description && <p className="text-xs text-deep-300 mt-1">{active.description}</p>}
+                {active?.archivedAt && <p className="mt-1 text-[11px] font-semibold text-amber-dark">Archived project</p>}
+                <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-deep-400">
+                  <span className="rounded bg-surface-warm px-2 py-1">Course: {active?.courseLabel || 'Not assigned'}</span>
+                  <span className="rounded bg-surface-warm px-2 py-1">Year: {active?.yearLabel || 'No year'}</span>
+                  <span className="rounded bg-surface-warm px-2 py-1">Section: {active?.sectionLabel || 'No section'}</span>
+                </div>
               </div>
               <span className="tag-pill bg-emerald/8 text-emerald-dark flex items-center gap-1.5 text-[10px]">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald" />
@@ -248,6 +430,9 @@ export default function Projects() {
           </div>
         )
       })()}
+      {tabs.length > 0 && visibleTabs.length === 0 && (
+        <div className="glass-card p-8 text-center text-xs text-deep-400">No {projectView} projects.</div>
+      )}
 
       {/* Milestones + Team */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
@@ -299,7 +484,7 @@ export default function Projects() {
             ) : (
               teamMembers.map((member, i) => (
                 <div key={i} className="flex items-center gap-3 p-3 rounded-lg bg-surface-warm">
-                  <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${member.color} text-white text-sm font-bold`}>
+                  <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${member.color} text-white text-sm font-bold shadow-sm`}>
                     {member.initials}
                   </div>
                   <div className="flex-1">
@@ -395,15 +580,28 @@ export default function Projects() {
                   autoFocus
                 />
               </div>
+              <div>
+                <label className="block text-xs font-medium text-deep-400 mb-1.5">Course *</label>
+                <select
+                  className="input-field w-full"
+                  value={newProjectSectionId}
+                  onChange={e => setNewProjectSectionId(e.target.value)}
+                >
+                  <option value="">Select course section</option>
+                  {courseOptions.map(course => <option key={course.id} value={course.id}>{course.label}</option>)}
+                </select>
+                {courseOptions.length === 0 && <p className="mt-1 text-[11px] text-deep-400">Admin must assign you to a course section before creating a course project.</p>}
+              </div>
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button onClick={() => setShowNewProject(false)} className="btn btn-ghost text-xs px-4 py-2 rounded-lg">Cancel</button>
                 <button
                   onClick={async () => {
-                    if (!newProjectName.trim()) return
+                    if (!newProjectName.trim() || !newProjectSectionId) return
                     setCreatingProject(true)
                     const { error } = await supabase.from('projects').insert({
                       name: newProjectName.trim(),
                       created_by: user?.id,
+                      section_id: newProjectSectionId,
                     })
                     if (error) {
                       toast.error('Failed to create project', { description: error.message })
@@ -411,14 +609,13 @@ export default function Projects() {
                       toast.success('Project created', { description: newProjectName.trim() })
                       setShowNewProject(false)
                       setNewProjectName('')
-                       const { data } = await supabase.from('projects').select('id, name, description, status').order('created_at', { ascending: true })
-                       if (data) {
-                         setTabs(data.map((p: any) => ({ id: p.id, name: p.name, description: p.description, status: p.status === 'delayed' ? 'delayed' : 'active' })))
-                       }
+                      setNewProjectSectionId('')
+                      const { data } = await supabase.from('projects').select('id, name, description, status, archived_at, section_id, course_sections(id, name, code, year_level, section)').order('created_at', { ascending: true })
+                      if (data) setTabs((data as ProjectRow[]).map(toProjectTab))
                     }
                     setCreatingProject(false)
                   }}
-                  disabled={creatingProject || !newProjectName.trim()}
+                  disabled={creatingProject || !newProjectName.trim() || !newProjectSectionId}
                   className="btn btn-primary text-xs px-5 py-2 rounded-lg"
                 >
                   {creatingProject ? 'Creating...' : 'Create Project'}

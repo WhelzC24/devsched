@@ -1,16 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Bell, Moon, LayoutGrid, FileText } from 'lucide-react'
-
-const SETTINGS_KEY = 'devsched-preferences'
-
-interface Setting {
-  id: string
-  label: string
-  description: string
-  icon: React.ElementType
-  value: boolean
-  persist?: boolean
-}
+import { loadSettings, persistSettings, type Setting } from './preferencesStorage'
 
 const defaults: Setting[] = [
   { id: 'notifications', label: 'Email notifications', description: 'Receive task reminders and updates via email.', icon: Bell, value: true, persist: true },
@@ -19,39 +9,8 @@ const defaults: Setting[] = [
   { id: 'compact', label: 'Compact lists', description: 'Show smaller rows in tables and lists.', icon: LayoutGrid, value: false, persist: true },
 ]
 
-function loadSettings(): Setting[] {
-  try {
-    const raw = localStorage.getItem(SETTINGS_KEY)
-    if (!raw) return defaults
-    const saved = JSON.parse(raw) as Record<string, boolean>
-    return defaults.map(s => ({ ...s, value: saved[s.id] ?? s.value }))
-  } catch {
-    return defaults
-  }
-}
-
-function persistSettings(settings: Setting[]) {
-  const obj: Record<string, boolean> = {}
-  settings.forEach(s => { if (s.persist) obj[s.id] = s.value })
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(obj))
-}
-
 function applyDarkMode(isDark: boolean) {
   document.documentElement.classList.toggle('dark', isDark)
-}
-
-export function initDarkMode() {
-  try {
-    const raw = localStorage.getItem(SETTINGS_KEY)
-    if (raw) {
-      const saved = JSON.parse(raw) as Record<string, boolean>
-      if (saved.dark) {
-        document.documentElement.classList.add('dark')
-        return
-      }
-    }
-  } catch {}
-  document.documentElement.classList.remove('dark')
 }
 
 function Toggle({ checked, onChange }: { checked: boolean; onChange: () => void }) {
@@ -65,7 +24,7 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: () => void 
 }
 
 export default function Preferences() {
-  const [settings, setSettings] = useState<Setting[]>(loadSettings)
+  const [settings, setSettings] = useState<Setting[]>(() => loadSettings(defaults))
   const [saved, setSaved] = useState(false)
 
   useEffect(() => {

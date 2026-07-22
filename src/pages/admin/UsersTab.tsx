@@ -4,15 +4,22 @@ import { toast } from 'sonner'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 
+type ProfileRow = {
+  id: string
+  full_name: string | null
+  email: string | null
+  role: string | null
+}
+
 export default function UsersTab() {
   const navigate = useNavigate()
-  const [users, setUsers] = useState<any[]>([])
+  const [users, setUsers] = useState<ProfileRow[]>([])
   const [counts, setCounts] = useState({ students: 0, instructors: 0, admins: 0 })
   const [searchQuery, setSearchQuery] = useState('')
 
   useEffect(() => {
     supabase.from('profiles').select('*').order('full_name', { ascending: true }).then(({ data }) =>
-      setUsers(data || [])
+      setUsers((data || []) as ProfileRow[])
     )
     supabase.from('profiles').select('role', { count: 'exact', head: true }).eq('role', 'student').then(({ count }) => setCounts(c => ({ ...c, students: count ?? 0 })))
     supabase.from('profiles').select('role', { count: 'exact', head: true }).eq('role', 'instructor').then(({ count }) => setCounts(c => ({ ...c, instructors: count ?? 0 })))
@@ -28,7 +35,7 @@ export default function UsersTab() {
 
   function exportList() {
     const csv = [['Name', 'Email', 'Role'].join(',')]
-    users.forEach((u: any) => csv.push([u.full_name || '', u.email || '', u.role || ''].join(',')))
+    users.forEach((u) => csv.push([u.full_name || '', u.email || '', u.role || ''].join(',')))
     const blob = new Blob([csv.join('\n')], { type: 'text/csv' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -95,12 +102,12 @@ export default function UsersTab() {
             <tbody>
               {filtered.length === 0 ? (
                 <tr><td colSpan={5} className="text-center text-xs text-deep-400 py-8">No users found.</td></tr>
-              ) : filtered.map((u: any, i: number) => (
+              ) : filtered.map((u, i) => (
                 <tr key={u.id || i}>
                   <td className="font-medium text-deep-50 text-xs">{u.full_name || '—'}</td>
                   <td className="text-deep-400 text-[11px]">{u.email || '—'}</td>
                   <td>
-                    <span className={`tag-pill text-[8px] ${roleBadge(u.role)}`}>
+                    <span className={`tag-pill text-[8px] ${roleBadge(u.role || 'student')}`}>
                       {u.role ? u.role.charAt(0).toUpperCase() + u.role.slice(1) : 'Student'}
                     </span>
                   </td>

@@ -54,6 +54,16 @@ describe('mockup data removal', () => {
     expect(text).toContain("order('event_date'")
   })
 
+  it('keeps admin institutional event deletion available in calendar and RLS', () => {
+    const calendar = source('src/components/AcademicCalendar.tsx')
+    const migration = source('supabase/migrations/20260719_002_deduplicate_institutional_event_policies.sql')
+
+    expect(calendar).toContain('handleDeleteEvent')
+    expect(calendar).toContain('showDelete && !ev.id.toString().startsWith')
+    expect(migration).toContain('Users and admins can delete institutional events')
+    expect(migration).toContain("profiles.role = 'admin'")
+  })
+
   it('keeps Drizzle out of the browser task data path', () => {
     const hook = source('src/hooks/useTasks.ts')
     const pkg = source('package.json')
@@ -73,6 +83,21 @@ describe('mockup data removal', () => {
     expect(text).toContain('setFullName(data.full_name || userFullName)')
   })
 
+  it('keeps student profile course, year, and section labels separate', () => {
+    const profile = source('src/pages/Profile.tsx')
+    const layout = source('src/components/Layout.tsx')
+
+    expect(profile).toContain("label: role === 'student' ? 'Course' : 'Department'")
+    expect(profile).toContain("{ label: 'Year', value: studentSection?.year_level || yearLevel || '—' }")
+    expect(profile).toContain("{ label: 'Section', value: studentSection?.section || '—' }")
+    expect(profile).toContain("const SECTION_OPTIONS = ['Block A', 'Block B'] as const")
+    expect(profile).toContain('Admins manage official section assignment.')
+    expect(layout).toContain('Course: {courseName(studentSection)}')
+    expect(layout).toContain("Year: {studentSection.year_level || 'No year'}")
+    expect(layout).toContain("Section: {studentSection.section || 'No section'}")
+    expect(layout).not.toContain("'3B · Computer Science'")
+  })
+
   it('uses the shared recent alerts card on student and instructor dashboards', () => {
     const studentDashboard = source('src/pages/Dashboard.tsx')
     const instructorDashboard = source('src/pages/instructor/DashboardTab.tsx')
@@ -82,6 +107,18 @@ describe('mockup data removal', () => {
     expect(instructorDashboard).toContain('<RecentAlertsCard search={search} />')
     expect(recentAlertsCard).toContain('Recent Alerts')
     expect(recentAlertsCard).toContain('getRecentAlerts(notifications)')
+  })
+
+  it('computes dashboard group project progress from real project tasks and members', () => {
+    const dashboard = source('src/pages/Dashboard.tsx')
+    const helper = source('src/pages/dashboardGroupProjects.ts')
+
+    expect(dashboard).toContain(".from('project_members')")
+    expect(dashboard).toContain(".from('tasks')")
+    expect(dashboard).toContain('getDashboardGroupProjects')
+    expect(dashboard).not.toContain('p.progress as number')
+    expect(dashboard).not.toContain('member_count')
+    expect(helper).toContain("task.status === 'completed'")
   })
 
   it('does not expose third-party API sync in the instructor portal', () => {

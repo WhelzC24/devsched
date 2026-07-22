@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from 'react'
+import { useEffect, useState, useCallback, useId, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 
 export type NotificationType = 'task_assigned' | 'task_completed' | 'task_due_soon' | 'project_update' | 'new_enrollment' | 'new_event' | 'system_alert' | 'urgent_admin' | 'info' | 'announcement' | 'emergency' | 'holiday'
@@ -20,6 +20,8 @@ export type AppNotification = {
 // the others refetch to stay in sync. The source instance skips the
 // refetch so its optimistic update isn't overwritten.
 type ChangeListener = () => void
+type NotificationReadRow = { notification_id: string }
+type NotificationInsertPayload = { new: AppNotification }
 const changeListeners = new Set<ChangeListener>()
 let mutationSourceId: string | null = null
 
@@ -39,7 +41,7 @@ export default function useNotifications() {
   const [unreadCount, setUnreadCount] = useState(0)
   const [loading, setLoading] = useState(true)
   const userIdRef = useRef<string | null>(null)
-  const instanceId = useRef(Math.random().toString(36).slice(2, 9))
+  const instanceId = useId()
 
   // Get current user ID once
   useEffect(() => {
@@ -84,7 +86,7 @@ export default function useNotifications() {
 
       const personal = (personalResult.data || []) as AppNotification[]
       const broadcasts = (broadcastResult.data || []) as AppNotification[]
-      const readBroadcastIds = new Set((readsResult.data || []).map((r: any) => r.notification_id))
+      const readBroadcastIds = new Set(((readsResult.data || []) as NotificationReadRow[]).map(r => r.notification_id))
 
       // Merge: personal notifications keep their `read` column,
       // broadcasts get read state from the junction table
@@ -99,16 +101,16 @@ export default function useNotifications() {
     finally { setLoading(false) }
   }, [])
 
-  useEffect(() => { fetch() }, [fetch])
+  useEffect(() => { queueMicrotask(() => void fetch()) }, [fetch])
 
   // Cross-instance sync: refetch when another instance mutates
   useEffect(() => {
     return subscribeToChanges(() => {
-      if (mutationSourceId !== instanceId.current) {
+      if (mutationSourceId !== instanceId) {
         fetch()
       }
     })
-  }, [fetch])
+  }, [fetch, instanceId])
 
   // Real-time subscription for new notifications (personal + broadcasts)
   useEffect(() => {
@@ -129,7 +131,7 @@ export default function useNotifications() {
           table: 'notifications',
           filter: `user_id=eq.${user.id}`,
         },
-        (payload: any) => {
+        (payload: NotificationInsertPayload) => {
           if (cancelled) return
           const newNotif = payload.new as AppNotification
           if (newNotif?.id) {
@@ -148,7 +150,7 @@ export default function useNotifications() {
           table: 'notifications',
           filter: 'user_id=is.null',
         },
-        (payload: any) => {
+        (payload: NotificationInsertPayload) => {
           if (cancelled) return
           const newNotif = payload.new as AppNotification
           if (newNotif?.id) {
@@ -169,7 +171,7 @@ export default function useNotifications() {
 
   // Ref to avoid stale closures
   const notificationsRef = useRef(notifications)
-  notificationsRef.current = notifications
+  useEffect(() => { notificationsRef.current = notifications }, [notifications])
 
   // Mark one notification as read.
   // Personal (user_id = current user): UPDATE notifications SET read = true
@@ -199,13 +201,13 @@ export default function useNotifications() {
           .eq('id', id)
         if (error) throw error
       }
-      notifyOthers(instanceId.current)
+      notifyOthers(instanceId)
     } catch {
       // Rollback on failure
       setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: false } : n))
       setUnreadCount(c => c + 1)
     }
-  }, [])
+  }, [instanceId])
 
   // Mark all notifications as read.
   // Personal: batch UPDATE. Broadcasts: batch INSERT into notification_reads.
@@ -241,13 +243,13 @@ export default function useNotifications() {
         if (error) throw error
       }
 
-      notifyOthers(instanceId.current)
+      notifyOthers(instanceId)
     } catch {
       // Rollback
       setNotifications(snapshot)
       setUnreadCount(snapshot.filter(n => !n.read).length)
     }
-  }, [])
+  }, [instanceId])
 
   // Create notification for current user
   const createNotification = useCallback(async (notif: {

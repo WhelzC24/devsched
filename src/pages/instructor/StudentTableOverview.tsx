@@ -2,8 +2,41 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
 import { toast } from 'sonner'
 
+type StudentRow = {
+  id: string
+  full_name: string | null
+}
+
+type EnrollmentRow = {
+  student_id: string
+  course_sections: { name: string | null } | { name: string | null }[] | null
+}
+
+type TaskRow = {
+  due_date: string | null
+  status: string | null
+  assigned_to: string | null
+}
+
+type OverviewRow = {
+  id: string
+  name: string
+  section: string
+  tasksDue7: string
+  workload: number
+  workloadColor: string
+  completion: number
+  lastActive: string
+  status: string
+  statusColor: string
+}
+
+function singleSection(section: EnrollmentRow['course_sections']) {
+  return Array.isArray(section) ? section[0] ?? null : section
+}
+
 function StudentTableOverview() {
-  const [rows, setRows] = useState<any[]>([])
+  const [rows, setRows] = useState<OverviewRow[]>([])
   const [loading, setLoading] = useState(true)
 
   function handleExportCSV() {
@@ -51,8 +84,8 @@ function StudentTableOverview() {
         // Build section lookup
         const sectionByStudent: Record<string, string> = {}
         if (enrollments) {
-          for (const e of enrollments) {
-            sectionByStudent[e.student_id] = (e as any).course_sections?.name || '—'
+          for (const e of enrollments as unknown as EnrollmentRow[]) {
+            sectionByStudent[e.student_id] = singleSection(e.course_sections)?.name || '—'
           }
         }
 
@@ -61,7 +94,7 @@ function StudentTableOverview() {
         const sevenDaysLater = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
         const tasksByStudent: Record<string, { due7: number; total: number; completed: number }> = {}
         if (tasks) {
-          for (const t of tasks) {
+          for (const t of tasks as TaskRow[]) {
             if (!t.assigned_to) continue
             if (!tasksByStudent[t.assigned_to]) {
               tasksByStudent[t.assigned_to] = { due7: 0, total: 0, completed: 0 }
@@ -77,7 +110,7 @@ function StudentTableOverview() {
           }
         }
 
-        const computed = students.map((s: any) => {
+        const computed = (students as StudentRow[]).map((s) => {
           const taskStats = tasksByStudent[s.id] || { due7: 0, total: 0, completed: 0 }
           const workload = taskStats.total > 0 ? Math.round((taskStats.due7 / Math.max(taskStats.total, 1)) * 100) : 0
           const completion = taskStats.total > 0 ? Math.round((taskStats.completed / taskStats.total) * 100) : 0

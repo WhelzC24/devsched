@@ -1,8 +1,8 @@
 # DevSched Design System
 
-Visual extraction performed from the running Vite app with Playwright MCP on `http://localhost:5173`.
+Visual extraction performed from the running Vite app with Playwright MCP on `http://127.0.0.1:5173`.
 
-Captured surfaces: `/auth`, all student routes, instructor dashboard tabs, admin dashboard tabs, and a 390px mobile viewport.
+Captured surfaces: `/auth`, student routes, native course/project workspaces, instructor dashboard tabs, admin dashboard tabs, admin oversight tabs, and a 390px mobile viewport.
 
 ## Visual Identity
 
@@ -25,13 +25,13 @@ The signature look is the combination of warm paper (`#f5f4ed`), terracotta (`#c
 | Deep 100 | `#2a2a27` | Emphasized body text |
 | Deep 200 | `#3d3d3a` | Primary body text |
 | Deep 300 | `#5e5d59` | Secondary text, nav links |
-| Deep 400 | `#7a786d` | Muted text, section labels |
-| Accent | `#c96442` | Primary CTA, active route bars, selected dates |
+| Deep 400 | `#66645b` | Muted text, section labels |
+| Accent | `#c96442` | Primary accent color; text/CTA variants use darker contrast-safe overrides |
 | Accent light | `#d97757` | Hover, instructor/admin accent icons |
 | Accent dark | `#b54f32` | Pressed and active text |
-| Rose | `#b53333` | Errors, critical alerts, destructive actions |
-| Amber | `#eab308` | Warnings, deadlines, admin status |
-| Emerald | `#17a34a` | Success, admin demo, published/live states |
+| Rose | `#7c1f1f` | Errors, critical alerts, destructive actions |
+| Amber | `#6f4a00` | Warnings, deadlines, admin status |
+| Emerald | `#075c27` | Success, admin demo, published/live states |
 | Cyan | `#3898ec` | Reserved cool focus color |
 
 ### Dark Palette
@@ -47,6 +47,10 @@ Dark mode exists through `.dark` overrides. It keeps the same warm temperature r
 | Border warm | `#3d3c38` | Dark stronger borders |
 | Foreground | `#c5c3bb` | Dark body text |
 | Accent | `#d97757` | Dark primary action |
+| Accent text | `#f0a17e` | Dark accent links, status labels, and selected-label text |
+| Rose | `#ffb0a8` | Dark error/critical labels |
+| Amber | `#ffd36b` | Dark warning/deadline labels |
+| Emerald | `#83e6a8` | Dark success/live labels |
 
 ## Typography
 
@@ -154,6 +158,15 @@ Examples:
 - “No upcoming events”
 - “No team members yet”
 
+### UX Language
+
+Labels should describe the academic action, not the database shape.
+
+- Use `Group Leader`, `Instructor`, `Student`, `Assignment`, `Submission`, `Roster`, and `Workspace` in user-facing UI.
+- Avoid exposing implementation terms such as `manager`, `member_id`, foreign keys, or raw table names.
+- Primary actions should state the result: `Publish Post`, `Create Assignment`, `Add Material`, `Submit Assignment`, `Review`, `Invite`, `Open Workspace`.
+- Empty and loading states should point to the next useful action rather than only reporting absence.
+
 ## Navigation
 
 ### Sidebar
@@ -177,12 +190,12 @@ Student sections:
 
 Instructor sections:
 
-- Instructor: Dashboard, My Students, Assignments, Group Projects, Calendar, Course Schedule
+- Instructor: Dashboard, Courses, My Students, Assignments, Group Projects, Calendar, Course Schedule
 - Settings: Profile, Preferences, Help
 
 Admin sections:
 
-- Admin: Institutional Calendar, Class Schedules, Announcements, Overview, Users, Audit Log
+- Admin: Institutional Calendar, Class Schedules, Announcements, Course Oversight, Project Oversight, Overview, Users, Audit Log
 - Settings: Profile, Preferences, Help
 
 ## Route Designs
@@ -209,7 +222,8 @@ Dashboard is a dense academic overview.
 - Greeting header with date and `New Task` button
 - Four stat cards in `grid-cols-2 lg:grid-cols-4`
 - Middle row: Today’s Tasks and compact month calendar
-- Bottom row: schedule timeline, project progress, recent alerts
+- Bottom row: schedule timeline, real group project progress, recent alerts
+- Group Project Progress lists the student's actual project memberships, task completion percent, member count, and links to the Project Workspace
 - Calendar uses terracotta filled circle for today and dot markers for events
 - Empty panels use dashed cream borders and supportive copy
 
@@ -244,22 +258,53 @@ Observed with Playwright.
 
 Projects is a collaborative thesis/project workspace.
 
-- Top header: page title, subtitle, Import CSV and New Project actions
-- Panels: Project Milestones, Team Members, Supervisor, Current Sprint Tasks, Team Activity Log
-- Empty states dominate when no data is present
-- Supervisor card uses avatar initials and read-only role copy
+- Top header: page title, subtitle, and `New Project` action
+- Project tabs switch between real Supabase projects
+- Overview card summarizes due date, progress, total tasks, pending work, and member count
+- Panels: Project Milestones, Team Members, Current Sprint Tasks, Team Activity Log
+- Stale placeholder actions now route to the Project Workspace: `Open Board`, `Manage Team`, and `Full Log`
 
 Observed with Playwright.
+
+### `/projects/:projectId`
+
+Project Workspace is the native Monday-inspired collaboration surface.
+
+- Header starts with `Back to projects`, `Native Project Workspace`, title, owner, due date, and status pill
+- Stat strip shows progress percentage, task count, and member count
+- Main board uses four editorial kanban columns: Backlog, Doing, Review, Done
+- Task cards show title, priority pill, description, due date, assignee, and status select for allowed users
+- Instructor/Group Leader actions: `Add Task`, `Invite`, and Group Leader or Member role selection
+- Student actions: move assigned/group tasks and `Post Comment`
+- Right-side/secondary panels show Project Comments, Team Workload, and Activity Feed
+- Empty columns use terse `No cards` copy inside warm dashed/soft panels
+
+Observed with Playwright for Student Demo, Instructor Demo, and mobile width.
 
 ### Student `/courses`
 
 Courses is a simple academic card catalog.
 
 - Summary header: course count, total credits, semester
-- Course cards show code, credits, title, schedule, room, instructor
+- Course cards show code, enrolled count, section title, instructor, and `Open Workspace`
 - Layout uses repeating ivory panels with compact metadata rows
 
 Observed with Playwright.
+
+### `/courses/:courseId`
+
+Course Workspace is the native Classroom-inspired academic workspace.
+
+- Header starts with `Back to courses`, course code, title, instructor, and compact counts for assignments/materials/students
+- Course Stream uses post cards with author, timestamp, and uppercase post-type pill
+- Instructor actions are embedded where they are needed: `Publish Post`, `Create Assignment`, and `Add Material`
+- Assignments show due date, priority, submission counts, submitted/graded state, and review controls
+- Student view shows submission status, grade/feedback when available, and `Submit Assignment`
+- Materials use simple title/link/description cards instead of a separate resource library metaphor
+- Roster panel shows enrolled students with names/emails
+- Footer note labels it as a native Classroom module, not an external API integration
+
+Observed with Playwright for Student Demo and Instructor Demo.
 
 ### Student `/progress`
 
@@ -343,6 +388,7 @@ The instructor role keeps the same shell but swaps the sidebar identity and rout
 Observed instructor tabs:
 
 - Dashboard
+- Courses
 - My Students
 - Assignments
 - Group Projects
@@ -351,8 +397,9 @@ Observed instructor tabs:
 
 Observed design notes:
 
-- Dashboard, students, and assignments currently render the role shell, route title, subtitle, and footer with little/no inner content in the captured state.
-- Group Projects has filter tabs (`All Projects`, `On Track`, `At Risk`, `Delayed`), a New Project action, four stat cards, and a loading project list.
+- Dashboard shows workload heatmap, group project status, recent alerts, and student workload overview.
+- Courses uses the same course card catalog and opens the native Course Workspace.
+- Group Projects has filter tabs (`All Projects`, `On Track`, `At Risk`, `Delayed`), a New Project action, stat cards, and workspace entry points.
 - Course Schedule uses a week label card, Add Schedule action, Weekly Class Schedule panel, Upcoming Deadlines panel, and Quick Actions list.
 - Instructor calendar route reuses the main Academic Calendar frontend.
 
@@ -365,6 +412,8 @@ Observed admin tabs:
 - Institutional Calendar
 - Class Schedules
 - Announcements
+- Course Oversight
+- Project Oversight
 - Overview
 - Users
 - Audit Log
@@ -372,6 +421,9 @@ Observed admin tabs:
 ### Admin Calendar
 
 Reuses the Academic Calendar frontend inside the admin shell. The page context changes to “Admin Panel” and “BISU Calape Campus”.
+
+- Day view event cards expose visible delete buttons for admins.
+- Month view keeps compact event chips and calendar-first scanning.
 
 ### Admin Class Schedules
 
@@ -391,6 +443,28 @@ Broadcast workflow.
 - Actions: New Announcement, Emergency Alert, Holiday Notice, Schedule Change, General Notice
 - Broadcast History panel shows loading state
 - Uses semantic action naming and warm card groupings
+
+### Admin Course Oversight
+
+Administrative visibility into course workspace health.
+
+- Four stat cards: Courses, Enrollments, Assignments, Submissions
+- Course cards show title/code, instructor, student count, assignments, posts, materials, open assignments, graded/submission ratio, and next due date
+- Each card includes `Open Workspace` to inspect the actual course stream, materials, assignments, submissions, and roster
+- Empty state is a centered dashed card: `No courses found.`
+
+Observed with Playwright.
+
+### Admin Project Oversight
+
+Administrative visibility into collaborative project health.
+
+- Four stat cards: Projects, Members, Tasks, Done
+- Project cards show owner, status, description, progress bar, completion percent, next due date, member/task/comment/activity counts
+- Each card includes `Open Workspace` to inspect the real project board, workload, comments, and activity
+- Progress bars use the same terracotta accent as dashboard completion indicators
+
+Observed with Playwright.
 
 ### Admin Overview
 
@@ -425,6 +499,7 @@ Captured mobile width: 390px.
 - Main content becomes single-column.
 - Auth page hides the desktop hero and centers the 400px form within mobile padding.
 - Dense boards and tables remain vertically stacked; horizontal chip groups scroll.
+- Project Workspace keeps the sidebar drawer pattern and stacks the header, board columns, comments, workload, and activity into a vertical reading flow.
 
 Observed mobile surfaces:
 
@@ -447,6 +522,7 @@ Observed mobile surfaces:
 - Controls use clear labels and role-specific aria labels in the shell.
 - Keyboard shortcuts: `Ctrl+1` dashboard, `Ctrl+2` tasks, `Ctrl+T` new task, `Ctrl+K` task search.
 - Toasts appear bottom-right with dark warm background and ivory text.
+- Text, chip, avatar, and table-header colors must pass contrast checks in both light and dark mode; avoid using pale background tokens such as `muted` as text colors.
 
 ## Implementation Sources
 
@@ -457,9 +533,13 @@ Primary design sources:
 - `src/pages/Auth.tsx`: auth landing and onboarding design
 - `src/pages/Dashboard.tsx`: student dashboard panels
 - `src/pages/Tasks.tsx`: kanban board and task modal
+- `src/pages/CourseWorkspace.tsx`: native course stream, materials, assignments, submissions, and roster
+- `src/pages/ProjectWorkspace.tsx`: native project board, comments, workload, activity, and invites
 - `src/pages/AdminDashboard.tsx`: admin tab router
+- `src/pages/admin/CoursesOversightTab.tsx`: admin course oversight cards and stats
+- `src/pages/admin/ProjectsOversightTab.tsx`: admin project oversight cards and stats
 - `src/pages/InstructorDashboard.tsx`: instructor tab router
-- `components.json`: shadcn/ui New York style with stone base and Lucide icons
+- `src/index.css`: custom component classes; old shadcn/ui wrappers have been removed from runtime source
 
 ## Playwright Coverage
 
@@ -470,7 +550,9 @@ The design extraction covered these live frontends:
 - `/tasks`
 - `/calendar`
 - `/projects`
+- `/projects/:projectId`
 - `/courses`
+- `/courses/:courseId`
 - `/progress`
 - `/priority-matrix`
 - `/resources`
@@ -486,6 +568,8 @@ The design extraction covered these live frontends:
 - `/admin-dashboard?tab=calendar`
 - `/admin-dashboard?tab=schedule`
 - `/admin-dashboard?tab=announcements`
+- `/admin-dashboard?tab=courses`
+- `/admin-dashboard?tab=projects`
 - `/admin-dashboard?tab=overview`
 - `/admin-dashboard?tab=users`
 - `/admin-dashboard?tab=audit`

@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import useTasks from '../hooks/useTasks'
 import useAuth from '../hooks/useAuth'
@@ -122,7 +122,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
   // Live events from DB
   const [liveEvents, setLiveEvents] = useState<CalendarEvent[]>([])
 
-  async function fetchLiveEvents() {
+  const fetchLiveEvents = useCallback(async () => {
     try {
       const { data: ievents } = await supabase
         .from('institutional_events')
@@ -145,11 +145,11 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
     } catch {
       setLiveEvents([])
     }
-  }
+  }, [year])
 
   useEffect(() => {
     fetchLiveEvents()
-  }, [year])
+  }, [fetchLiveEvents])
 
   const allEvents = liveEvents
 
@@ -439,7 +439,18 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                               <div key={ev.id} className={`${c.bg} ${c.border} border rounded-lg px-3 py-2`}>
                                 <div className="flex items-start justify-between gap-2">
                                   <div className="text-xs font-semibold text-ink">{ev.title}</div>
-                                  <span className={`inline-block h-1.5 w-1.5 rounded-full shrink-0 mt-0.5 ${c.dot}`} />
+                                  <div className="flex items-center gap-2">
+                                    <span className={`inline-block h-1.5 w-1.5 rounded-full shrink-0 ${c.dot}`} />
+                                    {showDelete && !ev.id.toString().startsWith('task-') && (
+                                      <button
+                                        onClick={(e) => { e.stopPropagation(); handleDeleteEvent(String(ev.id), ev.title) }}
+                                        className="text-muted hover:text-rose"
+                                        aria-label={`Delete ${ev.title}`}
+                                      >
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                      </button>
+                                    )}
+                                  </div>
                                 </div>
                                 {ev.time && <div className="mt-0.5 text-[10px] text-muted">{ev.time}</div>}
                               </div>

@@ -19,5 +19,5 @@ export default function ProtectedRoute({ children, roles }: Props) {
     return <Navigate to="/" replace />
   }
 
-  return children as any
+  return children
 }

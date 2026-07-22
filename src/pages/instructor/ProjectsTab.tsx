@@ -1,10 +1,80 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { Plus, CheckSquare, MessageSquare, ExternalLink, X, Bell, AlertTriangle, Send, ListTodo } from 'lucide-react'
 import { toast } from 'sonner'
 import { projectsService, projectMembersService, tasksService } from '../../lib/services'
 import useAuth from '../../hooks/useAuth'
+
+type CourseSection = { id: string; name: string; code: string | null; year_level: string | null; section: string | null }
+type StudentOption = { id: string; full_name: string | null }
+type ProjectRow = {
+  id: string
+  name: string
+  description: string | null
+  status: string | null
+  due_date: string | null
+  archived_at: string | null
+  section_id: string | null
+  course_sections: CourseSection | CourseSection[] | null
+}
+type TaskRow = {
+  id: string
+  title: string
+  description: string | null
+  status: string | null
+  priority: string | null
+  due_date: string | null
+  assigned_to: string | null
+}
+type TaskStatusRow = { status: string | null }
+type ProjectMember = {
+  user_id: string
+  profiles: { full_name: string | null } | { full_name: string | null }[] | null
+}
+type ProjectCard = {
+  id: string
+  name: string
+  team: string
+  status: string
+  statusColor: string
+  statusBg: string
+  archivedAt: string | null
+  progress: number
+  due: string
+  tasksTotal: number
+  tasksDone: number
+  tasksAtRisk: number
+  description: string
+  courseName: string | null
+  yearLevel: string | null
+  sectionName: string | null
+}
+
+type EnrollmentStudentRow = {
+  profiles: StudentOption | StudentOption[] | null
+}
+
+function singleProfile(profile: ProjectMember['profiles']) {
+  return Array.isArray(profile) ? profile[0] ?? null : profile
+}
+
+function errorMessage(err: unknown) {
+  return err instanceof Error ? err.message : 'Unknown error'
+}
+
+function singleSection(section: CourseSection | CourseSection[] | null) {
+  return Array.isArray(section) ? section[0] ?? null : section
+}
+
+function courseName(section: CourseSection | null) {
+  if (!section) return null
+  return section.code ? `${section.code} - ${section.name}` : section.name
+}
+
+function sectionOption(section: CourseSection) {
+  return [courseName(section), section.year_level ? `Year: ${section.year_level}` : null, section.section ? `Section: ${section.section}` : null].filter(Boolean).join(' | ')
+}
 
 /* ─── Modal helper ────────────────────────────── */
 function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
@@ -34,8 +104,8 @@ const STATUS_BADGE: Record<string, { label: string; color: string }> = {
 
 /* ─── Main component ──────────────────────────── */
 export default function ProjectsTab() {
-  const { /*user*/ } = useAuth()
-  const [projects, setProjects] = useState<any[]>([])
+  const { user } = useAuth()
+  const [projects, setProjects] = useState<ProjectCard[]>([])
   const [loading, setLoading] = useState(true)
   const [activeStatus, setActiveStatus] = useState('All Projects')
 
@@ -46,12 +116,13 @@ export default function ProjectsTab() {
   const [newDueDate, setNewDueDate] = useState('')
   const [newSection, setNewSection] = useState('')
   const [newStudents, setNewStudents] = useState<string[]>([])
-  const [courseSections, setCourseSections] = useState<any[]>([])
-  const [allStudents, setAllStudents] = useState<any[]>([])
+  const [newLeader, setNewLeader] = useState('')
+  const [courseSections, setCourseSections] = useState<CourseSection[]>([])
+  const [allStudents, setAllStudents] = useState<StudentOption[]>([])
 
   /* ── Task board state ── */
   const [expandedProject, setExpandedProject] = useState<string | null>(null)
-  const [tasks, setTasks] = useState<any[]>([])
+  const [tasks, setTasks] = useState<TaskRow[]>([])
   const [tasksLoading, setTasksLoading] = useState(false)
 
   /* ── Add Task modal ── */
@@ -61,10 +132,10 @@ export default function ProjectsTab() {
   const [taskDueDate, setTaskDueDate] = useState('')
   const [taskPriority, setTaskPriority] = useState('medium')
   const [taskAssignee, setTaskAssignee] = useState('')
-  const [projectMembers, setProjectMembers] = useState<any[]>([])
+  const [projectMembers, setProjectMembers] = useState<ProjectMember[]>([])
 
   /* ── Task detail / edit state ── */
-  const [selectedTask, setSelectedTask] = useState<any>(null)
+  const [selectedTask, setSelectedTask] = useState<TaskRow | null>(null)
 
   /* ── Alert Group modal ── */
   const [showAlertModal, setShowAlertModal] = useState(false)
@@ -74,29 +145,62 @@ export default function ProjectsTab() {
 
   /* ── Seed dropdown data ── */
   useEffect(() => {
-    supabase.from('course_sections').select('id, name').then(({ data }) => setCourseSections(data || []))
-    supabase.from('profiles').select('id, full_name').eq('role', 'student').then(({ data }) => setAllStudents(data || []))
-  }, [])
+    if (!user?.id) return
+    supabase
+      .from('course_sections')
+      .select('id, name, code, year_level, section')
+      .eq('instructor_id', user.id)
+      .order('name', { ascending: true })
+      .then(({ data }) => setCourseSections((data || []) as CourseSection[]))
+  }, [user?.id])
+
+  useEffect(() => {
+    let cancelled = false
+
+    queueMicrotask(() => {
+      if (cancelled) return
+      setNewStudents([])
+      setNewLeader('')
+      if (!newSection) {
+        setAllStudents([])
+        return
+      }
+
+      supabase
+        .from('enrollments')
+        .select('profiles:student_id(id, full_name)')
+        .eq('section_id', newSection)
+        .then(({ data }) => {
+          if (cancelled) return
+          setAllStudents(((data || []) as unknown as EnrollmentStudentRow[])
+            .map(row => Array.isArray(row.profiles) ? row.profiles[0] ?? null : row.profiles)
+            .filter((profile): profile is StudentOption => Boolean(profile)))
+        })
+    })
+
+    return () => { cancelled = true }
+  }, [newSection])
 
   /* ── Load projects ── */
-  async function loadProjects() {
+  const loadProjects = useCallback(async () => {
     try {
       const { data: projectData } = await supabase
         .from('projects')
-        .select('*')
+        .select('id, name, description, status, due_date, archived_at, section_id, course_sections(id, name, code, year_level, section)')
         .order('created_at', { ascending: false })
 
       if (!projectData) { setLoading(false); return }
 
       const enriched = await Promise.all(
-        projectData.map(async (p: any) => {
+        (projectData as ProjectRow[]).map(async (p) => {
+          const course = singleSection(p.course_sections)
           const { data: members } = await supabase
             .from('project_members')
             .select('user_id, profiles(full_name)')
             .eq('project_id', p.id)
 
           const teamNames = (members || [])
-            .map((m: any) => m.profiles?.full_name || '—')
+            .map((m) => singleProfile((m as unknown as ProjectMember).profiles)?.full_name || '—')
             .join(', ')
 
           const { data: tasksData } = await supabase
@@ -105,14 +209,19 @@ export default function ProjectsTab() {
             .eq('project_id', p.id)
 
           const totalTasks = tasksData?.length || 0
-          const doneTasks = tasksData?.filter((t: any) => t.status === 'completed').length || 0
-          const atRiskTasks = tasksData?.filter((t: any) => t.status === 'in_progress').length || 0
+          const taskStatuses = (tasksData || []) as TaskStatusRow[]
+          const doneTasks = taskStatuses.filter(t => t.status === 'completed').length
+          const atRiskTasks = taskStatuses.filter(t => t.status === 'in_progress').length
           const progress = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0
 
           let displayStatus = 'On Track'
           let statusColor = 'text-emerald'
           let statusBg = 'bg-emerald-500/15'
-          if (p.status === 'delayed' || progress < 30) {
+          if (p.archived_at) {
+            displayStatus = 'Archived'
+            statusColor = 'text-deep-300'
+            statusBg = 'bg-deep-600/30'
+          } else if (p.status === 'delayed' || progress < 30) {
             displayStatus = 'Delayed'
             statusColor = 'text-rose'
             statusBg = 'bg-rose-500/15'
@@ -129,6 +238,7 @@ export default function ProjectsTab() {
             status: displayStatus,
             statusColor,
             statusBg,
+            archivedAt: p.archived_at,
             progress,
             due: p.due_date
               ? new Date(p.due_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
@@ -137,6 +247,9 @@ export default function ProjectsTab() {
             tasksDone: doneTasks,
             tasksAtRisk: atRiskTasks,
             description: p.description || 'No description provided.',
+            courseName: courseName(course),
+            yearLevel: course?.year_level ?? null,
+            sectionName: course?.section ?? null,
           }
         })
       )
@@ -147,23 +260,28 @@ export default function ProjectsTab() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
-  useEffect(() => { loadProjects() }, [])
+  useEffect(() => { queueMicrotask(() => void loadProjects()) }, [loadProjects])
 
   /* ── New Project handlers ── */
   function toggleStudentSelection(studentId: string) {
-    setNewStudents(prev =>
-      prev.includes(studentId) ? prev.filter(id => id !== studentId) : [...prev, studentId]
-    )
+    setNewStudents(prev => {
+      if (prev.includes(studentId)) {
+        if (newLeader === studentId) setNewLeader('')
+        return prev.filter(id => id !== studentId)
+      }
+      return [...prev, studentId]
+    })
   }
 
   async function handleCreateProject() {
     if (!newName.trim()) return toast.error('Project name is required')
+    if (!newSection) return toast.error('Course section is required')
 
     try {
       // Create the project
-      const project = await projectsService.createProject(newName.trim(), newDesc.trim() || undefined)
+      const project = await projectsService.createProject(newName.trim(), newDesc.trim() || undefined, newSection)
 
       // Update due date if provided
       if (newDueDate) {
@@ -172,7 +290,7 @@ export default function ProjectsTab() {
 
       // Add selected students as members
       for (const studentId of newStudents) {
-        await projectMembersService.addMember(project.id, studentId)
+        await projectMembersService.addMember(project.id, studentId, studentId === newLeader ? 'manager' : 'member')
       }
 
       toast.success('Project created', { description: `"${newName}" with ${newStudents.length} team members` })
@@ -182,10 +300,11 @@ export default function ProjectsTab() {
       setNewDueDate('')
       setNewSection('')
       setNewStudents([])
+      setNewLeader('')
       setLoading(true)
       await loadProjects()
-    } catch (err: any) {
-      toast.error('Failed to create project', { description: err.message })
+    } catch (err: unknown) {
+      toast.error('Failed to create project', { description: errorMessage(err) })
     }
   }
 
@@ -199,14 +318,14 @@ export default function ProjectsTab() {
         .from('project_members')
         .select('user_id, profiles(full_name)')
         .eq('project_id', projectId)
-      setProjectMembers(members || [])
+      setProjectMembers((members || []) as unknown as ProjectMember[])
 
       const { data: taskData } = await supabase
         .from('tasks')
         .select('*')
         .eq('project_id', projectId)
         .order('created_at', { ascending: false })
-      setTasks(taskData || [])
+      setTasks((taskData || []) as TaskRow[])
     } catch (err) {
       console.error('Failed to load tasks:', err)
     } finally {
@@ -227,7 +346,7 @@ export default function ProjectsTab() {
         .select('*')
         .eq('project_id', projectId)
         .order('created_at', { ascending: false })
-      setTasks(taskData || [])
+      setTasks((taskData || []) as TaskRow[])
     } catch (err) {
       console.error('Failed to reload tasks:', err)
     }
@@ -258,8 +377,8 @@ export default function ProjectsTab() {
       setShowAddTask(false)
       await loadTasks(expandedProject)
       await loadProjects() // refresh stats
-    } catch (err: any) {
-      toast.error('Failed to create task', { description: err.message })
+    } catch (err: unknown) {
+      toast.error('Failed to create task', { description: errorMessage(err) })
     }
   }
 
@@ -275,10 +394,10 @@ export default function ProjectsTab() {
         await loadProjects() // refresh stats
       }
       if (selectedTask?.id === taskId) {
-        setSelectedTask((prev: any) => prev ? { ...prev, status: nextStatus } : null)
+        setSelectedTask(prev => prev ? { ...prev, status: nextStatus } : null)
       }
-    } catch (err: any) {
-      toast.error('Failed to update task', { description: err.message })
+    } catch (err: unknown) {
+      toast.error('Failed to update task', { description: errorMessage(err) })
     }
   }
 
@@ -322,18 +441,20 @@ export default function ProjectsTab() {
       setAlertTitle('')
       setAlertMessage('')
       setAlertProjectId(null)
-    } catch (err: any) {
-      toast.error('Failed to send alert', { description: err.message })
+    } catch (err: unknown) {
+      toast.error('Failed to send alert', { description: errorMessage(err) })
     }
   }
 
   /* ── Derived stats ── */
-  const onTrack = projects.filter(p => p.status === 'On Track').length
-  const atRisk = projects.filter(p => p.status === 'At Risk').length
-  const delayed = projects.filter(p => p.status === 'Delayed').length
+  const activeProjects = projects.filter(project => !project.archivedAt)
+  const onTrack = activeProjects.filter(p => p.status === 'On Track').length
+  const atRisk = activeProjects.filter(p => p.status === 'At Risk').length
+  const delayed = activeProjects.filter(p => p.status === 'Delayed').length
 
   const filteredProjects = projects.filter(p =>
-    activeStatus === 'All Projects' ||
+    (activeStatus === 'All Projects' && !p.archivedAt) ||
+    (activeStatus === 'Archived' && Boolean(p.archivedAt)) ||
     (activeStatus === 'On Track' && p.status === 'On Track') ||
     (activeStatus === 'At Risk' && p.status === 'At Risk') ||
     (activeStatus === 'Delayed' && p.status === 'Delayed')
@@ -345,7 +466,7 @@ export default function ProjectsTab() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1.5">
-          {['All Projects', 'On Track', 'At Risk', 'Delayed'].map((s) => (
+          {['All Projects', 'On Track', 'At Risk', 'Delayed', 'Archived'].map((s) => (
             <button key={s} onClick={() => setActiveStatus(s)} className={`tag-pill text-[10px] ${s === activeStatus ? 'bg-accent/20 text-accent-light' : 'bg-deep-600/30 text-deep-300 hover:text-white'}`}>
               {s}
             </button>
@@ -360,7 +481,7 @@ export default function ProjectsTab() {
       {/* Stats */}
       <div className="grid grid-cols-4 gap-3">
         <div className="stat-card">
-          <div className="text-2xl font-bold text-deep-50">{projects.length}</div>
+          <div className="text-2xl font-bold text-deep-50">{activeProjects.length}</div>
           <div className="text-[11px] text-deep-200">Active Projects</div>
         </div>
         <div className="stat-card">
@@ -395,6 +516,11 @@ export default function ProjectsTab() {
                     <span className={`tag-pill text-[8px] ${p.statusBg} ${p.statusColor}`}>{p.status}</span>
                   </div>
                   <p className="text-[10px] text-deep-400 mt-1">{p.description}</p>
+                  <div className="mt-2 flex flex-wrap gap-2 text-[10px] text-deep-400">
+                    <span className="rounded bg-deep-700/30 px-2 py-1">Course: {p.courseName || 'Not assigned'}</span>
+                    <span className="rounded bg-deep-700/30 px-2 py-1">Year: {p.yearLevel || 'No year'}</span>
+                    <span className="rounded bg-deep-700/30 px-2 py-1">Section: {p.sectionName || 'No section'}</span>
+                  </div>
                 </div>
               </div>
 
@@ -484,8 +610,8 @@ export default function ProjectsTab() {
                     <div className="text-[10px] text-deep-400 py-4 text-center">No tasks yet. Add one to get started.</div>
                   ) : (
                     <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-                      {tasks.map((t: any) => {
-                        const badge = STATUS_BADGE[t.status] || STATUS_BADGE.todo
+                      {tasks.map((t) => {
+                        const badge = STATUS_BADGE[t.status || 'todo'] || STATUS_BADGE.todo
                         return (
                           <div
                             key={t.id}
@@ -519,13 +645,13 @@ export default function ProjectsTab() {
                                   )}
                                   {t.assigned_to && (
                                     <span className="text-[9px] text-deep-400">
-                                      👤 {projectMembers.find((m: any) => m.user_id === t.assigned_to)?.profiles?.full_name || '—'}
+                                      👤 {singleProfile(projectMembers.find(m => m.user_id === t.assigned_to)?.profiles || null)?.full_name || '—'}
                                     </span>
                                   )}
                                 </div>
                               </div>
                               <button
-                                onClick={(e) => { e.stopPropagation(); handleTaskStatusToggle(t.id, t.status) }}
+                                onClick={(e) => { e.stopPropagation(); handleTaskStatusToggle(t.id, t.status || 'todo') }}
                                 className={`text-[9px] px-2 py-1 rounded shrink-0 transition-colors ${
                                   t.status === 'completed'
                                     ? 'bg-emerald-500/20 text-emerald hover:bg-emerald-500/30'
@@ -588,17 +714,18 @@ export default function ProjectsTab() {
               />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-deep-300 uppercase tracking-wider">Section</label>
+              <label className="text-[11px] font-semibold text-deep-300 uppercase tracking-wider">Course</label>
               <select
                 className="input-field mt-1.5 w-full text-xs py-2"
                 value={newSection}
                 onChange={(e) => setNewSection(e.target.value)}
               >
-                <option value="">Any Section</option>
-                {courseSections.map((s: any) => (
-                  <option key={s.id} value={s.id}>{s.name}</option>
-                ))}
+                  <option value="">Select handled course</option>
+                  {courseSections.map((s) => (
+                    <option key={s.id} value={s.id}>{sectionOption(s)}</option>
+                  ))}
               </select>
+              {courseSections.length === 0 && <p className="mt-1 text-[10px] text-deep-400">Admin must assign handled course sections before you can create group projects.</p>}
             </div>
           </div>
 
@@ -608,9 +735,9 @@ export default function ProjectsTab() {
             </label>
             <div className="mt-1.5 max-h-40 overflow-y-auto space-y-1 border border-deep-600/30 rounded-lg p-2">
               {allStudents.length === 0 ? (
-                <p className="text-[10px] text-deep-400 py-2 text-center">No students available</p>
+                <p className="text-[10px] text-deep-400 py-2 text-center">Select a course section with enrolled students first.</p>
               ) : (
-                allStudents.map((s: any) => (
+                allStudents.map((s) => (
                   <label
                     key={s.id}
                     className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md cursor-pointer transition-colors text-xs ${
@@ -632,9 +759,25 @@ export default function ProjectsTab() {
             </div>
           </div>
 
+          <div>
+            <label className="text-[11px] font-semibold text-deep-300 uppercase tracking-wider">Group Leader</label>
+            <select
+              className="input-field mt-1.5 w-full text-xs py-2"
+              value={newLeader}
+              onChange={(e) => setNewLeader(e.target.value)}
+              disabled={newStudents.length === 0}
+            >
+              <option value="">Select an assigned student</option>
+              {allStudents.filter(student => newStudents.includes(student.id)).map(student => (
+                <option key={student.id} value={student.id}>{student.full_name || 'Student'}</option>
+              ))}
+            </select>
+            <p className="mt-1 text-[10px] text-deep-400">Only students can be Group Leader. Instructors keep oversight as Instructor.</p>
+          </div>
+
           <div className="flex justify-end gap-2 pt-2">
             <button onClick={() => setShowNewModal(false)} className="btn btn-ghost text-xs py-2 px-4">Cancel</button>
-            <button onClick={handleCreateProject} className="btn btn-primary text-xs py-2 px-4">
+            <button onClick={handleCreateProject} disabled={!newSection} className="btn btn-primary text-xs py-2 px-4 disabled:opacity-60">
               <Plus className="h-3.5 w-3.5" />
               Create Project
             </button>
@@ -697,9 +840,9 @@ export default function ProjectsTab() {
               onChange={(e) => setTaskAssignee(e.target.value)}
             >
               <option value="">Unassigned</option>
-              {projectMembers.map((m: any) => (
+              {projectMembers.map((m) => (
                 <option key={m.user_id} value={m.user_id}>
-                  {m.profiles?.full_name || '—'}
+                  {singleProfile(m.profiles)?.full_name || '—'}
                 </option>
               ))}
             </select>

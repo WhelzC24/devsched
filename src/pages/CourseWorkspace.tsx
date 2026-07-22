@@ -9,6 +9,9 @@ type CourseSection = {
   id: string
   code: string | null
   name: string
+  year_level: string | null
+  section: string | null
+  class_code: string | null
   instructor_id: string
   profiles: { full_name: string | null } | null
 }
@@ -61,6 +64,41 @@ type AssignmentSubmission = {
   profiles: { full_name: string | null; email: string | null } | null
 }
 
+type CourseProject = {
+  id: string
+  name: string
+  status: string | null
+  due_date: string | null
+  progress: number
+  taskCount: number
+  completedTaskCount: number
+  openTaskCount: number
+  overdueTaskCount: number
+  myTaskCount: number
+  memberCount: number
+  groupLeader: string | null
+  latestActivity: string | null
+}
+
+type ProjectTaskSummary = {
+  project_id: string | null
+  status: string | null
+  due_date: string | null
+  assigned_to: string | null
+}
+
+type ProjectMemberSummary = {
+  project_id: string | null
+  role: string | null
+  profiles: { full_name: string | null; email: string | null; role: string | null } | { full_name: string | null; email: string | null; role: string | null }[] | null
+}
+
+type ProjectActivitySummary = {
+  project_id: string | null
+  summary: string | null
+  created_at: string
+}
+
 type ReviewDraft = {
   grade: string
   feedback: string
@@ -71,6 +109,13 @@ type AssignmentForm = {
   description: string
   priority: 'low' | 'medium' | 'high' | 'critical'
   dueDate: string
+}
+
+type ProjectForm = {
+  name: string
+  dueDate: string
+  memberIds: string[]
+  leaderId: string
 }
 
 const priorityClasses: Record<string, string> = {
@@ -87,6 +132,25 @@ function formatDate(value: string | null) {
 
 function formatDateTime(value: string) {
   return new Date(value).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+}
+
+function isTaskOpen(status: string | null) {
+  return status !== 'completed' && status !== 'cancelled'
+}
+
+function isOverdue(value: string | null) {
+  if (!value) return false
+  const due = new Date(value)
+  due.setHours(23, 59, 59, 999)
+  return due < new Date()
+}
+
+function isDueWithinDays(value: string | null, days: number) {
+  if (!value) return false
+  const due = new Date(value)
+  const end = new Date()
+  end.setDate(end.getDate() + days)
+  return due <= end
 }
 
 function toSingleProfile<T extends { profiles: { full_name: string | null; email?: string | null } | { full_name: string | null; email?: string | null }[] | null }>(row: T) {
@@ -106,6 +170,7 @@ export default function CourseWorkspace() {
   const [assignments, setAssignments] = useState<CourseTask[]>([])
   const [roster, setRoster] = useState<Enrollment[]>([])
   const [submissions, setSubmissions] = useState<AssignmentSubmission[]>([])
+  const [projects, setProjects] = useState<CourseProject[]>([])
   const [postForm, setPostForm] = useState({ title: '', body: '' })
   const [materialForm, setMaterialForm] = useState({ title: '', description: '', url: '' })
   const [assignmentForm, setAssignmentForm] = useState<AssignmentForm>({
@@ -114,26 +179,49 @@ export default function CourseWorkspace() {
     priority: 'medium',
     dueDate: '',
   })
+  const [projectForm, setProjectForm] = useState<ProjectForm>({ name: '', dueDate: '', memberIds: [], leaderId: '' })
   const [submissionDrafts, setSubmissionDrafts] = useState<Record<string, string>>({})
   const [reviewDrafts, setReviewDrafts] = useState<Record<string, ReviewDraft>>({})
   const [saving, setSaving] = useState(false)
 
-  const canTeach = user?.role === 'instructor' || user?.role === 'admin'
+  const canTeach = user?.role === 'admin' || (user?.role === 'instructor' && course?.instructor_id === user.id)
+
+  const clearWorkspace = useCallback(() => {
+    setCourse(null)
+    setPosts([])
+    setMaterials([])
+    setAssignments([])
+    setRoster([])
+    setSubmissions([])
+    setProjects([])
+  }, [])
 
   const loadWorkspace = useCallback(async () => {
-    if (!courseId) return
+    if (!courseId) {
+      clearWorkspace()
+      setLoading(false)
+      return
+    }
     setLoading(true)
+    clearWorkspace()
 
     try {
       const { data: courseData, error: courseError } = await supabase
         .from('course_sections')
-        .select('id, name, code, instructor_id, profiles:instructor_id(full_name)')
+        .select('id, name, code, year_level, section, instructor_id, profiles:instructor_id(full_name)')
         .eq('id', courseId)
         .single()
 
       if (courseError) throw courseError
 
-      const [postsResult, materialsResult, tasksResult, rosterResult] = await Promise.all([
+      const normalizedCourse = toSingleProfile({ ...(courseData as unknown as CourseSection), class_code: null })
+      if (user?.role === 'admin' || (user?.role === 'instructor' && normalizedCourse.instructor_id === user.id)) {
+        const { data: classCode, error: classCodeError } = await supabase.rpc('get_course_class_code', { p_section_id: courseId })
+        if (classCodeError) throw classCodeError
+        normalizedCourse.class_code = classCode
+      }
+
+      const [postsResult, materialsResult, tasksResult, rosterResult, projectsResult] = await Promise.all([
         supabase
           .from('course_posts')
           .select('id, title, body, post_type, created_at, profiles:author_id(full_name)')
@@ -153,16 +241,35 @@ export default function CourseWorkspace() {
           .from('enrollments')
           .select('id, student_id, profiles:student_id(full_name, email)')
           .eq('section_id', courseId),
+        supabase
+          .from('projects')
+          .select('id, name, status, due_date')
+          .eq('section_id', courseId)
+          .is('archived_at', null)
+          .order('created_at', { ascending: false }),
       ])
 
       if (postsResult.error) throw postsResult.error
       if (materialsResult.error) throw materialsResult.error
       if (tasksResult.error) throw tasksResult.error
       if (rosterResult.error) throw rosterResult.error
+      if (projectsResult.error) throw projectsResult.error
 
       const courseTasks = (tasksResult.data ?? []) as CourseTask[]
       const taskIds = courseTasks.map(task => task.id)
       let submissionRows: AssignmentSubmission[] = []
+      let projectRows: CourseProject[] = ((projectsResult.data ?? []) as Array<Pick<CourseProject, 'id' | 'name' | 'status' | 'due_date'>>).map(project => ({
+        ...project,
+        progress: 0,
+        taskCount: 0,
+        completedTaskCount: 0,
+        openTaskCount: 0,
+        overdueTaskCount: 0,
+        myTaskCount: 0,
+        memberCount: 0,
+        groupLeader: null,
+        latestActivity: null,
+      }))
 
       if (taskIds.length > 0) {
         const { data, error } = await supabase
@@ -175,20 +282,70 @@ export default function CourseWorkspace() {
         submissionRows = ((data ?? []) as unknown as AssignmentSubmission[]).map(toSingleProfile)
       }
 
-      setCourse(toSingleProfile(courseData as unknown as CourseSection))
+      const projectIds = projectRows.map(project => project.id)
+      if (projectIds.length > 0) {
+        const [projectTasksResult, projectMembersResult, projectActivityResult] = await Promise.all([
+          supabase
+            .from('tasks')
+            .select('project_id, status, due_date, assigned_to')
+            .in('project_id', projectIds),
+          supabase
+            .from('project_members')
+            .select('project_id, role, profiles:user_id(full_name, email, role)')
+            .in('project_id', projectIds),
+          supabase
+            .from('project_activity')
+            .select('project_id, summary, created_at')
+            .in('project_id', projectIds)
+            .order('created_at', { ascending: false }),
+        ])
+
+        if (projectTasksResult.error) throw projectTasksResult.error
+        if (projectMembersResult.error) throw projectMembersResult.error
+        if (projectActivityResult.error) throw projectActivityResult.error
+
+        const projectTasks = (projectTasksResult.data ?? []) as ProjectTaskSummary[]
+        const projectMembers = (projectMembersResult.data ?? []) as unknown as ProjectMemberSummary[]
+        const projectActivities = (projectActivityResult.data ?? []) as ProjectActivitySummary[]
+
+        projectRows = projectRows.map(project => {
+          const tasks = projectTasks.filter(task => task.project_id === project.id)
+          const members = projectMembers.filter(member => member.project_id === project.id)
+          const completedTaskCount = tasks.filter(task => task.status === 'completed').length
+          const taskCount = tasks.length
+          const leader = members.find(member => member.role === 'manager')
+          const leaderProfile = Array.isArray(leader?.profiles) ? leader.profiles[0] ?? null : leader?.profiles ?? null
+          return {
+            ...project,
+            progress: taskCount > 0 ? Math.round((completedTaskCount / taskCount) * 100) : 0,
+            taskCount,
+            completedTaskCount,
+            openTaskCount: tasks.filter(task => isTaskOpen(task.status)).length,
+            overdueTaskCount: tasks.filter(task => isTaskOpen(task.status) && isOverdue(task.due_date)).length,
+            myTaskCount: tasks.filter(task => task.assigned_to === user?.id && isTaskOpen(task.status)).length,
+            memberCount: members.length,
+            groupLeader: leaderProfile?.full_name || leaderProfile?.email || null,
+            latestActivity: projectActivities.find(activity => activity.project_id === project.id)?.summary || null,
+          }
+        })
+      }
+
+      setCourse(normalizedCourse)
       setPosts(((postsResult.data ?? []) as unknown as CoursePost[]).map(toSingleProfile))
       setMaterials((materialsResult.data ?? []) as unknown as CourseMaterial[])
       setAssignments(courseTasks)
       setRoster(((rosterResult.data ?? []) as unknown as Enrollment[]).map(toSingleProfile))
       setSubmissions(submissionRows)
+      setProjects(projectRows)
     } catch (error) {
+      clearWorkspace()
       toast.error('Course workspace failed to load', {
         description: error instanceof Error ? error.message : 'Please try again.',
       })
     } finally {
       setLoading(false)
     }
-  }, [courseId])
+  }, [clearWorkspace, courseId, user])
 
   useEffect(() => {
     void Promise.resolve().then(loadWorkspace)
@@ -268,6 +425,64 @@ export default function CourseWorkspace() {
     }
   }
 
+  function toggleProjectMember(studentId: string) {
+    setProjectForm(form => {
+      if (form.memberIds.includes(studentId)) {
+        const memberIds = form.memberIds.filter(id => id !== studentId)
+        return { ...form, memberIds, leaderId: form.leaderId === studentId ? '' : form.leaderId }
+      }
+
+      return { ...form, memberIds: [...form.memberIds, studentId] }
+    })
+  }
+
+  async function createGroupProject() {
+    if (!courseId || !user?.id || !projectForm.name.trim() || !projectForm.leaderId) return
+    setSaving(true)
+    try {
+      const { data: project, error: projectError } = await supabase
+        .from('projects')
+        .insert({
+          name: projectForm.name.trim(),
+          section_id: courseId,
+          created_by: user.id,
+          due_date: projectForm.dueDate || null,
+          status: 'active',
+        })
+        .select('id')
+        .single()
+
+      if (projectError) throw projectError
+
+      const memberRows = projectForm.memberIds.map(studentId => ({
+        project_id: project.id,
+        user_id: studentId,
+        role: studentId === projectForm.leaderId ? 'manager' : 'member',
+      }))
+
+      if (memberRows.length > 0) {
+        const { error: memberError } = await supabase.from('project_members').insert(memberRows)
+        if (memberError) throw memberError
+      }
+
+      const leader = roster.find(enrollment => enrollment.student_id === projectForm.leaderId)
+      await supabase.from('project_activity').insert({
+        project_id: project.id,
+        actor_id: user.id,
+        action: 'created_project',
+        summary: `created course group project with ${leader?.profiles?.full_name || 'a student'} as Group Leader`,
+      })
+
+      toast.success('Group project created')
+      setProjectForm({ name: '', dueDate: '', memberIds: [], leaderId: '' })
+      await loadWorkspace()
+    } catch (error) {
+      toast.error('Group project was not saved', { description: error instanceof Error ? error.message : 'Please try again.' })
+    } finally {
+      setSaving(false)
+    }
+  }
+
   async function submitAssignment(taskId: string) {
     if (!user?.id) return
     const content = submissionDrafts[taskId]?.trim()
@@ -335,6 +550,41 @@ export default function CourseWorkspace() {
     )
   }
 
+  const instructorPriorityItems = canTeach
+    ? [
+        ...assignments
+          .filter(assignment => isTaskOpen(assignment.status))
+          .map(assignment => {
+            const submitted = submissions.filter(submission => submission.task_id === assignment.id).length
+            const missing = Math.max(roster.length - submitted, 0)
+            const urgent = isOverdue(assignment.due_date) || isDueWithinDays(assignment.due_date, 7)
+            const important = ['high', 'critical'].includes(assignment.priority || '') || missing > 0
+            return {
+              id: `assignment-${assignment.id}`,
+              title: assignment.title,
+              type: 'Assignment',
+              urgency: urgent ? 'Urgent' : 'Not urgent',
+              importance: important ? 'Important' : 'Normal',
+              detail: `${missing} missing · Due ${formatDate(assignment.due_date)}`,
+              href: `#assignment-${assignment.id}`,
+            }
+          }),
+        ...projects.map(project => {
+          const urgent = project.overdueTaskCount > 0 || isOverdue(project.due_date)
+          const important = project.progress < 50 || project.openTaskCount > 0
+          return {
+            id: `project-${project.id}`,
+            title: project.name,
+            type: 'Group Project',
+            urgency: urgent ? 'Urgent' : 'Not urgent',
+            importance: important ? 'Important' : 'Normal',
+            detail: `${project.progress}% complete · ${project.overdueTaskCount} overdue`,
+            href: `/projects/${project.id}`,
+          }
+        }),
+      ].sort((a, b) => Number(b.urgency === 'Urgent') - Number(a.urgency === 'Urgent') || Number(b.importance === 'Important') - Number(a.importance === 'Important')).slice(0, 6)
+    : []
+
   return (
     <div className="space-y-5">
       <header className="rounded-2xl border border-border-cream bg-surface p-5">
@@ -348,7 +598,12 @@ export default function CourseWorkspace() {
               {course.code || 'COURSE'}
             </span>
             <h1 className="mt-3 text-2xl font-bold tracking-tight text-deep-50">{course.name}</h1>
-            <p className="mt-1 text-sm text-deep-300">Instructor: {course.profiles?.full_name || 'Not assigned'}</p>
+            <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-deep-400">
+              <span className="rounded bg-surface-warm px-2 py-1">Year: {course.year_level || 'No year level'}</span>
+              <span className="rounded bg-surface-warm px-2 py-1">Section: {course.section || 'No section'}</span>
+              {canTeach && <span className="rounded bg-accent/10 px-2 py-1 font-semibold text-accent-dark">Class Code: {course.class_code || 'Generating...'}</span>}
+              <span className="rounded bg-surface-warm px-2 py-1">Instructor: {course.profiles?.full_name || 'Not assigned'}</span>
+            </div>
           </div>
           <div className="grid grid-cols-3 gap-2 text-center">
             <div className="rounded-xl bg-surface-warm/60 px-4 py-2">
@@ -478,7 +733,7 @@ export default function CourseWorkspace() {
                 const taskSubmissions = submissions.filter(submission => submission.task_id === assignment.id)
                 const mySubmission = taskSubmissions.find(submission => submission.student_id === user?.id)
                 return (
-                  <article key={assignment.id} className="rounded-xl border border-border-cream bg-surface p-4">
+                  <article id={`assignment-${assignment.id}`} key={assignment.id} className="rounded-xl border border-border-cream bg-surface p-4">
                     <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                       <div>
                         <h3 className="text-sm font-semibold text-deep-100">{assignment.title}</h3>
@@ -562,6 +817,36 @@ export default function CourseWorkspace() {
         </div>
 
         <aside className="space-y-5">
+          {canTeach && (
+            <section className="glass-card p-5">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-bold text-deep-50">Priority Matrix</h2>
+                  <p className="mt-1 text-xs text-deep-400">Urgent course work and project progress signals.</p>
+                </div>
+                <CheckCircle2 className="h-4 w-4 text-amber" />
+              </div>
+              {instructorPriorityItems.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-6 text-center text-xs text-deep-400">No urgent course or project items.</div>
+              ) : (
+                <div className="space-y-2">
+                  {instructorPriorityItems.map(item => (
+                    <Link key={item.id} to={item.href} className="block rounded-xl border border-border-cream bg-surface px-3 py-3 transition-colors hover:border-accent/30">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="text-xs font-semibold text-deep-100">{item.title}</p>
+                          <p className="mt-1 text-[11px] text-deep-400">{item.type} · {item.detail}</p>
+                        </div>
+                        <span className={`rounded px-2 py-1 text-[10px] font-semibold ${item.urgency === 'Urgent' ? 'bg-rose/10 text-rose' : 'bg-surface-warm text-deep-300'}`}>{item.urgency}</span>
+                      </div>
+                      <p className="mt-2 text-[10px] font-semibold text-accent-dark">{item.importance}</p>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
           <section className="glass-card p-5">
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
@@ -620,6 +905,102 @@ export default function CourseWorkspace() {
                       <p className="truncate text-[11px] text-deep-400">{enrollment.profiles?.email || 'No email'}</p>
                     </div>
                   </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="glass-card p-5">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-bold text-deep-50">Group Projects</h2>
+                <p className="mt-1 text-xs text-deep-400">Projects created for this course section.</p>
+              </div>
+              <Users className="h-4 w-4 text-emerald" />
+            </div>
+
+            {canTeach && (
+              <div className="mb-4 space-y-3 rounded-xl border border-border-cream bg-surface-warm/30 p-3">
+                <input
+                  className="input-field w-full"
+                  placeholder="Group project title"
+                  value={projectForm.name}
+                  onChange={event => setProjectForm(form => ({ ...form, name: event.target.value }))}
+                />
+                <input
+                  className="input-field w-full"
+                  type="date"
+                  value={projectForm.dueDate}
+                  onChange={event => setProjectForm(form => ({ ...form, dueDate: event.target.value }))}
+                  aria-label="Group project due date"
+                />
+                <div>
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-deep-400">Students</p>
+                  {roster.length === 0 ? (
+                    <p className="rounded-lg border border-dashed border-border-warm bg-surface px-3 py-3 text-xs text-deep-400">Enroll students before creating a group project.</p>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {roster.map(enrollment => (
+                        <label key={enrollment.student_id} className="flex items-center gap-2 rounded-lg bg-surface px-3 py-2 text-xs text-deep-300">
+                          <input
+                            type="checkbox"
+                            checked={projectForm.memberIds.includes(enrollment.student_id)}
+                            onChange={() => toggleProjectMember(enrollment.student_id)}
+                          />
+                          {enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'}
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <select
+                  className="input-field w-full"
+                  value={projectForm.leaderId}
+                  onChange={event => setProjectForm(form => ({ ...form, leaderId: event.target.value }))}
+                  aria-label="Group Leader"
+                >
+                  <option value="">Select Group Leader</option>
+                  {roster
+                    .filter(enrollment => projectForm.memberIds.includes(enrollment.student_id))
+                    .map(enrollment => <option key={enrollment.student_id} value={enrollment.student_id}>{enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'}</option>)}
+                </select>
+                <button
+                  onClick={createGroupProject}
+                  disabled={saving || !projectForm.name.trim() || !projectForm.leaderId}
+                  className="btn btn-primary px-3 py-2 text-xs disabled:opacity-60"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Create Group Project
+                </button>
+              </div>
+            )}
+
+            {projects.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-6 text-center text-xs text-deep-400">No group projects yet.</div>
+            ) : (
+              <div className="space-y-2">
+                {projects.map(project => (
+                  <Link key={project.id} to={`/projects/${project.id}`} className="block rounded-xl border border-border-cream bg-surface px-3 py-3 transition-colors hover:border-accent/30">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-deep-100">{project.name}</p>
+                        <p className="mt-1 text-[11px] text-deep-400">Due {formatDate(project.due_date)} · {project.memberCount} member{project.memberCount === 1 ? '' : 's'}</p>
+                      </div>
+                      <span className="text-[11px] font-semibold text-accent-dark">{project.progress}%</span>
+                    </div>
+                    <div className="mt-3 progress-bar">
+                      <div className="progress-bar-fill bg-accent-light" style={{ width: `${project.progress}%` }} />
+                    </div>
+                    <div className="mt-2 grid grid-cols-2 gap-1 text-[10px] text-deep-400">
+                      <span>{project.completedTaskCount}/{project.taskCount} tasks done</span>
+                      <span>{project.openTaskCount} open</span>
+                      <span>{project.myTaskCount} assigned to me</span>
+                      <span>{project.overdueTaskCount} overdue</span>
+                    </div>
+                    {project.groupLeader && <p className="mt-2 text-[11px] text-deep-400">Group Leader: {project.groupLeader}</p>}
+                    {project.latestActivity && <p className="mt-1 line-clamp-2 text-[11px] text-deep-400">Latest activity: {project.latestActivity}</p>}
+                    <p className="mt-2 text-[11px] font-semibold text-accent-dark">Open Project →</p>
+                  </Link>
                 ))}
               </div>
             )}

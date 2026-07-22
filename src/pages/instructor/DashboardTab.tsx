@@ -179,9 +179,9 @@ function DashboardTab({ stats }: { stats: DashboardStat[] }) {
           <Download className="h-3.5 w-3.5" />
           Export Report
         </button>
-        <button onClick={() => navigate(`/instructor-dashboard?tab=assignments`)} className="btn btn-primary text-xs py-2 px-4">
+        <button onClick={() => navigate('/courses')} className="btn btn-primary text-xs py-2 px-4">
           <Plus className="h-3.5 w-3.5" />
-          New Assignment
+          Open Courses
         </button>
       </div>
 

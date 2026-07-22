@@ -7,6 +7,9 @@
       "enabled": true
     }
   },
+  "plugin": [
+    "@dietrichgebert/ponytail"
+  ],
   "compaction": {
     "auto": false,
     "prune": false
