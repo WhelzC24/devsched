@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Activity, BarChart3, Briefcase, CheckCircle2, Clock, Loader2, MessageSquare, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '../../lib/supabase'
+import { getProfiles } from '../../lib/profilePii'
 
 type Project = {
   id: string
@@ -11,6 +12,7 @@ type Project = {
   status: string | null
   due_date: string | null
   archived_at: string | null
+  project_type: string | null
   created_by: string | null
   section_id: string | null
   course_sections: CourseSection | CourseSection[] | null
@@ -74,9 +76,8 @@ export default function ProjectsOversightTab() {
   const loadProjects = useCallback(async () => {
     setLoading(true)
     try {
-      const [projectsResult, profilesResult, membersResult, tasksResult, commentsResult, activityResult] = await Promise.all([
-        supabase.from('projects').select('id, name, description, status, due_date, archived_at, created_by, section_id, course_sections(name, code, year_level, section)').order('created_at', { ascending: false }),
-        supabase.from('profiles').select('id, full_name, email'),
+      const [projectsResult, membersResult, tasksResult, commentsResult, activityResult] = await Promise.all([
+        supabase.from('projects').select('id, name, description, status, due_date, archived_at, project_type, created_by, section_id, course_sections(name, code, year_level, section)').order('created_at', { ascending: false }),
         supabase.from('project_members').select('project_id, user_id'),
         supabase.from('tasks').select('project_id, status, due_date').not('project_id', 'is', null),
         supabase.from('project_comments').select('id, project_id'),
@@ -84,17 +85,17 @@ export default function ProjectsOversightTab() {
       ])
 
       if (projectsResult.error) throw projectsResult.error
-      if (profilesResult.error) throw profilesResult.error
       if (membersResult.error) throw membersResult.error
       if (tasksResult.error) throw tasksResult.error
       if (commentsResult.error) throw commentsResult.error
       if (activityResult.error) throw activityResult.error
 
-      const profilesById = new Map((profilesResult.data ?? []).map(profile => [profile.id, profile as Profile]))
+      const projectRows = (projectsResult.data ?? []) as Project[]
+      const profilesById = await getProfiles(projectRows.map(project => project.created_by))
       const members = (membersResult.data ?? []) as ProjectMember[]
       const tasks = (tasksResult.data ?? []) as ProjectTask[]
 
-      setProjects(((projectsResult.data ?? []) as Project[]).map(project => {
+      setProjects(projectRows.map(project => {
         const projectTasks = tasks.filter(task => task.project_id === project.id)
         const nextDueDate = projectTasks
           .map(task => task.due_date)
@@ -174,6 +175,7 @@ export default function ProjectsOversightTab() {
                     <div className="mt-1 text-[11px] text-deep-400">Owner: {project.owner?.full_name || project.owner?.email || 'Unassigned'} · {project.archived_at ? 'Archived' : project.status || 'active'}</div>
                     <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-deep-400">
                       <span className="rounded bg-surface px-2 py-1">Course: {project.courseName || 'Not assigned'}</span>
+                      <span className="rounded bg-surface px-2 py-1">Type: {project.project_type === 'individual' ? 'Individual Project' : 'Group Project'}</span>
                       <span className="rounded bg-surface px-2 py-1">Year: {project.yearLevel || 'No year'}</span>
                       <span className="rounded bg-surface px-2 py-1">Section: {project.sectionName || 'No section'}</span>
                     </div>

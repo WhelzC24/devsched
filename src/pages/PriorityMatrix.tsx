@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import useTasks from '../hooks/useTasks'
 import useAuth from '../hooks/useAuth'
+import { taskContextLabel } from './taskContext'
 
 type QuadrantKey = 'q1' | 'q2' | 'q3' | 'q4'
 
@@ -65,15 +66,6 @@ const quadrantDefs: QuadrantDef[] = [
   },
 ]
 
-const filterCourses = [
-  { label: 'All Courses' },
-  { label: 'DCIT 50' },
-  { label: 'DCIT 23' },
-  { label: 'Thesis' },
-  { label: 'Research' },
-  { label: 'Personal' },
-]
-
 function daysUntil(dateStr: string | null): number | null {
   if (!dateStr) return null
   const diff = new Date(dateStr).getTime() - Date.now()
@@ -91,12 +83,9 @@ function classifyTask(priority: string, due_date: string | null): QuadrantKey {
   return 'q4'
 }
 
-function TaskCard({ task, course }: { task: { title: string; course: string | null; priority: string; due_date: string | null }; course: string | null }) {
+function TaskCard({ task }: { task: { title: string; context: string; priority: string; due_date: string | null } }) {
   const days = daysUntil(task.due_date)
   const dueLabel = days === null ? 'No date' : days <= 0 ? 'Overdue!' : days === 1 ? 'Due tomorrow' : `Due in ${days} days`
-  const courseColor = course
-    ? 'bg-accent/8 text-accent-dark'
-    : 'bg-surface-warm/50 text-deep-400'
 
   return (
     <div className="group rounded-xl border border-border-cream bg-surface p-3 transition-all duration-200 hover:border-accent/30 hover:shadow-sm">
@@ -105,14 +94,14 @@ function TaskCard({ task, course }: { task: { title: string; course: string | nu
         <Move className="mt-0.5 h-3.5 w-3.5 shrink-0 text-deep-500 opacity-0 transition-opacity group-hover:opacity-100" />
       </div>
       <div className="mt-2 flex items-center gap-2">
-        <span className={`tag-pill text-[9px] ${courseColor}`}>{course || 'No course'}</span>
+        <span className="tag-pill bg-accent/8 text-[9px] text-accent-dark">{task.context}</span>
         <span className="text-[10px] text-deep-400">{dueLabel}</span>
       </div>
     </div>
   )
 }
 
-function Quadrant({ def, tasks }: { def: QuadrantDef; tasks: { title: string; course: string | null; priority: string; due_date: string | null }[] }) {
+function Quadrant({ def, tasks }: { def: QuadrantDef; tasks: { title: string; context: string; priority: string; due_date: string | null }[] }) {
   const Icon = def.icon
 
   return (
@@ -141,7 +130,7 @@ function Quadrant({ def, tasks }: { def: QuadrantDef; tasks: { title: string; co
           </div>
         ) : (
           tasks.map((task, i) => (
-            <TaskCard key={`${task.title}-${i}`} task={task} course={task.course} />
+            <TaskCard key={`${task.title}-${i}`} task={task} />
           ))
         )}
       </div>
@@ -152,25 +141,30 @@ function Quadrant({ def, tasks }: { def: QuadrantDef; tasks: { title: string; co
 export default function PriorityMatrix() {
   const { tasks } = useTasks()
   const { user } = useAuth()
-  const [activeFilter, setActiveFilter] = useState('All Courses')
+  const [activeFilter, setActiveFilter] = useState('All Tasks')
 
   const myTasks = useMemo(() =>
     tasks.filter(t => t.assigned_to === user?.id || t.created_by === user?.id),
     [tasks, user?.id]
   )
 
+  const filterContexts = useMemo(() => {
+    const contexts = Array.from(new Set(myTasks.map(taskContextLabel))).sort()
+    return ['All Tasks', ...contexts]
+  }, [myTasks])
+
   const filteredTasks = useMemo(() => {
-    if (activeFilter === 'All Courses') return myTasks
-    return myTasks.filter(t => t.course === activeFilter)
+    if (activeFilter === 'All Tasks') return myTasks
+    return myTasks.filter(t => taskContextLabel(t) === activeFilter)
   }, [myTasks, activeFilter])
 
   const tasksByQuadrant = useMemo(() => {
-    const map: Record<QuadrantKey, { title: string; course: string | null; priority: string; due_date: string | null }[]> = {
+    const map: Record<QuadrantKey, { title: string; context: string; priority: string; due_date: string | null }[]> = {
       q1: [], q2: [], q3: [], q4: [],
     }
     for (const t of filteredTasks) {
       const q = classifyTask(t.priority, t.due_date)
-      map[q].push({ title: t.title, course: t.course, priority: t.priority, due_date: t.due_date })
+      map[q].push({ title: t.title, context: taskContextLabel(t), priority: t.priority, due_date: t.due_date })
     }
     return map
   }, [filteredTasks])
@@ -194,17 +188,17 @@ export default function PriorityMatrix() {
             <strong className="text-deep-100">Eisenhower Method</strong> — DevSched scores every task by deadline proximity (40%), weight/grade % (35%), and effort hours (25%). Tasks are automatically sorted into quadrants — drag to override.
           </p>
           <div className="flex flex-wrap gap-1.5 mt-2">
-            {filterCourses.map((f) => (
+            {filterContexts.map((filter) => (
               <button
-                key={f.label}
-                onClick={() => setActiveFilter(f.label)}
+                key={filter}
+                onClick={() => setActiveFilter(filter)}
                 className={`rounded-full px-2.5 py-1 text-[9px] font-semibold uppercase tracking-wider transition-all ${
-                  activeFilter === f.label
+                  activeFilter === filter
                     ? 'bg-accent text-white shadow-sm'
                     : 'bg-surface-warm/50 text-deep-400 hover:bg-surface-warm hover:text-deep-200 border border-border-cream'
                 }`}
               >
-                {f.label}
+                {filter}
               </button>
             ))}
           </div>

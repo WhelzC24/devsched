@@ -5,6 +5,7 @@ import { format, parseISO } from 'date-fns'
 import { Plus, CheckCircle2, Clock, Calendar, Users, Briefcase, X, type LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import useAuth from '../hooks/useAuth'
+import { getProfiles } from '../lib/profilePii'
 
 interface ProjectTab {
   id: string
@@ -12,6 +13,7 @@ interface ProjectTab {
   description: string | null
   status?: 'active' | 'delayed'
   archivedAt: string | null
+  projectType: 'individual' | 'group'
   courseLabel: string | null
   yearLabel: string | null
   sectionLabel: string | null
@@ -40,6 +42,7 @@ type ProjectRow = {
   description: string | null
   status: string | null
   archived_at: string | null
+  project_type: string | null
   section_id: string | null
   course_sections: CourseSectionRef | CourseSectionRef[] | null
 }
@@ -53,8 +56,8 @@ type TaskRow = {
 }
 
 type ProjectMemberRow = {
+  user_id: string
   role: string | null
-  profiles: { full_name: string | null; role: string | null } | { full_name: string | null; role: string | null }[] | null
 }
 
 type Milestone = {
@@ -99,6 +102,7 @@ function toProjectTab(project: ProjectRow): ProjectTab {
     description: project.description,
     status: project.status === 'delayed' ? 'delayed' : 'active',
     archivedAt: project.archived_at,
+    projectType: project.project_type === 'individual' ? 'individual' : 'group',
     courseLabel: course ? formatCourseName(course) : null,
     yearLabel: course?.year_level ?? null,
     sectionLabel: course?.section ?? null,
@@ -117,11 +121,8 @@ function formatCourseOption(course: CourseSectionRef) {
   return [formatCourseName(course), course.year_level ? `Year: ${course.year_level}` : null, course.section ? `Section: ${course.section}` : null].filter(Boolean).join(' | ')
 }
 
-function singleProfile(profile: ProjectMemberRow['profiles']) {
-  return Array.isArray(profile) ? profile[0] ?? null : profile
-}
-
-function projectRoleLabel(role: string | null, profileRole?: string | null) {
+function projectRoleLabel(role: string | null, profileRole?: string | null, projectType: 'individual' | 'group' = 'group') {
+  if (projectType === 'individual' && profileRole === 'student' && ['owner', 'manager'].includes(role || 'member')) return 'Owner'
   if (role === 'manager') return 'Group Leader'
   if (role === 'owner') return profileRole === 'student' ? 'Group Leader' : profileRole === 'admin' ? 'Administrator' : 'Instructor'
   return 'Member'
@@ -147,6 +148,7 @@ export default function Projects() {
   const [showNewProject, setShowNewProject] = useState(false)
   const [newProjectName, setNewProjectName] = useState('')
   const [newProjectSectionId, setNewProjectSectionId] = useState('')
+  const [newProjectType, setNewProjectType] = useState<'individual' | 'group'>('group')
   const [creatingProject, setCreatingProject] = useState(false)
   const [courseOptions, setCourseOptions] = useState<CourseOption[]>([])
 
@@ -185,7 +187,7 @@ export default function Projects() {
     async function fetchProjects() {
       const { data } = await supabase
         .from('projects')
-        .select('id, name, description, status, archived_at, section_id, course_sections(id, name, code, year_level, section)')
+        .select('id, name, description, status, archived_at, project_type, section_id, course_sections(id, name, code, year_level, section)')
         .order('created_at', { ascending: true })
 
       if (data) {
@@ -201,6 +203,7 @@ export default function Projects() {
     () => tabs.filter(tab => projectView === 'archived' ? Boolean(tab.archivedAt) : !tab.archivedAt),
     [projectView, tabs]
   )
+  const activeProjectType = useMemo(() => tabs.find(tab => tab.id === activeTab)?.projectType, [activeTab, tabs])
 
   useEffect(() => {
     let cancelled = false
@@ -246,19 +249,22 @@ export default function Projects() {
     async function fetchTeamMembers() {
       const { data } = await supabase
         .from('project_members')
-        .select('*, profiles:user_id(id, full_name, role)')
+        .select('user_id, role')
         .eq('project_id', activeTab)
 
       if (cancelled) return
       if (data) {
-        const mapped = (data as unknown as ProjectMemberRow[]).map((m) => {
-          const profile = singleProfile(m.profiles)
+        const members = data as unknown as ProjectMemberRow[]
+        const profilesById = await getProfiles(members.map(member => member.user_id))
+        if (cancelled) return
+        const mapped = members.map((m) => {
+          const profile = profilesById.get(m.user_id)
           const fullName: string = profile?.full_name || 'Unknown'
           const initials = fullName.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()
           return {
             initials,
             name: fullName,
-            role: projectRoleLabel(m.role, profile?.role),
+            role: projectRoleLabel(m.role, profile?.role, activeProjectType),
             color: 'bg-accent-dark',
           }
         })
@@ -326,7 +332,7 @@ export default function Projects() {
       fetchActivityLog()
     })
     return () => { cancelled = true }
-  }, [activeTab])
+  }, [activeProjectType, activeTab])
 
   const completedMilestones = milestones.filter(m => m.status === 'Completed').length
   const pendingMilestones = milestones.filter(m => m.status !== 'Completed').length
@@ -399,6 +405,7 @@ export default function Projects() {
                 {active?.description && <p className="text-xs text-deep-300 mt-1">{active.description}</p>}
                 {active?.archivedAt && <p className="mt-1 text-[11px] font-semibold text-amber-dark">Archived project</p>}
                 <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-deep-400">
+                  <span className="rounded bg-surface-warm px-2 py-1">Type: {active?.projectType === 'individual' ? 'Individual Project' : 'Group Project'}</span>
                   <span className="rounded bg-surface-warm px-2 py-1">Course: {active?.courseLabel || 'Not assigned'}</span>
                   <span className="rounded bg-surface-warm px-2 py-1">Year: {active?.yearLabel || 'No year'}</span>
                   <span className="rounded bg-surface-warm px-2 py-1">Section: {active?.sectionLabel || 'No section'}</span>
@@ -592,17 +599,34 @@ export default function Projects() {
                 </select>
                 {courseOptions.length === 0 && <p className="mt-1 text-[11px] text-deep-400">Admin must assign you to a course section before creating a course project.</p>}
               </div>
+              <div>
+                <label className="block text-xs font-medium text-deep-400 mb-1.5">Project Type *</label>
+                <select
+                  className="input-field w-full"
+                  value={newProjectType}
+                  onChange={event => setNewProjectType(event.target.value as 'individual' | 'group')}
+                >
+                  <option value="individual">Individual Project</option>
+                  <option value="group">Group Project</option>
+                </select>
+                <p className="mt-1 text-[11px] text-deep-400">Individual projects show you as Owner. Group projects use Group Leader and members.</p>
+              </div>
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button onClick={() => setShowNewProject(false)} className="btn btn-ghost text-xs px-4 py-2 rounded-lg">Cancel</button>
                 <button
                   onClick={async () => {
                     if (!newProjectName.trim() || !newProjectSectionId) return
                     setCreatingProject(true)
-                    const { error } = await supabase.from('projects').insert({
-                      name: newProjectName.trim(),
-                      created_by: user?.id,
-                      section_id: newProjectSectionId,
-                    })
+                    const { data: project, error } = await supabase
+                      .from('projects')
+                      .insert({
+                        name: newProjectName.trim(),
+                        created_by: user?.id,
+                        section_id: newProjectSectionId,
+                        project_type: newProjectType,
+                      })
+                      .select('id')
+                      .single()
                     if (error) {
                       toast.error('Failed to create project', { description: error.message })
                     } else {
@@ -610,8 +634,10 @@ export default function Projects() {
                       setShowNewProject(false)
                       setNewProjectName('')
                       setNewProjectSectionId('')
-                      const { data } = await supabase.from('projects').select('id, name, description, status, archived_at, section_id, course_sections(id, name, code, year_level, section)').order('created_at', { ascending: true })
+                      setNewProjectType('group')
+                      const { data } = await supabase.from('projects').select('id, name, description, status, archived_at, project_type, section_id, course_sections(id, name, code, year_level, section)').order('created_at', { ascending: true })
                       if (data) setTabs((data as ProjectRow[]).map(toProjectTab))
+                      if (project?.id) setActiveTab(project.id)
                     }
                     setCreatingProject(false)
                   }}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { getCurrentProfile } from '../lib/profilePii'
 
 type ProfileRole = 'student' | 'instructor' | 'admin'
 
@@ -43,11 +44,7 @@ export default function useAuth() {
         return
       }
 
-      const { data } = await supabase
-        .from('profiles')
-        .select('role, full_name, onboarding_completed')
-        .eq('id', session.user.id)
-        .single()
+      const data = await getCurrentProfile().catch(() => null)
 
       const logout = async () => {
         await logAuditEvent(session?.user?.id, session?.user?.email, 'logout')
@@ -76,18 +73,15 @@ export default function useAuth() {
         if (event === 'SIGNED_IN' && session?.user) {
           logAuditEvent(session.user.id, session.user.email, 'login')
 
-          supabase
-            .from('profiles')
-            .select('role, full_name, onboarding_completed')
-            .eq('id', session.user.id)
-            .single()
-            .then(async ({ data, error }) => {
+          getCurrentProfile()
+            .catch(() => null)
+            .then(async data => {
               if (!active) return
 
               let needsOnboard: boolean
 
               // Auto-create profile if trigger didn't (e.g. OAuth race condition)
-              if (error || !data) {
+              if (!data) {
                 const fullName = session.user!.user_metadata?.full_name
                   || session.user!.user_metadata?.name
                   || session.user!.email?.split('@')[0]
@@ -99,7 +93,13 @@ export default function useAuth() {
                   onboarding_completed: false,
                 }, { onConflict: 'id' })
                 needsOnboard = true
-                data = { role: 'student', full_name: fullName, onboarding_completed: false }
+                data = {
+                  id: session.user!.id,
+                  email: session.user!.email ?? null,
+                  role: 'student',
+                  full_name: fullName,
+                  onboarding_completed: false,
+                }
               } else {
                 needsOnboard = data!.onboarding_completed === false
               }

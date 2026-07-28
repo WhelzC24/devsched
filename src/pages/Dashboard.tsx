@@ -4,6 +4,7 @@ import useAuth from '../hooks/useAuth'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { format, isToday, parseISO, startOfMonth, endOfMonth } from 'date-fns'
 import { supabase } from '../lib/supabase'
+import { getCurrentProfile } from '../lib/profilePii'
 import RecentAlertsCard from './RecentAlertsCard'
 import { getDashboardGroupProjects, type DashboardGroupProject } from './dashboardGroupProjects'
 import {
@@ -55,11 +56,8 @@ export default function Dashboard() {
   const [profileIncomplete, setProfileIncomplete] = useState(false)
   useEffect(() => {
     if (!user?.id || user.role === 'admin') return
-    supabase.from('profiles')
-      .select('full_name, department, student_id, year_level')
-      .eq('id', user.id)
-      .single()
-      .then(({ data }) => {
+    getCurrentProfile()
+      .then(data => {
         if (!data) return
         const missing = !data.full_name || !data.department
           || (user.role === 'student' && (!data.student_id || !data.year_level))
@@ -141,7 +139,7 @@ export default function Dashboard() {
     ])
 
     if (membershipsError || ownedProjectsError) {
-      console.error('Failed to load group project memberships:', membershipsError || ownedProjectsError)
+        console.error('Failed to load course project memberships:', membershipsError || ownedProjectsError)
       setGroupProjects([])
       return
     }
@@ -174,7 +172,7 @@ export default function Dashboard() {
     ])
 
     if (projectsResult.error || tasksResult.error || membersResult.error) {
-      console.error('Failed to load group project progress:', projectsResult.error || tasksResult.error || membersResult.error)
+        console.error('Failed to load course project progress:', projectsResult.error || tasksResult.error || membersResult.error)
       setGroupProjects([])
       return
     }
@@ -250,7 +248,7 @@ export default function Dashboard() {
         {[
           { icon: ClipboardList, label: 'Tasks Today', value: todayTasks.length.toString(), sub: `${todayTasks.filter(t => t.status === 'todo').length} open`, color: 'text-accent', bg: 'bg-accent/8' },
           { icon: AlarmClock, label: 'Due This Week', value: dueThisWeek.length.toString(), sub: `${highPriorityThisWeek.length} high priority`, color: 'text-amber', bg: 'bg-amber/8' },
-          { icon: Handshake, label: 'Group Projects', value: groupProjects.length.toString(), sub: `${groupProjects.filter(p => p.progress < 100).length} active`, color: 'text-emerald', bg: 'bg-emerald/8' },
+          { icon: Handshake, label: 'Course Projects', value: groupProjects.length.toString(), sub: `${groupProjects.filter(p => p.progress < 100).length} active`, color: 'text-emerald', bg: 'bg-emerald/8' },
           { icon: CheckCircle2, label: 'Completed', value: `${completionRate}%`, sub: `${completedTasks.length} tasks done`, color: 'text-emerald', bg: 'bg-emerald/8' },
         ].map((stat, i) => (
           <div key={i} className="stat-card">
@@ -432,10 +430,10 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Group Project Progress */}
+        {/* Course Project Progress */}
         <div className="glass-card p-5">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-bold text-deep-50">Group Project Progress</h3>
+            <h3 className="text-sm font-bold text-deep-50">Course Project Progress</h3>
             <Link to={`/projects${search}`} className="text-xs text-accent hover:text-accent-dark font-medium">
               View All →
             </Link>
@@ -455,7 +453,7 @@ export default function Dashboard() {
             ))}
             {groupProjects.length === 0 && (
               <div className="rounded-xl border border-dashed border-deep-400/40 bg-surface px-4 py-8 text-center">
-                <p className="text-sm font-medium text-deep-200">No group projects yet</p>
+                <p className="text-sm font-medium text-deep-200">No course projects yet</p>
                 <p className="mt-1 text-xs text-deep-400">Joined projects will show progress here.</p>
               </div>
             )}

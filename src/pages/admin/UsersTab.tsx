@@ -3,6 +3,7 @@ import { UserCheck, BookOpen, Settings, Download, Search, Users as UsersIcon } f
 import { toast } from 'sonner'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { getAdminProfiles } from '../../lib/profilePii'
 
 type ProfileRow = {
   id: string
@@ -18,9 +19,7 @@ export default function UsersTab() {
   const [searchQuery, setSearchQuery] = useState('')
 
   useEffect(() => {
-    supabase.from('profiles').select('*').order('full_name', { ascending: true }).then(({ data }) =>
-      setUsers((data || []) as ProfileRow[])
-    )
+    getAdminProfiles().then(data => setUsers(data as ProfileRow[])).catch(() => setUsers([]))
     supabase.from('profiles').select('role', { count: 'exact', head: true }).eq('role', 'student').then(({ count }) => setCounts(c => ({ ...c, students: count ?? 0 })))
     supabase.from('profiles').select('role', { count: 'exact', head: true }).eq('role', 'instructor').then(({ count }) => setCounts(c => ({ ...c, instructors: count ?? 0 })))
     supabase.from('profiles').select('role', { count: 'exact', head: true }).eq('role', 'admin').then(({ count }) => setCounts(c => ({ ...c, admins: count ?? 0 })))

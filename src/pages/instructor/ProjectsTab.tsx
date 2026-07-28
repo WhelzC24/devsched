@@ -5,6 +5,7 @@ import { Plus, CheckSquare, MessageSquare, ExternalLink, X, Bell, AlertTriangle,
 import { toast } from 'sonner'
 import { projectsService, projectMembersService, tasksService } from '../../lib/services'
 import useAuth from '../../hooks/useAuth'
+import { getProfiles } from '../../lib/profilePii'
 
 type CourseSection = { id: string; name: string; code: string | null; year_level: string | null; section: string | null }
 type StudentOption = { id: string; full_name: string | null }
@@ -30,7 +31,7 @@ type TaskRow = {
 type TaskStatusRow = { status: string | null }
 type ProjectMember = {
   user_id: string
-  profiles: { full_name: string | null } | { full_name: string | null }[] | null
+  profiles: { full_name: string | null } | null
 }
 type ProjectCard = {
   id: string
@@ -52,11 +53,7 @@ type ProjectCard = {
 }
 
 type EnrollmentStudentRow = {
-  profiles: StudentOption | StudentOption[] | null
-}
-
-function singleProfile(profile: ProjectMember['profiles']) {
-  return Array.isArray(profile) ? profile[0] ?? null : profile
+  student_id: string
 }
 
 function errorMessage(err: unknown) {
@@ -168,13 +165,16 @@ export default function ProjectsTab() {
 
       supabase
         .from('enrollments')
-        .select('profiles:student_id(id, full_name)')
+        .select('student_id')
         .eq('section_id', newSection)
-        .then(({ data }) => {
+        .then(async ({ data }) => {
           if (cancelled) return
-          setAllStudents(((data || []) as unknown as EnrollmentStudentRow[])
-            .map(row => Array.isArray(row.profiles) ? row.profiles[0] ?? null : row.profiles)
-            .filter((profile): profile is StudentOption => Boolean(profile)))
+          const studentIds = ((data || []) as unknown as EnrollmentStudentRow[]).map(row => row.student_id)
+          const profilesById = await getProfiles(studentIds)
+          if (cancelled) return
+          setAllStudents(studentIds
+            .map(id => ({ id, full_name: profilesById.get(id)?.full_name || 'Student' }))
+            .filter(Boolean))
         })
     })
 
@@ -196,11 +196,13 @@ export default function ProjectsTab() {
           const course = singleSection(p.course_sections)
           const { data: members } = await supabase
             .from('project_members')
-            .select('user_id, profiles(full_name)')
+            .select('user_id')
             .eq('project_id', p.id)
 
-          const teamNames = (members || [])
-            .map((m) => singleProfile((m as unknown as ProjectMember).profiles)?.full_name || '—')
+          const memberRows = (members || []) as ProjectMember[]
+          const profilesById = await getProfiles(memberRows.map(member => member.user_id))
+          const teamNames = memberRows
+            .map((m) => profilesById.get(m.user_id)?.full_name || '—')
             .join(', ')
 
           const { data: tasksData } = await supabase
@@ -316,9 +318,11 @@ export default function ProjectsTab() {
     try {
       const { data: members } = await supabase
         .from('project_members')
-        .select('user_id, profiles(full_name)')
+        .select('user_id')
         .eq('project_id', projectId)
-      setProjectMembers((members || []) as unknown as ProjectMember[])
+      const memberRows = (members || []) as ProjectMember[]
+      const profilesById = await getProfiles(memberRows.map(member => member.user_id))
+      setProjectMembers(memberRows.map(member => ({ ...member, profiles: profilesById.get(member.user_id) ?? null })))
 
       const { data: taskData } = await supabase
         .from('tasks')
@@ -645,7 +649,7 @@ export default function ProjectsTab() {
                                   )}
                                   {t.assigned_to && (
                                     <span className="text-[9px] text-deep-400">
-                                      👤 {singleProfile(projectMembers.find(m => m.user_id === t.assigned_to)?.profiles || null)?.full_name || '—'}
+                                      👤 {projectMembers.find(m => m.user_id === t.assigned_to)?.profiles?.full_name || '—'}
                                     </span>
                                   )}
                                 </div>
@@ -842,7 +846,7 @@ export default function ProjectsTab() {
               <option value="">Unassigned</option>
               {projectMembers.map((m) => (
                 <option key={m.user_id} value={m.user_id}>
-                  {singleProfile(m.profiles)?.full_name || '—'}
+                  {m.profiles?.full_name || '—'}
                 </option>
               ))}
             </select>

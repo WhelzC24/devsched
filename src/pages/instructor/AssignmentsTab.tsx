@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
 import { tasksService } from '../../lib/services'
 import { toast } from 'sonner'
+import { getProfiles } from '../../lib/profilePii'
 import { Search, Plus, Clock, FileText, MessageSquare, ArrowUpRight, X } from 'lucide-react'
 
 type StudentOption = { id: string; full_name: string }
@@ -119,10 +120,13 @@ export default function AssignmentsTab() {
   useEffect(() => {
     supabase
       .from('profiles')
-      .select('id, full_name')
+      .select('id')
       .eq('role', 'student')
-      .then(({ data }) => {
-        if (data) setStudents(data as StudentOption[])
+      .then(async ({ data }) => {
+        if (data) {
+          const profilesById = await getProfiles(data.map(student => student.id))
+          setStudents(data.map(student => ({ id: student.id, full_name: profilesById.get(student.id)?.full_name || 'Student' })))
+        }
       })
   }, [])
 

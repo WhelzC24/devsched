@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import useAuth from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
+import { getProfiles, profileName } from '../lib/profilePii'
 import { toast } from 'sonner'
 
 type Course = {
@@ -23,7 +24,7 @@ type CourseSectionRow = {
   year_level: string | null
   section: string | null
   source: string | null
-  profiles: { full_name: string | null } | { full_name: string | null }[] | null
+  instructor_id: string
   enrollments: { id: string }[] | null
 }
 
@@ -35,11 +36,6 @@ type WorkspaceForm = {
 
 type EnrollmentCourseRow = {
   course_sections: CourseSectionRow | CourseSectionRow[] | null
-}
-
-function getInstructorName(profiles: CourseSectionRow['profiles']) {
-  const profile = Array.isArray(profiles) ? profiles[0] : profiles
-  return profile?.full_name ?? null
 }
 
 const colorCycle = ['accent', 'emerald', 'amber', 'rose', 'cyan']
@@ -72,7 +68,7 @@ export default function Courses() {
     if (user.role === 'student') {
       const { data } = await supabase
         .from('enrollments')
-        .select('course_sections(id, name, code, year_level, section, source, profiles:instructor_id(full_name), enrollments(id))')
+        .select('course_sections(id, name, code, year_level, section, source, instructor_id, enrollments(id))')
         .eq('student_id', user.id)
 
       rows = ((data ?? []) as unknown as EnrollmentCourseRow[])
@@ -81,7 +77,7 @@ export default function Courses() {
     } else {
       let query = supabase
         .from('course_sections')
-        .select('id, name, code, year_level, section, source, profiles:instructor_id(full_name), enrollments(id)')
+        .select('id, name, code, year_level, section, source, instructor_id, enrollments(id)')
         .order('created_at', { ascending: true })
 
       if (user.role === 'instructor') query = query.eq('instructor_id', user.id)
@@ -90,13 +86,15 @@ export default function Courses() {
       rows = (data ?? []) as unknown as CourseSectionRow[]
     }
 
+    const profilesById = await getProfiles(rows.map(course => course.instructor_id))
+
     setCourses(rows.map((course, index) => ({
       id: course.id,
       code: course.code,
       name: course.name,
       yearLevel: course.year_level,
       section: course.section,
-      instructorName: getInstructorName(course.profiles),
+      instructorName: profileName(profilesById.get(course.instructor_id), 'Not assigned'),
       enrollmentCount: Array.isArray(course.enrollments) ? course.enrollments.length : 0,
       source: course.source,
       color: colorCycle[index % colorCycle.length],

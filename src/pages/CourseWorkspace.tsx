@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, BookOpen, CheckCircle2, ExternalLink, FileText, Loader2, MessageSquare, Plus, Send, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import useAuth from '../hooks/useAuth'
+import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh'
 import { supabase } from '../lib/supabase'
+import { getProfiles } from '../lib/profilePii'
 
 type CourseSection = {
   id: string
@@ -22,6 +24,7 @@ type CoursePost = {
   body: string
   post_type: 'announcement' | 'discussion'
   created_at: string
+  author_id: string
   profiles: { full_name: string | null } | null
 }
 
@@ -67,6 +70,7 @@ type AssignmentSubmission = {
 type CourseProject = {
   id: string
   name: string
+  project_type: 'individual' | 'group'
   status: string | null
   due_date: string | null
   progress: number
@@ -77,6 +81,7 @@ type CourseProject = {
   myTaskCount: number
   memberCount: number
   groupLeader: string | null
+  ownerName: string | null
   latestActivity: string | null
 }
 
@@ -89,6 +94,7 @@ type ProjectTaskSummary = {
 
 type ProjectMemberSummary = {
   project_id: string | null
+  user_id: string | null
   role: string | null
   profiles: { full_name: string | null; email: string | null; role: string | null } | { full_name: string | null; email: string | null; role: string | null }[] | null
 }
@@ -113,6 +119,7 @@ type AssignmentForm = {
 
 type ProjectForm = {
   name: string
+  projectType: 'individual' | 'group'
   dueDate: string
   memberIds: string[]
   leaderId: string
@@ -153,13 +160,6 @@ function isDueWithinDays(value: string | null, days: number) {
   return due <= end
 }
 
-function toSingleProfile<T extends { profiles: { full_name: string | null; email?: string | null } | { full_name: string | null; email?: string | null }[] | null }>(row: T) {
-  return {
-    ...row,
-    profiles: Array.isArray(row.profiles) ? row.profiles[0] ?? null : row.profiles,
-  }
-}
-
 export default function CourseWorkspace() {
   const { courseId } = useParams()
   const { user } = useAuth()
@@ -179,7 +179,7 @@ export default function CourseWorkspace() {
     priority: 'medium',
     dueDate: '',
   })
-  const [projectForm, setProjectForm] = useState<ProjectForm>({ name: '', dueDate: '', memberIds: [], leaderId: '' })
+  const [projectForm, setProjectForm] = useState<ProjectForm>({ name: '', projectType: 'group', dueDate: '', memberIds: [], leaderId: '' })
   const [submissionDrafts, setSubmissionDrafts] = useState<Record<string, string>>({})
   const [reviewDrafts, setReviewDrafts] = useState<Record<string, ReviewDraft>>({})
   const [saving, setSaving] = useState(false)
@@ -196,25 +196,27 @@ export default function CourseWorkspace() {
     setProjects([])
   }, [])
 
-  const loadWorkspace = useCallback(async () => {
+  const loadWorkspace = useCallback(async (isBackground = false) => {
     if (!courseId) {
       clearWorkspace()
       setLoading(false)
       return
     }
-    setLoading(true)
-    clearWorkspace()
+    if (!isBackground) {
+      setLoading(true)
+      clearWorkspace()
+    }
 
     try {
       const { data: courseData, error: courseError } = await supabase
         .from('course_sections')
-        .select('id, name, code, year_level, section, instructor_id, profiles:instructor_id(full_name)')
+        .select('id, name, code, year_level, section, instructor_id')
         .eq('id', courseId)
         .single()
 
       if (courseError) throw courseError
 
-      const normalizedCourse = toSingleProfile({ ...(courseData as unknown as CourseSection), class_code: null })
+      const normalizedCourse: CourseSection = { ...(courseData as unknown as CourseSection), class_code: null, profiles: null }
       if (user?.role === 'admin' || (user?.role === 'instructor' && normalizedCourse.instructor_id === user.id)) {
         const { data: classCode, error: classCodeError } = await supabase.rpc('get_course_class_code', { p_section_id: courseId })
         if (classCodeError) throw classCodeError
@@ -224,7 +226,7 @@ export default function CourseWorkspace() {
       const [postsResult, materialsResult, tasksResult, rosterResult, projectsResult] = await Promise.all([
         supabase
           .from('course_posts')
-          .select('id, title, body, post_type, created_at, profiles:author_id(full_name)')
+          .select('id, title, body, post_type, created_at, author_id')
           .eq('section_id', courseId)
           .order('created_at', { ascending: false }),
         supabase
@@ -239,11 +241,11 @@ export default function CourseWorkspace() {
           .order('due_date', { ascending: true }),
         supabase
           .from('enrollments')
-          .select('id, student_id, profiles:student_id(full_name, email)')
+          .select('id, student_id')
           .eq('section_id', courseId),
         supabase
           .from('projects')
-          .select('id, name, status, due_date')
+          .select('id, name, project_type, status, due_date')
           .eq('section_id', courseId)
           .is('archived_at', null)
           .order('created_at', { ascending: false }),
@@ -258,8 +260,9 @@ export default function CourseWorkspace() {
       const courseTasks = (tasksResult.data ?? []) as CourseTask[]
       const taskIds = courseTasks.map(task => task.id)
       let submissionRows: AssignmentSubmission[] = []
-      let projectRows: CourseProject[] = ((projectsResult.data ?? []) as Array<Pick<CourseProject, 'id' | 'name' | 'status' | 'due_date'>>).map(project => ({
+      let projectRows: CourseProject[] = ((projectsResult.data ?? []) as Array<Pick<CourseProject, 'id' | 'name' | 'project_type' | 'status' | 'due_date'>>).map(project => ({
         ...project,
+        project_type: project.project_type === 'individual' ? 'individual' : 'group',
         progress: 0,
         taskCount: 0,
         completedTaskCount: 0,
@@ -268,18 +271,19 @@ export default function CourseWorkspace() {
         myTaskCount: 0,
         memberCount: 0,
         groupLeader: null,
+        ownerName: null,
         latestActivity: null,
       }))
 
       if (taskIds.length > 0) {
         const { data, error } = await supabase
           .from('assignment_submissions')
-          .select('id, task_id, student_id, content, attachment_url, status, grade, feedback, submitted_at, profiles:student_id(full_name, email)')
+          .select('id, task_id, student_id, content, attachment_url, status, grade, feedback, submitted_at')
           .in('task_id', taskIds)
           .order('submitted_at', { ascending: false })
 
         if (error) throw error
-        submissionRows = ((data ?? []) as unknown as AssignmentSubmission[]).map(toSingleProfile)
+        submissionRows = ((data ?? []) as unknown as AssignmentSubmission[]).map(row => ({ ...row, profiles: null }))
       }
 
       const projectIds = projectRows.map(project => project.id)
@@ -291,7 +295,7 @@ export default function CourseWorkspace() {
             .in('project_id', projectIds),
           supabase
             .from('project_members')
-            .select('project_id, role, profiles:user_id(full_name, email, role)')
+            .select('project_id, user_id, role')
             .in('project_id', projectIds),
           supabase
             .from('project_activity')
@@ -307,14 +311,24 @@ export default function CourseWorkspace() {
         const projectTasks = (projectTasksResult.data ?? []) as ProjectTaskSummary[]
         const projectMembers = (projectMembersResult.data ?? []) as unknown as ProjectMemberSummary[]
         const projectActivities = (projectActivityResult.data ?? []) as ProjectActivitySummary[]
+        const memberProfilesById = await getProfiles(projectMembers.map(member => member.user_id))
+        const projectMembersWithProfiles = projectMembers.map(member => ({
+          ...member,
+          profiles: member.user_id ? memberProfilesById.get(member.user_id) ?? null : null,
+        }))
 
         projectRows = projectRows.map(project => {
           const tasks = projectTasks.filter(task => task.project_id === project.id)
-          const members = projectMembers.filter(member => member.project_id === project.id)
+          const members = projectMembersWithProfiles.filter(member => member.project_id === project.id)
           const completedTaskCount = tasks.filter(task => task.status === 'completed').length
           const taskCount = tasks.length
           const leader = members.find(member => member.role === 'manager')
+          const owner = members.find(member => {
+            const profile = Array.isArray(member.profiles) ? member.profiles[0] ?? null : member.profiles
+            return profile?.role === 'student' && ['owner', 'manager'].includes(member.role || 'member')
+          })
           const leaderProfile = Array.isArray(leader?.profiles) ? leader.profiles[0] ?? null : leader?.profiles ?? null
+          const ownerProfile = Array.isArray(owner?.profiles) ? owner.profiles[0] ?? null : owner?.profiles ?? null
           return {
             ...project,
             progress: taskCount > 0 ? Math.round((completedTaskCount / taskCount) * 100) : 0,
@@ -325,31 +339,63 @@ export default function CourseWorkspace() {
             myTaskCount: tasks.filter(task => task.assigned_to === user?.id && isTaskOpen(task.status)).length,
             memberCount: members.length,
             groupLeader: leaderProfile?.full_name || leaderProfile?.email || null,
+            ownerName: ownerProfile?.full_name || ownerProfile?.email || null,
             latestActivity: projectActivities.find(activity => activity.project_id === project.id)?.summary || null,
           }
         })
       }
 
+      const rosterRows = ((rosterResult.data ?? []) as unknown as Enrollment[]).map(row => ({ ...row, profiles: null }))
+      const postRows = ((postsResult.data ?? []) as unknown as CoursePost[]).map(row => ({ ...row, profiles: null }))
+      const profileIds = [
+        normalizedCourse.instructor_id,
+        ...postRows.map(post => post.author_id),
+        ...rosterRows.map(enrollment => enrollment.student_id),
+        ...submissionRows.map(submission => submission.student_id),
+      ]
+      const profilesById = await getProfiles(profileIds)
+      normalizedCourse.profiles = profilesById.get(normalizedCourse.instructor_id) ?? null
+
       setCourse(normalizedCourse)
-      setPosts(((postsResult.data ?? []) as unknown as CoursePost[]).map(toSingleProfile))
+      setPosts(postRows.map(post => ({ ...post, profiles: profilesById.get(post.author_id) ?? null })))
       setMaterials((materialsResult.data ?? []) as unknown as CourseMaterial[])
       setAssignments(courseTasks)
-      setRoster(((rosterResult.data ?? []) as unknown as Enrollment[]).map(toSingleProfile))
-      setSubmissions(submissionRows)
+      setRoster(rosterRows.map(enrollment => ({ ...enrollment, profiles: profilesById.get(enrollment.student_id) ?? null })))
+      setSubmissions(submissionRows.map(submission => ({ ...submission, profiles: profilesById.get(submission.student_id) ?? null })))
       setProjects(projectRows)
     } catch (error) {
-      clearWorkspace()
-      toast.error('Course workspace failed to load', {
-        description: error instanceof Error ? error.message : 'Please try again.',
-      })
+      if (!isBackground) {
+        clearWorkspace()
+        toast.error('Course workspace failed to load', {
+          description: error instanceof Error ? error.message : 'Please try again.',
+        })
+      }
     } finally {
-      setLoading(false)
+      if (!isBackground) setLoading(false)
     }
   }, [clearWorkspace, courseId, user])
 
   useEffect(() => {
-    void Promise.resolve().then(loadWorkspace)
+    void Promise.resolve().then(() => loadWorkspace())
   }, [loadWorkspace])
+
+  const realtimeSubscriptions = useMemo(() => courseId ? [
+    { table: 'course_sections', filter: `id=eq.${courseId}` },
+    { table: 'course_posts', filter: `section_id=eq.${courseId}` },
+    { table: 'course_materials', filter: `section_id=eq.${courseId}` },
+    { table: 'tasks', filter: `section_id=eq.${courseId}` },
+    { table: 'assignment_submissions' },
+    { table: 'enrollments', filter: `section_id=eq.${courseId}` },
+    { table: 'projects', filter: `section_id=eq.${courseId}` },
+    { table: 'project_members' },
+    { table: 'project_activity' },
+  ] : [], [courseId])
+
+  useRealtimeRefresh({
+    channelName: courseId ? `course-workspace:${courseId}` : null,
+    subscriptions: realtimeSubscriptions,
+    onRefresh: () => loadWorkspace(true),
+  })
 
   async function createPost() {
     if (!courseId || !user?.id || !postForm.title.trim()) return
@@ -436,16 +482,63 @@ export default function CourseWorkspace() {
     })
   }
 
-  async function createGroupProject() {
-    if (!courseId || !user?.id || !projectForm.name.trim() || !projectForm.leaderId) return
+  async function createCourseProject() {
+    if (!courseId || !user?.id || !projectForm.name.trim()) return
+    if (projectForm.projectType === 'group' && !projectForm.leaderId) return
+    if (projectForm.projectType === 'individual' && roster.length === 0) return
     setSaving(true)
     try {
+      const projectName = projectForm.name.trim()
+      if (projectForm.projectType === 'individual') {
+        const projectRows = roster.map(enrollment => ({
+          name: `${projectName} - ${enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'}`,
+          section_id: courseId,
+          created_by: user.id,
+          project_type: 'individual' as const,
+          due_date: projectForm.dueDate || null,
+          status: 'active',
+        }))
+
+        const { data: createdProjects, error: projectError } = await supabase
+          .from('projects')
+          .insert(projectRows)
+          .select('id, name')
+
+        if (projectError) throw projectError
+
+        const projectsByStudent = roster.map((enrollment, index) => ({ enrollment, project: createdProjects?.[index] }))
+        const { error: memberError } = await supabase.from('project_members').insert(
+          projectsByStudent
+            .filter(({ project }) => project?.id)
+            .map(({ enrollment, project }) => ({ project_id: project?.id, user_id: enrollment.student_id, role: 'manager' }))
+        )
+        if (memberError) throw memberError
+
+        const activityRows = projectsByStudent
+          .filter(({ project }) => project?.id)
+          .map(({ enrollment, project }) => ({
+            project_id: project?.id,
+            actor_id: user.id,
+            action: 'created_project',
+            summary: `created individual project for ${enrollment.profiles?.full_name || enrollment.profiles?.email || 'a student'}`,
+          }))
+        if (activityRows.length > 0) {
+          await supabase.from('project_activity').insert(activityRows)
+        }
+
+        toast.success(`Individual projects created for ${createdProjects?.length || 0} student${createdProjects?.length === 1 ? '' : 's'}`)
+        setProjectForm({ name: '', projectType: 'group', dueDate: '', memberIds: [], leaderId: '' })
+        await loadWorkspace()
+        return
+      }
+
       const { data: project, error: projectError } = await supabase
         .from('projects')
         .insert({
-          name: projectForm.name.trim(),
+          name: projectName,
           section_id: courseId,
           created_by: user.id,
+          project_type: projectForm.projectType,
           due_date: projectForm.dueDate || null,
           status: 'active',
         })
@@ -455,10 +548,10 @@ export default function CourseWorkspace() {
       if (projectError) throw projectError
 
       const memberRows = projectForm.memberIds.map(studentId => ({
-        project_id: project.id,
-        user_id: studentId,
-        role: studentId === projectForm.leaderId ? 'manager' : 'member',
-      }))
+          project_id: project.id,
+          user_id: studentId,
+          role: studentId === projectForm.leaderId ? 'manager' : 'member',
+        }))
 
       if (memberRows.length > 0) {
         const { error: memberError } = await supabase.from('project_members').insert(memberRows)
@@ -474,10 +567,10 @@ export default function CourseWorkspace() {
       })
 
       toast.success('Group project created')
-      setProjectForm({ name: '', dueDate: '', memberIds: [], leaderId: '' })
+      setProjectForm({ name: '', projectType: 'group', dueDate: '', memberIds: [], leaderId: '' })
       await loadWorkspace()
     } catch (error) {
-      toast.error('Group project was not saved', { description: error instanceof Error ? error.message : 'Please try again.' })
+      toast.error('Project was not saved', { description: error instanceof Error ? error.message : 'Please try again.' })
     } finally {
       setSaving(false)
     }
@@ -569,13 +662,13 @@ export default function CourseWorkspace() {
               href: `#assignment-${assignment.id}`,
             }
           }),
-        ...projects.map(project => {
-          const urgent = project.overdueTaskCount > 0 || isOverdue(project.due_date)
-          const important = project.progress < 50 || project.openTaskCount > 0
-          return {
-            id: `project-${project.id}`,
-            title: project.name,
-            type: 'Group Project',
+            ...projects.map(project => {
+              const urgent = project.overdueTaskCount > 0 || isOverdue(project.due_date)
+              const important = project.progress < 50 || project.openTaskCount > 0
+              return {
+                id: `project-${project.id}`,
+                title: project.name,
+                type: project.project_type === 'individual' ? 'Individual Project' : 'Group Project',
             urgency: urgent ? 'Urgent' : 'Not urgent',
             importance: important ? 'Important' : 'Normal',
             detail: `${project.progress}% complete · ${project.overdueTaskCount} overdue`,
@@ -913,8 +1006,8 @@ export default function CourseWorkspace() {
           <section className="glass-card p-5">
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
-                <h2 className="text-sm font-bold text-deep-50">Group Projects</h2>
-                <p className="mt-1 text-xs text-deep-400">Projects created for this course section.</p>
+                <h2 className="text-sm font-bold text-deep-50">Course Projects</h2>
+                <p className="mt-1 text-xs text-deep-400">Individual and group projects created for this course section.</p>
               </div>
               <Users className="h-4 w-4 text-emerald" />
             </div>
@@ -923,60 +1016,77 @@ export default function CourseWorkspace() {
               <div className="mb-4 space-y-3 rounded-xl border border-border-cream bg-surface-warm/30 p-3">
                 <input
                   className="input-field w-full"
-                  placeholder="Group project title"
+                  placeholder="Project title"
                   value={projectForm.name}
                   onChange={event => setProjectForm(form => ({ ...form, name: event.target.value }))}
                 />
+                <select
+                  className="input-field w-full"
+                  value={projectForm.projectType}
+                  onChange={event => setProjectForm(form => ({ ...form, projectType: event.target.value as ProjectForm['projectType'], memberIds: [], leaderId: '' }))}
+                  aria-label="Project Type"
+                >
+                  <option value="individual">Individual Project</option>
+                  <option value="group">Group Project</option>
+                </select>
                 <input
                   className="input-field w-full"
                   type="date"
                   value={projectForm.dueDate}
                   onChange={event => setProjectForm(form => ({ ...form, dueDate: event.target.value }))}
-                  aria-label="Group project due date"
+                  aria-label="Project due date"
                 />
-                <div>
-                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-deep-400">Students</p>
-                  {roster.length === 0 ? (
-                    <p className="rounded-lg border border-dashed border-border-warm bg-surface px-3 py-3 text-xs text-deep-400">Enroll students before creating a group project.</p>
-                  ) : (
-                    <div className="space-y-1.5">
-                      {roster.map(enrollment => (
-                        <label key={enrollment.student_id} className="flex items-center gap-2 rounded-lg bg-surface px-3 py-2 text-xs text-deep-300">
-                          <input
-                            type="checkbox"
-                            checked={projectForm.memberIds.includes(enrollment.student_id)}
-                            onChange={() => toggleProjectMember(enrollment.student_id)}
-                          />
-                          {enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'}
-                        </label>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <select
-                  className="input-field w-full"
-                  value={projectForm.leaderId}
-                  onChange={event => setProjectForm(form => ({ ...form, leaderId: event.target.value }))}
-                  aria-label="Group Leader"
-                >
-                  <option value="">Select Group Leader</option>
-                  {roster
-                    .filter(enrollment => projectForm.memberIds.includes(enrollment.student_id))
-                    .map(enrollment => <option key={enrollment.student_id} value={enrollment.student_id}>{enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'}</option>)}
-                </select>
+                {projectForm.projectType === 'group' && (
+                  <div>
+                    <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-deep-400">Students</p>
+                    {roster.length === 0 ? (
+                      <p className="rounded-lg border border-dashed border-border-warm bg-surface px-3 py-3 text-xs text-deep-400">Enroll students before creating a group project.</p>
+                    ) : (
+                      <div className="space-y-1.5">
+                        {roster.map(enrollment => (
+                          <label key={enrollment.student_id} className="flex items-center gap-2 rounded-lg bg-surface px-3 py-2 text-xs text-deep-300">
+                            <input
+                              type="checkbox"
+                              checked={projectForm.memberIds.includes(enrollment.student_id)}
+                              onChange={() => toggleProjectMember(enrollment.student_id)}
+                            />
+                            {enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'}
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+                {projectForm.projectType === 'individual' ? (
+                  <p className="rounded-lg border border-dashed border-border-warm bg-surface px-3 py-3 text-xs text-deep-400">
+                    Creates one separate individual workspace for each enrolled student. Students are assigned as Owner automatically.
+                  </p>
+                ) : (
+                  <select
+                    className="input-field w-full"
+                    value={projectForm.leaderId}
+                    onChange={event => setProjectForm(form => ({ ...form, leaderId: event.target.value }))}
+                    aria-label="Group Leader"
+                  >
+                    <option value="">Select Group Leader</option>
+                    {roster
+                      .filter(enrollment => projectForm.memberIds.includes(enrollment.student_id))
+                      .map(enrollment => <option key={enrollment.student_id} value={enrollment.student_id}>{enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'}</option>)}
+                  </select>
+                )}
                 <button
-                  onClick={createGroupProject}
-                  disabled={saving || !projectForm.name.trim() || !projectForm.leaderId}
+                  onClick={createCourseProject}
+                  disabled={saving || !projectForm.name.trim() || (projectForm.projectType === 'group' ? !projectForm.leaderId : roster.length === 0)}
                   className="btn btn-primary px-3 py-2 text-xs disabled:opacity-60"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  Create Group Project
+                  {projectForm.projectType === 'individual' ? 'Create for All Enrolled Students' : 'Create Group Project'}
                 </button>
               </div>
             )}
 
             {projects.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-6 text-center text-xs text-deep-400">No group projects yet.</div>
+              <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-6 text-center text-xs text-deep-400">No course projects yet.</div>
             ) : (
               <div className="space-y-2">
                 {projects.map(project => (
@@ -984,7 +1094,11 @@ export default function CourseWorkspace() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-deep-100">{project.name}</p>
-                        <p className="mt-1 text-[11px] text-deep-400">Due {formatDate(project.due_date)} · {project.memberCount} member{project.memberCount === 1 ? '' : 's'}</p>
+                        <p className="mt-1 text-[11px] text-deep-400">
+                          {project.project_type === 'individual'
+                            ? `Individual Project · Due ${formatDate(project.due_date)}`
+                            : `Group Project · Due ${formatDate(project.due_date)} · ${project.memberCount} member${project.memberCount === 1 ? '' : 's'}`}
+                        </p>
                       </div>
                       <span className="text-[11px] font-semibold text-accent-dark">{project.progress}%</span>
                     </div>
@@ -997,7 +1111,9 @@ export default function CourseWorkspace() {
                       <span>{project.myTaskCount} assigned to me</span>
                       <span>{project.overdueTaskCount} overdue</span>
                     </div>
-                    {project.groupLeader && <p className="mt-2 text-[11px] text-deep-400">Group Leader: {project.groupLeader}</p>}
+                    {project.project_type === 'individual'
+                      ? project.ownerName && <p className="mt-2 text-[11px] text-deep-400">Owner: {project.ownerName}</p>
+                      : project.groupLeader && <p className="mt-2 text-[11px] text-deep-400">Group Leader: {project.groupLeader}</p>}
                     {project.latestActivity && <p className="mt-1 line-clamp-2 text-[11px] text-deep-400">Latest activity: {project.latestActivity}</p>}
                     <p className="mt-2 text-[11px] font-semibold text-accent-dark">Open Project →</p>
                   </Link>

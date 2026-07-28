@@ -6,6 +6,7 @@ import { Plus, Search, Clock, AlertCircle, CheckCircle2, User, X } from 'lucide-
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd'
 import type { DropResult } from '@hello-pangea/dnd'
 import type { TaskStatus, TaskPriority } from '../hooks/useTasks'
+import { taskContextLabel } from './taskContext'
 
 const COLUMNS = [
   { id: 'todo', title: 'To Do', icon: Clock, count: 0 },
@@ -19,7 +20,7 @@ export default function Tasks() {
   const location = useLocation()
   const [search, setSearch] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
-  const [filterCourse, setFilterCourse] = useState<string | null>(null)
+  const [filterContext, setFilterContext] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [formData, setFormData] = useState({
@@ -28,7 +29,6 @@ export default function Tasks() {
     status: 'todo' as TaskStatus,
     priority: 'medium' as TaskPriority,
     due_date: '',
-    course: '',
   })
   const [creating, setCreating] = useState(false)
 
@@ -48,7 +48,7 @@ export default function Tasks() {
     }
   }, [location.search])
 
-  const courses = Array.from(new Set(tasks.map(task => task.course).filter(Boolean))).sort() as string[]
+  const taskContexts = Array.from(new Set(tasks.map(taskContextLabel))).sort()
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault()
@@ -65,10 +65,9 @@ export default function Tasks() {
       }
       if (formData.description.trim()) options.description = formData.description.trim()
       if (formData.due_date) options.due_date = formData.due_date
-      if (formData.course) options.course = formData.course
       await createTask(formData.title.trim(), options)
       setShowForm(false)
-      setFormData({ title: '', description: '', status: 'todo', priority: 'medium', due_date: '', course: '' })
+      setFormData({ title: '', description: '', status: 'todo', priority: 'medium', due_date: '' })
     } catch (err) {
       setFormError((err as Error).message || 'Failed to create task')
     } finally {
@@ -78,7 +77,7 @@ export default function Tasks() {
 
   const filteredTasks = tasks.filter((t) => {
     if (search && !t.title.toLowerCase().includes(search.toLowerCase())) return false
-    if (filterCourse && t.course !== filterCourse) return false
+    if (filterContext && taskContextLabel(t) !== filterContext) return false
     return true
   })
 
@@ -140,17 +139,17 @@ export default function Tasks() {
         </div>
         <div className="flex w-full xl:w-auto flex-col sm:flex-row items-stretch sm:items-center gap-2">
           <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto rounded-lg border border-border-cream bg-surface-warm/50 p-1">
-            {['All', ...courses].map((course) => (
+            {['All', ...taskContexts].map((context) => (
               <button
-                key={course}
-                onClick={() => setFilterCourse(course === 'All' ? null : course)}
+                key={context}
+                onClick={() => setFilterContext(context === 'All' ? null : context)}
                 className={`shrink-0 px-3 py-1.5 text-[11px] font-medium rounded-md transition-all ${
-                  (course === 'All' && !filterCourse) || filterCourse === course
+                  (context === 'All' && !filterContext) || filterContext === context
                     ? 'bg-surface shadow-sm text-deep-100'
                     : 'text-deep-400 hover:text-deep-200'
                 }`}
               >
-                {course === 'All' ? 'All Courses' : course}
+                {context === 'All' ? 'All Tasks' : context}
               </button>
             ))}
           </div>
@@ -238,18 +237,6 @@ export default function Tasks() {
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-medium text-deep-400 mb-1.5">Course</label>
-                <select
-                  className="input-field w-full"
-                  value={formData.course}
-                  onChange={e => setFormData(f => ({ ...f, course: e.target.value }))}
-                >
-                  <option value="">No course</option>
-                  {courses.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
-              </div>
-
               {formError && (
                 <div className="rounded-lg bg-rose/8 border border-rose/20 px-3 py-2 text-xs text-rose">
                   {formError}
@@ -332,10 +319,10 @@ export default function Tasks() {
 
                               <div className="flex items-center gap-1.5 mt-2">
                                 <div className="flex h-5 w-5 items-center justify-center rounded-full bg-accent text-[8px] font-bold text-white">
-                                  {task.course ? task.course.slice(0, 2).toUpperCase() : 'DS'}
+                                  {task.section_id ? 'CA' : task.project_id ? 'PT' : 'PS'}
                                 </div>
                                 <span className="text-[10px] text-deep-400 truncate">
-                                  {task.course || (task.assigned_to ? 'Assigned to you' : 'Personal task')}
+                                  {taskContextLabel(task)}
                                 </span>
                               </div>
                             </div>

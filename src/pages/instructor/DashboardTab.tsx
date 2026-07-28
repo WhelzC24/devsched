@@ -8,6 +8,8 @@ import WorkloadHeatmap from './WorkloadHeatmap'
 import GroupProjectsOverview from './GroupProjectsOverview'
 import StudentTableOverview from './StudentTableOverview'
 import RecentAlertsCard from '../RecentAlertsCard'
+import { taskContextLabel } from '../taskContext'
+import { getProfiles } from '../../lib/profilePii'
 
 type BottleneckTask = {
   id: string
@@ -15,7 +17,7 @@ type BottleneckTask = {
   due_date: string
   created_by: string
   creator_name: string
-  course: string | null
+  context: string
   isOwn: boolean
 }
 
@@ -58,7 +60,7 @@ function DashboardTab({ stats }: { stats: DashboardStat[] }) {
 
         const { data: tasks } = await supabase
           .from('tasks')
-          .select('id, title, due_date, created_by, course, assigned_to')
+          .select('id, title, due_date, created_by, section_id, project_id, assigned_to')
           .not('due_date', 'is', null)
           .gte('due_date', todayStr)
           .lte('due_date', horizonStr)
@@ -66,13 +68,10 @@ function DashboardTab({ stats }: { stats: DashboardStat[] }) {
 
         if (!tasks || tasks.length === 0) { setLoadingBottleneck(false); return }
 
-        const { data: profiles } = await supabase
-          .from('profiles')
-          .select('id, full_name')
-
         const nameMap: Record<string, string> = {}
-        if (profiles) {
-          for (const p of profiles) nameMap[p.id] = p.full_name || 'Unknown'
+        const profilesById = await getProfiles(tasks.map(task => task.created_by))
+        for (const [id, profile] of profilesById) {
+          nameMap[id] = profile.full_name || profile.email || 'Unknown'
         }
 
         const grouped: Record<string, BottleneckTask[]> = {}
@@ -84,7 +83,7 @@ function DashboardTab({ stats }: { stats: DashboardStat[] }) {
             due_date: t.due_date,
             created_by: t.created_by,
             creator_name: nameMap[t.created_by] || 'Unknown',
-            course: t.course,
+            context: taskContextLabel(t),
             isOwn: t.created_by === user?.id,
           })
         }
@@ -160,10 +159,10 @@ function DashboardTab({ stats }: { stats: DashboardStat[] }) {
           View Calendar
         </button>
         <button onClick={() => {
-          const rows = [['Date', 'Task', 'Course', 'Assigned To', 'Priority']]
+          const rows = [['Date', 'Task', 'Context', 'Assigned To', 'Priority']]
           if (bottleneck) {
             for (const t of bottleneck.tasks) {
-              rows.push([bottleneck.date, t.title, t.course || '', t.creator_name || '', ''])
+              rows.push([bottleneck.date, t.title, t.context, t.creator_name || '', ''])
             }
           }
           const csv = rows.map(r => r.map(c => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n')
@@ -260,7 +259,7 @@ function DashboardTab({ stats }: { stats: DashboardStat[] }) {
                   <div className="flex-1 min-w-0">
                     <div className="text-xs font-semibold text-deep-100 truncate">{task.title}</div>
                     <div className="text-[10px] text-deep-400 mt-0.5">
-                      {task.creator_name}{task.course ? ` · ${task.course}` : ''}
+                      {task.creator_name} · {task.context}
                     </div>
                   </div>
                   {task.isOwn ? (

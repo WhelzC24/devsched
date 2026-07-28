@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import useAuth from '../hooks/useAuth'
+import { getCurrentProfile } from '../lib/profilePii'
 import {
   User, Mail, Shield, BookOpen, Lock, Save, ArrowLeft,
   Camera, Building2, Calendar, GraduationCap, AlertTriangle
@@ -64,11 +65,8 @@ export default function Profile() {
     const userId = user.id
     const userFullName = user.full_name || ''
     async function loadProfile() {
-      const [profileResult, enrollmentResult] = await Promise.all([
-        supabase.from('profiles')
-        .select('full_name, department, student_id, year_level, created_at')
-        .eq('id', userId)
-          .single(),
+      const [profileData, enrollmentResult] = await Promise.all([
+        getCurrentProfile(),
         role === 'student'
           ? supabase
             .from('enrollments')
@@ -78,13 +76,12 @@ export default function Profile() {
           : Promise.resolve({ data: [] }),
       ])
 
-      const data = profileResult.data
-      if (data) {
-        setFullName(data.full_name || userFullName)
-        setDepartment(data.department || '')
-        setStudentId(data.student_id || '')
-        setYearLevel(data.year_level || '')
-        setMemberSince(data.created_at ? new Date(data.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '')
+      if (profileData) {
+        setFullName(profileData.full_name || userFullName)
+        setDepartment(profileData.department || '')
+        setStudentId(profileData.student_id || '')
+        setYearLevel(profileData.year_level || '')
+        setMemberSince(profileData.created_at ? new Date(profileData.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '')
       }
 
       const row = (enrollmentResult.data?.[0] ?? null) as unknown as StudentSectionRow | null

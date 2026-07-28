@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { BookOpen, CheckCircle2, ClipboardList, FileText, Loader2, MessageSquare, Save, Trash2, UserPlus, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '../../lib/supabase'
+import { getAdminProfiles } from '../../lib/profilePii'
 
 type ProfileRole = 'student' | 'instructor' | 'admin'
 
@@ -104,26 +105,25 @@ export default function CoursesOversightTab() {
   const loadCourses = useCallback(async () => {
     setLoading(true)
     try {
-      const [sectionsResult, profilesResult, enrollmentsResult, tasksResult, postsResult, materialsResult, submissionsResult] = await Promise.all([
+      const [sectionsResult, enrollmentsResult, tasksResult, postsResult, materialsResult, submissionsResult, profiles] = await Promise.all([
         supabase.from('course_sections').select('id, code, name, instructor_id, created_by, source, year_level, section').order('name', { ascending: true }),
-        supabase.from('profiles').select('id, full_name, email, role').in('role', ['student', 'instructor']),
         supabase.from('enrollments').select('id, section_id, student_id'),
         supabase.from('tasks').select('id, section_id, status, due_date').not('section_id', 'is', null),
         supabase.from('course_posts').select('id, section_id'),
         supabase.from('course_materials').select('id, section_id'),
         supabase.from('assignment_submissions').select('id, task_id, status'),
+        getAdminProfiles(),
       ])
 
       if (sectionsResult.error) throw sectionsResult.error
-      if (profilesResult.error) throw profilesResult.error
       if (enrollmentsResult.error) throw enrollmentsResult.error
       if (tasksResult.error) throw tasksResult.error
       if (postsResult.error) throw postsResult.error
       if (materialsResult.error) throw materialsResult.error
       if (submissionsResult.error) throw submissionsResult.error
 
-      const profiles = (profilesResult.data ?? []) as Profile[]
-      const profilesById = new Map(profiles.map(profile => [profile.id, profile]))
+      const directory = profiles.filter(profile => profile.role === 'student' || profile.role === 'instructor') as Profile[]
+      const profilesById = new Map(directory.map(profile => [profile.id, profile]))
       const enrollments = (enrollmentsResult.data ?? []) as Enrollment[]
       const tasks = (tasksResult.data ?? []) as CourseTask[]
       const taskSectionById = new Map(tasks.map(task => [task.id, task.section_id]))
@@ -158,8 +158,8 @@ export default function CoursesOversightTab() {
         }
       })
 
-      setInstructors(profiles.filter(profile => profile.role === 'instructor'))
-      setStudents(profiles.filter(profile => profile.role === 'student'))
+      setInstructors(directory.filter(profile => profile.role === 'instructor'))
+      setStudents(directory.filter(profile => profile.role === 'student'))
       setSections(sectionRows)
       setEditForms(Object.fromEntries(sectionRows.map(section => [section.id, toForm(section)])))
     } catch (error) {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import useAuth from '../hooks/useAuth'
 import { BarChart3, CheckCircle2, Clock, TrendingUp, Calendar } from 'lucide-react'
+import { taskContextLabel } from './taskContext'
 
 type TaskCounts = {
   todo: number
@@ -16,7 +17,7 @@ export default function Progress() {
   const { user } = useAuth()
   const [counts, setCounts] = useState<TaskCounts>({ todo: 0, in_progress: 0, under_review: 0, completed: 0, cancelled: 0, total: 0 })
   const [loading, setLoading] = useState(true)
-  const [courseStats, setCourseStats] = useState<{ course: string; total: number; completed: number }[]>([])
+  const [workloadStats, setWorkloadStats] = useState<{ context: string; total: number; completed: number }[]>([])
   const [eventCount, setEventCount] = useState(0)
 
   useEffect(() => {
@@ -26,7 +27,7 @@ export default function Progress() {
 
         const { data: tasks } = await supabase
           .from('tasks')
-          .select('status, course')
+          .select('status, section_id, project_id')
           .eq('created_by', user.id)
 
         if (!tasks) return
@@ -39,15 +40,15 @@ export default function Progress() {
 
         setCounts({ todo, in_progress: inProgress, under_review: underReview, completed, cancelled, total: tasks.length })
 
-        const byCourse: Record<string, { total: number; completed: number }> = {}
+        const byContext: Record<string, { total: number; completed: number }> = {}
         tasks.forEach(t => {
-          const course = t.course || 'Uncategorized'
-          if (!byCourse[course]) byCourse[course] = { total: 0, completed: 0 }
-          byCourse[course].total++
-          if (t.status === 'completed') byCourse[course].completed++
+          const context = taskContextLabel(t)
+          if (!byContext[context]) byContext[context] = { total: 0, completed: 0 }
+          byContext[context].total++
+          if (t.status === 'completed') byContext[context].completed++
         })
-        setCourseStats(Object.entries(byCourse).map(([course, stats]) => ({
-          course,
+        setWorkloadStats(Object.entries(byContext).map(([context, stats]) => ({
+          context,
           total: stats.total,
           completed: stats.completed,
         })))
@@ -76,7 +77,7 @@ export default function Progress() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-lg font-bold text-deep-50">Progress</h2>
-          <p className="text-xs text-deep-300 mt-0.5">Track your task completion and course progress</p>
+          <p className="text-xs text-deep-300 mt-0.5">Track your task completion and workload progress</p>
         </div>
       </div>
 
@@ -176,17 +177,17 @@ export default function Progress() {
             </div>
           </div>
 
-          {/* Course breakdown */}
-          {courseStats.length > 0 && (
+          {/* Workload breakdown */}
+          {workloadStats.length > 0 && (
             <div className="glass-card p-5">
-              <h3 className="text-sm font-bold text-deep-50 mb-4">Course Breakdown</h3>
+              <h3 className="text-sm font-bold text-deep-50 mb-4">Workload Breakdown</h3>
               <div className="space-y-3">
-                {courseStats.map((cs) => {
+                {workloadStats.map((cs) => {
                   const rate = cs.total > 0 ? Math.round((cs.completed / cs.total) * 100) : 0
                   return (
-                    <div key={cs.course}>
+                    <div key={cs.context}>
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs font-medium text-deep-100">{cs.course}</span>
+                        <span className="text-xs font-medium text-deep-100">{cs.context}</span>
                         <span className="text-[10px] text-deep-400">{cs.completed}/{cs.total} tasks</span>
                       </div>
                       <div className="progress-bar">

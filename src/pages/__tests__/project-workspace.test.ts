@@ -44,13 +44,34 @@ describe('native project workspace', () => {
     expect(source('supabase/migrations/20260718_006_private_project_owner_trigger.sql')).toContain('private.add_project_owner_membership')
   })
 
-  it('uses student-friendly Group Leader labels for elevated project members', () => {
+  it('only allows project tasks to be assigned to student project members', () => {
+    const workspace = source('src/pages/ProjectWorkspace.tsx')
+    const migration = source('supabase/migrations/20260724_009_restrict_project_task_assignees_to_students.sql')
+
+    expect(workspace).toContain("member.profiles?.role === 'student'")
+    expect(workspace).toContain('{assignableMembers.map(member => (')
+    expect(migration).toContain('ensure_project_task_student_assignee')
+    expect(migration).toContain('new.project_id is not null and new.assigned_to is not null')
+    expect(migration).toContain("and p.role = 'student'")
+    expect(migration).toContain('Project tasks can only be assigned to student project members')
+    expect(migration).toContain('revoke all on function public.ensure_project_task_student_assignee()')
+  })
+
+  it('uses student-friendly Owner and Group Leader labels for elevated project members', () => {
     const workspace = source('src/pages/ProjectWorkspace.tsx')
     const studentProjects = source('src/pages/Projects.tsx')
+    const migration = source('supabase/migrations/20260724_007_project_type_individual_group.sql')
 
+    expect(migration).toContain("project_type in ('individual', 'group')")
+    expect(workspace).toContain('Individual Project Workspace')
+    expect(workspace).toContain('Project Owner')
+    expect(workspace).toContain("projectType === 'individual'")
     expect(workspace).toContain('Group Leader')
-    expect(workspace).toContain('projectRoleLabel(inviteForm.role)')
+    expect(workspace).toContain('projectRoleLabel(inviteForm.role')
     expect(workspace).not.toContain('>Manager<')
+    expect(studentProjects).toContain('Individual Project')
+    expect(studentProjects).toContain('Group Project')
+    expect(studentProjects).toContain('project_type: newProjectType')
     expect(studentProjects).toContain("if (role === 'manager') return 'Group Leader'")
   })
 
@@ -70,10 +91,11 @@ describe('native project workspace', () => {
     const workspace = source('src/pages/ProjectWorkspace.tsx')
     const studentProjects = source('src/pages/Projects.tsx')
 
+    expect(workspace).toContain("projectType === 'individual'")
     expect(workspace).toContain("profileRole === 'student' ? 'Group Leader'")
-    expect(workspace).toContain("projectRoleLabel('owner', project.profiles?.role)")
-    expect(workspace).toContain('projectRoleLabel(member.role, member.profiles?.role)')
-    expect(studentProjects).toContain('projectRoleLabel(m.role, profile?.role)')
+    expect(workspace).toContain("projectRoleLabel('owner', project.profiles?.role, project.project_type)")
+    expect(workspace).toContain('projectRoleLabel(member.role, member.profiles?.role, project.project_type)')
+    expect(studentProjects).toContain('projectRoleLabel(m.role, profile?.role, activeProjectType)')
   })
 
   it('keeps group leadership student-only with replacement confirmation', () => {
@@ -150,7 +172,7 @@ describe('native project workspace', () => {
     expect(workspace).toContain('course_sections(id, name, code, year_level, section, instructor_id)')
     expect(workspace).toContain("Year: {project.course_sections?.year_level || 'No year'}")
     expect(workspace).toContain("Section: {project.course_sections?.section || 'No section'}")
-    expect(courseWorkspace).toContain('Group Projects')
+    expect(courseWorkspace).toContain('Course Projects')
     expect(courseWorkspace).toContain(".from('projects')")
     expect(adminOversight).toContain("Course: {project.courseName || 'Not assigned'}")
     expect(adminOversight).toContain("Section: {project.sectionName || 'No section'}")
@@ -180,15 +202,18 @@ describe('native project workspace', () => {
 
   it('refreshes project collaboration changes through Supabase Realtime', () => {
     const workspace = source('src/pages/ProjectWorkspace.tsx')
+    const hook = source('src/hooks/useRealtimeRefresh.ts')
     const migration = source('supabase/migrations/20260723_006_project_workspace_realtime.sql')
 
     expect(migration).toContain('alter publication supabase_realtime add table public.%I')
     expect(migration).toContain('project_leader_transfer_requests')
-    expect(workspace).toContain("channel(`project-workspace:${projectId}`)")
+    expect(workspace).toContain('useRealtimeRefresh({')
+    expect(workspace).toContain('project-workspace:${projectId}')
     expect(workspace).toContain("table: 'project_members'")
     expect(workspace).toContain("table: 'project_leader_transfer_requests'")
-    expect(workspace).toContain('loadWorkspace(true)')
-    expect(workspace).toContain('supabase.removeChannel(channel)')
+    expect(workspace).toContain('onRefresh: () => loadWorkspace(true)')
+    expect(hook).toContain(".on(\n        'postgres_changes'")
+    expect(hook).toContain('supabase.removeChannel(channel)')
   })
 
   it('clears stale workspace and project detail state while loading new routes', () => {

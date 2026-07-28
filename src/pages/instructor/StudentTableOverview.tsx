@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
 import { toast } from 'sonner'
+import { getProfiles } from '../../lib/profilePii'
 
 type StudentRow = {
   id: string
@@ -65,7 +66,7 @@ function StudentTableOverview() {
         // Get all students
         const { data: students } = await supabase
           .from('profiles')
-          .select('id, full_name, email')
+          .select('id')
           .eq('role', 'student')
 
         if (!students) { setLoading(false); return }
@@ -110,7 +111,9 @@ function StudentTableOverview() {
           }
         }
 
+        const profilesById = await getProfiles((students as StudentRow[]).map(student => student.id))
         const computed = (students as StudentRow[]).map((s) => {
+          const profile = profilesById.get(s.id)
           const taskStats = tasksByStudent[s.id] || { due7: 0, total: 0, completed: 0 }
           const workload = taskStats.total > 0 ? Math.round((taskStats.due7 / Math.max(taskStats.total, 1)) * 100) : 0
           const completion = taskStats.total > 0 ? Math.round((taskStats.completed / taskStats.total) * 100) : 0
@@ -132,7 +135,7 @@ function StudentTableOverview() {
 
           return {
             id: s.id,
-            name: s.full_name || '—',
+            name: profile?.full_name || profile?.email || '—',
             section: sectionByStudent[s.id] || '—',
             tasksDue7: String(taskStats.due7),
             workload,

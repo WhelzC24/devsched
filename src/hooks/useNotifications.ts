@@ -34,6 +34,15 @@ function notifyOthers(sourceId: string) {
   mutationSourceId = sourceId
   changeListeners.forEach(fn => fn())
 }
+
+async function getCurrentUserId() {
+  try {
+    const { data: { session } } = await supabase.auth.getSession()
+    return session?.user?.id || null
+  } catch {
+    return null
+  }
+}
 // ──────────────────────────────────────────────────────────────────
 
 export default function useNotifications() {
@@ -45,8 +54,8 @@ export default function useNotifications() {
 
   // Get current user ID once
   useEffect(() => {
-    supabase.auth.getUser().then(r => {
-      userIdRef.current = r.data.user?.id || null
+    void getCurrentUserId().then(userId => {
+      userIdRef.current = userId
     })
   }, [])
 
@@ -55,14 +64,14 @@ export default function useNotifications() {
   // Broadcasts (user_id=null) use the `notification_reads` junction table.
   const fetch = useCallback(async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
+      const userId = await getCurrentUserId()
+      if (!userId) return
 
       // 1. Fetch personal notifications (user_id = current user)
       const personalPromise = supabase
         .from('notifications')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('user_id', userId)
         .order('created_at', { ascending: false })
         .limit(50)
 
@@ -78,7 +87,7 @@ export default function useNotifications() {
       const readsPromise = supabase
         .from('notification_reads')
         .select('notification_id')
-        .eq('user_id', user.id)
+        .eq('user_id', userId)
 
       const [personalResult, broadcastResult, readsResult] = await Promise.all([
         personalPromise, broadcastPromise, readsPromise,
@@ -119,8 +128,8 @@ export default function useNotifications() {
     const channelName = `ntf-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
     const channel = supabase.channel(channelName)
 
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (!user || cancelled) return
+    void getCurrentUserId().then(userId => {
+      if (!userId || cancelled) return
 
       // Listen for personal notifications INSERT
       channel.on(
@@ -129,7 +138,7 @@ export default function useNotifications() {
           event: 'INSERT',
           schema: 'public',
           table: 'notifications',
-          filter: `user_id=eq.${user.id}`,
+          filter: `user_id=eq.${userId}`,
         },
         (payload: NotificationInsertPayload) => {
           if (cancelled) return
@@ -258,10 +267,10 @@ export default function useNotifications() {
     message?: string
     link?: string
   }) => {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) throw new Error('Not logged in')
+    const userId = await getCurrentUserId()
+    if (!userId) throw new Error('Not logged in')
     const { data, error } = await supabase.from('notifications').insert([{
-      user_id: user.id,
+      user_id: userId,
       type: notif.type,
       title: notif.title,
       message: notif.message || '',

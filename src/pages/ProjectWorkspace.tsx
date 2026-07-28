@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Activity, Archive, ArrowLeft, CalendarDays, CheckCircle2, Clock, Loader2, MessageSquare, Plus, RotateCcw, Send, Trash2, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import useAuth from '../hooks/useAuth'
+import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh'
 import { supabase } from '../lib/supabase'
+import { getProfiles } from '../lib/profilePii'
 
 type Profile = {
   id: string
@@ -19,6 +21,7 @@ type Project = {
   status: string | null
   due_date: string | null
   archived_at: string | null
+  project_type: 'individual' | 'group'
   section_id: string | null
   created_by: string
   profiles: Profile | null
@@ -64,6 +67,7 @@ type ProjectComment = {
   id: string
   body: string
   created_at: string
+  author_id: string
   profiles: Profile | null
 }
 
@@ -72,6 +76,7 @@ type ProjectActivity = {
   action: string
   summary: string
   created_at: string
+  actor_id: string | null
   profiles: Profile | null
 }
 
@@ -84,11 +89,6 @@ type LeaderTransferRequest = {
   created_at: string
   requester: Profile | null
   replacement: Profile | null
-}
-
-type LeaderTransferQueryRow = Omit<LeaderTransferRequest, 'requester' | 'replacement'> & {
-  requester: Profile | Profile[] | null
-  replacement: Profile | Profile[] | null
 }
 
 type TaskForm = {
@@ -105,7 +105,7 @@ type InviteForm = {
 }
 
 type EnrollmentStudentRow = {
-  profiles: Profile | Profile[] | null
+  student_id: string
 }
 
 const boardColumns: Array<{ id: ProjectTask['status']; label: string; hint: string }> = [
@@ -122,21 +122,6 @@ const priorityClasses: Record<ProjectTask['priority'], string> = {
   critical: 'bg-rose/15 text-rose',
 }
 
-function normalizeProfile<T extends { profiles: Profile | Profile[] | null }>(row: T) {
-  return {
-    ...row,
-    profiles: Array.isArray(row.profiles) ? row.profiles[0] ?? null : row.profiles,
-  }
-}
-
-function normalizeLeaderTransfer(row: LeaderTransferQueryRow): LeaderTransferRequest {
-  return {
-    ...row,
-    requester: Array.isArray(row.requester) ? row.requester[0] ?? null : row.requester,
-    replacement: Array.isArray(row.replacement) ? row.replacement[0] ?? null : row.replacement,
-  }
-}
-
 function formatDate(value: string | null) {
   if (!value) return 'No due date'
   return new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -150,7 +135,8 @@ function initials(name: string) {
   return name.split(' ').map(part => part[0]).join('').slice(0, 2).toUpperCase() || 'PM'
 }
 
-function projectRoleLabel(role: string | null, profileRole?: string | null) {
+function projectRoleLabel(role: string | null, profileRole?: string | null, projectType: 'individual' | 'group' = 'group') {
+  if (projectType === 'individual' && profileRole === 'student' && ['owner', 'manager'].includes(role || 'member')) return 'Owner'
   if (role === 'manager') return 'Group Leader'
   if (role === 'owner') return profileRole === 'student' ? 'Group Leader' : profileRole === 'admin' ? 'Administrator' : 'Instructor'
   return 'Member'
@@ -199,19 +185,23 @@ export default function ProjectWorkspace() {
   const canUseWorkspace = Boolean(canManage || isMember)
   const canDelete = Boolean(user?.role === 'admin' || project?.created_by === user?.id)
   const isArchived = Boolean(project?.archived_at)
+  const isIndividualProject = project?.project_type === 'individual'
   const canManageActiveProject = canManage && !isArchived
   const canUseActiveProject = canUseWorkspace && !isArchived
-  const canDirectAssignLeader = Boolean((user?.role === 'instructor' || user?.role === 'admin') && canManageActiveProject)
+  const canDirectAssignLeader = Boolean(!isIndividualProject && (user?.role === 'instructor' || user?.role === 'admin') && canManageActiveProject)
   const inviteCandidates = availableStudents.filter(student => !members.some(member => member.user_id === student.id))
   const groupLeader = members.find(member => member.role === 'manager' && member.profiles?.role === 'student')
     ?? members.find(member => member.role === 'owner' && member.profiles?.role === 'student')
   const currentUserMember = members.find(member => member.user_id === user?.id)
-  const canRequestLeaderTransfer = Boolean(currentUserMember && isGroupLeader(currentUserMember) && !canDirectAssignLeader && canManageActiveProject)
+  const individualOwner = members.find(member => isIndividualProject && member.profiles?.role === 'student' && ['owner', 'manager'].includes(member.role || 'member'))
+  const canRequestLeaderTransfer = Boolean(!isIndividualProject && currentUserMember && isGroupLeader(currentUserMember) && !canDirectAssignLeader && canManageActiveProject)
   const pendingLeaderTransfer = leaderTransfers.find(request => request.status === 'pending')
   const incomingLeaderTransfer = pendingLeaderTransfer?.requested_to === user?.id ? pendingLeaderTransfer : null
   const outgoingLeaderTransfer = pendingLeaderTransfer?.requested_by === user?.id ? pendingLeaderTransfer : null
   const completedCount = tasks.filter(task => task.status === 'completed').length
   const progress = tasks.length > 0 ? Math.round((completedCount / tasks.length) * 100) : 0
+  const visibleMembers = isIndividualProject && individualOwner ? [individualOwner] : members
+  const assignableMembers = (isIndividualProject ? visibleMembers : members).filter(member => member.profiles?.role === 'student')
 
   const clearWorkspace = useCallback(() => {
     setProject(null)
@@ -237,7 +227,7 @@ export default function ProjectWorkspace() {
     try {
       const { data: projectData, error: projectError } = await supabase
         .from('projects')
-        .select('id, name, description, status, due_date, archived_at, section_id, created_by, course_sections(id, name, code, year_level, section, instructor_id)')
+        .select('id, name, description, status, due_date, archived_at, project_type, section_id, created_by, course_sections(id, name, code, year_level, section, instructor_id)')
         .eq('id', projectId)
         .single()
 
@@ -250,53 +240,46 @@ export default function ProjectWorkspace() {
       const studentPromise = sectionId
         ? supabase
           .from('enrollments')
-          .select('profiles:student_id(id, full_name, email, role)')
+          .select('student_id')
           .eq('section_id', sectionId)
         : supabase
           .from('profiles')
-          .select('id, full_name, email, role')
+          .select('id, role')
           .eq('role', 'student')
-          .order('full_name', { ascending: true })
 
-      const [ownerResult, membersResult, studentsResult, tasksResult, commentsResult, activityResult, transferResult] = await Promise.all([
-        supabase
-          .from('profiles')
-          .select('id, full_name, email, role')
-          .eq('id', ownerId)
-          .maybeSingle(),
+      const [membersResult, studentsResult, tasksResult, commentsResult, activityResult, transferResult] = await Promise.all([
         supabase
           .from('project_members')
-          .select('id, project_id, user_id, role, joined_at, profiles:user_id(id, full_name, email, role)')
+          .select('id, project_id, user_id, role, joined_at')
           .eq('project_id', projectId)
           .order('joined_at', { ascending: true }),
         studentPromise,
         supabase
           .from('tasks')
-          .select('id, title, description, status, priority, due_date, assigned_to, created_by, updated_at, profiles:assigned_to(id, full_name, email)')
+          .select('id, title, description, status, priority, due_date, assigned_to, created_by, updated_at')
           .eq('project_id', projectId)
           .order('created_at', { ascending: true }),
         supabase
           .from('project_comments')
-          .select('id, body, created_at, profiles:author_id(id, full_name, email)')
+          .select('id, body, created_at, author_id')
           .eq('project_id', projectId)
           .order('created_at', { ascending: false })
           .limit(20),
         supabase
           .from('project_activity')
-          .select('id, action, summary, created_at, profiles:actor_id(id, full_name, email)')
+          .select('id, action, summary, created_at, actor_id')
           .eq('project_id', projectId)
           .order('created_at', { ascending: false })
           .limit(20),
         supabase
           .from('project_leader_transfer_requests')
-          .select('id, project_id, requested_by, requested_to, status, created_at, requester:profiles!project_leader_transfer_requests_requested_by_fkey(id, full_name, email, role), replacement:profiles!project_leader_transfer_requests_requested_to_fkey(id, full_name, email, role)')
+          .select('id, project_id, requested_by, requested_to, status, created_at')
           .eq('project_id', projectId)
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
           .limit(1),
       ])
 
-      if (ownerResult.error) throw ownerResult.error
       if (membersResult.error) throw membersResult.error
       if (studentsResult.error) throw studentsResult.error
       if (tasksResult.error) throw tasksResult.error
@@ -304,19 +287,40 @@ export default function ProjectWorkspace() {
       if (activityResult.error) throw activityResult.error
       if (transferResult.error) throw transferResult.error
 
-      const availableStudentRows = sectionId
-        ? ((studentsResult.data ?? []) as unknown as EnrollmentStudentRow[])
-          .map(row => Array.isArray(row.profiles) ? row.profiles[0] ?? null : row.profiles)
-          .filter((profile): profile is Profile => Boolean(profile))
-        : (studentsResult.data ?? []) as Profile[]
+      const rawMembers = (membersResult.data ?? []) as unknown as ProjectMember[]
+      const rawTasks = (tasksResult.data ?? []) as unknown as ProjectTask[]
+      const rawComments = (commentsResult.data ?? []) as unknown as ProjectComment[]
+      const rawActivity = (activityResult.data ?? []) as unknown as ProjectActivity[]
+      const rawTransfers = (transferResult.data ?? []) as unknown as LeaderTransferRequest[]
+      const availableStudentIds = sectionId
+        ? ((studentsResult.data ?? []) as unknown as EnrollmentStudentRow[]).map(row => row.student_id)
+        : ((studentsResult.data ?? []) as Array<{ id: string }>).map(row => row.id)
+      const profilesById = await getProfiles([
+        ownerId,
+        ...rawMembers.map(member => member.user_id),
+        ...rawTasks.map(task => task.assigned_to),
+        ...rawComments.map(comment => comment.author_id),
+        ...rawActivity.map(item => item.actor_id),
+        ...rawTransfers.flatMap(request => [request.requested_by, request.requested_to]),
+        ...availableStudentIds,
+      ])
+      const availableStudentRows = availableStudentIds
+        .map(id => profilesById.get(id) ?? null)
+        .filter(profile => Boolean(profile && profile.role === 'student'))
+        .map(profile => profile as Profile)
+        .sort((a, b) => (a.full_name || a.email || '').localeCompare(b.full_name || b.email || ''))
 
-      setProject({ ...projectRow, course_sections: singleCourse(projectRow.course_sections), profiles: ownerResult.data as Profile | null })
-      setMembers(((membersResult.data ?? []) as unknown as ProjectMember[]).map(normalizeProfile))
+      setProject({ ...projectRow, project_type: projectRow.project_type === 'individual' ? 'individual' : 'group', course_sections: singleCourse(projectRow.course_sections), profiles: profilesById.get(ownerId) ?? null })
+      setMembers(rawMembers.map(member => ({ ...member, profiles: profilesById.get(member.user_id) ?? null })))
       setAvailableStudents(availableStudentRows)
-      setTasks(((tasksResult.data ?? []) as unknown as ProjectTask[]).map(normalizeProfile))
-      setComments(((commentsResult.data ?? []) as unknown as ProjectComment[]).map(normalizeProfile))
-      setActivity(((activityResult.data ?? []) as unknown as ProjectActivity[]).map(normalizeProfile))
-      setLeaderTransfers(((transferResult.data ?? []) as unknown as LeaderTransferQueryRow[]).map(normalizeLeaderTransfer))
+      setTasks(rawTasks.map(task => ({ ...task, profiles: task.assigned_to ? profilesById.get(task.assigned_to) ?? null : null })))
+      setComments(rawComments.map(comment => ({ ...comment, profiles: profilesById.get(comment.author_id) ?? null })))
+      setActivity(rawActivity.map(item => ({ ...item, profiles: item.actor_id ? profilesById.get(item.actor_id) ?? null : null })))
+      setLeaderTransfers(rawTransfers.map(request => ({
+        ...request,
+        requester: profilesById.get(request.requested_by) ?? null,
+        replacement: profilesById.get(request.requested_to) ?? null,
+      })))
     } catch (error) {
       if (!background) clearWorkspace()
       toast.error('Project workspace failed to load', {
@@ -331,32 +335,20 @@ export default function ProjectWorkspace() {
     void Promise.resolve().then(() => loadWorkspace())
   }, [loadWorkspace])
 
-  useEffect(() => {
-    if (!projectId) return
+  const realtimeSubscriptions = useMemo(() => projectId ? [
+    { table: 'projects', filter: `id=eq.${projectId}` },
+    { table: 'project_members', filter: `project_id=eq.${projectId}` },
+    { table: 'tasks', filter: `project_id=eq.${projectId}` },
+    { table: 'project_comments', filter: `project_id=eq.${projectId}` },
+    { table: 'project_activity', filter: `project_id=eq.${projectId}` },
+    { table: 'project_leader_transfer_requests', filter: `project_id=eq.${projectId}` },
+  ] : [], [projectId])
 
-    let refreshTimer: number | null = null
-    const scheduleRefresh = () => {
-      if (refreshTimer) window.clearTimeout(refreshTimer)
-      refreshTimer = window.setTimeout(() => {
-        void loadWorkspace(true)
-      }, 250)
-    }
-
-    const channel = supabase
-      .channel(`project-workspace:${projectId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'projects', filter: `id=eq.${projectId}` }, scheduleRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'project_members', filter: `project_id=eq.${projectId}` }, scheduleRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks', filter: `project_id=eq.${projectId}` }, scheduleRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'project_comments', filter: `project_id=eq.${projectId}` }, scheduleRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'project_activity', filter: `project_id=eq.${projectId}` }, scheduleRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'project_leader_transfer_requests', filter: `project_id=eq.${projectId}` }, scheduleRefresh)
-      .subscribe()
-
-    return () => {
-      if (refreshTimer) window.clearTimeout(refreshTimer)
-      supabase.removeChannel(channel).catch(() => {})
-    }
-  }, [loadWorkspace, projectId])
+  useRealtimeRefresh({
+    channelName: projectId ? `project-workspace:${projectId}` : null,
+    subscriptions: realtimeSubscriptions,
+    onRefresh: () => loadWorkspace(true),
+  })
 
   async function logActivity(action: string, summary: string) {
     if (!projectId || !user?.id) return
@@ -436,7 +428,7 @@ export default function ProjectWorkspace() {
         role: inviteForm.role,
       })
       if (error) throw error
-      await logActivity('added_member', `added ${invitedStudent?.full_name || invitedStudent?.email || 'a student'} as ${projectRoleLabel(inviteForm.role)}`)
+      await logActivity('added_member', `added ${invitedStudent?.full_name || invitedStudent?.email || 'a student'} as ${projectRoleLabel(inviteForm.role, 'student', project?.project_type)}`)
       toast.success('Project member added')
       setInviteForm({ userId: '', role: 'member' })
       setShowInviteForm(false)
@@ -611,18 +603,22 @@ export default function ProjectWorkspace() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <span className="rounded-md border border-emerald/25 bg-emerald/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-dark">
-              Native Project Workspace
+              {isIndividualProject ? 'Individual Project Workspace' : 'Group Project Workspace'}
             </span>
             <h1 className="mt-3 text-2xl font-bold tracking-tight text-deep-50">{project.name}</h1>
-            <p className="mt-1 max-w-2xl text-sm text-deep-300">{project.description || 'Team board, milestones, comments, activity, and workload tracking.'}</p>
+            <p className="mt-1 max-w-2xl text-sm text-deep-300">{project.description || (isIndividualProject ? 'Solo project board, milestones, comments, activity, and workload tracking.' : 'Team board, milestones, comments, activity, and workload tracking.')}</p>
             <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-deep-400">
+              <span className="rounded bg-surface-warm px-2 py-1">Type: {isIndividualProject ? 'Individual Project' : 'Group Project'}</span>
               {project.profiles?.role !== 'student' && (
-                <span className="rounded bg-surface-warm px-2 py-1">{projectRoleLabel('owner', project.profiles?.role)}: {project.profiles?.full_name || 'Project owner'}</span>
+                <span className="rounded bg-surface-warm px-2 py-1">{projectRoleLabel('owner', project.profiles?.role, project.project_type)}: {project.profiles?.full_name || 'Project owner'}</span>
               )}
-              {project.profiles?.role === 'student' && (!groupLeader || groupLeader.user_id !== project.created_by) && (
+              {!isIndividualProject && project.profiles?.role === 'student' && (!groupLeader || groupLeader.user_id !== project.created_by) && (
                 <span className="rounded bg-surface-warm px-2 py-1">Created by: {project.profiles.full_name || 'Student'}</span>
               )}
-              {groupLeader && (
+              {isIndividualProject && individualOwner && (
+                <span className="rounded bg-surface-warm px-2 py-1">Owner: {individualOwner.profiles?.full_name || individualOwner.profiles?.email || 'Student'}</span>
+              )}
+              {!isIndividualProject && groupLeader && (
                 <span className="rounded bg-surface-warm px-2 py-1">Group Leader: {groupLeader.profiles?.full_name || groupLeader.profiles?.email || 'Student'}</span>
               )}
               <Link to={project.section_id ? `/courses/${project.section_id}` : '/courses'} className="rounded bg-surface-warm px-2 py-1 hover:text-accent">Course: {courseName(project.course_sections)}</Link>
@@ -658,8 +654,8 @@ export default function ProjectWorkspace() {
               <div className="text-[10px] uppercase tracking-wider text-deep-400">Tasks</div>
             </div>
             <div className="rounded-xl bg-surface-warm/60 px-4 py-2">
-              <div className="text-lg font-bold text-deep-50">{members.length}</div>
-              <div className="text-[10px] uppercase tracking-wider text-deep-400">Members</div>
+              <div className="text-lg font-bold text-deep-50">{isIndividualProject ? visibleMembers.length : members.length}</div>
+              <div className="text-[10px] uppercase tracking-wider text-deep-400">{isIndividualProject ? 'Owner' : 'Members'}</div>
             </div>
             </div>
           </div>
@@ -672,7 +668,7 @@ export default function ProjectWorkspace() {
         </div>
       )}
 
-      {pendingLeaderTransfer && !isArchived && (
+      {!isIndividualProject && pendingLeaderTransfer && !isArchived && (
         <div className="rounded-xl border border-accent/30 bg-accent/10 px-4 py-3 text-xs text-deep-200">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <p>
@@ -719,7 +715,7 @@ export default function ProjectWorkspace() {
                   <input className="input-field w-full" placeholder="Task title" value={taskForm.title} onChange={event => setTaskForm(form => ({ ...form, title: event.target.value }))} />
                   <select className="input-field w-full" value={taskForm.assignedTo} onChange={event => setTaskForm(form => ({ ...form, assignedTo: event.target.value }))}>
                     <option value="">Unassigned</option>
-                    {members.map(member => (
+                    {assignableMembers.map(member => (
                       <option key={member.user_id} value={member.user_id}>{member.profiles?.full_name || member.profiles?.email || 'Member'}</option>
                     ))}
                   </select>
@@ -821,11 +817,11 @@ export default function ProjectWorkspace() {
               <div className="flex items-center gap-2">
                 <Users className="h-4 w-4 text-accent" />
                 <div>
-                  <h2 className="text-sm font-bold text-deep-50">Team Workload</h2>
-                  <p className="mt-1 text-xs text-deep-400">Assignees and task load.</p>
+                  <h2 className="text-sm font-bold text-deep-50">{isIndividualProject ? 'Project Owner' : 'Team Workload'}</h2>
+                  <p className="mt-1 text-xs text-deep-400">{isIndividualProject ? 'Student owner and task load.' : 'Assignees and task load.'}</p>
                 </div>
               </div>
-              {canManageActiveProject && (
+              {!isIndividualProject && canManageActiveProject && (
                 <button onClick={() => setShowInviteForm(value => !value)} className="btn btn-ghost px-3 py-2 text-xs">
                   <Plus className="h-3.5 w-3.5" />
                   Invite
@@ -833,7 +829,7 @@ export default function ProjectWorkspace() {
               )}
             </div>
 
-            {showInviteForm && canManageActiveProject && (
+            {!isIndividualProject && showInviteForm && canManageActiveProject && (
               <div className="mb-4 rounded-xl border border-border-cream bg-surface-warm/30 p-3">
                 <div className="grid gap-2">
                   <select
@@ -865,9 +861,9 @@ export default function ProjectWorkspace() {
             )}
 
             <div className="space-y-2">
-              {members.length === 0 ? (
+              {visibleMembers.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-6 text-center text-xs text-deep-400">No team members yet.</div>
-              ) : members.map(member => {
+              ) : visibleMembers.map(member => {
                 const name = member.profiles?.full_name || member.profiles?.email || 'Team member'
                 const assigned = tasks.filter(task => task.assigned_to === member.user_id)
                 const done = assigned.filter(task => task.status === 'completed').length
@@ -877,17 +873,17 @@ export default function ProjectWorkspace() {
                       <div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald/10 text-xs font-bold text-emerald-dark">{initials(name)}</div>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-xs font-semibold text-deep-100">{name}</p>
-                        <p className="text-[10px] text-deep-400">{projectRoleLabel(member.role, member.profiles?.role)}</p>
-                        {isGroupLeader(member) && <p className="text-[10px] font-semibold text-accent-dark">Current Group Leader</p>}
+                        <p className="text-[10px] text-deep-400">{projectRoleLabel(member.role, member.profiles?.role, project.project_type)}</p>
+                        {!isIndividualProject && isGroupLeader(member) && <p className="text-[10px] font-semibold text-accent-dark">Current Group Leader</p>}
                       </div>
                       <div className="flex flex-col items-end gap-1">
                         <span className="text-[10px] text-deep-400">{done}/{assigned.length}</span>
-                        {canDirectAssignLeader && member.profiles?.role === 'student' && !isGroupLeader(member) && (
+                        {!isIndividualProject && canDirectAssignLeader && member.profiles?.role === 'student' && !isGroupLeader(member) && (
                           <button onClick={() => assignGroupLeader(member)} disabled={saving} className="rounded-md border border-border-warm px-2 py-1 text-[10px] font-semibold text-deep-300 hover:text-accent disabled:opacity-60">
                             Set as Group Leader
                           </button>
                         )}
-                        {canRequestLeaderTransfer && member.profiles?.role === 'student' && !isGroupLeader(member) && (
+                        {!isIndividualProject && canRequestLeaderTransfer && member.profiles?.role === 'student' && !isGroupLeader(member) && (
                           pendingLeaderTransfer?.requested_to === member.user_id ? (
                             <span className="rounded-md border border-accent/20 px-2 py-1 text-[10px] font-semibold text-accent-dark">Transfer requested</span>
                           ) : (

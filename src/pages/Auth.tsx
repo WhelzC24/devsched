@@ -153,12 +153,6 @@ export default function Auth() {
     if (oauthError) setError(oauthError.message)
   }
 
-  async function handleBisuSso() {
-    window.open('https://bisu.edu.ph', '_blank')
-  }
-
-
-
   return (
     <>
       <style>{`
@@ -674,19 +668,11 @@ export default function Auth() {
                   </div>
                 </div>
 
-                <div className="flex gap-3">
-                  <button
-                    onClick={handleBisuSso}
-                    disabled={loading}
-                    className="btn btn-ghost flex-1 py-2.5 text-xs flex items-center justify-center gap-2"
-                  >
-                    <Shield className="h-4 w-4" />
-                    BISU SSO
-                  </button>
+                <div className="flex">
                   <button
                     onClick={handleGoogleSignIn}
                     disabled={loading}
-                    className="btn btn-ghost flex-1 py-2.5 text-xs flex items-center justify-center gap-2"
+                    className="btn btn-ghost w-full py-2.5 text-xs flex items-center justify-center gap-2"
                   >
                     <svg className="h-4 w-4" viewBox="0 0 24 24">
                       <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/>

@@ -76,11 +76,19 @@ describe('mockup data removal', () => {
     expect(pkg).not.toContain('postgres-js')
   })
 
-  it('loads the editable profile name from the profiles table', () => {
+  it('loads editable profile PII through the decrypted profile RPC', () => {
     const text = source('src/pages/Profile.tsx')
+    const migration = source('supabase/migrations/20260726_001_encrypt_profile_pii_with_vault_key.sql')
 
-    expect(text).toContain(".select('full_name, department, student_id, year_level, created_at')")
-    expect(text).toContain('setFullName(data.full_name || userFullName)')
+    expect(text).toContain('getCurrentProfile()')
+    expect(text).toContain('setFullName(profileData.full_name || userFullName)')
+    expect(text).not.toContain(".select('full_name, department, student_id, year_level, created_at')")
+    expect(migration).toContain('devsched_profile_pii_key')
+    expect(migration).toContain('cipher-algo=aes256')
+    expect(migration).toContain('full_name_encrypted bytea')
+    expect(migration).toContain('email_encrypted bytea')
+    expect(migration).toContain('get_current_profile_decrypted')
+    expect(source('supabase/migrations/20260726_002_revoke_anon_profile_decryption_rpcs.sql')).toContain('revoke all on function public.get_profiles_decrypted(uuid[]) from public, anon')
   })
 
   it('keeps student profile course, year, and section labels separate', () => {
@@ -119,6 +127,33 @@ describe('mockup data removal', () => {
     expect(dashboard).not.toContain('p.progress as number')
     expect(dashboard).not.toContain('member_count')
     expect(helper).toContain("task.status === 'completed'")
+  })
+
+  it('builds priority matrix filters from real task courses', () => {
+    const matrix = source('src/pages/PriorityMatrix.tsx')
+
+    expect(matrix).toContain('new Set(myTasks.map(taskContextLabel))')
+    expect(matrix).toContain("return ['All Tasks', ...contexts]")
+    expect(matrix).not.toContain("return ['All Courses'")
+    expect(matrix).not.toContain("{ label: 'DCIT 50' }")
+    expect(matrix).not.toContain("{ label: 'DCIT 23' }")
+    expect(matrix).not.toContain("{ label: 'Research' }")
+  })
+
+  it('does not use loose task course text for student workload filters', () => {
+    const tasks = source('src/pages/Tasks.tsx')
+    const progress = source('src/pages/Progress.tsx')
+    const instructorDashboard = source('src/pages/instructor/DashboardTab.tsx')
+
+    expect(tasks).toContain('taskContextLabel')
+    expect(tasks).not.toContain('formData.course')
+    expect(tasks).not.toContain('options.course')
+    expect(tasks).not.toContain('task.course ||')
+    expect(progress).toContain('Workload Breakdown')
+    expect(progress).toContain('taskContextLabel(t)')
+    expect(progress).not.toContain(".select('status, course')")
+    expect(instructorDashboard).toContain("'Context'")
+    expect(instructorDashboard).toContain('taskContextLabel(t)')
   })
 
   it('does not expose third-party API sync in the instructor portal', () => {

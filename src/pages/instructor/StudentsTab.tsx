@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase'
 import { Search, Filter, ExternalLink } from 'lucide-react'
 import { toast } from 'sonner'
 import { useNavigate } from 'react-router-dom'
+import { getProfiles } from '../../lib/profilePii'
 
 type Student = {
   id: string
@@ -32,11 +33,12 @@ export default function StudentsTab() {
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, email, full_name, role')
+        .select('id, role')
         .eq('role', 'student')
       if (error) { setLoading(false); return }
 
-      const studentList = data || []
+      const studentProfiles = await getProfiles((data || []).map(student => student.id))
+      const studentList = (data || []).map(student => ({ ...student, ...studentProfiles.get(student.id) }))
 
       const { data: enrollments } = await supabase
         .from('enrollments')

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useNavigate } from 'react-router-dom'
+import { getProfiles } from '../../lib/profilePii'
 
 type ProjectRow = {
   id: string
@@ -10,7 +11,7 @@ type ProjectRow = {
 }
 
 type ProjectMemberRow = {
-  profiles: { full_name: string | null } | { full_name: string | null }[] | null
+  user_id: string
 }
 
 type TaskStatusRow = { status: string | null }
@@ -25,10 +26,6 @@ type GroupProject = {
   progressColor: string
   members: string
   due: string
-}
-
-function singleProfile(profile: ProjectMemberRow['profiles']) {
-  return Array.isArray(profile) ? profile[0] ?? null : profile
 }
 
 function GroupProjectsOverview() {
@@ -51,11 +48,13 @@ function GroupProjectsOverview() {
           (projects as ProjectRow[]).map(async (p) => {
             const { data: members } = await supabase
               .from('project_members')
-              .select('user_id, profiles(full_name)')
+              .select('user_id')
               .eq('project_id', p.id)
 
-            const memberNames = (members || [])
-              .map((m) => singleProfile((m as unknown as ProjectMemberRow).profiles)?.full_name || '—')
+            const memberRows = (members || []) as ProjectMemberRow[]
+            const profilesById = await getProfiles(memberRows.map(member => member.user_id))
+            const memberNames = memberRows
+              .map((m) => profilesById.get(m.user_id)?.full_name || profilesById.get(m.user_id)?.email || '—')
               .join(', ')
 
             const { data: tasks } = await supabase
