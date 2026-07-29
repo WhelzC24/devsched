@@ -31,6 +31,7 @@ type TasksState = {
 
 type TaskCreateOptions = {
   description?: string | null
+  status?: TaskStatus
   priority?: TaskPriority
   dueDate?: string | null
   projectId?: string | null
@@ -61,7 +62,7 @@ function mapCreateOptions(title: string, options?: TaskCreateOptions) {
     assigned_to: options?.assignedTo,
     course: options?.course,
     created_by: options?.createdBy,
-    status: 'todo' as TaskStatus,
+    status: options?.status || 'todo' as TaskStatus,
   }
 }
 
@@ -98,9 +99,12 @@ export default function useTasks(projectId?: string): TasksState {
 
   const createTask = async (title: string, options?: TaskCreateOptions) => {
     try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const createdBy = options?.createdBy ?? session?.user.id
+
       const { data, error } = await supabase
         .from('tasks')
-        .insert(mapCreateOptions(title, options))
+        .insert(mapCreateOptions(title, { ...options, createdBy }))
         .select()
         .single()
 

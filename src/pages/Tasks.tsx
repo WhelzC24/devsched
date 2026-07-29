@@ -64,7 +64,7 @@ export default function Tasks() {
         priority: formData.priority,
       }
       if (formData.description.trim()) options.description = formData.description.trim()
-      if (formData.due_date) options.due_date = formData.due_date
+      if (formData.due_date) options.dueDate = formData.due_date
       await createTask(formData.title.trim(), options)
       setShowForm(false)
       setFormData({ title: '', description: '', status: 'todo', priority: 'medium', due_date: '' })

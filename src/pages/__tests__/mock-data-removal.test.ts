@@ -156,6 +156,17 @@ describe('mockup data removal', () => {
     expect(instructorDashboard).toContain('taskContextLabel(t)')
   })
 
+  it('creates personal tasks with the authenticated user and due date option', () => {
+    const hook = source('src/hooks/useTasks.ts')
+    const tasks = source('src/pages/Tasks.tsx')
+
+    expect(hook).toContain('await supabase.auth.getSession()')
+    expect(hook).toContain('const createdBy = options?.createdBy ?? session?.user.id')
+    expect(hook).toContain(".insert(mapCreateOptions(title, { ...options, createdBy }))")
+    expect(tasks).toContain('options.dueDate = formData.due_date')
+    expect(tasks).not.toContain('options.due_date = formData.due_date')
+  })
+
   it('does not expose third-party API sync in the instructor portal', () => {
     const layout = source('src/components/Layout.tsx')
     const instructorDashboard = source('src/pages/InstructorDashboard.tsx')
