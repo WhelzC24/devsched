@@ -130,6 +130,23 @@ describe('native course workspace', () => {
     expect(workspace).toContain('Open Project →')
   })
 
+  it('shows instructor-only per-student progress inside course workspace', () => {
+    const workspace = source('src/pages/CourseWorkspace.tsx')
+
+    expect(workspace).toContain('Student Progress')
+    expect(workspace).toContain('Per-student assignment, project, and overdue work status')
+    expect(workspace).toContain('{canTeach && (')
+    expect(workspace).toContain('submittedAssignments')
+    expect(workspace).toContain('missingAssignments')
+    expect(workspace).toContain('averageGrade')
+    expect(workspace).toContain('ownedIndividualProjects')
+    expect(workspace).toContain('groupProjects')
+    expect(workspace).toContain('assignedProjectTasks')
+    expect(workspace).toContain('overdueProjectTasks')
+    expect(workspace).toContain('Needs attention')
+    expect(workspace).toContain('On track')
+  })
+
   it('restricts course assignment task creation to handled sections', () => {
     const taskPolicyMigration = source('supabase/migrations/20260721_003_restrict_course_task_creation_to_handled_sections.sql')
 

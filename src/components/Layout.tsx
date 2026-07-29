@@ -411,8 +411,8 @@ export default function Layout() {
       {/* Sign-out loading overlay */}
       {signingOut && (
         <AuthLoading messages={[
-          'Signing you out...',
-          'Clearing your session...',
+          'Signing you out\u2026',
+          'Clearing your session\u2026',
         ]} />
       )}
     </div>

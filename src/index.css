@@ -30,6 +30,8 @@
   --color-accent-light: #d97757;  /* Coral accent */
   --color-accent-dark: #b54f32;   /* Deeper terracotta */
 
+  --ease-devsched: cubic-bezier(0.2, 0, 0, 1);
+
   /* ── Semantic ───────────────────────────────────────────────── */
   --color-rose: #b53333;          /* Error Crimson — warm red */
   --color-rose-dark: #992828;
@@ -155,13 +157,17 @@
     background: #faf9f5;
     border: 1px solid #f0eee6;
     border-radius: 12px;
-    transition: all 0.25s cubic-bezier(0.2, 0, 0, 1);
-    box-shadow: rgba(0, 0, 0, 0.04) 0px 2px 8px;
+    transition: box-shadow 0.25s var(--ease-devsched), border-color 0.25s var(--ease-devsched);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.72),
+      rgba(0, 0, 0, 0.04) 0px 2px 8px;
   }
 
   .glass-card:hover {
     border-color: #e8e6dc;
-    box-shadow: rgba(0, 0, 0, 0.06) 0px 4px 16px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.78),
+      rgba(0, 0, 0, 0.06) 0px 4px 16px;
   }
 
   .stat-card {
@@ -169,15 +175,19 @@
     border: 1px solid #f0eee6;
     border-radius: 12px;
     padding: 16px 20px;
-    transition: all 0.25s cubic-bezier(0.2, 0, 0, 1);
+    transition: box-shadow 0.25s var(--ease-devsched), border-color 0.25s var(--ease-devsched), transform 0.25s var(--ease-devsched);
     cursor: default;
-    box-shadow: rgba(0, 0, 0, 0.03) 0px 1px 4px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.72),
+      rgba(0, 0, 0, 0.03) 0px 1px 4px;
   }
 
   .stat-card:hover {
     border-color: #e8e6dc;
     background: #ffffff;
-    box-shadow: rgba(0, 0, 0, 0.06) 0px 4px 16px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.8),
+      rgba(0, 0, 0, 0.06) 0px 4px 16px;
     transform: translateY(-1px);
   }
 
@@ -194,7 +204,7 @@
     border-radius: 8px;
     font-size: 0.8125rem;
     font-weight: 600;
-    transition: all 0.15s cubic-bezier(0.2, 0, 0, 1);
+    transition: transform 0.15s var(--ease-devsched), background 0.15s var(--ease-devsched), opacity 0.15s var(--ease-devsched);
     cursor: pointer;
     border: none;
     outline: none;
@@ -203,6 +213,11 @@
 
   .btn:active {
     transform: scale(0.97);
+  }
+
+  .btn:focus-visible {
+    outline: 2px solid #c96442;
+    outline-offset: 2px;
   }
 
   .btn-primary {
@@ -252,7 +267,7 @@
     padding: 10px 14px;
     color: #3d3d3a;
     font-size: 0.875rem;
-    transition: all 0.2s;
+    transition: background 0.2s var(--ease-devsched), border-color 0.2s var(--ease-devsched), box-shadow 0.2s var(--ease-devsched);
     outline: none;
   }
   .input-field::placeholder {
@@ -323,7 +338,7 @@
   .progress-bar-fill {
     height: 100%;
     border-radius: 9999px;
-    transition: width 0.4s ease;
+    transition: width 0.4s var(--ease-devsched);
   }
 
   /* ══════════════════════════════════════════════════════════════
@@ -385,7 +400,7 @@
     inset: 0;
     background: #d1cfc5;
     border-radius: 9999px;
-    transition: background 0.2s cubic-bezier(0.2, 0, 0, 1);
+    transition: background 0.2s var(--ease-devsched);
   }
 
   .toggle-switch input:checked + .toggle-track {
@@ -406,7 +421,7 @@
     background: #faf9f5;
     border-radius: 9999px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
-    transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1);
+    transition: transform 0.2s var(--ease-devsched);
     pointer-events: none;
   }
 
@@ -424,6 +439,8 @@
 @media (prefers-reduced-motion: reduce) {
   .glass-card,
   .stat-card,
+  .btn,
+  .input-field,
   .toggle-track,
   .toggle-thumb {
     transition: none;
@@ -534,23 +551,31 @@
 .dark .glass-card {
   background: #1c1b19;
   border-color: #2e2d2a;
-  box-shadow: rgba(0, 0, 0, 0.2) 0px 2px 8px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    rgba(0, 0, 0, 0.2) 0px 2px 8px;
 }
 .dark .glass-card:hover {
   border-color: #3d3c38;
-  box-shadow: rgba(0, 0, 0, 0.3) 0px 4px 16px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    rgba(0, 0, 0, 0.3) 0px 4px 16px;
 }
 
 /* ── Stat card ──────────────────────────────────────────────── */
 .dark .stat-card {
   background: #1c1b19;
   border-color: #2e2d2a;
-  box-shadow: rgba(0, 0, 0, 0.15) 0px 1px 4px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    rgba(0, 0, 0, 0.15) 0px 1px 4px;
 }
 .dark .stat-card:hover {
   background: #222120;
   border-color: #3d3c38;
-  box-shadow: rgba(0, 0, 0, 0.25) 0px 4px 16px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    rgba(0, 0, 0, 0.25) 0px 4px 16px;
 }
 
 /* ── Buttons ────────────────────────────────────────────────── */

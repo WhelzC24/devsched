@@ -127,7 +127,7 @@ function WorkloadHeatmap() {
               <span>More</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <div className="w-3 h-3 rounded bg-rose" />
+              <div className="size-3 rounded bg-rose" />
               <span>Bottleneck risk</span>
             </div>
           </div>

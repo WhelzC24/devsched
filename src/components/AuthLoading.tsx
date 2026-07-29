@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react'
 import DevSchedIcon from './DevSchedIcon'
 
 const DEFAULT_MESSAGES = [
-  'Authenticating...',
-  'Fetching your profile...',
-  'Loading your dashboard...',
-  'Preparing your tasks...',
-  'Almost there...',
+  'Authenticating\u2026',
+  'Fetching your profile\u2026',
+  'Loading your dashboard\u2026',
+  'Preparing your tasks\u2026',
+  'Almost there\u2026',
 ]
 
 interface AuthLoadingProps {
@@ -36,46 +36,46 @@ export default function AuthLoading({ messages = DEFAULT_MESSAGES }: AuthLoading
     >
       {/* Warm ambient glow */}
       <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full bg-accent/6 blur-[100px] animate-pulse" />
-        <div className="absolute top-1/3 left-1/4 w-[300px] h-[300px] rounded-full bg-accent-light/5 blur-[80px] animate-pulse" style={{ animationDelay: '0.5s' }} />
-        <div className="absolute bottom-1/3 right-1/4 w-[350px] h-[350px] rounded-full bg-amber/5 blur-[90px] animate-pulse" style={{ animationDelay: '1s' }} />
+        <div className="auth-motion absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full bg-accent/6 blur-[100px] animate-pulse" />
+        <div className="auth-motion absolute top-1/3 left-1/4 w-[300px] h-[300px] rounded-full bg-accent-light/5 blur-[80px] animate-pulse" style={{ animationDelay: '0.5s' }} />
+        <div className="auth-motion absolute bottom-1/3 right-1/4 w-[350px] h-[350px] rounded-full bg-amber/5 blur-[90px] animate-pulse" style={{ animationDelay: '1s' }} />
       </div>
 
       {/* Orbiting ring system */}
       <div className="relative mb-10">
         {/* Outer ring */}
         <div
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-48 rounded-full border border-accent/12"
+          className="auth-motion absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-48 rounded-full border border-accent/12"
           style={{ animation: 'spin 8s linear infinite' }}
         >
-          <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-accent shadow-lg shadow-accent/20 animate-pulse" />
+          <div className="auth-motion absolute -top-2 left-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-accent shadow-lg shadow-accent/20 animate-pulse" />
         </div>
 
         {/* Middle ring */}
         <div
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-36 h-36 rounded-full border border-accent-light/10"
+          className="auth-motion absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-36 h-36 rounded-full border border-accent-light/10"
           style={{ animation: 'spin 6s linear infinite reverse' }}
         >
           <div
-            className="absolute bottom-0 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-accent-light shadow-lg shadow-accent-light/20 animate-pulse"
+            className="auth-motion absolute bottom-0 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-accent-light shadow-lg shadow-accent-light/20 animate-pulse"
             style={{ animationDelay: '0.3s' }}
           />
         </div>
 
         {/* Inner ring */}
         <div
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 rounded-full border border-amber/10"
+          className="auth-motion absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 rounded-full border border-amber/10"
           style={{ animation: 'spin 4s linear infinite' }}
         >
           <div
-            className="absolute top-0 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-amber shadow-lg shadow-amber/20 animate-pulse"
+            className="auth-motion absolute top-0 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-amber shadow-lg shadow-amber/20 animate-pulse"
             style={{ animationDelay: '0.6s' }}
           />
         </div>
 
         {/* Center logo */}
         <div
-          className="relative z-10 flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-accent via-accent to-accent-dark shadow-2xl shadow-accent/30"
+          className="auth-motion relative z-10 flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-accent via-accent to-accent-dark shadow-2xl shadow-accent/30"
           style={{ animation: 'logoPulse 2s ease-in-out infinite' }}
         >
           <DevSchedIcon size={56} variant="white" />
@@ -104,7 +104,7 @@ export default function AuthLoading({ messages = DEFAULT_MESSAGES }: AuthLoading
         {[0, 1, 2, 3, 4].map(i => (
           <div
             key={i}
-            className="w-2 h-2 rounded-full bg-accent/50"
+            className="auth-motion size-2 rounded-full bg-accent/50"
             style={{
               animation: 'dotBounce 1.2s ease-in-out infinite',
               animationDelay: `${i * 0.15}s`,
@@ -126,6 +126,9 @@ export default function AuthLoading({ messages = DEFAULT_MESSAGES }: AuthLoading
         @keyframes dotBounce {
           0%, 100% { transform: translateY(0); opacity: 0.4; }
           50% { transform: translateY(-8px); opacity: 1; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .auth-motion { animation: none !important; }
         }
       `}</style>
     </div>

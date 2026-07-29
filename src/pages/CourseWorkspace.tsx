@@ -105,6 +105,22 @@ type ProjectActivitySummary = {
   created_at: string
 }
 
+type StudentProgress = {
+  studentId: string
+  name: string
+  email: string
+  submittedAssignments: number
+  missingAssignments: number
+  gradedAssignments: number
+  averageGrade: number | null
+  ownedIndividualProjects: number
+  groupProjects: number
+  assignedProjectTasks: number
+  completedProjectTasks: number
+  overdueProjectTasks: number
+  averageProjectProgress: number
+}
+
 type ReviewDraft = {
   grade: string
   feedback: string
@@ -171,6 +187,8 @@ export default function CourseWorkspace() {
   const [roster, setRoster] = useState<Enrollment[]>([])
   const [submissions, setSubmissions] = useState<AssignmentSubmission[]>([])
   const [projects, setProjects] = useState<CourseProject[]>([])
+  const [projectTaskSummaries, setProjectTaskSummaries] = useState<ProjectTaskSummary[]>([])
+  const [projectMemberSummaries, setProjectMemberSummaries] = useState<ProjectMemberSummary[]>([])
   const [postForm, setPostForm] = useState({ title: '', body: '' })
   const [materialForm, setMaterialForm] = useState({ title: '', description: '', url: '' })
   const [assignmentForm, setAssignmentForm] = useState<AssignmentForm>({
@@ -194,6 +212,8 @@ export default function CourseWorkspace() {
     setRoster([])
     setSubmissions([])
     setProjects([])
+    setProjectTaskSummaries([])
+    setProjectMemberSummaries([])
   }, [])
 
   const loadWorkspace = useCallback(async (isBackground = false) => {
@@ -301,7 +321,7 @@ export default function CourseWorkspace() {
             .from('project_activity')
             .select('project_id, summary, created_at')
             .in('project_id', projectIds)
-            .order('created_at', { ascending: false }),
+          .order('created_at', { ascending: false }),
         ])
 
         if (projectTasksResult.error) throw projectTasksResult.error
@@ -311,6 +331,8 @@ export default function CourseWorkspace() {
         const projectTasks = (projectTasksResult.data ?? []) as ProjectTaskSummary[]
         const projectMembers = (projectMembersResult.data ?? []) as unknown as ProjectMemberSummary[]
         const projectActivities = (projectActivityResult.data ?? []) as ProjectActivitySummary[]
+        setProjectTaskSummaries(projectTasks)
+        setProjectMemberSummaries(projectMembers)
         const memberProfilesById = await getProfiles(projectMembers.map(member => member.user_id))
         const projectMembersWithProfiles = projectMembers.map(member => ({
           ...member,
@@ -343,6 +365,9 @@ export default function CourseWorkspace() {
             latestActivity: projectActivities.find(activity => activity.project_id === project.id)?.summary || null,
           }
         })
+      } else {
+        setProjectTaskSummaries([])
+        setProjectMemberSummaries([])
       }
 
       const rosterRows = ((rosterResult.data ?? []) as unknown as Enrollment[]).map(row => ({ ...row, profiles: null }))
@@ -678,6 +703,52 @@ export default function CourseWorkspace() {
       ].sort((a, b) => Number(b.urgency === 'Urgent') - Number(a.urgency === 'Urgent') || Number(b.importance === 'Important') - Number(a.importance === 'Important')).slice(0, 6)
     : []
 
+  const studentProgress: StudentProgress[] = canTeach
+    ? roster.map(enrollment => {
+        const studentId = enrollment.student_id
+        const studentSubmissions = submissions.filter(submission => submission.student_id === studentId)
+        const submittedAssignmentIds = new Set(studentSubmissions.map(submission => submission.task_id))
+        const gradedSubmissions = studentSubmissions.filter(submission => typeof submission.grade === 'number')
+        const ownedIndividualProjectIds = new Set(
+          projectMemberSummaries
+            .filter(member => member.user_id === studentId && ['owner', 'manager'].includes(member.role || ''))
+            .map(member => member.project_id)
+            .filter((projectId): projectId is string => Boolean(projectId && projects.some(project => project.id === projectId && project.project_type === 'individual')))
+        )
+        const studentProjectIds = new Set(
+          projectMemberSummaries
+            .filter(member => member.user_id === studentId)
+            .map(member => member.project_id)
+            .filter((projectId): projectId is string => Boolean(projectId))
+        )
+        const studentProjects = projects.filter(project => studentProjectIds.has(project.id))
+        const relevantProjectTasks = projectTaskSummaries.filter(task => {
+          if (!task.project_id) return false
+          return task.assigned_to === studentId || ownedIndividualProjectIds.has(task.project_id)
+        })
+
+        return {
+          studentId,
+          name: enrollment.profiles?.full_name || 'Student',
+          email: enrollment.profiles?.email || 'No email',
+          submittedAssignments: submittedAssignmentIds.size,
+          missingAssignments: assignments.filter(assignment => !submittedAssignmentIds.has(assignment.id)).length,
+          gradedAssignments: gradedSubmissions.length,
+          averageGrade: gradedSubmissions.length > 0
+            ? Math.round(gradedSubmissions.reduce((sum, submission) => sum + (submission.grade || 0), 0) / gradedSubmissions.length)
+            : null,
+          ownedIndividualProjects: studentProjects.filter(project => project.project_type === 'individual').length,
+          groupProjects: studentProjects.filter(project => project.project_type === 'group').length,
+          assignedProjectTasks: relevantProjectTasks.length,
+          completedProjectTasks: relevantProjectTasks.filter(task => task.status === 'completed').length,
+          overdueProjectTasks: relevantProjectTasks.filter(task => isTaskOpen(task.status) && isOverdue(task.due_date)).length,
+          averageProjectProgress: studentProjects.length > 0
+            ? Math.round(studentProjects.reduce((sum, project) => sum + project.progress, 0) / studentProjects.length)
+            : 0,
+        }
+      }).sort((a, b) => b.missingAssignments - a.missingAssignments || b.overdueProjectTasks - a.overdueProjectTasks || a.name.localeCompare(b.name))
+    : []
+
   return (
     <div className="space-y-5">
       <header className="rounded-2xl border border-border-cream bg-surface p-5">
@@ -935,6 +1006,62 @@ export default function CourseWorkspace() {
                       <p className="mt-2 text-[10px] font-semibold text-accent-dark">{item.importance}</p>
                     </Link>
                   ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {canTeach && (
+            <section className="glass-card p-5">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-bold text-deep-50">Student Progress</h2>
+                  <p className="mt-1 text-xs text-deep-400">Per-student assignment, project, and overdue work status.</p>
+                </div>
+                <Users className="h-4 w-4 text-emerald" />
+              </div>
+              {studentProgress.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-6 text-center text-xs text-deep-400">No enrolled students to monitor yet.</div>
+              ) : (
+                <div className="space-y-3">
+                  {studentProgress.map(student => {
+                    const assignmentTotal = assignments.length
+                    const projectTaskLabel = `${student.completedProjectTasks}/${student.assignedProjectTasks} project tasks done`
+                    return (
+                      <article key={student.studentId} className="rounded-xl border border-border-cream bg-surface px-3 py-3">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-semibold text-deep-100">{student.name}</p>
+                            <p className="truncate text-[11px] text-deep-400">{student.email}</p>
+                          </div>
+                          <span className={`rounded px-2 py-1 text-[10px] font-semibold ${student.missingAssignments || student.overdueProjectTasks ? 'bg-rose/10 text-rose' : 'bg-emerald/10 text-emerald-dark'}`}>
+                            {student.missingAssignments || student.overdueProjectTasks ? 'Needs attention' : 'On track'}
+                          </span>
+                        </div>
+                        <div className="mt-3 grid grid-cols-2 gap-2 text-[10px] text-deep-400">
+                          <span>{student.submittedAssignments}/{assignmentTotal} assignments submitted</span>
+                          <span>{student.missingAssignments} missing</span>
+                          <span>{student.gradedAssignments} graded</span>
+                          <span>Avg grade: {student.averageGrade ?? 'N/A'}</span>
+                          <span>{student.ownedIndividualProjects} individual project{student.ownedIndividualProjects === 1 ? '' : 's'}</span>
+                          <span>{student.groupProjects} group project{student.groupProjects === 1 ? '' : 's'}</span>
+                          <span>{projectTaskLabel}</span>
+                          <span>{student.overdueProjectTasks} overdue task{student.overdueProjectTasks === 1 ? '' : 's'}</span>
+                        </div>
+                        {student.averageProjectProgress > 0 && (
+                          <div className="mt-3">
+                            <div className="mb-1 flex justify-between text-[10px] font-semibold text-deep-400">
+                              <span>Project progress</span>
+                              <span>{student.averageProjectProgress}%</span>
+                            </div>
+                            <div className="progress-bar">
+                              <div className="progress-bar-fill bg-emerald" style={{ width: `${student.averageProjectProgress}%` }} />
+                            </div>
+                          </div>
+                        )}
+                      </article>
+                    )
+                  })}
                 </div>
               )}
             </section>
