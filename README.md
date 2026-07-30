@@ -1,73 +1,170 @@
-# React + TypeScript + Vite
+# DevSched
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+DevSched is a Progressive Web Application for BISU Calape academic workload management, course workspaces, and collaborative project tracking.
 
-Currently, two official plugins are available:
+The thesis scope is native DevSched functionality: course posts, materials, assignments, submissions, project boards, workload views, notifications, schedules, and admin oversight are implemented inside DevSched with Supabase. It does not depend on Google Classroom, Monday.com, Moodle, Canvas, registrar APIs, or other external LMS/project-management integrations.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Thesis Title
 
-## React Compiler
+**DevSched: A Progressive Web Application for Centralized Academic Workload Optimization and Collaborative Project Tracking**
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Core Roles
 
-## Expanding the ESLint configuration
+### Student
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- Sign in to a student portal.
+- Join course sections using DevSched class codes.
+- View course posts, materials, assignments, and feedback.
+- Submit assignments.
+- Track personal tasks, course assignments, and project tasks.
+- Use the priority matrix, progress, calendar, resources, profile, preferences, and help pages.
+- Work inside individual or group project workspaces.
+- Request group leadership transfer when applicable.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+### Instructor
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+- Sign in to an instructor portal.
+- Create handled course workspaces.
+- Share class codes with students.
+- Create course posts, materials, and assignments.
+- Review submissions, grades, and feedback.
+- Create course-scoped group projects and individual projects.
+- Monitor student progress, project progress, priority risks, and workload.
+- Access handled course and project workspaces without being shown as a student Group Leader.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### Administrator
+
+- Sign in to the admin portal.
+- Manage official course sections, instructors, enrollments, schedules, announcements, institutional events, users, project oversight, course oversight, and audit logs.
+- Open course and project workspaces from oversight pages.
+- Delete institutional events and manage official course cleanup.
+
+Public registration creates **student accounts only**. Instructor and admin accounts are provisioned outside the public register portal.
+
+## Main Modules
+
+- **Administrative Module**: course oversight, project oversight, users, schedules, institutional calendar, announcements, audit log.
+- **Personalized Task Management Module**: personal tasks, course assignments, project task context, due dates, priorities, status, progress, calendar visibility, priority matrix.
+- **Collaborative Module**: course-scoped project workspaces, group leaders, members, individual projects, board tasks, comments, activity feed, workload, archive/restore/delete.
+- **Course Workspace**: posts, materials, assignments, submissions, grading, roster, class codes, project summaries, instructor student progress.
+- **Project Workspace**: task board, assignees, comments, activity, team workload, leader transfer, archive/restore/delete.
+- **Realtime Updates**: Supabase Realtime refreshes active Course and Project workspaces plus notifications.
+
+## Security And Data Model
+
+- Supabase Auth handles user sessions and password hashing.
+- Supabase Row Level Security protects course, enrollment, task, project, submission, notification, and profile access.
+- Profile role changes are restricted; users cannot self-promote.
+- Public signup ignores role metadata and creates student profiles only.
+- Class codes are not selected directly from `course_sections`; authorized views use RPC paths.
+- Profile PII is encrypted at rest with `pgcrypto` AES-256 and a Supabase Vault key.
+- Decrypted profile values are read through authenticated RPC helpers.
+- Project task assignees must be student members of that project.
+- Student group leader transfer requires replacement acceptance.
+
+## Tech Stack
+
+- React 19
+- TypeScript 6
+- Vite 8
+- Tailwind CSS 4
+- Supabase Auth, Database, RLS, Realtime, Vault, and RPC functions
+- Vite PWA plugin
+- Vitest
+- Playwriter for browser verification
+- Graphify for codebase graph updates
+
+## Design System
+
+DevSched uses the Warm Editorial design system documented in `DESIGN.md`:
+
+- warm parchment canvas
+- ivory cards
+- terracotta primary actions
+- compact academic dashboards
+- clear Course, Year, and Section labels
+- user-facing labels such as Student, Instructor, Administrator, Group Leader, Owner, Assignment, and Submission
+
+## Getting Started
+
+Install dependencies:
+
+```powershell
+npm install
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Create a local environment file with Supabase client values:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```env
+VITE_SUPABASE_URL=your_supabase_project_url
+VITE_SUPABASE_ANON_KEY=your_supabase_anon_or_publishable_key
 ```
+
+Optional for local demo buttons outside development mode:
+
+```env
+VITE_SHOW_DEMO_CREDENTIALS=true
+```
+
+Run the development server:
+
+```powershell
+npm run dev
+```
+
+Build production output:
+
+```powershell
+npm run build
+```
+
+Preview the production build:
+
+```powershell
+npm run preview
+```
+
+## Verification Commands
+
+Run these before every formal readiness rehearsal or push:
+
+```powershell
+npm run lint
+npx vitest run
+npx tsc --noEmit
+npm run build
+graphify update .
+```
+
+Additional checks used during readiness testing:
+
+- Playwriter browser smoke across Student, Instructor, and Admin demo accounts.
+- Supabase failed request check must be `0`.
+- Browser console error check must be `0`.
+- Course Workspace realtime smoke.
+- Project Workspace realtime smoke.
+- Production PWA artifact check for `manifest.webmanifest`, `registerSW.js`, and `sw.js`.
+
+## Data-Gathering Readiness
+
+The current freeze-period source of truth is:
+
+- `docs/testing/data-gathering-readiness-checklist.md`
+- `docs/ROADMAP.md`
+- `docs/TASKS.md`
+
+Feature work is frozen for the Aug 3-6, 2026 data-gathering window unless a workflow blocker is found. Fix correctness, security, data, accessibility, visual, and demo-readiness issues first.
+
+## Useful Documentation
+
+- `AGENTS.md`: project rules, thesis scope, Supabase/RLS requirements, UX rules.
+- `DESIGN.md`: visual system and UI patterns.
+- `docs/context/CONTEXT.md`: domain glossary.
+- `docs/testing/data-gathering-readiness-checklist.md`: acceptance checklist and role scripts.
+- `docs/open-source-product-references.md`: legal concept references for ClassroomIO and Plane.
+
+## Repository Notes
+
+- Supabase migrations live in `supabase/migrations/`.
+- Browser data access uses `@supabase/supabase-js`; do not add direct Postgres clients to React/Vite code.
+- GitHub Actions CI is currently disabled because the GitHub account has an external billing/account lock. Local gates are the active CI substitute.
