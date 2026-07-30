@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import AuthLoading from '../components/AuthLoading'
 import DevSchedIcon from '../components/DevSchedIcon'
-import { Loader2, GraduationCap, Shield, UserCheck, Mail, Lock, Eye, EyeOff, ArrowRight, CheckCircle2, BookOpen, Hash, ChevronRight, CircleCheck } from 'lucide-react'
+import { Loader2, GraduationCap, Shield, UserCheck, Mail, Lock, Eye, EyeOff, ArrowRight, CheckCircle2, BookOpen, Hash } from 'lucide-react'
 
 export default function Auth() {
   const navigate = useNavigate()
@@ -18,8 +18,7 @@ export default function Auth() {
   const showDemoCredentials = import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO_CREDENTIALS === 'true'
 
   // Post-signup onboarding flow
-  const [signupStep, setSignupStep] = useState<'form' | 'role' | 'student-id'>('form')
-  const [selectedRole, setSelectedRole] = useState<'student' | 'instructor' | null>(null)
+  const [signupStep, setSignupStep] = useState<'form' | 'student-id'>('form')
   const [studentId, setStudentId] = useState('')
   const [pendingUserId, setPendingUserId] = useState<string | null>(null)
 
@@ -30,7 +29,7 @@ export default function Auth() {
       supabase.auth.getSession().then(({ data: { session } }) => {
         if (session?.user) {
           setPendingUserId(session.user.id)
-          setSignupStep('role')
+          setSignupStep('student-id')
         }
       })
     }
@@ -71,10 +70,10 @@ export default function Auth() {
       return
     }
 
-    // If session exists (auto-confirm enabled), go to role picker
+    // Public registration creates student accounts only; admin/instructor accounts are provisioned separately.
     if (signUpData.session?.user) {
       setPendingUserId(signUpData.session.user.id)
-      setSignupStep('role')
+      setSignupStep('student-id')
       setError('')
     } else {
       // Email confirmation required — store pending data and show confirmation
@@ -87,20 +86,19 @@ export default function Auth() {
   }
 
   async function handleCompleteOnboarding() {
-    if (!selectedRole || !pendingUserId) return
+    if (!pendingUserId) return
     setLoading(true)
     setError('')
 
-    const updates: Record<string, unknown> = { role: selectedRole, onboarding_completed: true }
+    const updates: Record<string, unknown> = { onboarding_completed: true }
 
-    if (selectedRole === 'student') {
-      if (!studentId.trim()) {
-        setLoading(false)
-        setError('Please enter your student ID.')
-        return
-      }
-      updates.student_id = studentId.trim()
+    if (!studentId.trim()) {
+      setLoading(false)
+      setError('Please enter your student ID.')
+      return
     }
+
+    updates.student_id = studentId.trim()
 
     const { error: updateError } = await supabase
       .from('profiles')
@@ -116,11 +114,7 @@ export default function Auth() {
 
     localStorage.removeItem('devsched-pending-onboarding')
 
-    if (selectedRole === 'instructor') {
-      navigate('/instructor-dashboard', { replace: true })
-    } else {
-      navigate('/', { replace: true })
-    }
+    navigate('/', { replace: true })
   }
 
   async function handleResetPassword(e: React.FormEvent) {
@@ -207,27 +201,14 @@ export default function Auth() {
 
             {/* Header */}
             <div className="mb-7 text-center lg:text-left">
-              {signupStep === 'role' && (
-                <>
-                  <div className="flex items-center gap-2 mb-3 justify-center lg:justify-start">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald/10 text-emerald text-[10px] font-bold">1</span>
-                    <span className="text-[10px] text-deep-400 uppercase tracking-wider font-semibold">Step 1 of 2</span>
-                  </div>
-                  <h2 className="text-2xl font-bold text-deep-50 mb-1.5" style={{ fontFamily: 'var(--font-display)' }}>Pick your role</h2>
-                  <p className="text-sm text-deep-300">How will you be using DevSched?</p>
-                </>
-              )}
               {signupStep === 'student-id' && (
                 <>
                   <div className="flex items-center gap-2 mb-3 justify-center lg:justify-start">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald/10 text-emerald text-[10px] font-bold">✓</span>
-                    <span className="text-[10px] text-deep-400 uppercase tracking-wider font-semibold">Step 1 complete</span>
-                    <span className="mx-1 text-deep-400">·</span>
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent/10 text-accent text-[10px] font-bold">2</span>
-                    <span className="text-[10px] text-deep-400 uppercase tracking-wider font-semibold">Step 2 of 2</span>
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent/10 text-accent text-[10px] font-bold">1</span>
+                    <span className="text-[10px] text-deep-400 uppercase tracking-wider font-semibold">Student account setup</span>
                   </div>
                   <h2 className="text-2xl font-bold text-deep-50 mb-1.5" style={{ fontFamily: 'var(--font-display)' }}>Student ID</h2>
-                  <p className="text-sm text-deep-300">Enter your BISU student ID number</p>
+                  <p className="text-sm text-deep-300">Public registration is for student accounts only.</p>
                 </>
               )}
               {signupStep === 'form' && mode === 'signin' && (
@@ -239,7 +220,7 @@ export default function Auth() {
               {signupStep === 'form' && mode === 'signup' && (
                 <>
                   <h2 className="text-2xl font-bold text-deep-50 mb-1.5" style={{ fontFamily: 'var(--font-display)' }}>Create an account</h2>
-                  <p className="text-sm text-deep-300">Get started with DevSched in seconds</p>
+                  <p className="text-sm text-deep-300">Create a student account. Admin and instructor accounts are provisioned by the school.</p>
                 </>
               )}
               {signupStep === 'form' && mode === 'reset' && (
@@ -332,110 +313,7 @@ export default function Auth() {
               </>
             )}
 
-            {/* ── Onboarding: Step 1 — Role Selection ── */}
-            {signupStep === 'role' && (
-              <div className="space-y-3">
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedRole('student')}
-                    className={`relative flex flex-col items-center gap-3 rounded-xl border-2 px-4 py-6 transition-all duration-200 group ${
-                      selectedRole === 'student'
-                        ? 'border-accent bg-accent/5 shadow-sm shadow-accent/10'
-                        : 'border-border-warm bg-surface-warm/30 hover:border-deep-400/30 hover:bg-surface-warm/50'
-                    }`}
-                  >
-                    {selectedRole === 'student' && (
-                      <span className="absolute top-2.5 right-2.5">
-                        <CircleCheck className="h-4 w-4 text-accent" />
-                      </span>
-                    )}
-                    <div className={`flex h-12 w-12 items-center justify-center rounded-xl transition-colors ${
-                      selectedRole === 'student' ? 'bg-accent/10 text-accent' : 'bg-deep-700/40 text-deep-300 group-hover:text-deep-200'
-                    }`}>
-                      <GraduationCap className="h-6 w-6" />
-                    </div>
-                    <div className="text-center">
-                      <div className={`text-sm font-semibold ${selectedRole === 'student' ? 'text-deep-50' : 'text-deep-200'}`}>Student</div>
-                      <div className="text-[10px] text-deep-400 mt-0.5">Track coursework & projects</div>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setSelectedRole('instructor')}
-                    className={`relative flex flex-col items-center gap-3 rounded-xl border-2 px-4 py-6 transition-all duration-200 group ${
-                      selectedRole === 'instructor'
-                        ? 'border-accent bg-accent/5 shadow-sm shadow-accent/10'
-                        : 'border-border-warm bg-surface-warm/30 hover:border-deep-400/30 hover:bg-surface-warm/50'
-                    }`}
-                  >
-                    {selectedRole === 'instructor' && (
-                      <span className="absolute top-2.5 right-2.5">
-                        <CircleCheck className="h-4 w-4 text-accent" />
-                      </span>
-                    )}
-                    <div className={`flex h-12 w-12 items-center justify-center rounded-xl transition-colors ${
-                      selectedRole === 'instructor' ? 'bg-accent/10 text-accent' : 'bg-deep-700/40 text-deep-300 group-hover:text-deep-200'
-                    }`}>
-                      <UserCheck className="h-6 w-6" />
-                    </div>
-                    <div className="text-center">
-                      <div className={`text-sm font-semibold ${selectedRole === 'instructor' ? 'text-deep-50' : 'text-deep-200'}`}>Instructor</div>
-                      <div className="text-[10px] text-deep-400 mt-0.5">Manage sections & grades</div>
-                    </div>
-                  </button>
-                </div>
-
-                {error && (
-                  <div className="rounded-xl bg-rose/8 border border-rose/15 px-4 py-3 text-xs text-rose">
-                    {error}
-                  </div>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!selectedRole) { setError('Please select your role to continue.'); return }
-                    setError('')
-                    if (selectedRole === 'instructor') {
-                      handleCompleteOnboarding()
-                    } else {
-                      setSignupStep('student-id')
-                    }
-                  }}
-                  disabled={loading}
-                  className="btn btn-primary w-full py-3 text-sm flex items-center justify-center gap-2 group"
-                >
-                  {loading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <ChevronRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform duration-200" />
-                  )}
-                  <span>{loading ? 'Setting up...' : selectedRole === 'instructor' ? 'Go to Dashboard' : 'Continue'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    const params = new URLSearchParams(window.location.search)
-                    if (params.get('onboarding') === 'true') {
-                      supabase.auth.signOut().then(() => { window.location.href = '/auth' })
-                    } else {
-                      setSignupStep('form'); setMode('signup'); setSelectedRole(null); setError('')
-                    }
-                  }}
-                  className="btn btn-ghost w-full text-xs py-2 text-deep-400"
-                >
-                  {new URLSearchParams(window.location.search).get('onboarding') === 'true'
-                    ? '← Sign out'
-                    : '← Back to sign up'
-                  }
-                </button>
-              </div>
-            )}
-
-            {/* ── Onboarding: Step 2 — Student ID ── */}
+            {/* ── Onboarding: Student ID ── */}
             {signupStep === 'student-id' && (
               <div className="space-y-4">
                 <div>
@@ -478,10 +356,20 @@ export default function Auth() {
 
                 <button
                   type="button"
-                  onClick={() => { setSignupStep('role'); setStudentId(''); setError('') }}
+                  onClick={() => {
+                    const params = new URLSearchParams(window.location.search)
+                    if (params.get('onboarding') === 'true') {
+                      supabase.auth.signOut().then(() => { window.location.href = '/auth' })
+                    } else {
+                      setSignupStep('form'); setMode('signup'); setStudentId(''); setError('')
+                    }
+                  }}
                   className="btn btn-ghost w-full text-xs py-2 text-deep-400"
                 >
-                  ← Back to role selection
+                  {new URLSearchParams(window.location.search).get('onboarding') === 'true'
+                    ? '← Sign out'
+                    : '← Back to sign up'
+                  }
                 </button>
               </div>
             )}

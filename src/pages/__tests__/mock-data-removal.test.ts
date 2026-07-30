@@ -167,6 +167,26 @@ describe('mockup data removal', () => {
     expect(tasks).not.toContain('options.due_date = formData.due_date')
   })
 
+  it('keeps public registration student-only', () => {
+    const auth = source('src/pages/Auth.tsx')
+    const useAuth = source('src/hooks/useAuth.ts')
+    const migration = source('supabase/migrations/20260729_002_force_public_signup_student_role.sql')
+
+    expect(auth).toContain("const [signupStep, setSignupStep] = useState<'form' | 'student-id'>('form')")
+    expect(auth).toContain('const updates: Record<string, unknown> = { onboarding_completed: true }')
+    expect(auth).toContain('Public registration creates student accounts only')
+    expect(auth).toContain('Create a student account. Admin and instructor accounts are provisioned by the school.')
+    expect(useAuth).toContain("data?.role === 'student' && data?.onboarding_completed === false")
+    expect(auth).not.toContain('Pick your role')
+    expect(auth).not.toContain("setSignupStep('role')")
+    expect(auth).not.toContain('setSelectedRole')
+    expect(auth).not.toContain('role: selectedRole')
+    expect(auth).not.toContain("role: 'student', onboarding_completed")
+    expect(auth).not.toContain('Back to role selection')
+    expect(migration).toContain("'student'")
+    expect(migration).not.toContain("raw_user_meta_data->>'role'")
+  })
+
   it('does not expose third-party API sync in the instructor portal', () => {
     const layout = source('src/components/Layout.tsx')
     const instructorDashboard = source('src/pages/InstructorDashboard.tsx')

@@ -59,7 +59,7 @@ export default function useAuth() {
           role: (data?.role as ProfileRole) ?? 'student',
           full_name: data?.full_name ?? undefined,
         },
-        needsOnboarding: data?.onboarding_completed === false,
+        needsOnboarding: data?.role === 'student' && data?.onboarding_completed === false,
         logout,
       })
     }
@@ -101,7 +101,7 @@ export default function useAuth() {
                   onboarding_completed: false,
                 }
               } else {
-                needsOnboard = data!.onboarding_completed === false
+                needsOnboard = data!.role === 'student' && data!.onboarding_completed === false
               }
 
               const logout = async () => {
