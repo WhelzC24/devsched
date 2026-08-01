@@ -47,11 +47,14 @@ describe('mockup data removal', () => {
     expect(text).toContain('visual.admin@bisu.edu.ph')
   })
 
-  it('orders institutional events by the real event_date column', () => {
+  it('uses the real event_date column for institutional events', () => {
     const text = source('src/pages/AdminDashboard.tsx')
 
     expect(text).not.toContain("order('date'")
-    expect(text).toContain("order('event_date'")
+    // CSV import inserts into the real event_date column.
+    expect(text).toContain('event_date: date,')
+    // The Recently Added Events history shows newest imports first.
+    expect(text).toContain(".order('created_at', { ascending: false })")
   })
 
   it('keeps admin institutional event deletion available in calendar and RLS', () => {
@@ -59,7 +62,7 @@ describe('mockup data removal', () => {
     const migration = source('supabase/migrations/20260719_002_deduplicate_institutional_event_policies.sql')
 
     expect(calendar).toContain('handleDeleteEvent')
-    expect(calendar).toContain('showDelete && !ev.id.toString().startsWith')
+    expect(calendar).toContain("showDelete && ev.kind === 'event'")
     expect(migration).toContain('Users and admins can delete institutional events')
     expect(migration).toContain("profiles.role = 'admin'")
   })
@@ -140,6 +143,95 @@ describe('mockup data removal', () => {
     expect(matrix).not.toContain("{ label: 'Research' }")
   })
 
+  it('keeps the priority matrix honest about its deterministic sorting rule', () => {
+    const matrix = source('src/pages/PriorityMatrix.tsx')
+
+    expect(matrix).toContain("t.status !== 'completed'")
+    expect(matrix).toContain("t.status !== 'cancelled'")
+    expect(matrix).toContain('Due within 3 days or overdue')
+    expect(matrix).toContain('High or Critical priority')
+    expect(matrix).toContain('Due today')
+    expect(matrix).not.toContain('drag to override')
+    expect(matrix).not.toContain('Weight 40%')
+    expect(matrix).not.toContain('effort hours')
+    expect(matrix).not.toContain('Scoring Formula')
+  })
+
+  it('keeps Resources backed by a real private bucket with no fake link saving', () => {
+    const resources = source('src/pages/Resources.tsx')
+    const migration = source('supabase/migrations/20260730_003_resources_storage_bucket.sql')
+
+    expect(migration).toContain("values ('resources', 'resources', false)")
+    expect(migration).toContain("on storage.objects for select to authenticated")
+    expect(migration).toContain("on storage.objects for insert to authenticated")
+    expect(migration).toContain("on storage.objects for delete to authenticated")
+    expect(migration).toContain("(storage.foldername(name))[1] = (select auth.uid())::text")
+    expect(resources).toContain("createSignedUrl(")
+    expect(resources).toContain(".list(userId")
+    expect(resources).toContain("`${user.id}/${Date.now()}")
+    expect(resources).not.toContain("toast.success('Link saved'")
+    expect(resources).not.toContain('getPublicUrl')
+    expect(resources).not.toContain('Link URL to Task')
+  })
+
+  it('counts both created and assigned tasks in student Progress', () => {
+    const progress = source('src/pages/Progress.tsx')
+
+    expect(progress).toContain('created_by.eq.${user.id},assigned_to.eq.${user.id}')
+    expect(progress).not.toContain(".eq('created_by', user.id)")
+  })
+
+  it('keeps Preferences limited to working settings only', () => {
+    const preferences = source('src/pages/Preferences.tsx')
+
+    expect(preferences).toContain("id: 'dark'")
+    expect(preferences).not.toContain("id: 'notifications'")
+    expect(preferences).not.toContain("id: 'digest'")
+    expect(preferences).not.toContain("id: 'compact'")
+    expect(preferences).not.toContain('Email notifications')
+    expect(preferences).not.toContain('Weekly digest')
+  })
+
+  it('keeps Profile free of unfinished photo upload placeholders', () => {
+    const profile = source('src/pages/Profile.tsx')
+
+    expect(profile).not.toContain('coming soon')
+    expect(profile).not.toContain('Change profile photo')
+    expect(profile).not.toContain('Camera')
+  })
+
+  it('scopes instructor student lists to handled sections with real stats', () => {
+    const studentsTab = source('src/pages/instructor/StudentsTab.tsx')
+
+    expect(studentsTab).toContain(".eq('instructor_id', userId)")
+    expect(studentsTab).toContain('Handled Students')
+    expect(studentsTab).toContain('Handled Sections')
+    expect(studentsTab).toContain('overdue')
+    expect(studentsTab).not.toContain("navigate('/profile')")
+    expect(studentsTab).not.toContain('Use the section chips to filter')
+    expect(studentsTab).not.toContain("toast.info('Use the section chips")
+  })
+
+  it('keeps the instructor workload overview honest and handled-section scoped', () => {
+    const overview = source('src/pages/instructor/StudentTableOverview.tsx')
+
+    expect(overview).toContain(".eq('instructor_id', userId)")
+    expect(overview).toContain('Heavy Week')
+    expect(overview).toContain('Busy')
+    expect(overview).toContain('On Track')
+    expect(overview).not.toContain('Last Active')
+    expect(overview).not.toContain("'Overdue'")
+    expect(overview).not.toContain('lastActive')
+  })
+
+  it('keeps legacy instructor assignment and project tabs out of the app', () => {
+    const dashboard = source('src/pages/InstructorDashboard.tsx')
+
+    expect(dashboard).not.toContain('AssignmentsTab')
+    expect(dashboard).not.toContain('ProjectsTab')
+    expect(dashboard).toContain('CourseScopedWorkNotice')
+  })
+
   it('does not use loose task course text for student workload filters', () => {
     const tasks = source('src/pages/Tasks.tsx')
     const progress = source('src/pages/Progress.tsx')
@@ -185,6 +277,27 @@ describe('mockup data removal', () => {
     expect(auth).not.toContain('Back to role selection')
     expect(migration).toContain("'student'")
     expect(migration).not.toContain("raw_user_meta_data->>'role'")
+  })
+
+  it('enforces 6-digit student ID format in UI and database writes', () => {
+    const auth = source('src/pages/Auth.tsx')
+    const profile = source('src/pages/Profile.tsx')
+    const layout = source('src/components/Layout.tsx')
+    const migration = source('supabase/migrations/20260730_001_enforce_six_digit_student_ids.sql')
+
+    expect(auth).toContain("/^\\d{6}$/.test(normalizedStudentId)")
+    expect(auth).toContain('Student ID must be exactly 6 digits, e.g. 717224.')
+    expect(auth).toContain('placeholder="e.g., 717224"')
+    expect(auth).toContain("setStudentId(e.target.value.replace(/\\D/g, '').slice(0, 6))")
+    expect(profile).toContain("/^\\d{6}$/.test(normalizedStudentId)")
+    expect(profile).toContain('placeholder="e.g. 717224"')
+    expect(profile).toContain('Use the official 6-digit student ID format.')
+    expect(profile).toContain("window.dispatchEvent(new Event('devsched-profile-updated'))")
+    expect(layout).toContain('Set up your Student ID')
+    expect(layout).toContain("window.addEventListener('devsched-profile-updated', loadStudentIdStatus)")
+    expect(layout).toContain("!/^\\d{6}$/.test(profile?.student_id ?? '')")
+    expect(migration).toContain("new.student_id !~ '^\\d{6}$'")
+    expect(migration).toContain('Student ID must be exactly 6 digits')
   })
 
   it('does not expose third-party API sync in the instructor portal', () => {

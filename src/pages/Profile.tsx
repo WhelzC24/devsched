@@ -5,7 +5,7 @@ import useAuth from '../hooks/useAuth'
 import { getCurrentProfile } from '../lib/profilePii'
 import {
   User, Mail, Shield, BookOpen, Lock, Save, ArrowLeft,
-  Camera, Building2, Calendar, GraduationCap, AlertTriangle
+  Building2, Calendar, GraduationCap, AlertTriangle
 } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -92,14 +92,23 @@ export default function Profile() {
 
   const handleSaveProfile = async () => {
     if (!user?.id) return
+
+    const normalizedStudentId = studentId.trim()
+
+    if (role === 'student' && !/^\d{6}$/.test(normalizedStudentId)) {
+      toast.error('Student ID must be exactly 6 digits, e.g. 717224.')
+      return
+    }
+
     setSaving(true)
     setSaved(false)
     try {
       const { error } = await supabase
         .from('profiles')
-        .update({ full_name: fullName, department, student_id: studentId, year_level: yearLevel })
+        .update({ full_name: fullName, department, student_id: role === 'student' ? normalizedStudentId : null, year_level: yearLevel })
         .eq('id', user.id)
       if (error) throw error
+      window.dispatchEvent(new Event('devsched-profile-updated'))
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
     } catch {
@@ -199,13 +208,6 @@ export default function Profile() {
               <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-accent text-white text-2xl font-bold border-4 border-surface shadow-md">
                 {initials}
               </div>
-              <button
-                onClick={() => toast.info('Profile photo upload coming soon')}
-                className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-surface border border-border-cream text-deep-300 hover:text-accent hover:bg-surface-warm transition-all"
-                aria-label="Change profile photo"
-              >
-                <Camera className="h-3.5 w-3.5" />
-              </button>
             </div>
             <div className="pb-1">
               <h2 className="text-lg font-bold text-deep-50" style={{ fontFamily: 'var(--font-display)' }}>{displayName}</h2>
@@ -277,11 +279,14 @@ export default function Profile() {
                   <input
                     type="text"
                     value={studentId}
-                    onChange={(e) => setStudentId(e.target.value)}
+                    onChange={(e) => setStudentId(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     className="input-field pl-10"
-                    placeholder="e.g. 2023-0001"
+                    inputMode="numeric"
+                    pattern="\d{6}"
+                    placeholder="e.g. 717224"
                   />
                 </div>
+                <p className="mt-1 text-[11px] text-deep-400">Use the official 6-digit student ID format.</p>
               </div>
               <div>
                 <label className="block text-xs font-medium text-deep-300 mb-1.5">Year Level</label>

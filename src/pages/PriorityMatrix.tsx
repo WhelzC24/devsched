@@ -4,7 +4,6 @@ import {
   BarChart3,
   Clock,
   Info,
-  Move,
   CheckCircle2,
   AlertCircle,
   Circle,
@@ -68,8 +67,8 @@ const quadrantDefs: QuadrantDef[] = [
 
 function daysUntil(dateStr: string | null): number | null {
   if (!dateStr) return null
-  const diff = new Date(dateStr).getTime() - Date.now()
-  return Math.ceil(diff / 86400000)
+  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  return Math.round((startOfDay(new Date(dateStr)) - startOfDay(new Date())) / 86400000)
 }
 
 function classifyTask(priority: string, due_date: string | null): QuadrantKey {
@@ -85,14 +84,11 @@ function classifyTask(priority: string, due_date: string | null): QuadrantKey {
 
 function TaskCard({ task }: { task: { title: string; context: string; priority: string; due_date: string | null } }) {
   const days = daysUntil(task.due_date)
-  const dueLabel = days === null ? 'No date' : days <= 0 ? 'Overdue!' : days === 1 ? 'Due tomorrow' : `Due in ${days} days`
+  const dueLabel = days === null ? 'No date' : days < 0 ? 'Overdue!' : days === 0 ? 'Due today' : days === 1 ? 'Due tomorrow' : `Due in ${days} days`
 
   return (
-    <div className="group rounded-xl border border-border-cream bg-surface p-3 transition-all duration-200 hover:border-accent/30 hover:shadow-sm">
-      <div className="flex items-start justify-between gap-2">
-        <span className="text-xs font-semibold text-deep-50 leading-snug">{task.title}</span>
-        <Move className="mt-0.5 h-3.5 w-3.5 shrink-0 text-deep-500 opacity-0 transition-opacity group-hover:opacity-100" />
-      </div>
+    <div className="rounded-xl border border-border-cream bg-surface p-3">
+      <span className="text-xs font-semibold text-deep-50 leading-snug">{task.title}</span>
       <div className="mt-2 flex items-center gap-2">
         <span className="tag-pill bg-accent/8 text-[9px] text-accent-dark">{task.context}</span>
         <span className="text-[10px] text-deep-400">{dueLabel}</span>
@@ -144,7 +140,11 @@ export default function PriorityMatrix() {
   const [activeFilter, setActiveFilter] = useState('All Tasks')
 
   const myTasks = useMemo(() =>
-    tasks.filter(t => t.assigned_to === user?.id || t.created_by === user?.id),
+    tasks.filter(t =>
+      (t.assigned_to === user?.id || t.created_by === user?.id) &&
+      t.status !== 'completed' &&
+      t.status !== 'cancelled'
+    ),
     [tasks, user?.id]
   )
 
@@ -185,7 +185,7 @@ export default function PriorityMatrix() {
         </div>
         <div className="flex-1">
           <p className="text-xs text-deep-300 leading-relaxed">
-            <strong className="text-deep-100">Eisenhower Method</strong> — DevSched scores every task by deadline proximity (40%), weight/grade % (35%), and effort hours (25%). Tasks are automatically sorted into quadrants — drag to override.
+            <strong className="text-deep-100">Eisenhower Method</strong> — DevSched sorts your open tasks into quadrants using two deterministic rules: <strong className="text-deep-100">Urgent</strong> means due within 3 days or overdue, and <strong className="text-deep-100">Important</strong> means High or Critical priority. Completed and cancelled tasks are hidden.
           </p>
           <div className="flex flex-wrap gap-1.5 mt-2">
             {filterContexts.map((filter) => (
@@ -239,28 +239,28 @@ export default function PriorityMatrix() {
           <div className="rounded-2xl border border-border-cream bg-surface p-4">
             <h3 className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em] text-deep-100">
               <Info className="h-3.5 w-3.5 text-deep-400" />
-              Scoring Formula
+              How Sorting Works
             </h3>
             <div className="space-y-2.5">
               <div className="flex items-center gap-3 rounded-xl border border-border-cream bg-surface-warm/50 p-3">
                 <Clock className="h-4 w-4 shrink-0 text-rose" />
                 <div>
-                  <div className="text-xs font-medium text-deep-100">Deadline Proximity</div>
-                  <div className="text-[11px] text-deep-400">Weight 40%</div>
+                  <div className="text-xs font-medium text-deep-100">Urgent</div>
+                  <div className="text-[11px] text-deep-400">Due within 3 days or overdue</div>
                 </div>
               </div>
               <div className="flex items-center gap-3 rounded-xl border border-border-cream bg-surface-warm/50 p-3">
                 <BarChart3 className="h-4 w-4 shrink-0 text-accent-dark" />
                 <div>
-                  <div className="text-xs font-medium text-deep-100">Task Weight / Grade %</div>
-                  <div className="text-[11px] text-deep-400">Weight 35%</div>
+                  <div className="text-xs font-medium text-deep-100">Important</div>
+                  <div className="text-[11px] text-deep-400">High or Critical priority</div>
                 </div>
               </div>
               <div className="flex items-center gap-3 rounded-xl border border-border-cream bg-surface-warm/50 p-3">
-                <Clock className="h-4 w-4 shrink-0 text-accent-light" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-dark" />
                 <div>
-                  <div className="text-xs font-medium text-deep-100">Estimated Effort (hrs)</div>
-                  <div className="text-[11px] text-deep-400">Weight 25%</div>
+                  <div className="text-xs font-medium text-deep-100">Hidden</div>
+                  <div className="text-[11px] text-deep-400">Completed and cancelled tasks</div>
                 </div>
               </div>
             </div>

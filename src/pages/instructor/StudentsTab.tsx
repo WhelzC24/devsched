@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
-import { Search, Filter, ExternalLink } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { toast } from 'sonner'
-import { useNavigate } from 'react-router-dom'
+import useAuth from '../../hooks/useAuth'
 import { getProfiles } from '../../lib/profilePii'
 
 type Student = {
@@ -11,53 +11,94 @@ type Student = {
   full_name: string | null
   role: string | null
   section: string
+  overdue: number
+}
+
+type SectionRow = {
+  id: string
+  name: string | null
 }
 
 type EnrollmentRow = {
   student_id: string
-  course_sections: { name: string | null } | { name: string | null }[] | null
+  section_id: string
 }
 
-function singleSection(section: EnrollmentRow['course_sections']) {
-  return Array.isArray(section) ? section[0] ?? null : section
+type TaskRow = {
+  assigned_to: string | null
 }
 
 export default function StudentsTab() {
-  const navigate = useNavigate()
+  const { user } = useAuth()
   const [students, setStudents] = useState<Student[]>([])
+  const [sectionCount, setSectionCount] = useState(0)
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [activeSection, setActiveSection] = useState('All Sections')
 
+  const userId = user?.id
+
   const loadStudents = useCallback(async () => {
     try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('id, role')
-        .eq('role', 'student')
-      if (error) { setLoading(false); return }
+      if (!userId) return
 
-      const studentProfiles = await getProfiles((data || []).map(student => student.id))
-      const studentList = (data || []).map(student => ({ ...student, ...studentProfiles.get(student.id) }))
+      // Handled sections only
+      const { data: sections } = await supabase
+        .from('course_sections')
+        .select('id, name')
+        .eq('instructor_id', userId)
+      const handledSections = (sections ?? []) as SectionRow[]
+      setSectionCount(handledSections.length)
+      if (handledSections.length === 0) { setStudents([]); return }
+
+      const sectionIds = handledSections.map(s => s.id)
+      const sectionNameById: Record<string, string> = {}
+      for (const s of handledSections) sectionNameById[s.id] = s.name || '—'
 
       const { data: enrollments } = await supabase
         .from('enrollments')
-        .select('student_id, course_sections(name)')
+        .select('student_id, section_id')
+        .in('section_id', sectionIds)
+      const rows = (enrollments ?? []) as EnrollmentRow[]
+      const studentIds = Array.from(new Set(rows.map(r => r.student_id)))
+      if (studentIds.length === 0) { setStudents([]); return }
 
       const sectionByStudent: Record<string, string> = {}
-      if (enrollments) {
-        for (const e of enrollments as unknown as EnrollmentRow[]) {
-          sectionByStudent[e.student_id] = singleSection(e.course_sections)?.name || '—'
+      for (const e of rows) {
+        if (!sectionByStudent[e.student_id]) {
+          sectionByStudent[e.student_id] = sectionNameById[e.section_id] || '—'
         }
       }
 
-      setStudents(studentList.map(s => ({ ...s, section: sectionByStudent[s.id] || '—' })) as Student[])
+      // Overdue assigned tasks per student (needs attention)
+      const today = new Date().toISOString().slice(0, 10)
+      const { data: overdueTasks } = await supabase
+        .from('tasks')
+        .select('assigned_to')
+        .in('assigned_to', studentIds)
+        .lt('due_date', today)
+        .not('status', 'in', '(completed,cancelled)')
+      const overdueByStudent: Record<string, number> = {}
+      for (const t of (overdueTasks ?? []) as TaskRow[]) {
+        if (!t.assigned_to) continue
+        overdueByStudent[t.assigned_to] = (overdueByStudent[t.assigned_to] ?? 0) + 1
+      }
+
+      const profiles = await getProfiles(studentIds)
+      setStudents(studentIds.map(id => ({
+        id,
+        email: profiles.get(id)?.email ?? null,
+        full_name: profiles.get(id)?.full_name ?? null,
+        role: 'student',
+        section: sectionByStudent[id] || '—',
+        overdue: overdueByStudent[id] ?? 0,
+      })))
     } catch (err) {
       console.error('Failed to load students:', err)
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [userId])
 
   useEffect(() => {
     queueMicrotask(() => { void loadStudents() })
@@ -70,6 +111,7 @@ export default function StudentsTab() {
   )
 
   const sections = ['All Sections', ...Array.from(new Set(students.map(student => student.section).filter(section => section !== '—')))]
+  const needsAttention = students.filter(s => s.overdue > 0).length
 
   return (
     <div className="space-y-5">
@@ -94,13 +136,7 @@ export default function StudentsTab() {
             ))}
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <button onClick={() => toast.info('Use the section chips to filter handled students.')} className="btn btn-ghost text-xs py-2 px-3">
-            <Filter className="h-3.5 w-3.5" />
-            Filter
-          </button>
-          <span className="rounded-lg border border-border-cream bg-surface px-3 py-2 text-[11px] text-deep-400">Admins manage official enrollments</span>
-        </div>
+        <span className="rounded-lg border border-border-cream bg-surface px-3 py-2 text-[11px] text-deep-400">Admins manage official enrollments</span>
       </div>
 
       {/* Stats row */}
@@ -110,23 +146,23 @@ export default function StudentsTab() {
           <div className="text-[11px] text-deep-300">Total Students</div>
         </div>
         <div className="stat-card">
-          <div className="text-2xl font-bold text-emerald">{students.length}</div>
-          <div className="text-[11px] text-deep-300">Enrolled</div>
+          <div className="text-2xl font-bold text-amber">{needsAttention}</div>
+          <div className="text-[11px] text-deep-300">Needs Attention</div>
         </div>
         <div className="stat-card">
-          <div className="text-2xl font-bold text-amber">—</div>
-          <div className="text-[11px] text-deep-300">Needs Attention</div>
+          <div className="text-2xl font-bold text-emerald">{sectionCount}</div>
+          <div className="text-[11px] text-deep-300">Handled Sections</div>
         </div>
       </div>
 
       {/* Student table */}
       <div className="glass-card p-5">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-bold text-deep-50">All Students</h3>
+          <h3 className="text-sm font-bold text-deep-50">Handled Students</h3>
           <button onClick={() => {
-            const rows = [['Name', 'Email', 'Section', 'Status']]
+            const rows = [['Name', 'Email', 'Section', 'Overdue Tasks']]
             for (const s of filtered) {
-              rows.push([s.full_name || '', s.email || '', s.section || '', 'Active'])
+              rows.push([s.full_name || '', s.email || '', s.section || '', String(s.overdue)])
             }
             const csv = rows.map(r => r.map(c => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n')
             const blob = new Blob([csv], { type: 'text/csv' })
@@ -147,28 +183,28 @@ export default function StudentsTab() {
                 <th>Email</th>
                 <th>Section</th>
                 <th>Status</th>
-                <th></th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={5} className="text-center py-8 text-deep-500">Loading...</td></tr>
+                <tr><td colSpan={4} className="text-center py-8 text-deep-500">Loading...</td></tr>
               ) : filtered.length === 0 ? (
-                <tr><td colSpan={5} className="text-center py-8 text-deep-500">No students found</td></tr>
+                <tr><td colSpan={4} className="text-center py-8 text-deep-500">No students found</td></tr>
               ) : filtered.map((s) => (
                 <tr key={s.id}>
                   <td className="font-medium text-deep-50">{s.full_name || '—'}</td>
                   <td className="text-deep-400 text-[11px]">{s.email}</td>
                   <td className="text-deep-400 text-[11px]">{s.section}</td>
                   <td>
-                    <span className="tag-pill text-[9px] bg-emerald-500/15 text-emerald">
-                      Active
-                    </span>
-                  </td>
-                  <td>
-                    <button onClick={() => navigate('/profile')} className="text-deep-500 hover:text-deep-50 transition-colors p-1">
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </button>
+                    {s.overdue > 0 ? (
+                      <span className="tag-pill text-[9px] bg-amber-500/15 text-amber-dark">
+                        {s.overdue} overdue
+                      </span>
+                    ) : (
+                      <span className="tag-pill text-[9px] bg-emerald-500/15 text-emerald">
+                        Active
+                      </span>
+                    )}
                   </td>
                 </tr>
               ))}

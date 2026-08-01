@@ -14,23 +14,31 @@ type AuditLog = {
 
 export default function AuditLogsTab() {
   const [logs, setLogs] = useState<AuditLog[]>([])
+  const [totalEvents, setTotalEvents] = useState(0)
   const [logLoading, setLogLoading] = useState(true)
   const [logFilter, setLogFilter] = useState<string>('all')
   const [logSearch, setLogSearch] = useState('')
 
   useEffect(() => {
-    const query = supabase
-      .from('audit_logs')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(100)
+    let cancelled = false
 
-    supabase.auth.getUser().then(() => {
-      query.then(({ data }) => {
-        setLogs((data || []) as AuditLog[])
-        setLogLoading(false)
+    Promise.all([
+      supabase.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(100),
+      supabase.from('audit_logs').select('*', { count: 'exact', head: true }),
+    ])
+      .then(([list, total]) => {
+        if (cancelled) return
+        setLogs((list.data || []) as AuditLog[])
+        setTotalEvents(total.count ?? (list.data?.length || 0))
       })
-    })
+      .catch(() => {
+        // Silently degrade — the UI shows the empty state
+      })
+      .finally(() => {
+        if (!cancelled) setLogLoading(false)
+      })
+
+    return () => { cancelled = true }
   }, [])
 
   const filterTypes = ['all', 'login', 'logout', 'failed_login', 'suspicious_login']
@@ -94,25 +102,29 @@ export default function AuditLogsTab() {
       {/* Stats summary */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div className="stat-card">
-          <div className="text-2xl font-bold text-deep-50">{logs.length}</div>
-          <div className="text-[11px] text-deep-200">Total Events</div>
+          <div className="text-2xl font-bold text-deep-50">{totalEvents}</div>
+          <div className="text-[11px] text-deep-200">Total Events (all time)</div>
         </div>
         <div className="stat-card">
           <div className="text-2xl font-bold text-emerald">{logs.filter(l => l.event_type === 'login').length}</div>
-          <div className="text-[11px] text-deep-200">Logins</div>
+          <div className="text-[11px] text-deep-200">Logins (recent 100)</div>
         </div>
         <div className="stat-card">
           <div className="text-2xl font-bold text-deep-300">{logs.filter(l => l.event_type === 'logout').length}</div>
-          <div className="text-[11px] text-deep-200">Logouts</div>
+          <div className="text-[11px] text-deep-200">Logouts (recent 100)</div>
         </div>
         <div className="stat-card">
           <div className="text-2xl font-bold text-rose">{logs.filter(l => l.event_type === 'failed_login' || l.event_type === 'suspicious_login').length}</div>
-          <div className="text-[11px] text-deep-200">Alerts</div>
+          <div className="text-[11px] text-deep-200">Alerts (recent 100)</div>
         </div>
       </div>
 
       {/* Table */}
       <div className="glass-card p-4">
+        <h3 className="text-sm font-bold text-deep-50 mb-1">Most Recent 100 Events</h3>
+        <p className="text-[11px] text-deep-400 mb-3">
+          Showing the {Math.min(logs.length, 100)} newest of {totalEvents} recorded events.
+        </p>
         {logLoading ? (
           <div className="text-center py-8 text-deep-400">Loading audit logs...</div>
         ) : filtered.length === 0 ? (

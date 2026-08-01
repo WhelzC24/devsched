@@ -14,7 +14,6 @@ interface Announcement {
   message: string
   audience: AnnouncementAudience
   sentAt: string
-  status: 'sent' | 'scheduled' | 'draft'
 }
 
 const TYPE_CONFIG: Record<AnnouncementType, { icon: LucideIcon; color: string }> = {
@@ -64,7 +63,6 @@ function mapAnnouncementRecord(r: Awaited<ReturnType<typeof announcementsService
     sentAt: new Date(r.created_at).toLocaleString('en-US', {
       month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit',
     }),
-    status: 'sent',
   }
 }
 
@@ -94,7 +92,6 @@ export default function AnnouncementsTab() {
   const [title, setTitle] = useState('')
   const [message, setMessage] = useState('')
   const [audience, setAudience] = useState<AnnouncementAudience>('all')
-  const [scheduleDate, setScheduleDate] = useState('')
   const [showConfirm, setShowConfirm] = useState(false)
   const [sending, setSending] = useState(false)
 
@@ -140,7 +137,6 @@ export default function AnnouncementsTab() {
       setMessage('')
       setType('announcement')
       setAudience('all')
-      setScheduleDate('')
 
       // Refresh the broadcast history list
       const records = await announcementsService.getBroadcastHistory()
@@ -218,7 +214,7 @@ export default function AnnouncementsTab() {
                       </span>
                       <span className="text-[9px] text-deep-500">{a.sentAt}</span>
                       <span className="tag-pill text-[8px] bg-emerald-500/10 text-emerald border border-emerald-500/20">
-                        {a.status === 'sent' ? 'Sent' : a.status === 'scheduled' ? 'Scheduled' : 'Draft'}
+                        Sent
                       </span>
                     </div>
                   </div>
@@ -276,35 +272,25 @@ export default function AnnouncementsTab() {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-[11px] font-semibold text-deep-300 uppercase tracking-wider">Audience</label>
-              <select
-                className="input-field mt-1.5 w-full text-xs py-2"
-                value={audience}
-                onChange={(e) => setAudience(toAudience(e.target.value))}
-              >
-                <option value="all">All Users</option>
-                <option value="students">Students Only</option>
-                <option value="instructors">Instructors Only</option>
-              </select>
-            </div>
-            <div>
-              <label className="text-[11px] font-semibold text-deep-300 uppercase tracking-wider">Schedule (optional)</label>
-              <input
-                type="datetime-local"
-                className="input-field mt-1.5 w-full text-xs py-2"
-                value={scheduleDate}
-                onChange={(e) => setScheduleDate(e.target.value)}
-              />
-            </div>
+          <div>
+            <label htmlFor="announcement-audience" className="text-[11px] font-semibold text-deep-300 uppercase tracking-wider">Audience</label>
+            <select
+              id="announcement-audience"
+              className="input-field mt-1.5 w-full text-xs py-2"
+              value={audience}
+              onChange={(e) => setAudience(toAudience(e.target.value))}
+            >
+              <option value="all">All Users</option>
+              <option value="students">Students Only</option>
+              <option value="instructors">Instructors Only</option>
+            </select>
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
             <button onClick={() => setShowNewModal(false)} className="btn btn-ghost text-xs py-2 px-4">Cancel</button>
             <button onClick={handleSend} disabled={sending} className="btn btn-primary text-xs py-2 px-4">
               <Send className="h-3.5 w-3.5" />
-              {scheduleDate ? 'Schedule Broadcast' : 'Send Now'}
+              Send Now
             </button>
           </div>
         </div>

@@ -4,9 +4,10 @@ import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import useAuth from '../hooks/useAuth'
 import useNotifications from '../hooks/useNotifications'
 import { supabase } from '../lib/supabase'
+import { getCurrentProfile } from '../lib/profilePii'
 import AuthLoading from './AuthLoading'
 import DevSchedIcon from './DevSchedIcon'
-import { BellDot, Calendar, CalendarDays, LayoutDashboard, CheckSquare, Briefcase, BookOpen, BarChart3, Grid3X3, Settings, LogOut, Folder, HelpCircle, Menu, Megaphone, Users, Shield, Upload, User } from 'lucide-react'
+import { AlertTriangle, BellDot, Calendar, CalendarDays, LayoutDashboard, CheckSquare, Briefcase, BookOpen, BarChart3, Grid3X3, Settings, LogOut, Folder, HelpCircle, Menu, Megaphone, Users, Shield, Upload, User } from 'lucide-react'
 
 // Navigation config matching mockup sidebar exactly
 const MAIN_LINKS = [
@@ -180,6 +181,7 @@ export default function Layout() {
   const [taskCount, setTaskCount] = useState(0)
   const [signingOut, setSigningOut] = useState(false)
   const [studentSection, setStudentSection] = useState<ReturnType<typeof singleSection>>(null)
+  const [missingStudentId, setMissingStudentId] = useState(false)
   const search = location.search
 
   useEffect(() => {
@@ -212,6 +214,31 @@ export default function Layout() {
         })
     })
     return () => { cancelled = true }
+  }, [user?.id, user?.role])
+
+  useEffect(() => {
+    if (user?.role !== 'student' || !user.id) {
+      queueMicrotask(() => setMissingStudentId(false))
+      return
+    }
+
+    let cancelled = false
+    const loadStudentIdStatus = () => {
+      getCurrentProfile()
+        .then(profile => {
+          if (!cancelled) setMissingStudentId(!/^\d{6}$/.test(profile?.student_id ?? ''))
+        })
+        .catch(() => {
+          if (!cancelled) setMissingStudentId(false)
+        })
+    }
+
+    loadStudentIdStatus()
+    window.addEventListener('devsched-profile-updated', loadStudentIdStatus)
+    return () => {
+      cancelled = true
+      window.removeEventListener('devsched-profile-updated', loadStudentIdStatus)
+    }
   }, [user?.id, user?.role])
 
   // Keyboard shortcuts
@@ -398,6 +425,26 @@ export default function Layout() {
         {/* Page content */}
         <main className="flex-1 overflow-y-auto">
           <div className="min-h-full px-4 py-5 pb-8 md:px-8 md:py-6 md:pb-10">
+            {role === 'student' && missingStudentId && (
+              <div className="mb-5 flex flex-col gap-3 rounded-xl border border-amber/30 bg-amber/8 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-3">
+                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber" />
+                  <div className="space-y-1">
+                    <p className="text-sm font-semibold text-amber">Set up your Student ID</p>
+                    <p className="text-xs leading-relaxed text-amber/80">
+                      Add your official 6-digit Student ID in Profile so your account is ready for course and data-gathering workflows.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate('/profile')}
+                  className="btn btn-secondary shrink-0 justify-center text-xs"
+                >
+                  Open Profile
+                </button>
+              </div>
+            )}
             <Outlet />
             <footer className="mt-8 rounded-xl border border-border-cream bg-surface px-4 py-3">
               <p className="text-center text-[11px] font-medium text-deep-400">

@@ -1,7 +1,7 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import useAuth from '../hooks/useAuth'
-import { Upload, Link2, FileText, ExternalLink, Trash2, Loader2, Plus } from 'lucide-react'
+import { Upload, FileText, ExternalLink, Trash2, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 interface UploadedFile {
@@ -9,8 +9,6 @@ interface UploadedFile {
   name: string
   size: number
   type: string
-  url: string
-  task_id: string | null
   created_at: string
 }
 
@@ -26,57 +24,64 @@ export default function Resources() {
   const [uploading, setUploading] = useState(false)
   const [files, setFiles] = useState<UploadedFile[]>([])
   const [loading, setLoading] = useState(true)
-  const [taskLink, setTaskLink] = useState('')
+
+  const userId = user?.id
+
+  const loadFiles = useCallback(async () => {
+    if (!userId) { setLoading(false); return }
+    const { data, error } = await supabase.storage
+      .from('resources')
+      .list(userId, { sortBy: { column: 'created_at', order: 'desc' } })
+    if (error) {
+      setFiles([])
+    } else {
+      setFiles((data ?? [])
+        .filter(f => f.name && f.name !== '.emptyFolderPlaceholder')
+        .map(f => ({
+          id: f.id ?? f.name ?? '',
+          name: f.name ?? '',
+          size: f.metadata?.size || 0,
+          type: f.metadata?.mimetype || 'application/octet-stream',
+          created_at: f.created_at ?? '',
+        })))
+    }
+    setLoading(false)
+  }, [userId])
 
   useEffect(() => {
-    const folder = user?.id || ''
-    supabase.storage.from('resources').list(folder, { sortBy: { column: 'created_at', order: 'desc' } })
-      .then(({ data, error }) => {
-        if (!error && data) {
-          setFiles(data.map(f => ({
-            id: f.id ?? '',
-            name: folder ? `${folder}/${f.name ?? ''}` : f.name ?? '',
-            size: f.metadata?.size || 0,
-            type: f.metadata?.mimetype || 'application/octet-stream',
-            url: supabase.storage.from('resources').getPublicUrl(folder ? `${folder}/${f.name}` : f.name).data.publicUrl,
-            task_id: null,
-            created_at: f.created_at ?? '',
-          })))
-        }
-        setLoading(false)
-      })
-  }, [user?.id])
+    queueMicrotask(() => void loadFiles())
+  }, [loadFiles])
 
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
-    if (!file) return
+    if (!file || !user?.id) return
     setUploading(true)
     const ext = file.name.split('.').pop()
-    const path = `${user?.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
+    const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
     const { error } = await supabase.storage.from('resources').upload(path, file)
     if (error) {
       toast.error('Upload failed', { description: error.message })
     } else {
       toast.success(`"${file.name}" uploaded`)
-      const { data } = await supabase.storage.from('resources').list('', { sortBy: { column: 'created_at', order: 'desc' } })
-      if (data) {
-        setFiles(data.map(f => ({
-          id: f.id ?? '',
-          name: f.name ?? '',
-          size: f.metadata?.size || 0,
-          type: f.metadata?.mimetype || 'application/octet-stream',
-          url: supabase.storage.from('resources').getPublicUrl(f.name).data.publicUrl,
-          task_id: null,
-          created_at: f.created_at ?? '',
-        })))
-      }
+      await loadFiles()
     }
     setUploading(false)
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
+  async function handleOpen(name: string) {
+    const { data, error } = await supabase.storage
+      .from('resources')
+      .createSignedUrl(`${user?.id}/${name}`, 60)
+    if (error || !data?.signedUrl) {
+      toast.error('Could not open file', { description: error?.message })
+      return
+    }
+    window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
+  }
+
   async function handleDelete(name: string) {
-    const { error } = await supabase.storage.from('resources').remove([name])
+    const { error } = await supabase.storage.from('resources').remove([`${user?.id}/${name}`])
     if (error) {
       toast.error('Delete failed', { description: error.message })
     } else {
@@ -108,7 +113,7 @@ export default function Resources() {
             <Upload className="h-8 w-8" />
           )}
           <span className="text-sm font-medium">{uploading ? 'Uploading...' : 'Upload a file (PDF, Docs, ZIP, CSV, JSON...)'}</span>
-          <span className="text-[11px] text-deep-400">Files are stored in Supabase Storage and can be linked to tasks</span>
+          <span className="text-[11px] text-deep-400">Files are stored privately in your own space — only you can open them.</span>
         </button>
       </div>
 
@@ -138,10 +143,10 @@ export default function Resources() {
                     <span className="text-xs font-medium text-deep-100 truncate">{f.name}</span>
                   </div>
                   <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <a href={f.url} target="_blank" rel="noopener noreferrer" className="p-1 rounded text-deep-400 hover:text-deep-100 hover:bg-surface-warm">
+                    <button onClick={() => handleOpen(f.name)} className="p-1 rounded text-deep-400 hover:text-deep-100 hover:bg-surface-warm" aria-label={`Open ${f.name}`}>
                       <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
-                    <button onClick={() => handleDelete(f.name)} className="p-1 rounded text-deep-400 hover:text-rose hover:bg-surface-warm">
+                    </button>
+                    <button onClick={() => handleDelete(f.name)} className="p-1 rounded text-deep-400 hover:text-rose hover:bg-surface-warm" aria-label={`Delete ${f.name}`}>
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
@@ -156,34 +161,6 @@ export default function Resources() {
           </div>
         )}
       </div>
-
-      {/* Link resource to task */}
-      <div className="rounded-2xl border border-border-cream bg-surface p-4">
-        <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-deep-400 mb-3">
-          <Link2 className="h-3.5 w-3.5" />
-          Link URL to Task
-        </h3>
-        <div className="flex flex-col sm:flex-row gap-2">
-          <input
-            className="input-field flex-1"
-            placeholder="https://example.com/resource.pdf"
-            value={taskLink}
-            onChange={e => setTaskLink(e.target.value)}
-          />
-          <button onClick={() => {
-            if (!taskLink.trim()) return
-            toast.success('Link saved', { description: taskLink })
-            setTaskLink('')
-          }} className="btn btn-primary py-2 px-4 text-xs shrink-0">
-            <Plus className="h-3.5 w-3.5" />
-            Add Link
-          </button>
-        </div>
-        <p className="mt-2 text-[10px] text-deep-400">
-          Add external URLs (Google Docs, shared PDFs, references) to reference from your tasks.
-        </p>
-      </div>
-
     </div>
   )
 }

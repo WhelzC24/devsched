@@ -13,8 +13,44 @@ import { useState, useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 
 type LiveEvent = {
+  id: string
   title: string
+  event_date: string
   created_at: string | null
+}
+
+export type ImportResult = {
+  fileName: string
+  imported: number
+  errors: string[]
+}
+
+/** Event types AcademicCalendar can actually render. Anything else falls back to 'institutional'. */
+const CALENDAR_EVENT_TYPES = ['class', 'exam', 'deadline', 'thesis', 'institutional']
+
+/** Minimal RFC4180-ish CSV splitter: handles quoted fields containing commas, newlines and "" escapes. */
+function parseCsv(text: string): string[][] {
+  const rows: string[][] = []
+  let row: string[] = []
+  let field = ''
+  let quoted = false
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]
+    if (quoted) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++ } else quoted = false
+      } else field += c
+    } else if (c === '"') quoted = true
+    else if (c === ',') { row.push(field); field = '' }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++
+      row.push(field); field = ''
+      rows.push(row); row = []
+    } else field += c
+  }
+  row.push(field)
+  if (row.some(v => v.trim() !== '')) rows.push(row)
+  return rows.filter(r => r.some(v => v.trim() !== ''))
 }
 
 export default function AdminDashboard() {
@@ -23,30 +59,103 @@ export default function AdminDashboard() {
 
   const [liveEvents, setLiveEvents] = useState<LiveEvent[]>([])
   const [uploadDrag, setUploadDrag] = useState(false)
+  const [importing, setImporting] = useState(false)
+  const [importResult, setImportResult] = useState<ImportResult | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => {
-    supabase.from('institutional_events').select('*').order('event_date', { ascending: true }).then(({ data }) => {
-      setLiveEvents((data || []) as LiveEvent[])
-    })
-  }, [])
+  function loadEvents() {
+    return supabase
+      .from('institutional_events')
+      .select('id, title, event_date, created_at')
+      .order('created_at', { ascending: false })
+      .limit(20)
+      .then(({ data }) => { setLiveEvents((data || []) as LiveEvent[]) })
+  }
 
-  const recentUploads = [...liveEvents]
-    .sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime())
-    .map((ev) => ({
-      file: ev.title + ' events',
-      events: '1 event',
-      deployed: ev.created_at || '',
-      status: 'Live',
-      statusColor: 'text-emerald',
-      statusBg: 'bg-emerald-500/15',
-    }))
+  useEffect(() => { void loadEvents() }, [])
 
   function switchTab(tabId: string) { setSearchParams({ tab: tabId }) }
 
+  async function importScheduleFile(file: File) {
+    setImporting(true)
+    setImportResult(null)
+    try {
+      if (!/\.csv$/i.test(file.name)) {
+        toast.error('Unsupported file', { description: 'Upload a .csv file using the downloadable template.' })
+        return
+      }
+
+      const rows = parseCsv(await file.text())
+      if (rows.length < 2) {
+        toast.error('Nothing to import', { description: 'The file has no data rows below the header.' })
+        return
+      }
+
+      const { data: { session } } = await supabase.auth.getSession()
+      const createdBy = session?.user?.id ?? null
+
+      const errors: string[] = []
+      const valid: Array<Record<string, string | null>> = []
+
+      // Header row is skipped; columns are positional:
+      // Title,Type,Date,Start Time,End Time,Location,Description
+      rows.slice(1).forEach((cols, i) => {
+        const lineNo = i + 2
+        const [title, type, date, start, end, location, description] = cols.map(c => (c ?? '').trim())
+
+        if (!title) { errors.push(`Row ${lineNo}: missing title`); return }
+        if (!date) { errors.push(`Row ${lineNo}: missing date`); return }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(new Date(`${date}T00:00:00`).getTime())) {
+          errors.push(`Row ${lineNo}: invalid date "${date}" — use YYYY-MM-DD`); return
+        }
+        const timeOk = (v: string) => v === '' || /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(v)
+        if (!timeOk(start)) { errors.push(`Row ${lineNo}: invalid start time "${start}" — use HH:MM`); return }
+        if (!timeOk(end)) { errors.push(`Row ${lineNo}: invalid end time "${end}" — use HH:MM`); return }
+
+        const normalizedType = type.toLowerCase()
+        valid.push({
+          title,
+          event_type: CALENDAR_EVENT_TYPES.includes(normalizedType) ? normalizedType : 'institutional',
+          event_date: date,
+          start_time: start || null,
+          end_time: end || null,
+          location: location || null,
+          description: description || null,
+          created_by: createdBy,
+        })
+      })
+
+      if (valid.length === 0) {
+        setImportResult({ fileName: file.name, imported: 0, errors })
+        toast.error('No rows imported', { description: `${errors.length} row(s) had problems.` })
+        return
+      }
+
+      const { error } = await supabase.from('institutional_events').insert(valid)
+      if (error) {
+        setImportResult({ fileName: file.name, imported: 0, errors: [...errors, `Database error: ${error.message}`] })
+        toast.error('Import failed', { description: error.message })
+        return
+      }
+
+      setImportResult({ fileName: file.name, imported: valid.length, errors })
+      toast.success(`Imported ${valid.length} event${valid.length === 1 ? '' : 's'}`, {
+        description: errors.length ? `${errors.length} row(s) skipped — see details below.` : 'Now visible on the Institutional Calendar.',
+      })
+      await loadEvents()
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Could not read the file.'
+      setImportResult({ fileName: file.name, imported: 0, errors: [message] })
+      toast.error('Import failed', { description: message })
+    } finally {
+      setImporting(false)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
   function handleFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
-    if (file) toast.success(`"${file.name}" selected`, { description: `${(file.size / 1024).toFixed(1)} KB — parsing...` })
+    if (file) void importScheduleFile(file)
   }
 
   function handleDownloadTemplate() {
@@ -100,8 +209,11 @@ export default function AdminDashboard() {
           setUploadDrag={setUploadDrag}
           fileInputRef={fileInputRef}
           onFileSelected={handleFileSelected}
+          onFileDropped={importScheduleFile}
           onDownloadTemplate={handleDownloadTemplate}
-          recentUploads={recentUploads}
+          importing={importing}
+          importResult={importResult}
+          recentEvents={liveEvents}
         />
       )}
       {tab === 'announcements' && <AnnouncementsTab />}

@@ -7,12 +7,11 @@ interface OverviewTabProps {
 }
 
 export default function OverviewTab({ switchTab }: OverviewTabProps) {
-  const [counts, setCounts] = useState({ students: 0, instructors: 0, admins: 0, events: 0, tasks: 0 })
+  const [counts, setCounts] = useState({ students: 0, instructors: 0, admins: 0, events: 0, tasks: 0, enrolledStudents: 0 })
   const [systemStatus, setSystemStatus] = useState([
-    { label: 'PWA Service Worker', value: 'Active', ok: true },
+    { label: 'PWA Service Worker', value: '—', ok: false },
     { label: 'Database', value: '—', ok: false },
     { label: 'Notification Queue', value: '—', ok: false },
-    { label: 'SSL Certificate', value: 'Valid', ok: true },
   ])
 
   useEffect(() => {
@@ -23,6 +22,15 @@ export default function OverviewTab({ switchTab }: OverviewTabProps) {
     supabase.from('tasks').select('id', { count: 'exact', head: true }).then(({ count }) => setCounts(c => ({ ...c, tasks: count ?? 0 })))
     supabase.from('profiles').select('id', { count: 'exact', head: true }).then(({ count }) => setSystemStatus(prev => prev.map(s => s.label === 'Database' ? { ...s, value: count != null ? `${count} users` : '—', ok: count != null } : s)))
     supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('read', false).then(({ count }) => setSystemStatus(prev => prev.map(s => s.label === 'Notification Queue' ? { ...s, value: count != null ? `${count} pending` : '—', ok: count != null } : s)))
+    // Distinct students with at least one section enrollment (Supabase has no COUNT DISTINCT over REST)
+    supabase.from('enrollments').select('student_id').then(({ data }) => setCounts(c => ({ ...c, enrolledStudents: new Set((data ?? []).map(e => e.student_id)).size })))
+    // Real service worker state — production builds register one; dev legitimately reports "Not detected"
+    Promise.resolve('serviceWorker' in navigator ? navigator.serviceWorker.getRegistration() : undefined)
+      .then(registration => {
+        const active = Boolean(navigator.serviceWorker?.controller || registration?.active)
+        setSystemStatus(prev => prev.map(s => s.label === 'PWA Service Worker' ? { ...s, value: active ? 'Active' : registration ? 'Registered' : 'Not detected', ok: active || Boolean(registration) } : s))
+      })
+      .catch(() => setSystemStatus(prev => prev.map(s => s.label === 'PWA Service Worker' ? { ...s, value: 'Not detected', ok: false } : s)))
   }, [])
 
   const totalUsers = counts.students + counts.instructors + counts.admins
@@ -47,7 +55,7 @@ export default function OverviewTab({ switchTab }: OverviewTabProps) {
           <div className="text-[11px] text-deep-300">Registered Users</div>
           <div className="text-[10px] text-deep-400 mt-1">{counts.students} students · {counts.instructors} instructors · {counts.admins} admins</div>
         </div>
-        <div className="stat-card cursor-pointer" onClick={() => switchTab('calendar')}>
+        <button type="button" className="stat-card cursor-pointer w-full text-left" onClick={() => switchTab('calendar')} aria-label={`${counts.events} events published — open the institutional calendar`}>
           <div className="flex items-start justify-between mb-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/10">
               <Calendar className="h-[18px] w-[18px] text-emerald" />
@@ -56,8 +64,8 @@ export default function OverviewTab({ switchTab }: OverviewTabProps) {
           <div className="text-2xl font-bold text-deep-50 mb-0.5">{counts.events}</div>
           <div className="text-[11px] text-deep-300">Events Published</div>
           <div className="text-[10px] text-deep-400 mt-1">On institutional calendar</div>
-        </div>
-        <div className="stat-card" onClick={() => switchTab('schedule')}>
+        </button>
+        <button type="button" className="stat-card cursor-pointer w-full text-left" onClick={() => switchTab('schedule')} aria-label={`${counts.tasks} tasks created — open schedules`}>
           <div className="flex items-start justify-between mb-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/10">
               <BarChart3 className="h-[18px] w-[18px] text-amber" />
@@ -66,17 +74,17 @@ export default function OverviewTab({ switchTab }: OverviewTabProps) {
           <div className="text-2xl font-bold text-deep-50 mb-0.5">{counts.tasks}</div>
           <div className="text-[11px] text-deep-300">Tasks Created</div>
           <div className="text-[10px] text-deep-400 mt-1">Across all courses</div>
-        </div>
-        <div className="stat-card">
+        </button>
+        <button type="button" className="stat-card cursor-pointer w-full text-left" onClick={() => switchTab('courses')} aria-label={`${counts.enrolledStudents} students enrolled in at least one course section — open courses`}>
           <div className="flex items-start justify-between mb-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-500/10">
               <Users className="h-[18px] w-[18px] text-rose" />
             </div>
           </div>
-          <div className="text-2xl font-bold text-deep-50 mb-0.5">{counts.students}</div>
+          <div className="text-2xl font-bold text-deep-50 mb-0.5">{counts.enrolledStudents}</div>
           <div className="text-[11px] text-deep-300">Active Students</div>
-          <div className="text-[10px] text-deep-400 mt-1">Enrolled this semester</div>
-        </div>
+          <div className="text-[10px] text-deep-400 mt-1">Enrolled in a course section</div>
+        </button>
       </div>
 
       {/* Quick actions */}

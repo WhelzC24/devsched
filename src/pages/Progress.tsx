@@ -28,7 +28,7 @@ export default function Progress() {
         const { data: tasks } = await supabase
           .from('tasks')
           .select('status, section_id, project_id')
-          .eq('created_by', user.id)
+          .or(`created_by.eq.${user.id},assigned_to.eq.${user.id}`)
 
         if (!tasks) return
 

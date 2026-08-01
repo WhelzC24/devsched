@@ -1,19 +1,12 @@
 import { useState, useEffect } from 'react'
 import { UserCheck, BookOpen, Settings, Download, Search, Users as UsersIcon } from 'lucide-react'
 import { toast } from 'sonner'
-import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
-import { getAdminProfiles } from '../../lib/profilePii'
+import { getAdminProfiles, type DecryptedProfile } from '../../lib/profilePii'
 
-type ProfileRow = {
-  id: string
-  full_name: string | null
-  email: string | null
-  role: string | null
-}
+type ProfileRow = DecryptedProfile
 
 export default function UsersTab() {
-  const navigate = useNavigate()
   const [users, setUsers] = useState<ProfileRow[]>([])
   const [counts, setCounts] = useState({ students: 0, instructors: 0, admins: 0 })
   const [searchQuery, setSearchQuery] = useState('')
@@ -32,9 +25,17 @@ export default function UsersTab() {
     u.role?.toLowerCase().includes(searchQuery.toLowerCase())
   )
 
+  function departmentLabel(u: ProfileRow) {
+    return [u.department, u.role === 'student' ? u.year_level : null].filter(Boolean).join(' · ')
+  }
+
+  function csvRow(values: Array<string | null | undefined>) {
+    return values.map(v => `"${(v || '').replace(/"/g, '""')}"`).join(',')
+  }
+
   function exportList() {
-    const csv = [['Name', 'Email', 'Role'].join(',')]
-    users.forEach((u) => csv.push([u.full_name || '', u.email || '', u.role || ''].join(',')))
+    const csv = [csvRow(['Name', 'Email', 'Role', 'Department'])]
+    users.forEach((u) => csv.push(csvRow([u.full_name, u.email, u.role, departmentLabel(u)])))
     const blob = new Blob([csv.join('\n')], { type: 'text/csv' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -94,13 +95,12 @@ export default function UsersTab() {
                 <th>Name</th>
                 <th>Email</th>
                 <th>Role</th>
-                <th>Course</th>
-                <th></th>
+                <th>Department</th>
               </tr>
             </thead>
             <tbody>
               {filtered.length === 0 ? (
-                <tr><td colSpan={5} className="text-center text-xs text-deep-400 py-8">No users found.</td></tr>
+                <tr><td colSpan={4} className="text-center text-xs text-deep-400 py-8">No users found.</td></tr>
               ) : filtered.map((u, i) => (
                 <tr key={u.id || i}>
                   <td className="font-medium text-deep-50 text-xs">{u.full_name || '—'}</td>
@@ -111,12 +111,7 @@ export default function UsersTab() {
                     </span>
                   </td>
                   <td className="text-deep-400 text-[11px]">
-                    {u.role === 'student' ? 'BSCS' : u.role === 'instructor' ? 'Faculty' : 'IT Dept'}
-                  </td>
-                  <td>
-                    <button onClick={() => navigate('/profile')} className="p-1 rounded text-deep-400 hover:text-white transition-colors">
-                      <Settings className="h-3.5 w-3.5" />
-                    </button>
+                    {departmentLabel(u) || '—'}
                   </td>
                 </tr>
               ))}
