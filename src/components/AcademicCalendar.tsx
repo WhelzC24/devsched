@@ -51,7 +51,7 @@ function compactEventTitle(title: string) {
   return title.replace(/\s+20\d{2}\b/, '').trim()
 }
 
-/** tasks.due_date is timestamptz; normalize to the yyyy-MM-dd key used by the grid. */
+/** tasks.due_date is date-like text; normalize to the yyyy-MM-dd key used by the grid. */
 function toDateKey(value: string | null | undefined) {
   return value ? value.slice(0, 10) : ''
 }

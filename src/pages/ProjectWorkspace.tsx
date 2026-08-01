@@ -384,13 +384,20 @@ export default function ProjectWorkspace() {
   }
 
   async function handleTaskStatusChange(taskId: string, newStatus: string) {
+    if (isArchived || project?.status === 'inactive') {
+      toast.error('This project is inactive. Restore or reactivate it before updating tasks.')
+      return
+    }
     const currentTasks = [...tasks]
     setTasks(currentTasks.map((t) => (t.id === taskId ? { ...t, status: newStatus as ProjectTask['status'] } : t)))
     try {
       const { error } = await supabase.from('tasks').update({ status: newStatus }).eq('id', taskId)
       if (error) { setTasks(currentTasks); throw error }
-    } catch {
+    } catch (error) {
       setTasks(currentTasks)
+      toast.error('Task status update failed', {
+        description: error instanceof Error ? error.message : 'Please try again.',
+      })
     }
     void loadWorkspace()
   }

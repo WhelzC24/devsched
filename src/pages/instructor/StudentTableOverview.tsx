@@ -162,8 +162,13 @@ export default function StudentTableOverview() {
   }, [userId])
 
   useEffect(() => {
+    if (!userId) {
+      setLoading(true)
+      return
+    }
+    setLoading(true)
     queueMicrotask(() => { void loadData() })
-  }, [loadData])
+  }, [loadData, userId])
 
   return (
     <div className="glass-card p-5">

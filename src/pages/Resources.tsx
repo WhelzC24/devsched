@@ -70,9 +70,14 @@ export default function Resources() {
   }
 
   async function handleOpen(name: string) {
+    const userId = user?.id
+    if (!userId) {
+      toast.error('Please sign in again to open this file.')
+      return
+    }
     const { data, error } = await supabase.storage
       .from('resources')
-      .createSignedUrl(`${user?.id}/${name}`, 60)
+      .createSignedUrl(`${userId}/${name}`, 60)
     if (error || !data?.signedUrl) {
       toast.error('Could not open file', { description: error?.message })
       return
@@ -81,7 +86,12 @@ export default function Resources() {
   }
 
   async function handleDelete(name: string) {
-    const { error } = await supabase.storage.from('resources').remove([`${user?.id}/${name}`])
+    const userId = user?.id
+    if (!userId) {
+      toast.error('Please sign in again to delete this file.')
+      return
+    }
+    const { error } = await supabase.storage.from('resources').remove([`${userId}/${name}`])
     if (error) {
       toast.error('Delete failed', { description: error.message })
     } else {
