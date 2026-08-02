@@ -162,12 +162,10 @@ export default function StudentTableOverview() {
   }, [userId])
 
   useEffect(() => {
-    if (!userId) {
+    queueMicrotask(() => {
       setLoading(true)
-      return
-    }
-    setLoading(true)
-    queueMicrotask(() => { void loadData() })
+      if (userId) void loadData()
+    })
   }, [loadData, userId])
 
   return (

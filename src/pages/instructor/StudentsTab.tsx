@@ -101,12 +101,10 @@ export default function StudentsTab() {
   }, [userId])
 
   useEffect(() => {
-    if (!userId) {
+    queueMicrotask(() => {
       setLoading(true)
-      return
-    }
-    setLoading(true)
-    queueMicrotask(() => { void loadStudents() })
+      if (userId) void loadStudents()
+    })
   }, [loadStudents, userId])
 
   const filtered = students.filter(s =>
