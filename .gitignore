@@ -28,6 +28,9 @@ dist-ssr
 .env.local
 .env.*.local
 
+# MCP config (may contain tokens)
+.mcp.json
+
 # Build output
 dist/
 dist-ssr/

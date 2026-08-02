@@ -96,4 +96,66 @@ describe('admin thesis oversight', () => {
     expect(projects).toContain("supabase.from('project_activity')")
     expect(projects).toContain('Open Workspace')
   })
+
+  it('imports bulk schedule CSV uploads into real institutional events', () => {
+    const dashboard = source('src/pages/AdminDashboard.tsx')
+    const schedule = source('src/pages/admin/ScheduleTab.tsx')
+
+    // The upload must actually parse and persist, not just toast.
+    expect(dashboard).toContain('function parseCsv')
+    expect(dashboard).toContain('importScheduleFile')
+    expect(dashboard).toContain("supabase.from('institutional_events').insert")
+    // Passive loads use the local session, never the network-backed getUser.
+    expect(dashboard).toContain('supabase.auth.getSession()')
+    expect(dashboard).not.toContain('supabase.auth.getUser()')
+    // Drag-and-drop must read the dropped file instead of only toasting.
+    expect(schedule).toContain('e.dataTransfer.files')
+    // History is real events, not fabricated upload rows.
+    expect(schedule).toContain('Recently Added Events')
+    expect(schedule).not.toContain('Upload History')
+  })
+
+  it('keeps the admin user directory free of fabricated course data', () => {
+    const users = source('src/pages/admin/UsersTab.tsx')
+
+    // Real decrypted profile fields, not a hardcoded role ternary.
+    expect(users).toContain('departmentLabel')
+    expect(users).toContain('<th>Department</th>')
+    expect(users).not.toContain('BSCS')
+    expect(users).not.toContain('IT Dept')
+    // The dead per-row button that opened the admin's own profile is gone.
+    expect(users).not.toContain("navigate('/profile')")
+    // CSV export escapes separators so names containing commas cannot corrupt columns.
+    expect(users).toContain('function csvRow')
+  })
+
+  it('does not offer announcement scheduling that sends immediately', () => {
+    const announcements = source('src/pages/admin/AnnouncementsTab.tsx')
+
+    expect(announcements).toContain('Send Now')
+    expect(announcements).not.toContain('scheduleDate')
+    expect(announcements).not.toContain('Schedule Broadcast')
+  })
+
+  it('reports true audit log totals without a network-backed auth wrapper', () => {
+    const audit = source('src/pages/admin/AuditLogsTab.tsx')
+
+    // Total comes from a real count query, not the capped page length.
+    expect(audit).toContain("count: 'exact'")
+    expect(audit).toContain('totalEvents')
+    // A transient auth fetch must not be able to hang the tab forever.
+    expect(audit).not.toContain('supabase.auth.getUser()')
+    expect(audit).toContain('.finally(')
+  })
+
+  it('derives admin overview status from real data', () => {
+    const overview = source('src/pages/admin/OverviewTab.tsx')
+
+    // "Active Students" counts real distinct enrollments, not every student profile.
+    expect(overview).toContain('enrolledStudents')
+    expect(overview).toContain("supabase.from('enrollments')")
+    // Service worker state is probed; the unverifiable SSL row is gone.
+    expect(overview).toContain('serviceWorker')
+    expect(overview).not.toContain('SSL Certificate')
+  })
 })

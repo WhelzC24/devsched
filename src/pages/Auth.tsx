@@ -92,13 +92,21 @@ export default function Auth() {
 
     const updates: Record<string, unknown> = { onboarding_completed: true }
 
-    if (!studentId.trim()) {
+    const normalizedStudentId = studentId.trim()
+
+    if (!normalizedStudentId) {
       setLoading(false)
       setError('Please enter your student ID.')
       return
     }
 
-    updates.student_id = studentId.trim()
+    if (!/^\d{6}$/.test(normalizedStudentId)) {
+      setLoading(false)
+      setError('Student ID must be exactly 6 digits, e.g. 717224.')
+      return
+    }
+
+    updates.student_id = normalizedStudentId
 
     const { error: updateError } = await supabase
       .from('profiles')
@@ -325,13 +333,15 @@ export default function Auth() {
                     <input
                       className="input-field pl-10"
                       type="text"
-                      placeholder="e.g., 2024-00001"
+                      inputMode="numeric"
+                      pattern="\d{6}"
+                      placeholder="e.g., 717224"
                       value={studentId}
-                      onChange={(e) => setStudentId(e.target.value)}
+                      onChange={(e) => setStudentId(e.target.value.replace(/\D/g, '').slice(0, 6))}
                       autoFocus
                     />
                   </div>
-                  <p className="text-[10px] text-deep-400 mt-1.5">Your official BISU student identification number</p>
+                  <p className="text-[10px] text-deep-400 mt-1.5">Your official 6-digit BISU student identification number</p>
                 </div>
 
                 {error && (

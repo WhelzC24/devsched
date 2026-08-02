@@ -1,12 +1,9 @@
 import { useState, useEffect } from 'react'
-import { Bell, Moon, LayoutGrid, FileText } from 'lucide-react'
+import { Moon } from 'lucide-react'
 import { loadSettings, persistSettings, type Setting } from './preferencesStorage'
 
 const defaults: Setting[] = [
-  { id: 'notifications', label: 'Email notifications', description: 'Receive task reminders and updates via email.', icon: Bell, value: true, persist: true },
-  { id: 'digest', label: 'Weekly digest', description: 'Get a summary of your week every Monday.', icon: FileText, value: false, persist: true },
   { id: 'dark', label: 'Dark mode', description: 'Switch to a dark color scheme.', icon: Moon, value: false, persist: true },
-  { id: 'compact', label: 'Compact lists', description: 'Show smaller rows in tables and lists.', icon: LayoutGrid, value: false, persist: true },
 ]
 
 function applyDarkMode(isDark: boolean) {

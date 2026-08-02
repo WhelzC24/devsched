@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import useAuth from '../hooks/useAuth'
 import { BarChart3, CheckCircle2, Clock, TrendingUp, Calendar } from 'lucide-react'
 import { taskContextLabel } from './taskContext'
+import { DashboardSkeleton } from '../components/Skeleton'
 
 type TaskCounts = {
   todo: number
@@ -28,7 +29,7 @@ export default function Progress() {
         const { data: tasks } = await supabase
           .from('tasks')
           .select('status, section_id, project_id')
-          .eq('created_by', user.id)
+          .or(`created_by.eq.${user.id},assigned_to.eq.${user.id}`)
 
         if (!tasks) return
 
@@ -82,7 +83,7 @@ export default function Progress() {
       </div>
 
       {loading ? (
-        <div className="text-center py-12 text-deep-400">Loading progress...</div>
+        <DashboardSkeleton />
       ) : counts.total === 0 ? (
         <div className="text-center py-12 text-deep-400">
           <BarChart3 className="h-12 w-12 mx-auto mb-3 opacity-30" />

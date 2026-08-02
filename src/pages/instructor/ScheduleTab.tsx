@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase'
 import { Calendar, Plus, Download } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
+import { Skeleton } from '../../components/Skeleton'
 
 const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const WEEKDAY_ORDER = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']
@@ -167,7 +168,17 @@ export default function ScheduleTab() {
         <div className="lg:col-span-2 glass-card p-5">
             <h3 className="text-sm font-bold text-deep-50 mb-4">Weekly Class Schedule</h3>
           {loading ? (
-            <div className="text-center py-12 text-deep-400 text-sm">Loading schedule...</div>
+            <div className="space-y-4">
+              {WEEKDAY_ORDER.map((day) => (
+                <div key={day}>
+                  <Skeleton className="h-4 w-24 mb-2" />
+                  <div className="space-y-2">
+                    <Skeleton className="h-12 w-full rounded-lg" />
+                    <Skeleton className="h-12 w-full rounded-lg" />
+                  </div>
+                </div>
+              ))}
+            </div>
           ) : (
             <div className="space-y-4">
               {WEEKDAY_ORDER.map((day) => (
@@ -206,7 +217,11 @@ export default function ScheduleTab() {
               )}
             </div>
             {loading ? (
-              <div className="text-center py-6 text-deep-400 text-xs">Loading...</div>
+              <div className="space-y-2">
+                <Skeleton className="h-16 w-full rounded-lg" />
+                <Skeleton className="h-16 w-full rounded-lg" />
+                <Skeleton className="h-16 w-full rounded-lg" />
+              </div>
             ) : deadlines.length === 0 ? (
               <div className="text-center py-6 text-deep-400 text-xs">No upcoming deadlines.</div>
             ) : (

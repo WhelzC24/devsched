@@ -6,6 +6,7 @@ import useAuth from '../hooks/useAuth'
 import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh'
 import { supabase } from '../lib/supabase'
 import { getProfiles } from '../lib/profilePii'
+import ProjectBoard from '../components/ProjectBoard'
 
 type Profile = {
   id: string
@@ -382,19 +383,23 @@ export default function ProjectWorkspace() {
     }
   }
 
-  async function moveTask(task: ProjectTask, status: ProjectTask['status']) {
-    if (task.status === status || isArchived) return
-    setSaving(true)
-    try {
-      const { error } = await supabase.from('tasks').update({ status }).eq('id', task.id)
-      if (error) throw error
-      await logActivity('moved_task', `moved "${task.title}" to ${boardColumns.find(column => column.id === status)?.label || status}`)
-      await loadWorkspace()
-    } catch (error) {
-      toast.error('Task status was not updated', { description: error instanceof Error ? error.message : 'Please try again.' })
-    } finally {
-      setSaving(false)
+  async function handleTaskStatusChange(taskId: string, newStatus: string) {
+    if (isArchived || project?.status === 'inactive') {
+      toast.error('This project is inactive. Restore or reactivate it before updating tasks.')
+      return
     }
+    const currentTasks = [...tasks]
+    setTasks(currentTasks.map((t) => (t.id === taskId ? { ...t, status: newStatus as ProjectTask['status'] } : t)))
+    try {
+      const { error } = await supabase.from('tasks').update({ status: newStatus }).eq('id', taskId)
+      if (error) { setTasks(currentTasks); throw error }
+    } catch (error) {
+      setTasks(currentTasks)
+      toast.error('Task status update failed', {
+        description: error instanceof Error ? error.message : 'Please try again.',
+      })
+    }
+    void loadWorkspace()
   }
 
   async function addComment() {
@@ -735,49 +740,28 @@ export default function ProjectWorkspace() {
               </div>
             )}
 
-            <div className="grid gap-3 lg:grid-cols-4">
-              {boardColumns.map(column => {
-                const columnTasks = tasks.filter(task => task.status === column.id)
+            <ProjectBoard
+              tasks={tasks.map(t => ({ id: t.id, title: t.title, status: t.status }))}
+              columns={boardColumns}
+              onStatusChange={handleTaskStatusChange}
+              renderTaskDetails={(t) => {
+                const task = tasks.find(tk => tk.id === t.id)
+                if (!task) return null
                 return (
-                  <div key={column.id} className="rounded-xl border border-border-cream bg-surface/80 p-3">
-                    <div className="mb-3 flex items-center justify-between gap-2">
-                      <div>
-                        <h3 className="text-xs font-bold text-deep-100">{column.label}</h3>
-                        <p className="text-[10px] text-deep-400">{column.hint}</p>
-                      </div>
-                      <span className="rounded-full bg-surface-warm px-2 py-0.5 text-[10px] text-deep-400">{columnTasks.length}</span>
+                  <div className="min-w-0">
+                    <div className="flex items-start justify-between gap-1">
+                      <h4 className="text-xs font-semibold leading-5 text-deep-100 truncate">{task.title}</h4>
+                      <span className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] ${priorityClasses[task.priority] ?? ''}`}>{task.priority}</span>
                     </div>
-                    <div className="space-y-2">
-                      {columnTasks.length === 0 ? (
-                        <div className="rounded-lg border border-dashed border-border-warm px-3 py-5 text-center text-[10px] text-deep-400">No cards</div>
-                      ) : columnTasks.map(task => (
-                        <article key={task.id} className="rounded-lg border border-border-cream bg-surface-warm/50 p-3">
-                          <div className="flex items-start justify-between gap-2">
-                            <h4 className="text-xs font-semibold leading-5 text-deep-100">{task.title}</h4>
-                            <span className={`rounded px-1.5 py-0.5 text-[9px] ${priorityClasses[task.priority]}`}>{task.priority}</span>
-                          </div>
-                          {task.description && <p className="mt-2 line-clamp-3 text-[11px] leading-5 text-deep-400">{task.description}</p>}
-                          <div className="mt-3 space-y-1 text-[10px] text-deep-400">
-                            <div className="flex items-center gap-1"><CalendarDays className="h-3 w-3" />{formatDate(task.due_date)}</div>
-                            <div className="flex items-center gap-1"><Users className="h-3 w-3" />{task.profiles?.full_name || 'Unassigned'}</div>
-                          </div>
-          {canUseActiveProject && (
-                            <select
-                              className="input-field mt-3 w-full py-1.5 text-[10px]"
-                              value={task.status}
-                              onChange={event => moveTask(task, event.target.value as ProjectTask['status'])}
-                              disabled={saving}
-                            >
-                              {boardColumns.map(status => <option key={status.id} value={status.id}>{status.label}</option>)}
-                            </select>
-                          )}
-                        </article>
-                      ))}
+                    {task.description && <p className="mt-1 line-clamp-2 text-[11px] leading-5 text-deep-400">{task.description}</p>}
+                    <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-deep-400">
+                      <span className="flex items-center gap-1"><CalendarDays className="h-3 w-3" />{formatDate(task.due_date)}</span>
+                      <span className="flex items-center gap-1"><Users className="h-3 w-3" />{task.profiles?.full_name || 'Unassigned'}</span>
                     </div>
                   </div>
                 )
-              })}
-            </div>
+              }}
+            />
           </section>
 
           <section className="glass-card p-5">

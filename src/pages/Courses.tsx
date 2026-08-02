@@ -4,6 +4,7 @@ import useAuth from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
 import { getProfiles, profileName } from '../lib/profilePii'
 import { toast } from 'sonner'
+import { CardSkeleton } from '../components/Skeleton'
 
 type Course = {
   id: string
@@ -226,8 +227,10 @@ export default function Courses() {
       )}
 
       {loading ? (
-        <div className="rounded-xl border border-border-cream bg-surface px-4 py-8 text-center">
-          <p className="text-sm font-medium text-deep-200">Loading courses...</p>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <CardSkeleton key={i} />
+          ))}
         </div>
       ) : courses.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-8 text-center">
