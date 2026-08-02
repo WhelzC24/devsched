@@ -1,6 +1,7 @@
 import useNotifications from '../hooks/useNotifications'
 import { Bell, Calendar, CheckSquare, AlertTriangle, UserPlus, Info, ShieldAlert, ExternalLink, CheckCheck, Megaphone } from 'lucide-react'
 import { useState } from 'react'
+import { ListSkeleton } from '../components/Skeleton'
 
 const TYPE_ICONS: Record<string, React.ElementType> = {
   task_assigned: CheckSquare,
@@ -103,7 +104,7 @@ export default function Notifications() {
 
       {/* Notification list */}
       {loading ? (
-        <div className="text-center py-12 text-deep-400">Loading notifications...</div>
+        <ListSkeleton items={5} />
       ) : filtered.length === 0 ? (
         <div className="text-center py-12 text-deep-400">
           <Bell className="h-12 w-12 mx-auto mb-3 opacity-30" />

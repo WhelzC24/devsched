@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase'
 import { toast } from 'sonner'
 import useAuth from '../../hooks/useAuth'
 import { getProfiles } from '../../lib/profilePii'
+import { TableSkeleton } from '../../components/Skeleton'
 
 type SectionRow = {
   id: string
@@ -188,7 +189,7 @@ export default function StudentTableOverview() {
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={6} className="text-center py-8 text-deep-400 text-sm">Loading...</td></tr>
+              <tr><td colSpan={6} className="p-0"><TableSkeleton rows={3} cols={6} /></td></tr>
             ) : rows.length === 0 ? (
               <tr><td colSpan={6} className="text-center py-8 text-deep-400 text-sm">No students found in your handled sections.</td></tr>
             ) : rows.map((row) => (

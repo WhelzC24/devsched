@@ -4,6 +4,7 @@ import { Search } from 'lucide-react'
 import { toast } from 'sonner'
 import useAuth from '../../hooks/useAuth'
 import { getProfiles } from '../../lib/profilePii'
+import { TableSkeleton } from '../../components/Skeleton'
 
 type Student = {
   id: string
@@ -190,7 +191,7 @@ export default function StudentsTab() {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={4} className="text-center py-8 text-deep-500">Loading...</td></tr>
+                <tr><td colSpan={4} className="p-0"><TableSkeleton rows={3} cols={4} /></td></tr>
               ) : filtered.length === 0 ? (
                 <tr><td colSpan={4} className="text-center py-8 text-deep-500">No students found</td></tr>
               ) : filtered.map((s) => (

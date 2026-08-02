@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import useAuth from '../hooks/useAuth'
 import { Upload, FileText, ExternalLink, Trash2, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { ListSkeleton } from '../components/Skeleton'
 
 interface UploadedFile {
   id: string
@@ -134,10 +135,7 @@ export default function Resources() {
           Uploaded Files ({files.length})
         </h3>
         {loading ? (
-          <div className="flex items-center justify-center py-8 text-deep-400 text-sm">
-            <Loader2 className="h-4 w-4 animate-spin mr-2" />
-            Loading files...
-          </div>
+          <ListSkeleton items={3} />
         ) : files.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-6 text-center">
             <p className="text-xs text-deep-300">No files uploaded yet</p>
