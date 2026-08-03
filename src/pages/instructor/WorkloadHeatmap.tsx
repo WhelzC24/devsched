@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import useAuth from '../../hooks/useAuth'
 
 type HeatmapCell = {
   day: number
@@ -10,12 +10,15 @@ type HeatmapCell = {
 }
 
 function WorkloadHeatmap() {
-  const navigate = useNavigate()
+  const { user } = useAuth()
+  const userId = user?.id
   const [heatmapGrid, setHeatmapGrid] = useState<HeatmapCell[]>([])
 
   useEffect(() => {
     async function loadHeatmap() {
       try {
+        if (!userId) { setHeatmapGrid([]); return }
+
         const now = new Date()
         const year = now.getFullYear()
         const month = String(now.getMonth() + 1).padStart(2, '0')
@@ -23,9 +26,24 @@ function WorkloadHeatmap() {
         const firstDay = `${year}-${month}-01`
         const lastDay = `${year}-${month}-${daysInMonth}`
 
+        const { data: sections } = await supabase
+          .from('course_sections')
+          .select('id')
+          .eq('instructor_id', userId)
+        const sectionIds = (sections ?? []).map(s => s.id)
+        if (sectionIds.length === 0) { setHeatmapGrid([]); return }
+
+        const { data: enrollments } = await supabase
+          .from('enrollments')
+          .select('student_id')
+          .in('section_id', sectionIds)
+        const studentIds = Array.from(new Set((enrollments ?? []).map(e => e.student_id)))
+        if (studentIds.length === 0) { setHeatmapGrid([]); return }
+
         const { data: tasks } = await supabase
           .from('tasks')
           .select('due_date')
+          .in('assigned_to', studentIds)
           .gte('due_date', firstDay)
           .lte('due_date', lastDay)
 
@@ -58,20 +76,11 @@ function WorkloadHeatmap() {
         setHeatmapGrid(grid)
       } catch (err) {
         console.error('Failed to load heatmap:', err)
-        // Fallback to empty grid
-        const now = new Date()
-        const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
-        const empty = Array.from({ length: daysInMonth }, (_, i) => ({
-          day: i + 1,
-          density: 0,
-          bottleneck: false,
-          count: 0,
-        }))
-        setHeatmapGrid(empty)
+        setHeatmapGrid([])
       }
     }
     loadHeatmap()
-  }, [])
+  }, [userId])
 
   function getHeatColor(density: number, bottleneck: boolean) {
     if (bottleneck) return 'bg-rose'
@@ -91,10 +100,15 @@ function WorkloadHeatmap() {
         <div>
           <h3 className="text-sm font-bold text-deep-50">Student Workload Heatmap – {monthName}</h3>
           <p className="text-[10px] text-deep-400 mt-0.5">
-            Aggregate task density per day ({totalTasks} tasks across all students)
+            Aggregate task density per day ({totalTasks} tasks across your students)
           </p>
         </div>
-        <button onClick={() => navigate('/instructor-dashboard?tab=students')} className="text-xs text-accent-light hover:text-accent font-medium">Full Analysis →</button>
+        <button
+          onClick={() => document.getElementById('student-workload-overview')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          className="text-xs text-accent-light hover:text-accent font-medium"
+        >
+          Full Analysis →
+        </button>
       </div>
       {heatmapGrid.length === 0 ? (
         <div className="text-center py-8 text-deep-400 text-xs">No task data for this month.</div>

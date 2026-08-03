@@ -1,14 +1,14 @@
 # DevSched Design System
 
-Visual extraction performed from the running Vite app with Playwright MCP on `http://127.0.0.1:5173`.
+Visual extraction performed from the running Vite app at `http://127.0.0.1:5173`.
 
 Captured surfaces: `/auth`, student routes, native course/project workspaces, instructor dashboard tabs, admin dashboard tabs, admin oversight tabs, and a 390px mobile viewport.
 
 ## Visual Identity
 
-DevSched uses a **Warm Editorial** interface: parchment paper backgrounds, ivory cards, terracotta actions, soft dashed empty states, and restrained academic dashboard layouts. The tone is institutional but not corporate: BISU campus scheduling, coursework, projects, and administrative tools are presented as quiet editorial panels instead of high-contrast SaaS chrome.
+DevSched uses a **Warm Editorial** interface inspired by the [Ember Studio](https://designmd.ai/chef/ember-studio) design system: warm white backgrounds, soft off-white cards, terracotta actions, amber warning accents, and restrained academic dashboard layouts. The tone is institutional but not corporate: BISU campus scheduling, coursework, projects, and administrative tools are presented as quiet editorial panels instead of high-contrast SaaS chrome.
 
-The signature look is the combination of warm paper (`#f5f4ed`), terracotta (`#c96442`), small uppercase utility labels, soft ivory panels, and sparse iconography from Lucide.
+The signature look is the combination of warm white (`#fafaf9`), terracotta (`#c2410c`), small uppercase utility labels, soft off-white panels, and sparse iconography from Lucide.
 
 ## Core Tokens
 
@@ -16,22 +16,25 @@ The signature look is the combination of warm paper (`#f5f4ed`), terracotta (`#c
 
 | Token | Hex | Use |
 | --- | --- | --- |
-| Canvas | `#f5f4ed` | App background, parchment field |
-| Surface | `#faf9f5` | Cards, sidebar, modal panels |
-| Surface warm | `#e8e6dc` | Tabs, hover fills, muted controls |
-| Border cream | `#f0eee6` | Primary dividers and panel borders |
-| Border warm | `#e8e6dc` | Stronger input/table borders |
-| Deep 50 | `#141413` | Headings, strong labels |
-| Deep 100 | `#2a2a27` | Emphasized body text |
-| Deep 200 | `#3d3d3a` | Primary body text |
-| Deep 300 | `#5e5d59` | Secondary text, nav links |
-| Deep 400 | `#66645b` | Muted text, section labels |
-| Accent | `#c96442` | Primary accent color; text/CTA variants use darker contrast-safe overrides |
-| Accent light | `#d97757` | Hover, instructor/admin accent icons |
-| Accent dark | `#b54f32` | Pressed and active text |
-| Rose | `#7c1f1f` | Errors, critical alerts, destructive actions |
-| Amber | `#6f4a00` | Warnings, deadlines, admin status |
-| Emerald | `#075c27` | Success, admin demo, published/live states |
+| Canvas | `#fafaf9` | App background, warm white |
+| Surface | `#f5f5f4` | Cards, sidebar, modal panels |
+| Surface warm | `#e7e5e4` | Tabs, hover fills, muted controls |
+| Border cream | `#ecebe9` | Primary dividers and panel borders |
+| Border warm | `#d6d3d1` | Stronger input/table borders |
+| Deep 50 | `#1c1917` | Headings, strong labels |
+| Deep 100 | `#292524` | Emphasized body text |
+| Deep 200 | `#44403c` | Primary body text |
+| Deep 300 | `#57534e` | Secondary text, nav links |
+| Deep 400 | `#78716c` | Muted text, section labels |
+| Accent | `#c2410c` | Primary accent color (Ember terracotta); text/CTA variants use darker contrast-safe overrides |
+| Accent light | `#d97757` | Soft icon tint, hover, instructor/admin accent icons |
+| Accent dark | `#9a3412` | Hover, pressed, and active text |
+| Rose | `#dc2626` | Errors, critical alerts, destructive actions |
+| Rose dark | `#b91c1c` | Error text on warm surfaces |
+| Amber | `#d97706` | Warnings, deadlines, admin status (Ember warning) |
+| Amber dark | `#b45309` | Warning/deadline text on warm surfaces |
+| Emerald | `#16a34a` | Success, admin demo, published/live states |
+| Emerald dark | `#0f8838` | Success text on warm surfaces |
 | Cyan | `#3898ec` | Reserved cool focus color |
 
 ### Dark Palette
@@ -40,11 +43,11 @@ Dark mode exists through `.dark` overrides. It keeps the same warm temperature r
 
 | Token | Hex | Use |
 | --- | --- | --- |
-| Canvas | `#141312` | Dark page background |
-| Surface | `#1c1b19` | Dark cards/sidebar |
-| Surface warm | `#242320` | Dark controls and hover fills |
-| Border cream | `#2e2d2a` | Dark primary borders |
-| Border warm | `#3d3c38` | Dark stronger borders |
+| Canvas | `#1c1917` | Dark page background |
+| Surface | `#292524` | Dark cards/sidebar |
+| Surface warm | `#32312e` | Dark controls and hover fills |
+| Border cream | `#32312e` | Dark primary borders |
+| Border warm | `#44403c` | Dark stronger borders |
 | Foreground | `#c5c3bb` | Dark body text |
 | Accent | `#d97757` | Dark primary action |
 | Accent text | `#f0a17e` | Dark accent links, status labels, and selected-label text |
@@ -56,9 +59,11 @@ Dark mode exists through `.dark` overrides. It keeps the same warm temperature r
 
 | Role | Typeface | Treatment |
 | --- | --- | --- |
-| Display | `Georgia, "Times New Roman", serif` | Auth headlines, logo wordmark, editorial emphasis |
-| Body | `system-ui, -apple-system, sans-serif` | Shell, tables, forms, cards |
-| Mono | `ui-monospace, "JetBrains Mono", Menlo, monospace` | Demo credentials and technical values |
+| Display | `"Playfair Display", Georgia, "Times New Roman", serif` | Auth headlines, logo wordmark, editorial emphasis |
+| Body | `"Source Sans 3", system-ui, -apple-system, sans-serif` | Shell, tables, forms, cards |
+| Mono | `"Fira Code", ui-monospace, "JetBrains Mono", Menlo, monospace` | Demo credentials and technical values |
+
+Typefaces load from Google Fonts (Playfair Display 600/700, Source Sans 3 400/600, Fira Code 400/600). Per Ember Studio: use at most two weights per screen (regular + semibold) and Playfair Display at bold weight with tight tracking for display text. Fonts are runtime-cached by the service worker so cached PWA access keeps the typeface.
 
 Typography is compact and functional. Most app surfaces use `text-xs` and `text-sm`, with larger numbers in stat cards. Section labels are uppercase with generous tracking: `text-[11px] font-semibold uppercase tracking-[0.12em]`.
 
@@ -102,35 +107,54 @@ Mobile composition:
 
 `glass-card` is the dominant panel primitive.
 
-- Background: `#faf9f5`
-- Border: `1px solid #f0eee6`
+- Background: `#f5f5f4`
+- Border: `1px solid #d6d3d1`
 - Radius: `12px`
-- Shadow: `0 2px 8px rgba(0,0,0,0.04)`
-- Hover: stronger border and `0 4px 16px rgba(0,0,0,0.06)`
+- Shadow: flat at rest (border only), per Ember Studio
+- Hover: border to `#ecebe9` and `0 4px 16px rgba(28,25,23,0.06)`
 
 `stat-card` is used for dashboard metrics.
 
 - Padding: `16px 20px`
-- Hover: white background, lift `translateY(-1px)`
+- Hover: warm white background, lift `translateY(-1px)`, `0 4px 16px rgba(28,25,23,0.06)`
 - Number: `text-2xl font-bold text-deep-50`
 - Label: small muted text with optional sublabel
+
+### Elevation
+
+Elevation follows Ember Studio's warm, flat-first system.
+
+- Cards rest flat with a `1px` warm border and gain shadow only on hover (`0 4px 16px rgba(28,25,23,0.06)`)
+- Active/selected surfaces use a terracotta `2px` left accent (nav, kanban selection)
+- Primary buttons emit a warm glow on hover: `0 4px 12px rgba(194,65,12,0.25)`
+- Modals use `0 24px 48px rgba(28,25,23,0.12)` with a backdrop blur
+- Top bar uses a backdrop blur with a `1px` bottom hairline on scroll
+
+### Border Radius
+
+Radii follow Ember Studio's strict scale — never mix tiers:
+
+- `4px`: inline code, small badges
+- `8px`: buttons, inputs, selects, dropdowns
+- `12px`: cards, panels, modals, popovers, kanban columns
+- `9999px`: avatars, chips, pills, progress bars, toggles
 
 ### Buttons
 
 Buttons are compact and rounded.
 
 - Base: inline-flex, `gap-1.5`, radius `8px`, `font-semibold`, active `scale(0.97)`
-- Primary: terracotta fill with ivory/white text
-- Ghost: warm sand fill, warm border, muted text
+- Primary: terracotta fill `#c2410c` with warm-white text; hover `#9a3412` with glow `0 4px 12px rgba(194,65,12,0.25)`; pressed `#7c2d12`
+- Ghost: `#e7e5e4` fill, `#d6d3d1` border, muted text
 - Link-like actions: `text-xs text-accent hover:text-accent-dark`
 
 ### Inputs
 
-- Background: white in light mode, `#222120` in dark mode
-- Border: `#d1cfc5`
+- Background: `#f5f5f4` (surface) in light mode, `#292524` in dark mode
+- Border: `#d6d3d1`
 - Radius: `8px`
 - Padding: `10px 14px`
-- Focus: terracotta border with soft 3px terracotta ring
+- Focus: terracotta border `#c2410c` with soft `3px` ring `rgba(194,65,12,0.12)`
 - Labels: `text-[11px] uppercase tracking-wider text-deep-400`
 
 ### Tags, Badges, Pills
@@ -145,7 +169,7 @@ Buttons are compact and rounded.
 - Separate border model, no heavy grid
 - Header cells: uppercase `0.7rem`, muted warm gray, bottom border
 - Body cells: `0.8125rem`, warm secondary text
-- Row hover: terracotta tint `rgba(201,100,66,0.04)`
+- Row hover: terracotta tint `rgba(194,65,12,0.04)`
 
 ### Empty States
 
@@ -205,15 +229,13 @@ Admin sections:
 The auth page is a split editorial landing surface on large screens and a centered form on smaller screens.
 
 - Background: warm grid made from terracotta 3% lines at 48px spacing plus a faint radial glow
-- Desktop hero: hidden below `lg`, uses large Georgia headline “Plan smarter. Deliver on time.”
+- Desktop hero: hidden below `lg`, uses large Playfair Display headline “Plan smarter. Deliver on time.”
 - Form width: max `400px`
 - Form entry animation: 0.4s fade/translate up
 - Mode control: segmented three-way switch in warm sand panel
 - Demo cards: dashed role cards using amber/student, violet/instructor, emerald/admin
 - Social login divider: centered label over hairline rule
 - CTA: full-width terracotta button with arrow motion on hover
-
-Observed with Playwright on desktop and mobile viewports.
 
 ### Student `/dashboard`
 
@@ -227,8 +249,6 @@ Dashboard is a dense academic overview.
 - Calendar uses terracotta filled circle for today and dot markers for events
 - Empty panels use dashed cream borders and supportive copy
 
-Observed with Playwright.
-
 ### Student `/tasks`
 
 Task Board is a four-column kanban surface.
@@ -240,8 +260,6 @@ Task Board is a four-column kanban surface.
 - Task cards: compact `glass-card`, title, optional description, priority pill, due date, course avatar
 - Modal: centered rounded `2xl` ivory panel over black 30% backdrop blur
 
-Observed with Playwright.
-
 ### Student `/calendar`
 
 Calendar is a month-first institutional/personal planning view.
@@ -252,8 +270,6 @@ Calendar is a month-first institutional/personal planning view.
 - Right/secondary panels: event legend, monthly stats, upcoming list
 - Event categories rely on semantic colors: class, exams, deadlines, thesis milestones, institutional events
 
-Observed with Playwright.
-
 ### Student `/projects`
 
 Projects is a collaborative thesis/project workspace.
@@ -263,8 +279,6 @@ Projects is a collaborative thesis/project workspace.
 - Overview card summarizes due date, progress, total tasks, pending work, and member count
 - Panels: Project Milestones, Team Members, Current Sprint Tasks, Team Activity Log
 - Stale placeholder actions now route to the Project Workspace: `Open Board`, `Manage Team`, and `Full Log`
-
-Observed with Playwright.
 
 ### `/projects/:projectId`
 
@@ -279,8 +293,6 @@ Project Workspace is the native Monday-inspired collaboration surface.
 - Right-side/secondary panels show Project Comments, Team Workload, and Activity Feed
 - Empty columns use terse `No cards` copy inside warm dashed/soft panels
 
-Observed with Playwright for Student Demo, Instructor Demo, and mobile width.
-
 ### Student `/courses`
 
 Courses is a simple academic card catalog.
@@ -288,8 +300,6 @@ Courses is a simple academic card catalog.
 - Summary header: course count, total credits, semester
 - Course cards show code, enrolled count, section title, instructor, and `Open Workspace`
 - Layout uses repeating ivory panels with compact metadata rows
-
-Observed with Playwright.
 
 ### `/courses/:courseId`
 
@@ -304,8 +314,6 @@ Course Workspace is the native Classroom-inspired academic workspace.
 - Roster panel shows enrolled students with names/emails
 - Footer note labels it as a native Classroom module, not an external API integration
 
-Observed with Playwright for Student Demo and Instructor Demo.
-
 ### Student `/progress`
 
 Progress is currently a sparse empty-state screen.
@@ -313,8 +321,6 @@ Progress is currently a sparse empty-state screen.
 - Header: “Track your task completion and course progress”
 - Empty state: “No tasks yet” with action-oriented explanation
 - Uses the same shell/card spacing as dashboard routes
-
-Observed with Playwright.
 
 ### Student `/priority-matrix`
 
@@ -326,8 +332,6 @@ Priority Matrix is an Eisenhower board.
 - Axes labels communicate urgency/importance instead of decorative numbering
 - Supporting legend and scoring formula panels use compact explanatory cards
 
-Observed with Playwright.
-
 ### Student `/resources`
 
 Resources combines upload, link, and reference library patterns.
@@ -337,8 +341,6 @@ Resources combines upload, link, and reference library patterns.
 - Link-to-task area has Add Link CTA
 - Resource library grouped into Documentation, Tools, Academic, Learning categories
 
-Observed with Playwright.
-
 ### Student `/notifications`
 
 Notifications is a tabbed inbox.
@@ -346,8 +348,6 @@ Notifications is a tabbed inbox.
 - Header shows unread count
 - Filter tabs: All, Deadlines, Collaborative, System, Institutional, Read
 - Empty/loading state is compact and centered inside the content flow
-
-Observed with Playwright.
 
 ### Student `/profile`
 
@@ -359,8 +359,6 @@ Profile is a settings form plus account summary.
 - Password and account settings sections follow the same card language
 - Danger zone uses destructive copy and red action treatment
 
-Observed with Playwright.
-
 ### Student `/preferences`
 
 Preferences is a compact settings list.
@@ -369,8 +367,6 @@ Preferences is a compact settings list.
 - Toggles follow warm track/thumb system
 - Copy is plain and direct: email notifications, weekly digest, dark mode, compact lists
 
-Observed with Playwright.
-
 ### Student `/help`
 
 Help is an FAQ and shortcut reference.
@@ -378,8 +374,6 @@ Help is an FAQ and shortcut reference.
 - Accordion-style FAQ list uses chevron affordances
 - Keyboard shortcuts are rendered as compact command rows
 - Uses calm documentation tone rather than marketing copy
-
-Observed with Playwright.
 
 ## Instructor Frontends
 
@@ -453,8 +447,6 @@ Administrative visibility into course workspace health.
 - Each card includes `Open Workspace` to inspect the actual course stream, materials, assignments, submissions, and roster
 - Empty state is a centered dashed card: `No courses found.`
 
-Observed with Playwright.
-
 ### Admin Project Oversight
 
 Administrative visibility into collaborative project health.
@@ -463,8 +455,6 @@ Administrative visibility into collaborative project health.
 - Project cards show owner, status, description, progress bar, completion percent, next due date, member/task/comment/activity counts
 - Each card includes `Open Workspace` to inspect the real project board, workload, comments, and activity
 - Progress bars use the same terracotta accent as dashboard completion indicators
-
-Observed with Playwright.
 
 ### Admin Overview
 
@@ -512,12 +502,12 @@ Observed mobile surfaces:
 - Sidebar active indicator: Framer Motion spring with high stiffness and damping.
 - Buttons: active press scale to `0.97`.
 - Cards: hover border/shadow transition over 250ms.
-- Progress bars: width transition over 400ms.
+- Progress bars: 4px height, width transition over 300ms.
 - Reduced motion disables card/toggle/progress/animation transitions.
 
 ## Accessibility
 
-- Focus-visible ring: 2px terracotta outline, 2px offset.
+- Focus-visible ring: 2px terracotta (`#c2410c`) outline, 2px offset.
 - Mouse focus outlines are suppressed for buttons, links, inputs, selects, and textareas.
 - Controls use clear labels and role-specific aria labels in the shell.
 - Keyboard shortcuts: `Ctrl+1` dashboard, `Ctrl+2` tasks, `Ctrl+T` new task, `Ctrl+K` task search.
@@ -541,7 +531,7 @@ Primary design sources:
 - `src/pages/InstructorDashboard.tsx`: instructor tab router
 - `src/index.css`: custom component classes; old shadcn/ui wrappers have been removed from runtime source
 
-## Playwright Coverage
+## Route Coverage
 
 The design extraction covered these live frontends:
 

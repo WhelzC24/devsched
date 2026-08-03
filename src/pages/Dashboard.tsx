@@ -216,7 +216,7 @@ export default function Dashboard() {
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <button
-            onClick={() => navigate(`/tasks${search}`)}
+            onClick={() => navigate(`/tasks?new=1${search ? '&' + search.slice(1) : ''}`)}
             className="btn btn-primary py-2 px-4 text-xs flex items-center gap-1.5"
             aria-label="Create new task"
           >
