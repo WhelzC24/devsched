@@ -203,14 +203,8 @@ export default function Layout() {
   useEffect(() => {
     let cancelled = false
     if (!user?.id) return
-    const query = supabase.from('tasks').select('id', { count: 'exact', head: false })
-    const role = user.role || 'student'
-    const scopedQuery = role === 'student'
-      ? query.or(`created_by.eq.${user.id},assigned_to.eq.${user.id}`)
-      : role === 'instructor'
-      ? query.eq('created_by', user.id)
-      : query // admin sees global count
-    scopedQuery.then(({ count, error }) => {
+    const query = supabase.from('tasks').select('id', { count: 'exact', head: true })
+    query.then(({ count, error }) => {
       if (cancelled || error) return
       if (count !== null) setTaskCount(count)
     })

@@ -298,7 +298,7 @@ export default function Tasks() {
                           return (
                             <div
                               ref={provided.innerRef}
-                              className={`glass-card !p-3 !rounded-lg transition-all hover:border-accent/30 ${!editable ? 'opacity-80' : ''}`}
+                              className={`glass-card !p-3 !rounded-lg transition-all hover:border-accent/30 ${editable ? 'cursor-grab' : 'cursor-not-allowed opacity-80'}`}
                               {...draggableProps}
                               {...provided.dragHandleProps}
                               style={style as React.CSSProperties}

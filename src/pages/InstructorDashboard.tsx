@@ -38,10 +38,13 @@ export default function InstructorDashboard() {
     async function loadStats() {
       if (!user) return
       try {
+        const now = new Date()
+        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString()
+        const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString()
         const [sectionsResult, taskCount, eventCount] = await Promise.all([
           supabase.from('course_sections').select('id').eq('instructor_id', user.id),
           supabase.from('tasks').select('*', { count: 'exact', head: true }).eq('created_by', user.id),
-          supabase.from('institutional_events').select('*', { count: 'exact', head: true }),
+          supabase.from('institutional_events').select('*', { count: 'exact', head: true }).gte('event_date', monthStart).lt('event_date', monthEnd),
         ])
         const sectionIds = (sectionsResult.data ?? []).map(section => section.id)
         const enrollmentCount = sectionIds.length > 0
@@ -65,7 +68,7 @@ export default function InstructorDashboard() {
     { icon: Users, label: 'Total Students', value: String(stats.students), sub: `${stats.sections} sections enrolled`, color: 'text-accent', bg: 'bg-accent/10' },
     { icon: ClipboardList, label: 'Active Tasks', value: String(stats.tasks), sub: 'Across all courses', color: 'text-accent-light', bg: 'bg-accent-light/10' },
     { icon: Calendar, label: 'Institutional Events', value: String(stats.events), sub: 'This month', color: 'text-emerald', bg: 'bg-emerald-500/10' },
-    { icon: BarChart3, label: 'Enrolled Students', value: String(stats.students), sub: `${stats.sections} sections`, color: 'text-amber', bg: 'bg-amber-500/10' },
+    { icon: BarChart3, label: 'Sections', value: String(stats.sections), sub: 'Course sections', color: 'text-amber', bg: 'bg-amber-500/10' },
   ]
 
   return (

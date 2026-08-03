@@ -195,7 +195,7 @@ function DashboardTab({ stats }: { stats: DashboardStat[] }) {
             </div>
             <div className="text-2xl font-bold text-deep-50 mb-0.5">{stat.value}</div>
             <div className="text-[11px] text-deep-300">{stat.label}</div>
-            <div className="text-[10px] text-deep-400 mt-1">{stat.sub}</div>
+            <div className="text-[10px] text-deep-300 mt-1">{stat.sub}</div>
           </div>
         ))}
       </div>
@@ -203,7 +203,7 @@ function DashboardTab({ stats }: { stats: DashboardStat[] }) {
       {/* Bottleneck alert — only shown when detected */}
       {loadingBottleneck ? (
         <div className="glass-card p-4 border-l-2 border-deep-600/30">
-          <div className="text-xs text-deep-400">Checking for deadline conflicts...</div>
+          <div className="text-xs text-deep-300">Checking for deadline conflicts...</div>
         </div>
       ) : bottleneck && (
         <div className="glass-card p-4 border-l-2 border-rose-500">
@@ -213,7 +213,7 @@ function DashboardTab({ stats }: { stats: DashboardStat[] }) {
             </div>
             <div className="flex-1 min-w-0">
               <h4 className="text-sm font-bold text-rose">Deadline Bottleneck Detected — {bottleneck.dateLabel}</h4>
-              <p className="text-xs text-deep-400 mt-1">
+              <p className="text-xs text-deep-300 mt-1">
                 {bottleneck.tasks.length} deliverables due on the same day (
                 {bottleneck.tasks.map(t => t.title).join(', ')}).
                 {ownTasksInBottleneck.length > 0 && (
@@ -246,7 +246,7 @@ function DashboardTab({ stats }: { stats: DashboardStat[] }) {
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h2 className="text-lg font-semibold text-deep-50">Reschedule Deadlines</h2>
-                <p className="text-xs text-deep-400 mt-0.5">{bottleneck.dateLabel} — {bottleneck.tasks.length} deliverables</p>
+                <p className="text-xs text-deep-300 mt-0.5">{bottleneck.dateLabel} — {bottleneck.tasks.length} deliverables</p>
               </div>
               <button onClick={() => setShowReschedule(false)} className="p-1 rounded-lg text-deep-400 hover:text-deep-100 hover:bg-deep-600/30 transition-colors">
                 <X className="h-5 w-5" />
@@ -258,7 +258,7 @@ function DashboardTab({ stats }: { stats: DashboardStat[] }) {
                 <div key={task.id} className={`flex items-center gap-3 p-3 rounded-lg ${task.isOwn ? 'bg-accent/8 border border-accent/20' : 'bg-deep-600/20 border border-deep-600/30'}`}>
                   <div className="flex-1 min-w-0">
                     <div className="text-xs font-semibold text-deep-100 truncate">{task.title}</div>
-                    <div className="text-[10px] text-deep-400 mt-0.5">
+                    <div className="text-[10px] text-deep-300 mt-0.5">
                       {task.creator_name} · {task.context}
                     </div>
                   </div>

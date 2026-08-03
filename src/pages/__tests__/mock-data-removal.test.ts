@@ -174,11 +174,12 @@ describe('mockup data removal', () => {
     expect(resources).not.toContain('Link URL to Task')
   })
 
-  it('counts both created and assigned tasks in student Progress', () => {
+  it('counts all RLS-visible tasks in student Progress', () => {
     const progress = source('src/pages/Progress.tsx')
 
-    expect(progress).toContain('created_by.eq.${user.id},assigned_to.eq.${user.id}')
-    expect(progress).not.toContain(".eq('created_by', user.id)")
+    expect(progress).toContain("from('tasks')")
+    expect(progress).not.toContain('created_by.eq.${user.id}')
+    expect(progress).not.toContain("eq('created_by', user.id)")
   })
 
   it('keeps Preferences limited to working settings only', () => {

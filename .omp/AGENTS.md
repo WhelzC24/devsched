@@ -18,6 +18,8 @@
 - When using sub-agents to implement features, act as a coordinator only
 - Use the best model for the task - premium models for complex tasks (like coding) and mid-tier models for simpler tasks, like documentation
 - After completing features (large or small), always run commands like lint, type check and next build to check code quality
+- Never blindly run `npm run dev`: first check whether a dev server is already running (e.g. `hub ps` or a listening port), and reuse it if so; only start one when none is running
+- For browser automation, prefer the playwriter MCP (`xd://mcp__playwriter_execute`) which drives the user's real Chrome; use it before the harness browser device, and fall back only if playwriter reports the extension is not connected
 
 ## PONYTAIL / MINIMALISM POLICY
 
@@ -59,7 +61,7 @@ DevSched must remain aligned with the thesis document in `docs/[CHECKED 05.22] L
 ## UI DESIGN
 
 - Always follow the UI design system when creating or reviewing components or pages.
-- Design System: @DESIGN.md
+- Design System: `DESIGN.md`
 
 ## USER EXPERIENCE / FRIENDLINESS
 
@@ -76,6 +78,8 @@ DevSched must remain aligned with the thesis document in `docs/[CHECKED 05.22] L
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
 
 When the user types `/graphify`, use the installed graphify skill or instructions before doing anything else.
+
+- **graphify** (`.omp/skills/graphify/SKILL.md`) - any input to knowledge graph. Trigger: `/graphify`
 
 Rules:
 - For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.

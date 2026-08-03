@@ -11,7 +11,6 @@ import {
   ArrowUp,
 } from 'lucide-react'
 import useTasks from '../hooks/useTasks'
-import useAuth from '../hooks/useAuth'
 import { taskContextLabel } from './taskContext'
 
 type QuadrantKey = 'q1' | 'q2' | 'q3' | 'q4'
@@ -136,16 +135,14 @@ function Quadrant({ def, tasks }: { def: QuadrantDef; tasks: { title: string; co
 
 export default function PriorityMatrix() {
   const { tasks } = useTasks()
-  const { user } = useAuth()
   const [activeFilter, setActiveFilter] = useState('All Tasks')
 
   const myTasks = useMemo(() =>
     tasks.filter(t =>
-      (t.assigned_to === user?.id || t.created_by === user?.id) &&
       t.status !== 'completed' &&
       t.status !== 'cancelled'
     ),
-    [tasks, user?.id]
+    [tasks]
   )
 
   const filterContexts = useMemo(() => {
@@ -207,11 +204,18 @@ export default function PriorityMatrix() {
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-[1fr_280px]">
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Quadrant def={quadrantDefs[0]} tasks={tasksByQuadrant.q1} />
-            <Quadrant def={quadrantDefs[1]} tasks={tasksByQuadrant.q2} />
-            <Quadrant def={quadrantDefs[2]} tasks={tasksByQuadrant.q3} />
-            <Quadrant def={quadrantDefs[3]} tasks={tasksByQuadrant.q4} />
+          <div className="flex gap-2">
+            <div className="hidden items-center sm:flex">
+              <span className="rotate-180 text-[10px] font-semibold uppercase tracking-[0.12em] text-deep-400 [writing-mode:vertical-rl]">
+                URGENT ↑
+              </span>
+            </div>
+            <div className="grid flex-1 grid-cols-1 gap-4 sm:grid-cols-2">
+              <Quadrant def={quadrantDefs[0]} tasks={tasksByQuadrant.q1} />
+              <Quadrant def={quadrantDefs[1]} tasks={tasksByQuadrant.q2} />
+              <Quadrant def={quadrantDefs[2]} tasks={tasksByQuadrant.q3} />
+              <Quadrant def={quadrantDefs[3]} tasks={tasksByQuadrant.q4} />
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4 pt-1">
