@@ -1,6 +1,6 @@
 interface DevSchedIconProps {
   size?: number
-  variant?: 'primary' | 'dark' | 'light' | 'white'
+  variant?: 'primary' | 'dark' | 'light' | 'white' | 'student' | 'instructor' | 'admin'
   className?: string
 }
 
@@ -10,6 +10,9 @@ export default function DevSchedIcon({ size = 40, variant = 'primary', className
     dark: { stroke: '#d97757', node: '#d97757', line: '#faf9f5' },
     light: { stroke: '#141413', node: '#141413', line: '#5e5d59' },
     white: { stroke: '#faf9f5', node: '#faf9f5', line: '#faf9f5' },
+    student: { stroke: '#c96442', node: '#c96442', line: '#d97757' },
+    instructor: { stroke: '#eab308', node: '#eab308', line: '#ffd36b' },
+    admin: { stroke: '#17a34a', node: '#17a34a', line: '#83e6a8' },
   }
 
   const c = colors[variant]

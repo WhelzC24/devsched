@@ -62,7 +62,7 @@ export default function ProjectBoard({ tasks, columns, onStatusChange, renderTas
                           return (
                             <div
                               ref={provided.innerRef}
-                              className={`glass-card !p-3 !rounded-lg transition-all hover:border-accent/30 ${snapshot.isDragging ? 'ring-2 ring-accent/40' : ''}`}
+                              className={`glass-card !p-3 !rounded-lg transition-all hover:border-accent/30 cursor-grab ${snapshot.isDragging ? 'ring-2 ring-accent/40 cursor-grabbing' : ''}`}
                               {...draggableProps}
                               {...provided.dragHandleProps}
                               style={style as React.CSSProperties}

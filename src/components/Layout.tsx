@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, memo } from 'react'
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import useAuth from '../hooks/useAuth'
 import useNotifications from '../hooks/useNotifications'
@@ -8,6 +8,8 @@ import { getCurrentProfile } from '../lib/profilePii'
 import AuthLoading from './AuthLoading'
 import DevSchedIcon from './DevSchedIcon'
 import { AlertTriangle, BellDot, Calendar, CalendarDays, LayoutDashboard, CheckSquare, Briefcase, BookOpen, BarChart3, Grid3X3, Settings, LogOut, Folder, HelpCircle, Menu, Megaphone, Users, Shield, Upload, User } from 'lucide-react'
+
+const MotionNavLink = motion(NavLink)
 
 // Navigation config matching mockup sidebar exactly
 const MAIN_LINKS = [
@@ -84,6 +86,7 @@ interface SidebarLinkProps {
 
 function SidebarLink_({ to, label, icon: Icon, badge, search, currentPathname, onClick, currentTab }: SidebarLinkProps) {
   const navigate = useNavigate()
+  const prefersReduced = useReducedMotion()
   const linkPath = to.split('?')[0]
   const sameBase = linkPath === currentPathname
   const finalTo = to.includes('?') ? to : (sameBase ? `${to}${search}` : to)
@@ -94,16 +97,20 @@ function SidebarLink_({ to, label, icon: Icon, badge, search, currentPathname, o
     onClick?.()
   }, [navigate, finalTo, onClick])
 
-    return (
-    <NavLink
+  const LinkComponent = prefersReduced ? NavLink : MotionNavLink
+  const motionProps = !prefersReduced ? { whileHover: { x: 2 } } : {}
+
+  return (
+    <LinkComponent
       to={finalTo}
       onClick={handleClick}
+      {...motionProps}
       className={({ isActive }) => {
         const linkTab = to.includes('?') ? new URLSearchParams(to.split('?')[1]).get('tab') : null
         const displayActive = linkTab ? linkTab === currentTab : isActive
-        return `group relative flex items-center gap-3 px-4 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 ${
+        return `sidebar-link group relative flex items-center gap-3 px-4 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 ${
           displayActive
-            ? 'bg-terracotta/10 text-accent-dark'
+            ? 'bg-[var(--sidebar-accent)]/10 text-[var(--sidebar-accent-dark)]'
             : 'text-deep-300 hover:text-deep-100 hover:bg-surface-warm/50'
         }`
       }}
@@ -116,21 +123,27 @@ function SidebarLink_({ to, label, icon: Icon, badge, search, currentPathname, o
             {displayActive && (
               <motion.div
                 layoutId="sidebar-active-indicator"
-                className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] bg-accent rounded-r-full"
-                transition={{ type: 'spring', stiffness: 500, damping: 35, mass: 0.8 }}
+                className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] bg-[var(--sidebar-accent)] rounded-r-full"
+                transition={prefersReduced ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 35, mass: 0.8 }}
               />
             )}
-            <Icon className="h-[18px] w-[18px] shrink-0" />
+            <motion.span
+              className="h-[18px] w-[18px] shrink-0 flex items-center justify-center"
+              animate={{ scale: displayActive && !prefersReduced ? 1.08 : 1 }}
+              transition={{ duration: 0.15 }}
+            >
+              <Icon className="h-full w-full" />
+            </motion.span>
             <span className="flex-1">{label}</span>
             {badge !== undefined && badge > 0 && (
-              <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose/10 px-1.5 text-[11px] font-bold text-rose leading-none">
+              <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--sidebar-accent)]/10 px-1.5 text-[11px] font-bold text-[var(--sidebar-accent-dark)] leading-none">
                 {badge}
               </span>
             )}
           </>
         )
       }}
-    </NavLink>
+    </LinkComponent>
   )
 }
 
@@ -183,15 +196,20 @@ export default function Layout() {
   const [studentSection, setStudentSection] = useState<ReturnType<typeof singleSection>>(null)
   const [missingStudentId, setMissingStudentId] = useState(false)
   const search = location.search
+  const mainLinks = MAIN_LINKS.map(link =>
+    link.to === '/tasks' ? { ...link, badge: taskCount } : link
+  )
 
   useEffect(() => {
     let cancelled = false
-    supabase.from('tasks').select('id', { count: 'exact', head: false }).then(({ count, error }) => {
+    if (!user?.id) return
+    const query = supabase.from('tasks').select('id', { count: 'exact', head: true })
+    query.then(({ count, error }) => {
       if (cancelled || error) return
       if (count !== null) setTaskCount(count)
     })
     return () => { cancelled = true }
-  }, [])
+  }, [user?.id, user?.role])
 
   useEffect(() => {
     let cancelled = false
@@ -304,23 +322,29 @@ export default function Layout() {
       )}
 
       {/* Sidebar — warm ivory */}
-      <aside className={`
+      <aside
+        data-role={role}
+        style={{
+          '--sidebar-accent': role === 'admin' ? 'var(--color-emerald)' : role === 'instructor' ? 'var(--color-amber)' : 'var(--color-accent)',
+          '--sidebar-accent-dark': role === 'admin' ? 'var(--color-emerald-dark)' : role === 'instructor' ? 'var(--color-amber-dark)' : 'var(--color-accent-dark)',
+        } as React.CSSProperties}
+        className={`
         fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-surface border-r border-border-cream
         transition-transform duration-300 md:relative md:translate-x-0
         ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
       `}>
         {/* Logo */}
-        <div className="flex items-center gap-3 px-5 pt-5 pb-4 border-b border-border-cream">
-          <DevSchedIcon size={40} variant="primary" />
+        <div className="flex items-center gap-3 px-5 pt-5 pb-4 border-b-2 border-[var(--sidebar-accent)]/20">
+          <DevSchedIcon size={40} variant={role as 'student' | 'instructor' | 'admin'} />
           <div>
             <div className="text-base font-bold text-deep-50 tracking-tight">
               Dev<span className="text-accent">Sched</span>
             </div>
             {role === 'instructor' && (
-              <span className="tag-pill text-[10px] bg-accent/10 text-accent-dark mt-0.5">INSTRUCTOR</span>
+              <span className="tag-pill text-[10px] bg-[var(--sidebar-accent)]/10 text-[var(--sidebar-accent-dark)] mt-0.5">INSTRUCTOR</span>
             )}
             {role === 'admin' && (
-              <span className="tag-pill text-[10px] bg-amber/10 text-amber-dark mt-0.5">ADMIN</span>
+              <span className="tag-pill text-[10px] bg-[var(--sidebar-accent)]/10 text-[var(--sidebar-accent-dark)] mt-0.5">ADMIN</span>
             )}
           </div>
         </div>
@@ -329,7 +353,7 @@ export default function Layout() {
         <nav className="flex-1 overflow-y-auto py-4 space-y-2 px-2 pb-24">
           {role === 'student' && (
             <>
-              <SidebarSection title="Main" links={MAIN_LINKS} search={search} currentPathname={location.pathname} onClick={() => setSidebarOpen(false)} />
+              <SidebarSection title="Main" links={mainLinks} search={search} currentPathname={location.pathname} onClick={() => setSidebarOpen(false)} />
               <SidebarSection title="Academic" links={ACADEMIC_LINKS} search={search} currentPathname={location.pathname} onClick={() => setSidebarOpen(false)} />
               <SidebarSection title="Settings" links={SETTINGS_LINKS} search={search} currentPathname={location.pathname} onClick={() => setSidebarOpen(false)} />
             </>

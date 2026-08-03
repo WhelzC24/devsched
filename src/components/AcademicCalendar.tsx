@@ -18,7 +18,7 @@ import useAuth from '../hooks/useAuth'
 import type { Task } from '../hooks/useTasks'
 import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh'
 import { format, startOfWeek, addDays, isSameDay, isToday, parseISO } from 'date-fns'
-import { ChevronLeft, ChevronRight, Plus, CalendarDays, X, Trash2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, X, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December']
@@ -409,14 +409,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
     <div className="space-y-0">
       {/* Header — only shown when not embedded */}
       {!embedded && (
-        <header className="flex items-start justify-between gap-4 flex-wrap">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-ink flex items-center gap-2">
-              <CalendarDays className="h-6 w-6 text-accent" />
-              Academic Calendar
-            </h1>
-            <p className="mt-1 text-sm text-muted">Centralized view of all institutional & personal schedules</p>
-          </div>
+        <header className="flex items-start justify-end gap-4 flex-wrap">
           <div className="flex items-center gap-2">
             {/* View mode toggle */}
             <div className="flex rounded-lg border border-border-warm bg-surface overflow-hidden text-xs font-medium">
@@ -699,6 +692,10 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
           <section className="rounded-2xl border border-border-warm bg-card/70 p-4 shadow-sm">
             <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-3">Event Legend</h3>
             <div className="space-y-2.5">
+              <div className="flex items-center gap-2.5 text-xs">
+                <span className="inline-block h-2.5 w-2.5 rounded-full bg-accent shrink-0" />
+                <span className="text-muted">Today</span>
+              </div>
               {EVENT_TYPES.map(type => {
                 const c = MOCKUP_COLORS[type]
                 return (

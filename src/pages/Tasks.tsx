@@ -1,12 +1,18 @@
 import { useState, useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import useTasks from '../hooks/useTasks'
+import useAuth from '../hooks/useAuth'
 import { formatDistanceToNow, parseISO } from 'date-fns'
 import { Plus, Search, Clock, AlertCircle, CheckCircle2, User, X } from 'lucide-react'
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd'
 import type { DropResult } from '@hello-pangea/dnd'
-import type { TaskStatus, TaskPriority } from '../hooks/useTasks'
+import type { Task, TaskStatus, TaskPriority } from '../hooks/useTasks'
 import { taskContextLabel } from './taskContext'
+import { toast } from 'sonner'
+
+function canEditTask(task: Task, userId: string | undefined) {
+  return task.created_by === userId || task.assigned_to === userId
+}
 
 const COLUMNS = [
   { id: 'todo', title: 'To Do', icon: Clock, count: 0 },
@@ -17,6 +23,7 @@ const COLUMNS = [
 
 export default function Tasks() {
   const { tasks, createTask, updateTask } = useTasks()
+  const { user } = useAuth()
   const location = useLocation()
   const [search, setSearch] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
@@ -118,7 +125,7 @@ export default function Tasks() {
       try {
         await updateTask(draggableId, { status: destination.droppableId as TaskStatus })
       } catch (err) {
-        console.error('Failed to update task status:', err)
+        toast.error('Failed to move task', { description: (err as Error).message })
       }
     }
   }
@@ -282,17 +289,20 @@ export default function Tasks() {
                     className="space-y-2 min-h-[200px]"
                     {...provided.droppableProps}
                   >
-                    {columnTasks.map((task, index) => (
-                      <Draggable key={task.id} draggableId={task.id} index={index}>
+                    {columnTasks.map((task, index) => {
+                      const editable = canEditTask(task, user?.id)
+                      return (
+                      <Draggable key={task.id} draggableId={task.id} index={index} isDragDisabled={!editable}>
                         {(provided) => {
                           const { style, ...draggableProps } = provided.draggableProps
                           return (
                             <div
                               ref={provided.innerRef}
-                              className="glass-card !p-3 !rounded-lg transition-all hover:border-accent/30"
+                              className={`glass-card !p-3 !rounded-lg transition-all hover:border-accent/30 ${editable ? 'cursor-grab' : 'cursor-not-allowed opacity-80'}`}
                               {...draggableProps}
                               {...provided.dragHandleProps}
                               style={style as React.CSSProperties}
+                              title={!editable ? 'Assigned by your instructor — view only' : undefined}
                             >
                               <h4 className="text-xs font-semibold text-deep-50 leading-snug mb-2 line-clamp-2">
                                 {task.title}
@@ -329,7 +339,8 @@ export default function Tasks() {
                           )
                         }}
                       </Draggable>
-                    ))}
+                      )
+                    })}
                     {columnTasks.length === 0 && (
                       <div className="rounded-xl border border-dashed border-border-warm bg-surface px-3 py-8 text-center">
                         <p className="text-xs font-semibold text-deep-300">No tasks here</p>

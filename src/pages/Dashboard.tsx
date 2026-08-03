@@ -216,7 +216,7 @@ export default function Dashboard() {
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <button
-            onClick={() => navigate(`/tasks${search}`)}
+            onClick={() => navigate(`/tasks?new=1${search ? '&' + search.slice(1) : ''}`)}
             className="btn btn-primary py-2 px-4 text-xs flex items-center gap-1.5"
             aria-label="Create new task"
           >
@@ -259,7 +259,7 @@ export default function Dashboard() {
             </div>
             <div className="text-2xl font-bold text-deep-50 mb-0.5">{stat.value}</div>
             <div className="text-[11px] font-medium text-deep-300">{stat.label}</div>
-            <div className="text-[10px] font-medium text-deep-400 mt-1">{stat.sub}</div>
+            <div className="text-[10px] font-medium text-deep-300 mt-1">{stat.sub}</div>
           </div>
         ))}
       </div>
@@ -268,14 +268,14 @@ export default function Dashboard() {
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-bold text-deep-50">What Needs Attention</h3>
-            <p className="mt-1 text-xs text-deep-400">Your next course assignments and project tasks.</p>
+            <p className="mt-1 text-xs text-deep-300">Your next course assignments and project tasks.</p>
           </div>
           <Link to={`/tasks${search}`} className="text-xs font-semibold text-accent hover:text-accent-dark">View workload →</Link>
         </div>
         {attentionItems.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-6 text-center">
             <p className="text-sm font-medium text-deep-100">You’re all caught up.</p>
-            <p className="mt-1 text-xs text-deep-400">New course work and project tasks will appear here.</p>
+            <p className="mt-1 text-xs text-deep-300">New course work and project tasks will appear here.</p>
           </div>
         ) : (
           <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
@@ -287,7 +287,7 @@ export default function Dashboard() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-deep-100">{task.title}</p>
-                      <p className="mt-1 text-[11px] text-deep-400">{task.project_id ? 'Project task' : task.section_id ? 'Course assignment' : 'Personal task'}</p>
+                      <p className="mt-1 text-[11px] text-deep-300">{task.project_id ? 'Project task' : task.section_id ? 'Course assignment' : 'Personal task'}</p>
                     </div>
                     <span className={`rounded px-2 py-1 text-[10px] font-semibold ${days !== null && days < 0 ? 'bg-rose/10 text-rose' : 'bg-amber/10 text-amber'}`}>{dueLabel}</span>
                   </div>

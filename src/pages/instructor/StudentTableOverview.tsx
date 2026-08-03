@@ -170,7 +170,7 @@ export default function StudentTableOverview() {
   }, [loadData, userId])
 
   return (
-    <div className="glass-card p-5">
+    <div id="student-workload-overview" className="glass-card p-5">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-sm font-bold text-deep-50">Student Workload Overview</h3>
         <button onClick={handleExportCSV} className="text-xs text-accent-light hover:text-accent font-medium">Export CSV</button>
