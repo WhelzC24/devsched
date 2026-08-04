@@ -1,7 +1,7 @@
 export function Skeleton({ className = '' }: { className?: string }) {
   return (
     <div
-      className={`animate-pulse rounded-lg bg-deep-600/50 ${className}`}
+      className={`skeleton-pulse rounded-lg bg-deep-600 ${className}`}
     />
   )
 }

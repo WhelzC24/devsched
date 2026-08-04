@@ -417,10 +417,10 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                 <button
                   key={v}
                   onClick={() => setView(v)}
-                  className={`px-3 py-2 transition-colors ${
+                  className={`px-3 py-2 transition-all active:scale-95 ${
                     view === v
                       ? 'bg-accent text-white shadow-sm'
-                      : 'text-muted hover:text-ink'
+                      : 'text-muted hover:text-ink hover:bg-surface-warm/60'
                   }`}
                 >
                   {v.charAt(0).toUpperCase() + v.slice(1)}
@@ -430,7 +430,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
             {user?.role !== 'student' && (
               <button
                 onClick={() => setShowEventModal(true)}
-                className="flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-dark transition-colors shadow-sm"
+                className="flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-dark hover:-translate-y-0.5 active:scale-95 hover:shadow-md transition-all shadow-sm"
               >
                 <Plus className="h-3.5 w-3.5" />
                 {user?.role === 'instructor' ? 'Add Class' : 'Add Event'}
@@ -445,19 +445,19 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
         <div>
           {/* Month navigation */}
           <div className="flex items-center justify-between mb-3">
-            <button onClick={prevMonth} className="rounded-lg border border-border-warm bg-surface p-2 text-deep-400 hover:text-deep-100 hover:bg-surface-warm transition-colors">
+            <button onClick={prevMonth} className="rounded-lg border border-border-warm bg-surface p-2 text-deep-400 hover:text-deep-100 hover:bg-surface-warm hover:scale-105 active:scale-95 transition-all">
               <ChevronLeft className="h-4 w-4" />
             </button>
             <div className="flex items-center gap-3">
               <h2 className="text-sm font-semibold text-ink">{MONTHS[month]} {year}</h2>
               <button
                 onClick={goToday}
-                className="rounded-lg border border-border-warm bg-surface px-3 py-1.5 text-[11px] font-medium text-deep-400 hover:text-deep-100 hover:bg-surface-warm transition-colors"
+                className="rounded-lg border border-border-warm bg-surface px-3 py-1.5 text-[11px] font-medium text-deep-400 hover:text-deep-100 hover:bg-surface-warm active:scale-95 transition-all"
               >
                 Today
               </button>
             </div>
-            <button onClick={nextMonth} className="rounded-lg border border-border-warm bg-surface p-2 text-deep-400 hover:text-deep-100 hover:bg-surface-warm transition-colors">
+            <button onClick={nextMonth} className="rounded-lg border border-border-warm bg-surface p-2 text-deep-400 hover:text-deep-100 hover:bg-surface-warm hover:scale-105 active:scale-95 transition-all">
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>

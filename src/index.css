@@ -203,11 +203,15 @@
     border-radius: 8px;
     font-size: 0.8125rem;
     font-weight: 600;
-    transition: transform 0.15s var(--ease-devsched), background 0.15s var(--ease-devsched), opacity 0.15s var(--ease-devsched);
+    transition: transform 0.15s var(--ease-devsched), background 0.15s var(--ease-devsched), opacity 0.15s var(--ease-devsched), box-shadow 0.15s var(--ease-devsched);
     cursor: pointer;
     border: none;
     outline: none;
     line-height: 1;
+  }
+
+  .btn:hover {
+    transform: translateY(-1px);
   }
 
   .btn:active {
@@ -242,6 +246,18 @@
     color: #44403c;
   }
   .btn-ghost:active {
+    transform: scale(0.97);
+  }
+
+  .btn-secondary {
+    background: var(--color-secondary);
+    color: var(--color-secondary-foreground);
+    border: 1px solid var(--color-border-warm);
+  }
+  .btn-secondary:hover {
+    background: #fafaf9;
+  }
+  .btn-secondary:active {
     transform: scale(0.97);
   }
 
@@ -448,16 +464,29 @@
   .stat-card:hover {
     transform: none;
   }
+  .btn:hover {
+    transform: none;
+  }
   .sidebar-link {
     transform: none;
+  }
+  [class*="hover:scale-"]:hover,
+  [class*="active:scale-"]:active {
+    scale: 1;
+  }
+  [class*="hover:-translate-y-"]:hover {
+    translate: 0 0;
   }
   .progress-bar-fill {
     transition: none;
   }
   .animate-spin,
   .animate-ping,
-  .animate-pulse {
+  .animate-pulse,
+  .badge-pulse,
+  .skeleton-pulse {
     animation: none;
+    opacity: 1;
   }
   html {
     scroll-behavior: auto;
@@ -467,6 +496,32 @@
 /* ═══════════════════════════════════════════════════════════════════
  * Animations (keyframes must be outside @layer)
  * ═══════════════════════════════════════════════════════════════════ */
+
+@keyframes badge-glow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(220, 38, 38, 0);
+  }
+}
+
+.badge-pulse {
+  animation: badge-glow 2.2s ease-in-out infinite;
+}
+
+@keyframes skeleton-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.skeleton-pulse {
+  animation: skeleton-pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
 
 /* ═══════════════════════════════════════════════════════════════════
  * Dark Mode — Warm Noir
@@ -591,6 +646,10 @@
 .dark .btn-ghost:hover {
   background: #44403c;
   color: #c5c3bb;
+}
+
+.dark .btn-secondary:hover {
+  background: #44403c;
 }
 
 .dark .btn-gradient {
