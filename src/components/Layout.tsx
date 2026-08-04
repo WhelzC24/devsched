@@ -190,6 +190,7 @@ export default function Layout() {
   const { unreadCount } = useNotifications()
   const location = useLocation()
   const navigate = useNavigate()
+  const prefersReduced = useReducedMotion()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [taskCount, setTaskCount] = useState(0)
   const [signingOut, setSigningOut] = useState(false)
@@ -470,7 +471,15 @@ export default function Layout() {
               </div>
             )}
             <AnimatePresence mode="wait" initial={false}>
-              <Outlet key={location.pathname} />
+              <motion.div
+                key={location.pathname}
+                initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReduced ? undefined : { opacity: 0, y: -8 }}
+                transition={{ duration: prefersReduced ? 0 : 0.18, ease: [0.2, 0, 0, 1] }}
+              >
+                <Outlet />
+              </motion.div>
             </AnimatePresence>
             <footer className="mt-8 rounded-xl border border-border-cream bg-surface px-4 py-3">
               <p className="text-center text-[11px] font-medium text-deep-400">

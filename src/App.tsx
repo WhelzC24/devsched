@@ -51,9 +51,7 @@ function LazyPage({
 }) {
   return (
     <Suspense fallback={skeleton}>
-      <PageTransition>
-        <Component />
-      </PageTransition>
+      <Component />
     </Suspense>
   )
 }
