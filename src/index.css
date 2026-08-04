@@ -1,3 +1,4 @@
+@layer theme, base, mui, components, utilities;
 @import "tailwindcss";
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -306,38 +307,6 @@
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-  }
-
-  /* ══════════════════════════════════════════════════════════════
-   * Data table
-   * ══════════════════════════════════════════════════════════════ */
-
-  .data-table {
-    width: 100%;
-    border-collapse: separate;
-    border-spacing: 0;
-  }
-  .data-table th {
-    padding: 10px 14px;
-    text-align: left;
-    font-size: 0.7rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: #78716c;
-    border-bottom: 1px solid #e7e5e4;
-  }
-  .data-table td {
-    padding: 10px 14px;
-    font-size: 0.8125rem;
-    color: #57534e;
-    border-bottom: 1px solid #ecebe9;
-  }
-  .data-table tr:last-child td {
-    border-bottom: none;
-  }
-  .data-table tr:hover td {
-    background: rgba(194, 65, 12, 0.04);
   }
 
   /* ══════════════════════════════════════════════════════════════
@@ -672,19 +641,6 @@
 .dark .input-field:focus {
   border-color: #d97757;
   box-shadow: 0 0 0 3px rgba(217, 119, 87, 0.15);
-}
-
-/* ── Data table ─────────────────────────────────────────────── */
-.dark .data-table th {
-  color: #8f8a86;
-  border-bottom-color: #32312e;
-}
-.dark .data-table td {
-  color: #a8a29e;
-  border-bottom-color: #292524;
-}
-.dark .data-table tr:hover td {
-  background: rgba(217, 119, 87, 0.06);
 }
 
 /* ── Progress bar ───────────────────────────────────────────── */

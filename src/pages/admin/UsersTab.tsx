@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { UserCheck, BookOpen, Settings, Download, Search, Users as UsersIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '../../lib/supabase'
 import { getAdminProfiles, type DecryptedProfile } from '../../lib/profilePii'
+import { DataGrid, type GridColDef } from '@mui/x-data-grid'
 
 type ProfileRow = DecryptedProfile
 
@@ -50,6 +51,44 @@ export default function UsersTab() {
       : 'bg-emerald-500/15 text-emerald'
   }
 
+  const columns: GridColDef<ProfileRow>[] = useMemo(() => [
+    {
+      field: 'full_name',
+      headerName: 'Name',
+      flex: 1,
+      minWidth: 160,
+      renderCell: (params) => <span className="font-medium text-deep-50 text-xs">{params.value || '—'}</span>,
+    },
+    {
+      field: 'email',
+      headerName: 'Email',
+      flex: 1.2,
+      minWidth: 200,
+      renderCell: (params) => <span className="text-deep-400 text-[11px]">{params.value || '—'}</span>,
+    },
+    {
+      field: 'role',
+      headerName: 'Role',
+      width: 130,
+      renderCell: (params) => {
+        const role = (params.value as string) || 'student'
+        return (
+          <span className={`tag-pill text-[8px] ${roleBadge(role)}`}>
+            {role.charAt(0).toUpperCase() + role.slice(1)}
+          </span>
+        )
+      },
+    },
+    {
+      field: 'department',
+      headerName: 'Department',
+      flex: 1,
+      minWidth: 160,
+      valueGetter: (_value, row) => departmentLabel(row) || '—',
+      renderCell: (params) => <span className="text-deep-400 text-[11px]">{params.value as string}</span>,
+    },
+  ], [])
+
   const totalUsers = counts.students + counts.instructors + counts.admins
 
   return (
@@ -88,35 +127,21 @@ export default function UsersTab() {
           <input className="input-field pl-9 py-2 text-xs w-full" placeholder="Search users..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="data-table w-full">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Role</th>
-                <th>Department</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.length === 0 ? (
-                <tr><td colSpan={4} className="text-center text-xs text-deep-400 py-8">No users found.</td></tr>
-              ) : filtered.map((u, i) => (
-                <tr key={u.id || i}>
-                  <td className="font-medium text-deep-50 text-xs">{u.full_name || '—'}</td>
-                  <td className="text-deep-400 text-[11px]">{u.email || '—'}</td>
-                  <td>
-                    <span className={`tag-pill text-[8px] ${roleBadge(u.role || 'student')}`}>
-                      {u.role ? u.role.charAt(0).toUpperCase() + u.role.slice(1) : 'Student'}
-                    </span>
-                  </td>
-                  <td className="text-deep-400 text-[11px]">
-                    {departmentLabel(u) || '—'}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div style={{ height: 480, width: '100%' }}>
+          <DataGrid
+            rows={filtered}
+            columns={columns}
+            getRowId={(row) => row.id}
+            disableRowSelectionOnClick
+            density="compact"
+            initialState={{ pagination: { paginationModel: { pageSize: 25 } } }}
+            pageSizeOptions={[10, 25, 50, 100]}
+            slots={{
+              noRowsOverlay: () => (
+                <div className="flex h-full items-center justify-center text-xs text-deep-400">No users found.</div>
+              ),
+            }}
+          />
         </div>
       </div>
     </div>

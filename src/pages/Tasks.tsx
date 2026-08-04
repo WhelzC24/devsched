@@ -2,7 +2,8 @@ import { useState, useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import useTasks from '../hooks/useTasks'
 import useAuth from '../hooks/useAuth'
-import { formatDistanceToNow, parseISO } from 'date-fns'
+import { formatDistanceToNow, parseISO, format } from 'date-fns'
+import { DatePicker } from '@mui/x-date-pickers/DatePicker'
 import { Plus, Search, Clock, AlertCircle, CheckCircle2, User, X } from 'lucide-react'
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd'
 import type { DropResult } from '@hello-pangea/dnd'
@@ -234,15 +235,12 @@ export default function Tasks() {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-medium text-deep-400 mb-1.5">Due Date</label>
-                <input
-                  type="date"
-                  className="input-field w-full"
-                  value={formData.due_date}
-                  onChange={e => setFormData(f => ({ ...f, due_date: e.target.value }))}
-                />
-              </div>
+              <DatePicker
+                label="Due Date"
+                value={formData.due_date ? parseISO(formData.due_date) : null}
+                onChange={(newValue) => setFormData(f => ({ ...f, due_date: newValue ? format(newValue, 'yyyy-MM-dd') : '' }))}
+                slotProps={{ textField: { size: 'small', fullWidth: true } }}
+              />
 
               {formError && (
                 <div className="rounded-lg bg-rose/8 border border-rose/20 px-3 py-2 text-xs text-rose">

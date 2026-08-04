@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { Search } from 'lucide-react'
 import { toast } from 'sonner'
 import useAuth from '../../hooks/useAuth'
 import { getProfiles } from '../../lib/profilePii'
-import { TableSkeleton } from '../../components/Skeleton'
+import { DataGrid, type GridColDef } from '@mui/x-data-grid'
 
 type Student = {
   id: string
@@ -117,6 +117,45 @@ export default function StudentsTab() {
   const sections = ['All Sections', ...Array.from(new Set(students.map(student => student.section).filter(section => section !== '—')))]
   const needsAttention = students.filter(s => s.overdue > 0).length
 
+  const columns: GridColDef<Student>[] = useMemo(() => [
+    {
+      field: 'full_name',
+      headerName: 'Student',
+      flex: 1,
+      minWidth: 160,
+      renderCell: (params) => <span className="font-medium text-deep-50">{params.value || '—'}</span>,
+    },
+    {
+      field: 'email',
+      headerName: 'Email',
+      flex: 1,
+      minWidth: 180,
+      renderCell: (params) => <span className="text-deep-400 text-[11px]">{params.value as string}</span>,
+    },
+    {
+      field: 'section',
+      headerName: 'Section',
+      width: 140,
+      renderCell: (params) => <span className="text-deep-400 text-[11px]">{params.value as string}</span>,
+    },
+    {
+      field: 'overdue',
+      headerName: 'Status',
+      width: 140,
+      renderCell: (params) => (
+        params.row.overdue > 0 ? (
+          <span className="tag-pill text-[9px] bg-amber-500/15 text-amber-dark">
+            {params.row.overdue} overdue
+          </span>
+        ) : (
+          <span className="tag-pill text-[9px] bg-emerald-500/15 text-emerald">
+            Active
+          </span>
+        )
+      ),
+    },
+  ], [])
+
   return (
     <div className="space-y-5">
       {/* Header actions */}
@@ -179,41 +218,21 @@ export default function StudentsTab() {
             toast.success('CSV exported', { description: 'student_list.csv' })
           }} className="text-xs text-accent-light hover:text-accent font-medium">Export CSV</button>
         </div>
-        <div className="overflow-x-auto">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Student</th>
-                <th>Email</th>
-                <th>Section</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr><td colSpan={4} className="p-0"><TableSkeleton rows={3} cols={4} /></td></tr>
-              ) : filtered.length === 0 ? (
-                <tr><td colSpan={4} className="text-center py-8 text-deep-500">No students found</td></tr>
-              ) : filtered.map((s) => (
-                <tr key={s.id}>
-                  <td className="font-medium text-deep-50">{s.full_name || '—'}</td>
-                  <td className="text-deep-400 text-[11px]">{s.email}</td>
-                  <td className="text-deep-400 text-[11px]">{s.section}</td>
-                  <td>
-                    {s.overdue > 0 ? (
-                      <span className="tag-pill text-[9px] bg-amber-500/15 text-amber-dark">
-                        {s.overdue} overdue
-                      </span>
-                    ) : (
-                      <span className="tag-pill text-[9px] bg-emerald-500/15 text-emerald">
-                        Active
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div style={{ height: 420, width: '100%' }}>
+          <DataGrid
+            rows={filtered}
+            columns={columns}
+            loading={loading}
+            getRowId={(row) => row.id}
+            disableRowSelectionOnClick
+            density="compact"
+            hideFooter
+            slots={{
+              noRowsOverlay: () => (
+                <div className="flex h-full items-center justify-center text-deep-500">No students found</div>
+              ),
+            }}
+          />
         </div>
       </div>
     </div>
