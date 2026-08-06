@@ -2,6 +2,7 @@ import useNotifications from '../hooks/useNotifications'
 import { Bell, Calendar, CheckSquare, AlertTriangle, UserPlus, Info, ShieldAlert, ExternalLink, CheckCheck, Megaphone } from 'lucide-react'
 import { useState } from 'react'
 import { ListSkeleton } from '../components/Skeleton'
+import TabTransition from '../components/TabTransition'
 
 const TYPE_ICONS: Record<string, React.ElementType> = {
   task_assigned: CheckSquare,
@@ -103,6 +104,7 @@ export default function Notifications() {
       </div>
 
       {/* Notification list */}
+      <TabTransition tabKey={tab}>
       {loading ? (
         <ListSkeleton items={5} />
       ) : filtered.length === 0 ? (
@@ -159,6 +161,7 @@ export default function Notifications() {
           })}
         </div>
       )}
+      </TabTransition>
     </div>
   )
 }

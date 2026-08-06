@@ -144,11 +144,11 @@ export default function StudentsTab() {
       width: 140,
       renderCell: (params) => (
         params.row.overdue > 0 ? (
-          <span className="tag-pill text-[9px] bg-amber-500/15 text-amber-dark">
+          <span className="tag-pill text-[9px] bg-amber/15 text-amber-dark">
             {params.row.overdue} overdue
           </span>
         ) : (
-          <span className="tag-pill text-[9px] bg-emerald-500/15 text-emerald">
+          <span className="tag-pill text-[9px] bg-emerald/15 text-emerald">
             Active
           </span>
         )
@@ -229,7 +229,7 @@ export default function StudentsTab() {
             hideFooter
             slots={{
               noRowsOverlay: () => (
-                <div className="flex h-full items-center justify-center text-deep-500">No students found</div>
+                <div className="flex h-full items-center justify-center text-deep-400">No students found</div>
               ),
             }}
           />

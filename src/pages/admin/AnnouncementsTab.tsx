@@ -17,10 +17,10 @@ interface Announcement {
 }
 
 const TYPE_CONFIG: Record<AnnouncementType, { icon: LucideIcon; color: string }> = {
-  emergency: { icon: AlertTriangle, color: 'text-rose bg-rose-500/10 border-rose-500/20' },
-  schedule_change: { icon: CalendarDays, color: 'text-amber bg-amber-500/10 border-amber-500/20' },
+  emergency: { icon: AlertTriangle, color: 'text-rose bg-rose/10 border-rose/20' },
+  schedule_change: { icon: CalendarDays, color: 'text-amber bg-amber/10 border-amber/20' },
   announcement: { icon: Megaphone, color: 'text-accent-light bg-accent-light/10 border-accent-light/20' },
-  holiday: { icon: Info, color: 'text-emerald bg-emerald-500/10 border-emerald-500/20' },
+  holiday: { icon: Info, color: 'text-emerald bg-emerald/10 border-emerald/20' },
 }
 
 const ANNOUNCEMENT_TYPES: Array<{ type: AnnouncementType; label: string; icon: LucideIcon }> = [
@@ -31,10 +31,10 @@ const ANNOUNCEMENT_TYPES: Array<{ type: AnnouncementType; label: string; icon: L
 ]
 
 const typeColors: Record<AnnouncementType, string> = {
-  emergency: 'bg-rose-500/10 text-rose border-rose-500/20',
-  schedule_change: 'bg-amber-500/10 text-amber border-amber-500/20',
+  emergency: 'bg-rose/10 text-rose border-rose/20',
+  schedule_change: 'bg-amber/10 text-amber border-amber/20',
   announcement: 'bg-accent-light/10 text-accent-light border-accent-light/20',
-  holiday: 'bg-emerald-500/10 text-emerald border-emerald-500/20',
+  holiday: 'bg-emerald/10 text-emerald border-emerald/20',
 }
 
 const typeLabels: Record<AnnouncementType, string> = {
@@ -212,8 +212,8 @@ export default function AnnouncementsTab() {
                         <Users className="h-3 w-3 inline mr-0.5" />
                         {audienceLabels[a.audience]}
                       </span>
-                      <span className="text-[9px] text-deep-500">{a.sentAt}</span>
-                      <span className="tag-pill text-[8px] bg-emerald-500/10 text-emerald border border-emerald-500/20">
+                      <span className="text-[9px] text-deep-400">{a.sentAt}</span>
+                      <span className="tag-pill text-[8px] bg-emerald/10 text-emerald border border-emerald/20">
                         Sent
                       </span>
                     </div>

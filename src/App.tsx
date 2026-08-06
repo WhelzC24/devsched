@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import Layout from './components/Layout'
+import AmbientBackground from './components/AmbientBackground'
 import ProtectedRoute from './components/ProtectedRoute'
 import PageTransition from './components/PageTransition'
 import useAuth from './hooks/useAuth'
@@ -13,6 +14,7 @@ const Tasks = lazy(() => import('./pages/Tasks'))
 const Projects = lazy(() => import('./pages/Projects'))
 const ProjectWorkspace = lazy(() => import('./pages/ProjectWorkspace'))
 const Auth = lazy(() => import('./pages/Auth'))
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
 const Calendar = lazy(() => import('./pages/Calendar'))
 const Notifications = lazy(() => import('./pages/Notifications'))
 const Courses = lazy(() => import('./pages/Courses'))
@@ -59,6 +61,7 @@ function LazyPage({
 export default function App() {
   return (
     <>
+      <AmbientBackground />
       <Routes>
         <Route path="/auth" element={
           <Suspense fallback={
@@ -70,6 +73,18 @@ export default function App() {
             </div>
           }>
             <PageTransition><Auth /></PageTransition>
+          </Suspense>
+        } />
+        <Route path="/auth/forgot-password" element={
+          <Suspense fallback={
+            <div className="flex h-screen items-center justify-center bg-deep-900">
+              <div className="flex items-center gap-3">
+                <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent border-t-transparent" />
+                <span className="text-sm text-deep-300">Loading...</span>
+              </div>
+            </div>
+          }>
+            <PageTransition><ForgotPassword /></PageTransition>
           </Suspense>
         } />
         <Route

@@ -76,11 +76,13 @@ Public registration creates **student accounts only**. Instructor and admin acco
 
 ## Design System
 
-DevSched uses the Warm Editorial design system documented in `DESIGN.md`:
+DevSched uses the **CampusKit** design system documented in `DESIGN.md`: a collegiate, structured interface for university portals, built on a maroon-and-gold palette (`#7f1d1d` maroon, `#ca8a04` gold) that echoes BISU's institutional seal.
 
-- warm parchment canvas
-- ivory cards
-- terracotta primary actions
+- cool slate-white canvas
+- crisp bordered surface cards
+- maroon primary actions and nav highlights
+- serif display headings (Vollkorn) with small uppercase utility labels
+- semantic status colors: navy (info), emerald (success), amber (warning), rose (error)
 - compact academic dashboards
 - clear Course, Year, and Section labels
 - user-facing labels such as Student, Instructor, Administrator, Group Leader, Owner, Assignment, and Submission

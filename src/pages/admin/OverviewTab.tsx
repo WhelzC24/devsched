@@ -57,7 +57,7 @@ export default function OverviewTab({ switchTab }: OverviewTabProps) {
         </div>
         <button type="button" className="stat-card cursor-pointer w-full text-left" onClick={() => switchTab('calendar')} aria-label={`${counts.events} events published — open the institutional calendar`}>
           <div className="flex items-start justify-between mb-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/10">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald/10">
               <Calendar className="h-[18px] w-[18px] text-emerald" />
             </div>
           </div>
@@ -67,7 +67,7 @@ export default function OverviewTab({ switchTab }: OverviewTabProps) {
         </button>
         <button type="button" className="stat-card cursor-pointer w-full text-left" onClick={() => switchTab('schedule')} aria-label={`${counts.tasks} tasks created — open schedules`}>
           <div className="flex items-start justify-between mb-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/10">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber/10">
               <BarChart3 className="h-[18px] w-[18px] text-amber" />
             </div>
           </div>
@@ -77,7 +77,7 @@ export default function OverviewTab({ switchTab }: OverviewTabProps) {
         </button>
         <button type="button" className="stat-card cursor-pointer w-full text-left" onClick={() => switchTab('courses')} aria-label={`${counts.enrolledStudents} students enrolled in at least one course section — open courses`}>
           <div className="flex items-start justify-between mb-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-500/10">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose/10">
               <Users className="h-[18px] w-[18px] text-rose" />
             </div>
           </div>

@@ -120,7 +120,7 @@ describe('admin thesis oversight', () => {
 
     // Real decrypted profile fields, not a hardcoded role ternary.
     expect(users).toContain('departmentLabel')
-    expect(users).toContain('<th>Department</th>')
+    expect(users).toContain("headerName: 'Department'")
     expect(users).not.toContain('BSCS')
     expect(users).not.toContain('IT Dept')
     // The dead per-row button that opened the admin's own profile is gone.

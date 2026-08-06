@@ -26,18 +26,20 @@ export function persistSettings(settings: Setting[]) {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(obj))
 }
 
-export function initDarkMode() {
+/** Synchronously reads whether dark mode is enabled, straight from localStorage (no React state). */
+export function isDarkModeEnabled(): boolean {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY)
     if (raw) {
       const saved = JSON.parse(raw) as Record<string, boolean>
-      if (saved.dark) {
-        document.documentElement.classList.add('dark')
-        return
-      }
+      return !!saved.dark
     }
   } catch {
     // Keep the default theme when localStorage is unavailable or malformed.
   }
-  document.documentElement.classList.remove('dark')
+  return false
+}
+
+export function initDarkMode() {
+  document.documentElement.classList.toggle('dark', isDarkModeEnabled())
 }

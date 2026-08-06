@@ -1,3 +1,4 @@
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -7,14 +8,15 @@ import { Loader2, GraduationCap, Shield, UserCheck, Mail, Lock, Eye, EyeOff, Arr
 
 export default function Auth() {
   const navigate = useNavigate()
+  const prefersReduced = useReducedMotion()
+  const [flipDirection, setFlipDirection] = useState<1 | -1>(1)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [mode, setMode] = useState<'signin' | 'signup' | 'reset'>('signin')
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [showPassword, setShowPassword] = useState(false)
   const [fullName, setFullName] = useState('')
-  const [resetSent, setResetSent] = useState(false)
   const showDemoCredentials = import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO_CREDENTIALS === 'true'
 
   // Post-signup onboarding flow
@@ -125,22 +127,6 @@ export default function Auth() {
     navigate('/', { replace: true })
   }
 
-  async function handleResetPassword(e: React.FormEvent) {
-    e.preventDefault()
-    setError('')
-    setLoading(true)
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/auth`,
-    })
-    setLoading(false)
-
-    if (resetError) {
-      setError(resetError.message)
-      return
-    }
-    setResetSent(true)
-  }
-
   async function handleGoogleSignIn() {
     setError('')
     setLoading(true)
@@ -191,7 +177,7 @@ export default function Auth() {
             </h1>
 
             <p className="text-deep-300 text-base max-w-md leading-relaxed">
-              Scheduling, task tracking, and project collaboration — built for BISU Calape.
+              Scheduling, task tracking, and project collaboration in one place.
             </p>
           </div>
         </div>
@@ -219,33 +205,41 @@ export default function Auth() {
                   <p className="text-sm text-deep-300">Public registration is for student accounts only.</p>
                 </>
               )}
-              {signupStep === 'form' && mode === 'signin' && (
-                <>
-                  <h2 className="text-2xl font-bold text-deep-50 mb-1.5" style={{ fontFamily: 'var(--font-display)' }}>Welcome back</h2>
-                  <p className="text-sm text-deep-300">Sign in to continue to your dashboard</p>
-                </>
-              )}
-              {signupStep === 'form' && mode === 'signup' && (
-                <>
-                  <h2 className="text-2xl font-bold text-deep-50 mb-1.5" style={{ fontFamily: 'var(--font-display)' }}>Create an account</h2>
-                  <p className="text-sm text-deep-300">Create a student account. Admin and instructor accounts are provisioned by the school.</p>
-                </>
-              )}
-              {signupStep === 'form' && mode === 'reset' && (
-                <>
-                  <h2 className="text-2xl font-bold text-deep-50 mb-1.5" style={{ fontFamily: 'var(--font-display)' }}>Reset password</h2>
-                  <p className="text-sm text-deep-300">We'll send you a reset link</p>
-                </>
+              {signupStep === 'form' && (
+                <div style={{ perspective: 1200 }}>
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.div
+                      key={mode}
+                      initial={prefersReduced ? { opacity: 0 } : { rotateY: flipDirection * 90, opacity: 0 }}
+                      animate={prefersReduced ? { opacity: 1 } : { rotateY: 0, opacity: 1 }}
+                      exit={prefersReduced ? { opacity: 0 } : { rotateY: flipDirection * -90, opacity: 0 }}
+                      transition={prefersReduced ? { duration: 0.15 } : { duration: 0.35, ease: [0.2, 0, 0, 1] }}
+                      style={{ transformStyle: 'preserve-3d', backfaceVisibility: 'hidden' }}
+                    >
+                      {mode === 'signin' ? (
+                        <>
+                          <h2 className="text-2xl font-bold text-deep-50 mb-1.5" style={{ fontFamily: 'var(--font-display)' }}>Welcome back</h2>
+                          <p className="text-sm text-deep-300">Sign in to continue to your dashboard</p>
+                        </>
+                      ) : (
+                        <>
+                          <h2 className="text-2xl font-bold text-deep-50 mb-1.5" style={{ fontFamily: 'var(--font-display)' }}>Create an account</h2>
+                          <p className="text-sm text-deep-300">Create a student account. Admin and instructor accounts are provisioned by the school.</p>
+                        </>
+                      )}
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
               )}
             </div>
 
             {/* Mode tabs — hidden during onboarding */}
             {signupStep === 'form' && (
               <div className="flex gap-1 mb-6 p-1 rounded-xl bg-surface-warm/60 border border-border-cream">
-                {([{ id: 'signin', label: 'Sign In' }, { id: 'signup', label: 'Register' }, { id: 'reset', label: 'Reset' }] as const).map((m) => (
+                {([{ id: 'signin', label: 'Sign In' }, { id: 'signup', label: 'Register' }] as const).map((m) => (
                   <button
                     key={m.id}
-                    onClick={() => { setMode(m.id); setError(''); setResetSent(false) }}
+                    onClick={() => { setFlipDirection(m.id === 'signup' ? 1 : -1); setMode(m.id); setError('') }}
                     className={`flex-1 py-2.5 text-xs font-semibold rounded-lg transition-all duration-200 ${
                       mode === m.id
                         ? 'bg-surface shadow-sm text-deep-100 ring-1 ring-black/5'
@@ -258,6 +252,16 @@ export default function Auth() {
               </div>
             )}
 
+            <div style={{ perspective: 1200 }}>
+            <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={mode}
+              initial={prefersReduced ? { opacity: 0 } : { rotateY: flipDirection * 90, opacity: 0 }}
+              animate={prefersReduced ? { opacity: 1 } : { rotateY: 0, opacity: 1 }}
+              exit={prefersReduced ? { opacity: 0 } : { rotateY: flipDirection * -90, opacity: 0 }}
+              transition={prefersReduced ? { duration: 0.15 } : { duration: 0.35, ease: [0.2, 0, 0, 1] }}
+              style={{ transformStyle: 'preserve-3d', backfaceVisibility: 'hidden' }}
+            >
             {/* Demo credentials - hidden during onboarding */}
             {signupStep === 'form' && mode === 'signin' && showDemoCredentials && (
               <>
@@ -286,11 +290,11 @@ export default function Auth() {
                     setEmail('visual.instructor@bisu.edu.ph')
                     setPassword('VisualTest123!')
                   }}
-                  className="mb-5 w-full rounded-xl border border-dashed border-violet-400/30 bg-violet-500/5 px-4 py-3 text-left transition-all duration-200 hover:border-violet-400/50 hover:bg-violet-500/8 active:scale-[0.99] group"
+                  className="mb-5 w-full rounded-xl border border-dashed border-navy/30 bg-navy/5 px-4 py-3 text-left transition-all duration-200 hover:border-navy/50 hover:bg-navy/8 active:scale-[0.99] group"
                 >
                   <div className="flex items-center gap-2 mb-1">
-                    <GraduationCap className="h-3.5 w-3.5 text-violet-500" />
-                    <p className="text-[10px] font-semibold text-violet-500 uppercase tracking-wider">Instructor Demo</p>
+                    <GraduationCap className="h-3.5 w-3.5 text-navy" />
+                    <p className="text-[10px] font-semibold text-navy uppercase tracking-wider">Instructor Demo</p>
                     <span className="ml-auto text-[9px] text-deep-400 font-medium opacity-0 group-hover:opacity-100 transition-opacity">Click to autofill</span>
                   </div>
                   <p className="text-[11px] text-deep-300">
@@ -305,11 +309,11 @@ export default function Auth() {
                     setEmail('visual.admin@bisu.edu.ph')
                     setPassword('VisualTest123!')
                   }}
-                  className="mb-5 w-full rounded-xl border border-dashed border-emerald-500/30 bg-emerald-500/5 px-4 py-3 text-left transition-all duration-200 hover:border-emerald-500/50 hover:bg-emerald-500/8 active:scale-[0.99] group"
+                  className="mb-5 w-full rounded-xl border border-dashed border-emerald/30 bg-emerald/5 px-4 py-3 text-left transition-all duration-200 hover:border-emerald/50 hover:bg-emerald/8 active:scale-[0.99] group"
                 >
                   <div className="flex items-center gap-2 mb-1">
-                    <Shield className="h-3.5 w-3.5 text-emerald-500" />
-                    <p className="text-[10px] font-semibold text-emerald-500 uppercase tracking-wider">Admin Demo</p>
+                    <Shield className="h-3.5 w-3.5 text-emerald" />
+                    <p className="text-[10px] font-semibold text-emerald uppercase tracking-wider">Admin Demo</p>
                     <span className="ml-auto text-[9px] text-deep-400 font-medium opacity-0 group-hover:opacity-100 transition-opacity">Click to autofill</span>
                   </div>
                   <p className="text-[11px] text-deep-300">
@@ -320,6 +324,9 @@ export default function Auth() {
                 </button>
               </>
             )}
+            </motion.div>
+            </AnimatePresence>
+            </div>
 
             {/* ── Onboarding: Student ID ── */}
             {signupStep === 'student-id' && (
@@ -387,8 +394,18 @@ export default function Auth() {
             {/* ── Standard auth forms (hidden during onboarding) ── */}
             {signupStep === 'form' && (
               <>
+            <div style={{ perspective: 1200 }}>
+            <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={mode}
+              initial={prefersReduced ? { opacity: 0 } : { rotateY: flipDirection * 90, opacity: 0 }}
+              animate={prefersReduced ? { opacity: 1 } : { rotateY: 0, opacity: 1 }}
+              exit={prefersReduced ? { opacity: 0 } : { rotateY: flipDirection * -90, opacity: 0 }}
+              transition={prefersReduced ? { duration: 0.15 } : { duration: 0.35, ease: [0.2, 0, 0, 1] }}
+              style={{ transformStyle: 'preserve-3d', backfaceVisibility: 'hidden' }}
+            >
             {/* Sign In / Sign Up form */}
-            {(mode === 'signin' || mode === 'signup') && !resetSent && (
+            {(mode === 'signin' || mode === 'signup') && (
               <form onSubmit={mode === 'signin' ? handleSignIn : handleSignUp} className="space-y-4">
                 {mode === 'signup' && (
                   <div>
@@ -454,7 +471,7 @@ export default function Auth() {
                   <div className="flex justify-end">
                     <button
                       type="button"
-                      onClick={() => { setMode('reset'); setError('') }}
+                      onClick={() => navigate('/auth/forgot-password')}
                       className="text-xs text-accent hover:text-accent-dark transition-colors font-medium"
                     >
                       Forgot password?
@@ -496,66 +513,8 @@ export default function Auth() {
               </form>
             )}
 
-            {/* Reset password form */}
-            {mode === 'reset' && !resetSent && (
-              <form onSubmit={handleResetPassword} className="space-y-4">
-                <div>
-                  <label className="text-[11px] font-semibold uppercase tracking-wider text-deep-400 mb-1.5 block">
-                    Email
-                  </label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-deep-400" />
-                    <input
-                      className="input-field pl-10"
-                      type="email"
-                      placeholder="you@bisu.edu.ph"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                    />
-                  </div>
-                </div>
-
-                {error && (
-                  <div className="rounded-xl bg-rose/8 border border-rose/15 px-4 py-3 text-xs text-rose">
-                    {error}
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="btn btn-primary w-full py-3 text-sm flex items-center justify-center gap-2"
-                >
-                  {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
-                  <span>{loading ? 'Sending...' : 'Send Reset Link'}</span>
-                </button>
-              </form>
-            )}
-
-            {/* Reset sent confirmation */}
-            {resetSent && (
-              <div className="text-center py-8">
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald/10 mx-auto mb-4">
-                  <Mail className="h-8 w-8 text-emerald" />
-                </div>
-                <h3 className="text-deep-50 font-semibold mb-1.5" style={{ fontFamily: 'var(--font-display)' }}>Check your inbox</h3>
-                <p className="text-xs text-deep-300 mb-5 leading-relaxed">
-                  We sent a password reset link to<br />
-                  <span className="text-deep-100 font-medium">{email}</span>
-                </p>
-                <button
-                  onClick={() => setMode('signin')}
-                  className="btn btn-ghost text-xs px-6 py-2.5 inline-flex items-center gap-2"
-                >
-                  <ArrowRight className="h-3.5 w-3.5 rotate-180" />
-                  Back to Sign In
-                </button>
-              </div>
-            )}
-
             {/* Social login — shown on sign-in and register */}
-            {(mode === 'signin' || mode === 'signup') && !resetSent && (
+            {(mode === 'signin' || mode === 'signup') && (
               <div className="mt-7">
                 <div className="relative mb-5">
                   <div className="absolute inset-0 flex items-center">
@@ -583,27 +542,25 @@ export default function Auth() {
                 </div>
               </div>
             )}
+            </motion.div>
+            </AnimatePresence>
+            </div>
 
             {/* Footer */}
             <div className="mt-8 pt-6 border-t border-border-cream">
               <p className="text-center text-xs text-deep-400">
                 {mode === 'signin' ? (
                   <>New to DevSched?{' '}
-                    <button onClick={() => { setMode('signup'); setError('') }} className="text-accent hover:text-accent-dark transition-colors font-semibold">
+                    <button onClick={() => { setFlipDirection(1); setMode('signup'); setError('') }} className="text-accent hover:text-accent-dark transition-colors font-semibold">
                       Create an account
                     </button>
                   </>
-                ) : mode === 'signup' ? (
+                ) : (
                   <>Already have an account?{' '}
-                    <button onClick={() => { setMode('signin'); setError('') }} className="text-accent hover:text-accent-dark transition-colors font-semibold">
+                    <button onClick={() => { setFlipDirection(-1); setMode('signin'); setError('') }} className="text-accent hover:text-accent-dark transition-colors font-semibold">
                       Sign in
                     </button>
                   </>
-                ) : (
-                  <button onClick={() => setMode('signin')} className="text-accent hover:text-accent-dark transition-colors font-semibold inline-flex items-center gap-1.5">
-                    <ArrowRight className="h-3.5 w-3.5 rotate-180" />
-                    Back to Sign In
-                  </button>
                 )}
               </p>
               <p className="text-center text-[10px] text-deep-400/60 mt-3">

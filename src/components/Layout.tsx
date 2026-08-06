@@ -311,6 +311,8 @@ export default function Layout() {
     '/courses': { title: 'My Courses'},
     '/progress': { title: 'Progress'},
     '/profile': { title: 'Profile', subtitle: 'Account settings' },
+    '/preferences': { title: 'Preferences', subtitle: 'Customize your DevSched experience' },
+    '/help': { title: 'Help & FAQ', subtitle: 'Common questions and how-to guides' },
   }
 
   const currentPage = pageTitles[location.pathname] || { title: 'DevSched' }
@@ -470,13 +472,13 @@ export default function Layout() {
                 </button>
               </div>
             )}
-            <AnimatePresence mode="wait" initial={false}>
+            <AnimatePresence mode="popLayout" initial={false}>
               <motion.div
                 key={location.pathname}
-                initial={prefersReduced ? false : { opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={prefersReduced ? undefined : { opacity: 0, y: -8 }}
-                transition={{ duration: prefersReduced ? 0 : 0.18, ease: [0.2, 0, 0, 1] }}
+                initial={prefersReduced ? false : { opacity: 0, scale: 0.985 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={prefersReduced ? undefined : { opacity: 0, scale: 1.01 }}
+                transition={{ duration: prefersReduced ? 0 : 0.28, ease: [0.2, 0, 0, 1] }}
               >
                 <Outlet />
               </motion.div>

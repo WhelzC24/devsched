@@ -125,12 +125,12 @@ export default function StudentTableOverview() {
 
         let status = 'On Track'
         let statusColor = 'text-emerald'
-        let statusBg = 'bg-emerald-500/15'
+        let statusBg = 'bg-emerald/15'
         let workloadColor = 'bg-accent'
         if (workload > 80) {
           status = 'Heavy Week'
           statusColor = 'text-amber-dark'
-          statusBg = 'bg-amber-500/15'
+          statusBg = 'bg-amber/15'
           workloadColor = 'bg-amber'
         } else if (workload > 60) {
           status = 'Busy'

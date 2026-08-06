@@ -163,6 +163,16 @@ function isTaskOpen(status: string | null) {
   return status !== 'completed' && status !== 'cancelled'
 }
 
+function initials(name: string) {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .map(word => word[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2) || 'S'
+}
+
 function isOverdue(value: string | null) {
   if (!value) return false
   const due = new Date(value)
@@ -1118,7 +1128,7 @@ export default function CourseWorkspace() {
                 {roster.map(enrollment => (
                   <div key={enrollment.id} className="flex items-center gap-3 rounded-xl border border-border-cream bg-surface px-3 py-2">
                     <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent-dark">
-                      {(enrollment.profiles?.full_name || enrollment.profiles?.email || 'S').slice(0, 2).toUpperCase()}
+                      {enrollment.profiles?.full_name ? initials(enrollment.profiles.full_name) : (enrollment.profiles?.email || 'S').slice(0, 2).toUpperCase()}
                     </div>
                     <div className="min-w-0">
                       <p className="truncate text-xs font-semibold text-deep-100">{enrollment.profiles?.full_name || 'Student'}</p>

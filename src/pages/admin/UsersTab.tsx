@@ -46,9 +46,9 @@ export default function UsersTab() {
   }
 
   function roleBadge(role: string) {
-    return role === 'admin' ? 'bg-rose-500/15 text-rose'
+    return role === 'admin' ? 'bg-rose/15 text-rose'
       : role === 'instructor' ? 'bg-accent-light/15 text-accent-light'
-      : 'bg-emerald-500/15 text-emerald'
+      : 'bg-emerald/15 text-emerald'
   }
 
   const columns: GridColDef<ProfileRow>[] = useMemo(() => [
@@ -97,9 +97,9 @@ export default function UsersTab() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
           { icon: UsersIcon, value: String(totalUsers), label: 'Total Users', sub: 'Registered', color: 'text-accent', bg: 'bg-accent/10' },
-          { icon: UserCheck, value: String(counts.students), label: 'Students', sub: 'Enrolled', color: 'text-emerald', bg: 'bg-emerald-500/10' },
+          { icon: UserCheck, value: String(counts.students), label: 'Students', sub: 'Enrolled', color: 'text-emerald', bg: 'bg-emerald/10' },
           { icon: BookOpen, value: String(counts.instructors), label: 'Instructors', sub: 'Faculty', color: 'text-accent-light', bg: 'bg-accent-light/10' },
-          { icon: Settings, value: String(counts.admins), label: 'Admins', sub: 'System', color: 'text-rose', bg: 'bg-rose-500/10' },
+          { icon: Settings, value: String(counts.admins), label: 'Admins', sub: 'System', color: 'text-rose', bg: 'bg-rose/10' },
         ].map((s, i) => (
           <div key={i} className="stat-card">
             <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${s.bg}`}>
