@@ -1,24 +1,25 @@
 # DevSched Design System
 
-Target design specification for the running Vite app. Supersedes the v2 "Warm Editorial" (Ember Studio) system.
+Target design specification for the running Vite app. Supersedes the v3 "CampusKit" (BISU institutional) system.
 
 Captured surfaces: `/auth`, student routes, native course/project workspaces, instructor dashboard tabs, admin dashboard tabs, admin oversight tabs, and a 390px mobile viewport.
 
+> **Migration status**: the foundation (tokens, typography, base components, app shell/navigation, PWA hardening) is rebuilt. Individual route sections below are being rewritten screen-by-screen as each one migrates off the old CampusKit component markup onto the new base primitives; a route not yet migrated still automatically inherits the new colors/type/radius via shared tokens, but its layout/component structure reflects its most recent rebuild pass.
+
 ## Visual Identity
 
-DevSched uses a **CampusKit** interface, adapted from the [CampusKit](https://designmd.ai/chef/campuskit) design system: a collegiate, structured, official system purpose-built for university portals and academic management platforms. The maroon-and-gold palette echoes BISU's own seal (crest, torch, banner) and conveys institutional tradition and authority, while the structured layout keeps dense academic data — grades, schedules, rosters, deadlines — scannable and accessible.
+DevSched uses a **Learnify**-inspired interface, adapted from Ronas IT's "Education Website Courses" concept (Dribbble): a warm, playful, high-energy system built for an approachable academic scheduling product rather than a formal institutional portal. An off-white canvas, a near-black icon rail, and a coral/purple/yellow brand trio replace the previous maroon-and-gold CampusKit identity; heavily rounded cards, pills, and avatar clusters replace CampusKit's crisp bordered panels.
 
-The signature look is the combination of a cool slate-white canvas (`#f8fafc`), maroon (`#7f1d1d`), a serif display face (Vollkorn) for headings, small uppercase utility labels, crisp bordered panels, and sparse iconography from Lucide and `@untitledui/icons`.
+The signature look is the combination of a warm off-white canvas (`#f7f7f5`), coral (`#ff5734`) as the primary action color, purple (`#be94f5`) and yellow (`#fccc42`) as secondary/tertiary decorative accents, a single rounded geometric sans (Kodchasan) for both display and body copy, and heavily rounded geometry throughout (20–28px card radii, fully pill-shaped chips/avatars/buttons).
 
 ### Component sourcing
 
 Per project policy, new UI is sourced from prebuilt libraries before hand-coding:
 
-1. **MUI (Material UI + MUI X)** — data-heavy views: `DataGrid` (tables, rosters, audit logs), `DatePicker`/`DateRangePicker` (due dates, schedules). Themed via `src/lib/muiTheme.ts`.
-2. **Untitled UI** (`src/components/{base,application,foundations,shared-assets}`, installed via `npx untitledui@latest add <component>`) — shell/nav/forms: sidebar navigation, tables, badges, avatars, empty states, buttons, inputs. Free-tier components only unless a PRO license is added.
-3. **Hand-coded** — only where neither library has a fit: academic calendar drag-to-reschedule (`@dnd-kit/core`), kanban board (`@hello-pangea/dnd`), priority matrix quadrants, and the CampusKit-specific card/button/badge utility classes below (`glass-card`, `stat-card`, `.btn-*`, `.tag-pill`) that predate this policy and are the connective tissue between MUI/Untitled UI and Tailwind.
+1. **Untitled UI** (`src/components/{base,application,foundations,shared-assets}`, installed via `npx untitledui@latest add <component>`) — the sole component library. Sidebar/nav, forms (Input/Textarea/Select/date-picker), tables (driven by `@tanstack/react-table`'s headless row model), badges/pills, avatars, empty states, buttons, tabs, accordion. Free-tier components only unless a PRO license is added. **MUI (Material UI + MUI X) has been removed entirely** — its Material Design chrome could not be reskinned to the new heavily-rounded, playful geometry without fighting the library; `DataGrid` and `DatePicker` usages were migrated to TanStack Table and Untitled UI's own date-picker respectively.
+2. **Hand-coded** — only where no library component fits: academic calendar drag-to-reschedule (`@dnd-kit/core`), kanban board, priority matrix quadrants, and the Learnify-specific card/button/badge utility classes below (`glass-card`, `stat-card`, `.btn-*`, `.tag-pill`) that are the connective tissue between Untitled UI and Tailwind.
 
-Untitled UI's `--color-brand-*` scale in `src/styles/theme.css` is remapped to the CampusKit maroon (see Core Tokens) so its free components match this palette without per-component overrides.
+Untitled UI's `--color-brand-*` scale in `src/styles/theme.css` is remapped to the coral brand color so its components match this palette without per-component overrides. `--color-primary`/`--color-secondary` (DevSched's own shadcn-compat tokens in `src/index.css`, unused by any hand-authored page) are tuned to neutral surface/text values rather than brand colors specifically because dozens of Untitled UI's copy-pasted files consume the bare `bg-primary`/`text-secondary` Tailwind utilities expecting a neutral white surface and a legible mid-gray text tone — not the brand accent color a shadcn convention would normally assign there. Do not repurpose these two tokens for brand-color use without re-auditing that collision.
 
 ## Core Tokens
 
@@ -26,59 +27,60 @@ Untitled UI's `--color-brand-*` scale in `src/styles/theme.css` is remapped to t
 
 | Token | Hex | Use |
 | --- | --- | --- |
-| Canvas | `#f8fafc` | App background (CampusKit Surface Base) |
-| Surface | `#ffffff` | Cards, sidebar, modal panels |
-| Surface warm | `#f1f5f9` | Tabs, hover fills, muted controls |
-| Border cream | `#e2e8f0` | Primary dividers and panel borders |
-| Border warm | `#cbd5e1` | Stronger input/table borders |
-| Deep 50 | `#0f172a` | Headings, strong labels |
-| Deep 100 | `#1e293b` | Emphasized body text |
-| Deep 200 | `#334155` | Primary body text |
-| Deep 300 | `#475569` | Secondary text, nav links |
-| Deep 400 | `#94a3b8` | Muted text, section labels |
-| Accent (Maroon) | `#7f1d1d` | Primary actions, nav highlights, focus rings |
-| Accent light | `#b45252` | Soft icon tint, hover, instructor/admin accent icons |
-| Accent dark | `#5b1212` | Hover, pressed, and active text |
-| Gold | `#ca8a04` | Institutional accent — awards, honors, secondary emphasis |
-| Gold dark | `#a16207` | Gold text on light surfaces |
-| Navy | `#1e3a5f` | Informational, links, nav (institutional secondary) |
-| Rose | `#dc2626` | Errors, critical alerts, destructive actions, failed/withdrawn |
-| Rose dark | `#b91c1c` | Error text on light surfaces |
-| Amber | `#d97706` | Warnings, deadline approaching |
-| Amber dark | `#a16207` | Warning/deadline text on light surfaces |
-| Emerald | `#16a34a` | Success, pass, enrollment confirmed, published/live states |
-| Emerald dark | `#0f8838` | Success text on light surfaces |
-| Cyan (Info) | `#2563eb` | Announcements, updates, informational links |
+| Canvas | `#f7f7f5` | App background |
+| Surface | `#ffffff` | Cards, sidebar off-canvas panel, modal panels |
+| Surface warm | `#efeee9` | Tabs, hover fills, muted controls |
+| Ink (invariant) | `#151313` | Icon rail / sidebar background in BOTH light and dark theme — always dark, never flips |
+| Border cream | `#e9e4da` | Primary dividers and panel borders |
+| Border warm | `#d8cfbd` | Stronger input/table borders |
+| Deep 50 | `#151313` | Headings, strong labels |
+| Deep 100 | `#221f1a` | Emphasized body text |
+| Deep 200 | `#362f28` | Primary body text |
+| Deep 300 | `#5c554b` | Secondary text, nav links |
+| Deep 400 | `#766c5f` | Muted text, section labels |
+| Accent (Coral) | `#ff5734` | Primary actions, nav highlights, focus rings |
+| Accent light | `#ff8f73` | Soft icon tint, hover |
+| Accent dark | `#c23417` | Readable text-on-light, pressed/active state |
+| Purple | `#be94f5` | Secondary accent — decorative category color, icon tints |
+| Purple dark | `#7c3fd9` | Purple text on light surfaces |
+| Gold (tertiary yellow) | `#fccc42` | Tertiary accent — highlights, callouts, decorative category color |
+| Gold dark | `#8a6608` | Gold text on light surfaces |
+| Navy (decorative plum) | `#6b4fa0` | Third ambient-background tint only |
+| Rose | `#e5484d` | Errors, critical alerts, destructive actions, failed/withdrawn |
+| Rose dark | `#c22a3e` | Error text on light surfaces |
+| Amber | `#e8920a` | Warnings, deadline approaching |
+| Amber dark | `#96590a` | Warning/deadline text on light surfaces |
+| Emerald | `#1f9d55` | Success, pass, enrollment confirmed, published/live states |
+| Emerald dark | `#15803d` | Success text on light surfaces |
+| Cyan (Info) | `#3b7cf6` | Announcements, updates, informational links |
 
 ### Dark Palette
 
-Dark mode exists through `.dark` overrides — "Institutional Night". A cool slate-navy dark scheme rather than a warm one.
+Dark mode exists through `.dark` overrides — "Ink Night". The icon rail's `--color-ink` background stays fixed at `#151313` in both modes (it's already the darkest tone), while the rest of the app shifts from off-white to a dark, warm-neutral scheme.
 
 | Token | Hex | Use |
 | --- | --- | --- |
-| Canvas | `#0f172a` | Dark page background |
-| Surface | `#1e293b` | Dark cards/sidebar |
-| Surface warm | `#263449` | Dark controls and hover fills |
-| Border cream | `#263449` | Dark primary borders |
-| Border warm | `#334155` | Dark stronger borders |
-| Foreground | `#cbd5e1` | Dark body text |
-| Accent | `#c14848` | Dark primary action (lightened maroon for contrast) |
-| Accent text | `#d97a7a` | Dark accent links, status labels, and selected-label text |
-| Gold | `#eab308` | Dark institutional accent |
-| Navy | `#5b8bc4` | Dark informational accent |
-| Rose | `#ffb0a8` | Dark error/critical labels |
-| Amber | `#ffd36b` | Dark warning/deadline labels |
-| Emerald | `#83e6a8` | Dark success/live labels |
+| Canvas | `#151313` | Dark page background |
+| Surface | `#221f1a` | Dark cards/off-canvas panel |
+| Surface warm | `#2a2724` | Dark controls and hover fills |
+| Border | `#2a2724` / `#3a352e` | Dark primary/stronger borders |
+| Foreground | `#cbc2b3` | Dark body text |
+| Accent | `#ff7a5c` | Dark primary action (lightened coral for contrast) |
+| Purple | `#cdb0f8` | Dark purple accent |
+| Gold | `#fdd873` | Dark tertiary accent |
+| Rose | `#ff8992` | Dark error/critical labels |
+| Amber | `#ffc94d` | Dark warning/deadline labels |
+| Emerald | `#5ee08a` | Dark success/live labels |
 
 ## Typography
 
 | Role | Typeface | Treatment |
 | --- | --- | --- |
-| Display | `"Vollkorn", Georgia, "Times New Roman", serif` | Auth headlines, page titles, editorial emphasis — collegiate serif |
-| Body | `"DM Sans", system-ui, -apple-system, sans-serif` | Shell, tables, forms, cards |
+| Display | `"Kodchasan", ui-sans-serif, system-ui, -apple-system, sans-serif` | Auth headlines, page titles, editorial emphasis — rounded geometric sans, bold weight |
+| Body | `"Kodchasan", ui-sans-serif, system-ui, -apple-system, sans-serif` | Shell, tables, forms, cards — same face as Display, regular/medium weight |
 | Mono | `"Source Code Pro", ui-monospace, "JetBrains Mono", Menlo, monospace` | Course codes, IDs, demo credentials, technical values |
 
-Typefaces load from Google Fonts (Vollkorn 600/700, DM Sans 400/500/600, Source Code Pro 400/600). Use at most two weights per screen (regular + semibold) and Vollkorn at bold weight for display text. Fonts are runtime-cached by the service worker so cached PWA access keeps the typeface.
+Kodchasan is self-hosted via `@fontsource/kodchasan` (weights 400/500/600/700 imported in `src/main.tsx`, immediately after `./index.css`) rather than loaded from the Google Fonts CDN — a live external font request breaks the app-shell-first / offline-first PWA guarantee, and Workbox precaches the woff2 files alongside the app shell so cached PWA access keeps the typeface offline. Use at most two weights per screen (regular + semibold), Kodchasan bold for display text.
 
 Typography is compact and functional. Most app surfaces use `text-xs` and `text-sm`, with larger numbers in stat cards. Section labels are uppercase with generous tracking: `text-[11px] font-semibold uppercase tracking-[0.12em]`.
 
@@ -86,19 +88,21 @@ Typography is compact and functional. Most app surfaces use `text-xs` and `text-
 
 | Region | Dimensions / Style |
 | --- | --- |
-| Sidebar | `w-64`, fixed left on desktop, off-canvas on mobile |
-| Top bar | `px-4 py-3 md:px-8`, `bg-canvas/90`, backdrop blur |
-| Main content | `px-4 py-5 md:px-8 md:py-6`, vertical scroll |
+| Icon rail | `76px`, fixed left on desktop, icon-only with hover/focus tooltips, invariant `bg-ink` (`#151313`) in both light and dark theme |
+| Off-canvas panel | `280px`, serves BOTH the mobile drawer (`left-0` when open) and the desktop "browse all navigation" flyout (`left-[76px]` when open, positioned right after the rail); `bg-ink`, closed state fully clears the viewport via `-translate-x-full` |
+| Bottom nav | Fixed bottom bar, `md:hidden`, 5 primary role-scoped destinations (icon+label+badge) plus a "More" button opening the off-canvas panel for the remaining destinations |
+| Top bar | `px-4 py-3 md:px-8`, `bg-canvas/90`, backdrop blur, rounded pill controls (hamburger, notification bell, avatar+name+role badge cluster) |
+| Main content | `px-4 py-5 md:px-8 md:py-6`, vertical scroll, `pb-24` on mobile to clear the fixed bottom nav |
 | Footer | Small bordered panel, centered thesis/campus line |
 
 Desktop composition:
 
 ```text
-┌───────────────┬────────────────────────────────────────────┐
-│ Sidebar       │ Top bar: page title + notification icon    │
-│ role nav      ├────────────────────────────────────────────┤
-│ user card     │ Route content: cards, boards, tables       │
-└───────────────┴────────────────────────────────────────────┘
+┌────┬────────────────┬────────────────────────────────────────────┐
+│icon│ (off-canvas    │ Top bar: page title + bell + avatar          │
+│rail│  flyout, only  ├────────────────────────────────────────────┤
+│76px│  when opened)  │ Route content: cards, boards, tables         │
+└────┴────────────────┴────────────────────────────────────────────┘
 ```
 
 Mobile composition:
@@ -108,7 +112,9 @@ Mobile composition:
 │ Top bar + hamburger      │
 ├──────────────────────────┤
 │ Single-column content    │
-│ Sidebar overlays on open │
+│ (drawer overlays on open)│
+├──────────────────────────┤
+│ Bottom nav (5 + More)    │
 └──────────────────────────┘
 ```
 
@@ -116,80 +122,65 @@ Mobile composition:
 
 ### Cards
 
-`glass-card` is the dominant panel primitive.
+`Card` (`src/components/base/card/card.tsx`) is the dominant panel primitive, replacing the old `glass-card` class as the primary pattern for new work (`glass-card` itself is kept, restyled to the new radius/color scale, for markup that hasn't migrated yet).
 
-- Background: `#ffffff`
-- Border: `1px solid #e2e8f0`
-- Radius: `6px`
-- Shadow: `0 2px 4px rgba(0,0,0,0.06)` at rest (CampusKit `shadow-md`)
-- Hover: border to `#cbd5e1` and `0 4px 12px rgba(0,0,0,0.08)` (CampusKit `shadow-lg`)
+- Background: `bg-surface` (white / dark-surface), or a tinted variant (`bg-accent/8`, `bg-purple/8`, `bg-gold/8` with matching border) for category/course-color cards matching the reference's colored course cards
+- Border: `border-border-cream`
+- Radius: `rounded-lg` (20px)
+- `interactive` prop adds hover lift/shadow and, when paired with `onClick`, becomes a real keyboard target (role=button, focus-visible ring, Enter/Space triggers)
 
-`stat-card` is used for dashboard metrics.
-
-- Padding: `16px 20px`
-- Hover: border darkens, lift `translateY(-1px)`, `0 4px 12px rgba(0,0,0,0.08)`
-- Number: `text-2xl font-bold text-deep-50`
-- Label: small muted text with optional sublabel
+`stat-card` is used for dashboard metrics — padding `16px 20px`, hover lift, `text-2xl font-bold` number in `text-deep-50`, small muted label with optional sublabel.
 
 ### Elevation
 
-Elevation follows CampusKit's subtle, structured system.
-
-- Cards rest with a flat `1px` border and `shadow-md`; hover promotes to `shadow-lg`
-- Active/selected surfaces use a maroon `3px` left accent (nav, kanban selection, list rows) per CampusKit's list spec
-- Primary buttons emit a maroon glow on hover: `0 4px 12px rgba(127,29,29,0.25)`
-- Modals use `shadow-xl` (`8px` offset, `24px` blur, `10%` black) with a backdrop blur
-- Top bar uses a backdrop blur with a `1px` bottom hairline on scroll
-- Focus rings: `3px` maroon ring at `25%` opacity (CampusKit `shadow-focus`)
+- Cards rest with a flat `1px` border and a soft shadow; hover promotes to a stronger shadow
+- Active/selected surfaces use a coral or role-accent (gold for instructor, emerald for admin) rounded pill/indicator, not a left-border accent bar
+- Primary buttons emit a coral glow on hover (`hover:shadow-[...var(--color-bg-brand-solid)]`)
+- Modals use a strong shadow with backdrop blur
+- Focus rings: coral ring at low opacity around interactive elements
 
 ### Border Radius
 
-Radii follow CampusKit's structured scale — never mix tiers:
+Heavily rounded, playful geometry — never mix tiers:
 
-- `4px`: inline code, small badges, tags (CampusKit `radius-sm`)
-- `6px`: buttons, inputs, selects, dropdowns, cards, panels, kanban columns (CampusKit `radius-md`)
-- `8px`: modals, feature panels (CampusKit `radius-lg`)
-- `9999px`: avatars, chips, pills, progress bars, toggles, status badges (CampusKit `radius-pill`/`radius-circle`)
+- `8px` (`radius-sm`): inline code, small badges, tags
+- `12px` (`radius-md`): buttons, inputs, selects, dropdowns, small controls
+- `20px` (`radius-lg`): cards, panels, kanban columns
+- `28px` (`radius-xl`): modals, feature panels, hero cards
+- `9999px` (`radius-pill`/`radius-full`): avatars, chips, pills, progress bars, toggles, status badges — used far more liberally than the old CampusKit scale; err toward more rounded
 
-### Buttons
+## Buttons
 
-Buttons are compact and structured.
-
-- Base: inline-flex, `gap-1.5`, radius `6px`, `font-semibold`, active `scale(0.97)`
-- Primary: maroon fill `#7f1d1d` with white text; hover `#5b1212` with glow `0 4px 12px rgba(127,29,29,0.25)`; pressed `#450e0e`
-- Secondary: white fill, `#7f1d1d` text, `1px #7f1d1d` border; hover `#fef2f2`
-- Ghost: transparent fill, `#7f1d1d` text; hover `#fef2f2`
-- Link-like actions: `text-xs text-accent hover:text-accent-dark`
+- Base: inline-flex, radius `12px` (`rounded-md`), `font-semibold`, active `scale(0.97)`
+- Primary: coral fill (`bg-accent`) with `text-primary-foreground` (invariant `#151313` ink — verified ≥5.3:1 contrast against coral/gold/emerald in both themes, beats plain white which fails as low as 1.68:1); hover adds a coral glow shadow
+- Secondary: white/dark-surface fill, coral text, coral border
+- Ghost/tertiary: transparent fill, coral text; hover fills `bg-accent/8`
+- Role accent pills (nav active-state, badges) follow `ROLE_ACCENT` in `src/components/navConfig.ts`: student=coral, instructor=gold, admin=emerald, all paired with the same invariant `text-primary-foreground` ink text
 
 ### Inputs
 
-- Background: `#ffffff` in light mode, `#1e293b` in dark mode
-- Border: `#cbd5e1` default, `#94a3b8` hover, `#7f1d1d` focus
-- Radius: `6px`
-- Padding: `10px 14px`
-- Focus: maroon border `#7f1d1d` with soft `3px` ring `rgba(127,29,29,0.12)`
-- Error: `#dc2626` border with `#fef2f2` fill and `20%` red ring
-- Labels: `text-[11px] uppercase tracking-wider text-deep-400`
+- Background: `bg-surface` in light mode, dark surface in dark mode (Untitled UI `Input`/`Textarea`/`Select` in `src/components/base/{input,textarea,select}`)
+- Border: `border-border-warm` default, coral border + ring on focus (`border-accent`, `ring-accent/30`)
+- Radius: `12px` (`rounded-md`)
+- Error: rose border with rose-tinted fill
 
 ### Tags, Badges, Pills
 
-- Pill shape, uppercase labels, very small type (`9px` to `11px`)
-- Role badges use accent/gold translucent backgrounds
-- Priority badges use rose/amber/emerald translucent backgrounds
-- Status chips follow CampusKit semantics: Enrolled (emerald), Pending (amber), Dropped (rose), Waitlisted (navy)
-- Count badges are small rounded pills in muted surfaces
+- Pill shape (fully rounded), uppercase labels for status chips, sentence case for decorative tags
+- `Pill` (`src/components/base/badges/pill.tsx`): decorative coral/purple/gold category variants plus semantic success/warning/error/info variants, optional leading dot indicator, optional dismissible chip
+- Role badges use accent/gold/emerald translucent backgrounds matching `ROLE_ACCENT`
+- Status chips follow: Enrolled (emerald), Pending (amber), Dropped (rose), Waitlisted (cyan)
 
 ### Tables
 
-- Separate border model, no heavy grid
-- Header cells: uppercase `0.7rem`, muted slate gray, bottom border
-- Body cells: `0.8125rem`, secondary text
-- Row hover: maroon tint `rgba(127,29,29,0.04)`
-- Sourced from MUI `DataGrid` (audit logs, users) or Untitled UI `Table` (simpler lists) per Component sourcing above
+- Dense admin/instructor grids (audit log, user directory, roster overviews) use `@tanstack/react-table`'s headless row model (sorting, pagination) driving the restyled Untitled UI `src/components/application/table/table.tsx` markup — MUI X `DataGrid` has been fully removed
+- Header cells: uppercase, muted, sortable via chevron indicator
+- Body cells: secondary text, `bg-surface` rows
+- Loading state: skeleton bars; empty state: dashed-border panel with calm, specific copy (e.g. "No students found")
 
 ### Empty States
 
-Empty states use dashed borders, bordered panels, and calm explanatory copy. Sourced from Untitled UI's `application/empty-state` component where a new empty state is added.
+Empty states use dashed borders, bordered panels, and calm explanatory copy.
 
 Examples:
 
@@ -209,17 +200,28 @@ Labels should describe the academic action, not the database shape.
 
 ## Navigation
 
-### Sidebar
+### Icon Rail (desktop)
 
-The sidebar is the most persistent brand anchor.
+The icon rail is the most persistent brand anchor, replacing the old wide labeled sidebar.
 
-- White background with right cream border
-- DevSched logo mark, wordmark with maroon "Sched"
-- Grouped sections with horizontal hairline fading right
-- Active route: `bg-accent/10`, `text-accent-dark`, animated 3px left indicator
-- Inactive routes: slate muted text with soft surface hover
-- User card: recessed panel with circular maroon avatar and sign-out button
-- Layout shell (`sidebar-navigation-base`) sourced from Untitled UI, reskinned to CampusKit tokens
+- `76px` wide, invariant `bg-ink` (`#151313`) in both light and dark theme — it does not flip with the app's own light/dark toggle
+- Icon-only buttons grouped by section (e.g. student: Main/Academic/Settings) with hairline dividers between groups
+- Each icon has an `aria-label` plus a CSS group-hover/group-focus-visible tooltip (no extra dependency) — required given DevSched has far more nav destinations per role than the reference's ~7 generic icons
+- Active route: solid rounded-lg pill in the role's accent color (coral/gold/emerald) behind the icon, invariant ink icon color for contrast
+- Bottom of rail: "Browse all navigation" button (opens the off-canvas panel) and Sign Out
+- Logo mark sits at the top of the rail
+
+### Off-Canvas Panel
+
+One `<aside>` (`src/components/Layout.tsx`) serves both roles:
+
+- **Mobile drawer**: `left-0` when open, full labeled nav + user card + Sign Out
+- **Desktop "browse all" flyout**: `left-[76px]` when open (positioned right after the rail), same content, triggered from the rail's browse-all button
+- Closed state (both breakpoints): `-translate-x-full`, fully clearing the viewport — a `md:left-[76px]` + percentage-based closed transform previously left the panel's right edge overlapping the rail; fixed to translate relative to a `left-0` base with the desktop offset applied only in the *open* state
+
+### Bottom Nav (mobile)
+
+`src/components/BottomNav.tsx`, `md:hidden`, fixed to the bottom of the viewport. 5 primary role-scoped destinations (icon + label + badge where applicable) chosen as the most-used per role, plus a trailing "More" button opening the off-canvas panel for the remaining destinations.
 
 ### Role-Specific Nav
 
@@ -241,9 +243,10 @@ Admin sections:
 
 ## Motion & Ambient Background
 
-- **Ambient background** (`src/components/AmbientBackground.tsx`, `.ambient-bg`/`.ambient-blob*` in `index.css`): three softly blurred (90px), low-opacity (16%, 22% in dark mode) maroon/gold/navy gradient blobs, mounted once at the app root (`App.tsx`, outside `<Routes>`) so they persist across navigation instead of restarting. Each blob drifts on its own independent `translate`+`scale` keyframe loop (46s/54s/62s, ease-in-out infinite alternate) for ambient idle motion without a repeating "reset" pop. Fixed, `z-index: -1`, `pointer-events: none` — shows through translucent chrome (auth grid, `bg-canvas/90` header) and is fully occluded by opaque surfaces (cards, sidebar, dense data views). Frozen under `prefers-reduced-motion: reduce`.
-- **Route transitions** (`src/components/Layout.tsx`, `src/components/PageTransition.tsx`): `framer-motion` `AnimatePresence mode="popLayout"` crossfade — outgoing and incoming pages overlap (opacity 0→1, scale 0.985→1→1.01) instead of the old sequential `mode="wait"` slide, so navigation reads as one continuous transition rather than a blank-then-refresh flash. 0.28s, `ease: [0.2, 0, 0, 1]`. Disabled under `prefers-reduced-motion: reduce`.
-- **Tab transitions** (`src/components/TabTransition.tsx`): same crossfade treatment for in-page tab/view switches that don't go through the router — `?tab=` query-param dashboards (Admin, Instructor) and local-state tabs (Notifications filters, Projects' per-project overview card). Keyed on the tab identifier so `AnimatePresence` crossfades only the switched region, keeping route-level and tab-level motion visually identical.
+- **Ambient background** (`src/components/AmbientBackground.tsx`, `.ambient-bg`/`.ambient-blob*` in `index.css`): three softly blurred gradient blobs (coral / gold / plum, recolored from the old maroon/gold/navy trio), mounted once at the app root (`App.tsx`, outside `<Routes>`) so they persist across navigation instead of restarting. Each blob drifts on its own independent `translate`+`scale` keyframe loop for ambient idle motion. Fixed, `z-index: -1`, `pointer-events: none`. Frozen under `prefers-reduced-motion: reduce`.
+- **Route transitions** (`src/components/Layout.tsx`, `src/components/PageTransition.tsx`): `framer-motion` `AnimatePresence mode="popLayout"` crossfade, 0.28s, `ease: [0.2, 0, 0, 1]`. Disabled under `prefers-reduced-motion: reduce`.
+- **Route-height animation** (`src/components/AnimateHeight.tsx`): ResizeObserver-driven height tween wrapping route content so navigation between differently-sized pages doesn't snap instantly; reduced-motion aware.
+- **Tab transitions** (`src/components/TabTransition.tsx`): same crossfade treatment for in-page tab/view switches that don't go through the router.
 
 ## Route Designs
 
