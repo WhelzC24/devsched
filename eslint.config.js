@@ -28,4 +28,22 @@ export default defineConfig([
       'jsx-a11y/no-autofocus': 'warn',
     },
   },
+  {
+    // Untitled UI vendored component kit (src/components/{base,application,foundations,shared-assets})
+    // intentionally co-locates components with constants/types/HOCs per file — a deliberate
+    // library pattern from the upstream generator, not a bug in this codebase.
+    files: [
+      'src/components/base/**/*.{ts,tsx}',
+      'src/components/application/**/*.{ts,tsx}',
+      'src/components/foundations/**/*.{ts,tsx}',
+      'src/components/shared-assets/**/*.{ts,tsx}',
+    ],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+      '@typescript-eslint/no-empty-object-type': 'off',
+      // Generic polymorphic wrappers (e.g. `<h1 {...props} />`) always render with
+      // consumer-supplied children; the rule can't see that statically.
+      'jsx-a11y/heading-has-content': 'off',
+    },
+  },
 ])

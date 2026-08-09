@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '../../lib/supabase'
 import { Shield, ShieldAlert, LogOut, Search } from 'lucide-react'
+import { DataGrid, type GridColDef } from '@mui/x-data-grid'
 
 type AuditLog = {
   id: string
@@ -69,6 +70,58 @@ export default function AuditLogsTab() {
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
   }
 
+  const columns: GridColDef<AuditLog>[] = useMemo(() => [
+    {
+      field: 'event_type',
+      headerName: 'Event',
+      width: 150,
+      renderCell: (params) => {
+        const ev = getEventDetails(params.value as string)
+        return (
+          <span className={`inline-flex items-center gap-1.5 text-[10px] px-2 py-1 rounded-md ${ev.bg} ${ev.color}`}>
+            <ev.icon className="h-3 w-3" />
+            {ev.label}
+          </span>
+        )
+      },
+    },
+    {
+      field: 'email',
+      headerName: 'User',
+      flex: 1,
+      minWidth: 180,
+      renderCell: (params) => (
+        <div className="text-xs text-deep-100 leading-tight py-1">
+          {params.value || 'Unknown'}
+          <span className="text-[10px] text-deep-400 block">{params.row.user_id?.slice(0, 8)}...</span>
+        </div>
+      ),
+    },
+    {
+      field: 'details',
+      headerName: 'Details',
+      flex: 1,
+      minWidth: 200,
+      sortable: false,
+      valueGetter: (_value, row) =>
+        row.user_agent
+          ? `${row.user_agent.slice(0, 60)}${row.user_agent.length > 60 ? '…' : ''}`
+          : row.ip_address || '—',
+      renderCell: (params) => (
+        <span className="text-[10px] text-deep-300 truncate">{params.value as string}</span>
+      ),
+    },
+    {
+      field: 'created_at',
+      headerName: 'Time',
+      width: 160,
+      valueGetter: (value) => formatAuditTime(value as string),
+      renderCell: (params) => (
+        <span className="text-[10px] text-deep-400 whitespace-nowrap">{params.value as string}</span>
+      ),
+    },
+  ], [])
+
   return (
     <div className="space-y-4">
       {/* Filters */}
@@ -125,55 +178,26 @@ export default function AuditLogsTab() {
         <p className="text-[11px] text-deep-400 mb-3">
           Showing the {Math.min(logs.length, 100)} newest of {totalEvents} recorded events.
         </p>
-        {logLoading ? (
-          <div className="text-center py-8 text-deep-400">Loading audit logs...</div>
-        ) : filtered.length === 0 ? (
-          <div className="text-center py-8 text-deep-400">
-            <Shield className="h-10 w-10 mx-auto mb-2 opacity-40" />
-            <p>No audit events found</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Event</th>
-                  <th>User</th>
-                  <th>Details</th>
-                  <th>Time</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((log) => {
-                  const ev = getEventDetails(log.event_type)
-                  return (
-                    <tr key={log.id}>
-                      <td>
-                        <span className={`inline-flex items-center gap-1.5 text-[10px] px-2 py-1 rounded-md ${ev.bg} ${ev.color}`}>
-                          <ev.icon className="h-3 w-3" />
-                          {ev.label}
-                        </span>
-                      </td>
-                      <td className="text-xs text-deep-100">
-                        {log.email || 'Unknown'}
-                        <span className="text-[10px] text-deep-400 block">{log.user_id?.slice(0, 8)}...</span>
-                      </td>
-                      <td className="text-[10px] text-deep-300 max-w-[200px] truncate">
-                        {log.user_agent
-                          ? `${log.user_agent.slice(0, 60)}${log.user_agent.length > 60 ? '…' : ''}`
-                          : log.ip_address || '—'
-                        }
-                      </td>
-                      <td className="text-[10px] text-deep-400 whitespace-nowrap">
-                        {formatAuditTime(log.created_at)}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <div style={{ height: 480, width: '100%' }}>
+          <DataGrid
+            rows={filtered}
+            columns={columns}
+            loading={logLoading}
+            getRowId={(row) => row.id}
+            disableRowSelectionOnClick
+            density="compact"
+            initialState={{ pagination: { paginationModel: { pageSize: 25 } } }}
+            pageSizeOptions={[10, 25, 50, 100]}
+            slots={{
+              noRowsOverlay: () => (
+                <div className="flex h-full flex-col items-center justify-center text-deep-400">
+                  <Shield className="h-10 w-10 mb-2 opacity-40" />
+                  <p>No audit events found</p>
+                </div>
+              ),
+            }}
+          />
+        </div>
       </div>
     </div>
   )

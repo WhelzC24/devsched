@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, memo } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import useAuth from '../hooks/useAuth'
 import useNotifications from '../hooks/useNotifications'
@@ -98,7 +98,7 @@ function SidebarLink_({ to, label, icon: Icon, badge, search, currentPathname, o
   }, [navigate, finalTo, onClick])
 
   const LinkComponent = prefersReduced ? NavLink : MotionNavLink
-  const motionProps = !prefersReduced ? { whileHover: { x: 2 } } : {}
+  const motionProps = !prefersReduced ? { whileHover: { x: 2 }, transition: { duration: 0.12, ease: [0.2, 0, 0, 1] as const } } : {}
 
   return (
     <LinkComponent
@@ -190,6 +190,7 @@ export default function Layout() {
   const { unreadCount } = useNotifications()
   const location = useLocation()
   const navigate = useNavigate()
+  const prefersReduced = useReducedMotion()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [taskCount, setTaskCount] = useState(0)
   const [signingOut, setSigningOut] = useState(false)
@@ -310,6 +311,8 @@ export default function Layout() {
     '/courses': { title: 'My Courses'},
     '/progress': { title: 'Progress'},
     '/profile': { title: 'Profile', subtitle: 'Account settings' },
+    '/preferences': { title: 'Preferences', subtitle: 'Customize your DevSched experience' },
+    '/help': { title: 'Help & FAQ', subtitle: 'Common questions and how-to guides' },
   }
 
   const currentPage = pageTitles[location.pathname] || { title: 'DevSched' }
@@ -417,7 +420,7 @@ export default function Layout() {
         <header className="flex items-center justify-between border-b border-border-cream bg-canvas/90 backdrop-blur-sm px-4 py-3 md:px-8">
           <div className="flex items-center gap-3">
             <button
-              className="md:hidden p-2 -ml-2 rounded-lg text-deep-300 hover:text-deep-100 hover:bg-surface-warm/50"
+              className="md:hidden p-2 -ml-2 rounded-lg text-deep-300 hover:text-deep-100 hover:bg-surface-warm/50 hover:scale-105 active:scale-95 transition-all"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open navigation menu"
             >
@@ -433,12 +436,12 @@ export default function Layout() {
           <div className="flex items-center gap-3">
             <button
               onClick={() => navigate('/notifications' + search)}
-              className="relative p-2 rounded-lg text-deep-300 hover:text-deep-100 hover:bg-surface-warm/50 transition-all"
+              className="relative p-2 rounded-lg text-deep-300 hover:text-deep-100 hover:bg-surface-warm/50 hover:scale-105 active:scale-95 transition-all"
               aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
             >
               <BellDot className="h-[18px] w-[18px]" />
               {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-rose text-[10px] font-bold text-white leading-none px-1">
+                <span className="badge-pulse absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-rose text-[10px] font-bold text-white leading-none px-1">
                   {unreadCount > 99 ? '99+' : unreadCount}
                 </span>
               )}
@@ -469,7 +472,17 @@ export default function Layout() {
                 </button>
               </div>
             )}
-            <Outlet />
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.div
+                key={location.pathname}
+                initial={prefersReduced ? false : { opacity: 0, scale: 0.985 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={prefersReduced ? undefined : { opacity: 0, scale: 1.01 }}
+                transition={{ duration: prefersReduced ? 0 : 0.28, ease: [0.2, 0, 0, 1] }}
+              >
+                <Outlet />
+              </motion.div>
+            </AnimatePresence>
             <footer className="mt-8 rounded-xl border border-border-cream bg-surface px-4 py-3">
               <p className="text-center text-[11px] font-medium text-deep-400">
                 BISU Calape Campus · BSCS Thesis 2025–2026 · Laniba & Magallen

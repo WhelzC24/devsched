@@ -68,17 +68,17 @@ function GroupProjectsOverview() {
 
             let displayStatus = 'On Track'
             let statusColor = 'text-emerald'
-            let statusBg = 'bg-emerald-500/15'
+            let statusBg = 'bg-emerald/15'
             let progressColor = 'bg-emerald'
             if (p.status === 'delayed' || progress < 30) {
               displayStatus = 'Delayed'
               statusColor = 'text-rose'
-              statusBg = 'bg-rose-500/15'
+              statusBg = 'bg-rose/15'
               progressColor = 'bg-rose'
             } else if (p.status === 'at_risk' || (progress < 50 && progress >= 30)) {
               displayStatus = 'At Risk'
               statusColor = 'text-amber'
-              statusBg = 'bg-amber-500/15'
+              statusBg = 'bg-amber/15'
               progressColor = 'bg-amber'
             } else if (progress >= 70) {
               progressColor = 'bg-accent-light'

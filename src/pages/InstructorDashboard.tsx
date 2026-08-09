@@ -7,6 +7,7 @@ import DashboardTab from './instructor/DashboardTab'
 import StudentsTab from './instructor/StudentsTab'
 import CalendarTab from './instructor/CalendarTab'
 import ScheduleTab from './instructor/ScheduleTab'
+import TabTransition from '../components/TabTransition'
 
 function CourseScopedWorkNotice() {
   return (
@@ -67,17 +68,19 @@ export default function InstructorDashboard() {
   const statCards = [
     { icon: Users, label: 'Total Students', value: String(stats.students), sub: `${stats.sections} sections enrolled`, color: 'text-accent', bg: 'bg-accent/10' },
     { icon: ClipboardList, label: 'Active Tasks', value: String(stats.tasks), sub: 'Across all courses', color: 'text-accent-light', bg: 'bg-accent-light/10' },
-    { icon: Calendar, label: 'Institutional Events', value: String(stats.events), sub: 'This month', color: 'text-emerald', bg: 'bg-emerald-500/10' },
-    { icon: BarChart3, label: 'Sections', value: String(stats.sections), sub: 'Course sections', color: 'text-amber', bg: 'bg-amber-500/10' },
+    { icon: Calendar, label: 'Institutional Events', value: String(stats.events), sub: 'This month', color: 'text-emerald', bg: 'bg-emerald/10' },
+    { icon: BarChart3, label: 'Sections', value: String(stats.sections), sub: 'Course sections', color: 'text-amber', bg: 'bg-amber/10' },
   ]
 
   return (
     <div className="space-y-5">
-      {tab === 'dashboard' && <DashboardTab stats={statCards} />}
-      {tab === 'students' && <StudentsTab />}
-      {(tab === 'assignments' || tab === 'projects') && <CourseScopedWorkNotice />}
-      {tab === 'calendar' && <CalendarTab />}
-      {tab === 'schedule' && <ScheduleTab />}
+      <TabTransition tabKey={tab}>
+        {tab === 'dashboard' && <DashboardTab stats={statCards} />}
+        {tab === 'students' && <StudentsTab />}
+        {(tab === 'assignments' || tab === 'projects') && <CourseScopedWorkNotice />}
+        {tab === 'calendar' && <CalendarTab />}
+        {tab === 'schedule' && <ScheduleTab />}
+      </TabTransition>
     </div>
   )
 }

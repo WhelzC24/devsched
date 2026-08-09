@@ -6,13 +6,13 @@ interface DevSchedIconProps {
 
 export default function DevSchedIcon({ size = 40, variant = 'primary', className = '' }: DevSchedIconProps) {
   const colors = {
-    primary: { stroke: '#c96442', node: '#c96442', line: '#d97757' },
-    dark: { stroke: '#d97757', node: '#d97757', line: '#faf9f5' },
-    light: { stroke: '#141413', node: '#141413', line: '#5e5d59' },
-    white: { stroke: '#faf9f5', node: '#faf9f5', line: '#faf9f5' },
-    student: { stroke: '#c96442', node: '#c96442', line: '#d97757' },
-    instructor: { stroke: '#eab308', node: '#eab308', line: '#ffd36b' },
-    admin: { stroke: '#17a34a', node: '#17a34a', line: '#83e6a8' },
+    primary: { stroke: '#7f1d1d', node: '#7f1d1d', line: '#b45252' },
+    dark: { stroke: '#c14848', node: '#c14848', line: '#f8fafc' },
+    light: { stroke: '#0f172a', node: '#0f172a', line: '#475569' },
+    white: { stroke: '#f8fafc', node: '#f8fafc', line: '#f8fafc' },
+    student: { stroke: '#7f1d1d', node: '#7f1d1d', line: '#b45252' },
+    instructor: { stroke: '#ca8a04', node: '#ca8a04', line: '#ffd36b' },
+    admin: { stroke: '#16a34a', node: '#16a34a', line: '#83e6a8' },
   }
 
   const c = colors[variant]

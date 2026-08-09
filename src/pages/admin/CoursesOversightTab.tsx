@@ -423,7 +423,7 @@ export default function CoursesOversightTab() {
                     ) : section.roster.map(student => (
                       <div key={student.id} className="flex items-center justify-between gap-2 rounded-lg bg-surface-warm/40 px-3 py-2 text-[11px]">
                         <span className="truncate text-deep-200">{displayName(student)}</span>
-                        <button type="button" onClick={() => void removeEnrollment(section.id, student.id)} disabled={saving} className="text-rose hover:text-rose-300">Remove</button>
+                        <button type="button" onClick={() => void removeEnrollment(section.id, student.id)} disabled={saving} className="text-rose hover:text-rose">Remove</button>
                       </div>
                     ))}
                   </div>

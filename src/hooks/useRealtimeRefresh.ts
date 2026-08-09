@@ -42,6 +42,12 @@ export function useRealtimeRefresh({
       }, debounceMs)
     }
 
+    // Suffix the topic per effect run so StrictMode's synchronous mount→cleanup→remount
+    // (or a fast unmount/remount from route changes) never reuses a channel object that
+    // is still mid-teardown — `supabase.channel()` dedups by exact topic string, and
+    // `removeChannel()` unsubscribes asynchronously, so a same-named channel can still be
+    // "joining" when the next effect run tries to attach `.on()` listeners to it, which throws.
+    const topic = `${channelName}:${Math.random().toString(36).slice(2)}`
     const channel = subscriptions.reduce((currentChannel, subscription) => {
       return currentChannel.on(
         'postgres_changes',
@@ -53,7 +59,7 @@ export function useRealtimeRefresh({
         },
         scheduleRefresh
       )
-    }, supabase.channel(channelName))
+    }, supabase.channel(topic))
 
     channel.subscribe()
 

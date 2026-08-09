@@ -132,5 +132,24 @@ export default function useAuth() {
     }
   }, [])
 
+  useEffect(() => {
+    let active = true
+
+    const refreshProfile = async () => {
+      const data = await getCurrentProfile().catch(() => null)
+      if (!active || !data) return
+      setState(prev => prev.user ? {
+        ...prev,
+        user: { ...prev.user, role: (data.role as ProfileRole) ?? prev.user.role, full_name: data.full_name ?? undefined },
+      } : prev)
+    }
+
+    window.addEventListener('devsched-profile-updated', refreshProfile)
+    return () => {
+      active = false
+      window.removeEventListener('devsched-profile-updated', refreshProfile)
+    }
+  }, [])
+
   return state
 }

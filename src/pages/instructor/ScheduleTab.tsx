@@ -198,7 +198,7 @@ export default function ScheduleTab() {
                       ))}
                     </div>
                   ) : (
-                    <div className="py-3 text-[11px] text-deep-500 italic">No classes scheduled</div>
+                    <div className="py-3 text-[11px] text-deep-400 italic">No classes scheduled</div>
                   )}
                 </div>
               ))}
@@ -213,7 +213,7 @@ export default function ScheduleTab() {
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-bold text-deep-50">Upcoming Deadlines</h3>
               {deadlines.length > 0 && (
-                <span className="tag-pill text-[8px] bg-rose-500/15 text-rose">{deadlines.length} upcoming</span>
+                <span className="tag-pill text-[8px] bg-rose/15 text-rose">{deadlines.length} upcoming</span>
               )}
             </div>
             {loading ? (
@@ -234,7 +234,7 @@ export default function ScheduleTab() {
                     </div>
                     <p className="text-[10px] text-deep-400">{d.course}</p>
                     <div className="flex items-center justify-between mt-1.5">
-                      <span className="text-[9px] text-deep-500">{d.submissions} submitted</span>
+                      <span className="text-[9px] text-deep-400">{d.submissions} submitted</span>
                       <button onClick={() => navigate(`/calendar${search}`)} className="text-[9px] text-accent-light hover:text-accent">View</button>
                     </div>
                   </div>

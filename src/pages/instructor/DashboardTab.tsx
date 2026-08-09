@@ -152,6 +152,7 @@ function DashboardTab({ stats }: { stats: DashboardStat[] }) {
 
   return (
     <>
+      <div className="space-y-5">
       {/* Action buttons */}
       <div className="flex items-center justify-end gap-2">
         <button onClick={() => navigate(`/calendar${search}`)} className="btn btn-ghost text-xs py-2 px-4">
@@ -206,9 +207,9 @@ function DashboardTab({ stats }: { stats: DashboardStat[] }) {
           <div className="text-xs text-deep-300">Checking for deadline conflicts...</div>
         </div>
       ) : bottleneck && (
-        <div className="glass-card p-4 border-l-2 border-rose-500">
+        <div className="glass-card p-4 border-l-2 border-rose">
           <div className="flex items-start gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-500/15">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose/15">
               <AlertTriangle className="h-[18px] w-[18px] text-rose" />
             </div>
             <div className="flex-1 min-w-0">
@@ -238,6 +239,7 @@ function DashboardTab({ stats }: { stats: DashboardStat[] }) {
 
       {/* Student Table */}
       <StudentTableOverview />
+      </div>
 
       {/* Reschedule Modal */}
       {showReschedule && bottleneck && (

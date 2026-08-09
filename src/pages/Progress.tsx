@@ -141,21 +141,21 @@ export default function Progress() {
             <div className="flex h-8 rounded-lg overflow-hidden">
               <div
                 className="flex items-center justify-center text-[10px] font-semibold text-white transition-all"
-                style={{ width: `${pendingRate}%`, backgroundColor: '#eab308' }}
+                style={{ width: `${pendingRate}%`, backgroundColor: 'var(--color-amber)' }}
                 title={`To Do: ${counts.todo}`}
               >
                 {pendingRate > 8 && `Todo ${counts.todo}`}
               </div>
               <div
                 className="flex items-center justify-center text-[10px] font-semibold text-white transition-all"
-                style={{ width: `${inProgressRate}%`, backgroundColor: '#d97757' }}
+                style={{ width: `${inProgressRate}%`, backgroundColor: 'var(--color-accent)' }}
                 title={`In Progress: ${counts.in_progress + counts.under_review}`}
               >
                 {inProgressRate > 8 && `Active ${counts.in_progress + counts.under_review}`}
               </div>
               <div
                 className="flex items-center justify-center text-[10px] font-semibold text-white transition-all"
-                style={{ width: `${completionRate}%`, backgroundColor: '#17a34a' }}
+                style={{ width: `${completionRate}%`, backgroundColor: 'var(--color-emerald)' }}
                 title={`Completed: ${counts.completed}`}
               >
                 {completionRate > 8 && `Done ${counts.completed}`}

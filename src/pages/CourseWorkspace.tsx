@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, BookOpen, CheckCircle2, ExternalLink, FileText, Loader2, MessageSquare, Plus, Send, Users } from 'lucide-react'
 import { toast } from 'sonner'
+import { parseISO, format } from 'date-fns'
+import { DatePicker } from '@mui/x-date-pickers/DatePicker'
 import useAuth from '../hooks/useAuth'
 import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh'
 import { supabase } from '../lib/supabase'
@@ -159,6 +161,16 @@ function formatDateTime(value: string) {
 
 function isTaskOpen(status: string | null) {
   return status !== 'completed' && status !== 'cancelled'
+}
+
+function initials(name: string) {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .map(word => word[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2) || 'S'
 }
 
 function isOverdue(value: string | null) {
@@ -867,12 +879,10 @@ export default function CourseWorkspace() {
                     <option value="high">High</option>
                     <option value="critical">Critical</option>
                   </select>
-                  <input
-                    className="input-field w-full"
-                    type="date"
-                    value={assignmentForm.dueDate}
-                    onChange={event => setAssignmentForm(form => ({ ...form, dueDate: event.target.value }))}
-                    aria-label="Assignment due date"
+                  <DatePicker
+                    value={assignmentForm.dueDate ? parseISO(assignmentForm.dueDate) : null}
+                    onChange={(newValue) => setAssignmentForm(form => ({ ...form, dueDate: newValue ? format(newValue, 'yyyy-MM-dd') : '' }))}
+                    slotProps={{ textField: { size: 'small', fullWidth: true, 'aria-label': 'Assignment due date' } }}
                   />
                 </div>
                 <textarea
@@ -1118,7 +1128,7 @@ export default function CourseWorkspace() {
                 {roster.map(enrollment => (
                   <div key={enrollment.id} className="flex items-center gap-3 rounded-xl border border-border-cream bg-surface px-3 py-2">
                     <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent-dark">
-                      {(enrollment.profiles?.full_name || enrollment.profiles?.email || 'S').slice(0, 2).toUpperCase()}
+                      {enrollment.profiles?.full_name ? initials(enrollment.profiles.full_name) : (enrollment.profiles?.email || 'S').slice(0, 2).toUpperCase()}
                     </div>
                     <div className="min-w-0">
                       <p className="truncate text-xs font-semibold text-deep-100">{enrollment.profiles?.full_name || 'Student'}</p>
@@ -1156,12 +1166,10 @@ export default function CourseWorkspace() {
                   <option value="individual">Individual Project</option>
                   <option value="group">Group Project</option>
                 </select>
-                <input
-                  className="input-field w-full"
-                  type="date"
-                  value={projectForm.dueDate}
-                  onChange={event => setProjectForm(form => ({ ...form, dueDate: event.target.value }))}
-                  aria-label="Project due date"
+                <DatePicker
+                  value={projectForm.dueDate ? parseISO(projectForm.dueDate) : null}
+                  onChange={(newValue) => setProjectForm(form => ({ ...form, dueDate: newValue ? format(newValue, 'yyyy-MM-dd') : '' }))}
+                  slotProps={{ textField: { size: 'small', fullWidth: true, 'aria-label': 'Project due date' } }}
                 />
                 {projectForm.projectType === 'group' && (
                   <div>

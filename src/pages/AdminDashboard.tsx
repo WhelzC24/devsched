@@ -9,6 +9,7 @@ import AuditLogsTab from './admin/AuditLogsTab'
 import CoursesOversightTab from './admin/CoursesOversightTab'
 import ProjectsOversightTab from './admin/ProjectsOversightTab'
 import { supabase } from '../lib/supabase'
+import TabTransition from '../components/TabTransition'
 import { useState, useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 
@@ -202,26 +203,28 @@ export default function AdminDashboard() {
       )}
 
       {/* Tab content */}
-      {tab === 'calendar' && <CalendarTab />}
-      {tab === 'schedule' && (
-        <ScheduleTab
-          uploadDrag={uploadDrag}
-          setUploadDrag={setUploadDrag}
-          fileInputRef={fileInputRef}
-          onFileSelected={handleFileSelected}
-          onFileDropped={importScheduleFile}
-          onDownloadTemplate={handleDownloadTemplate}
-          importing={importing}
-          importResult={importResult}
-          recentEvents={liveEvents}
-        />
-      )}
-      {tab === 'announcements' && <AnnouncementsTab />}
-      {tab === 'courses' && <CoursesOversightTab />}
-      {tab === 'projects' && <ProjectsOversightTab />}
-      {tab === 'overview' && <OverviewTab switchTab={switchTab} />}
-      {tab === 'users' && <UsersTab />}
-      {tab === 'audit' && <AuditLogsTab />}
+      <TabTransition tabKey={tab}>
+        {tab === 'calendar' && <CalendarTab />}
+        {tab === 'schedule' && (
+          <ScheduleTab
+            uploadDrag={uploadDrag}
+            setUploadDrag={setUploadDrag}
+            fileInputRef={fileInputRef}
+            onFileSelected={handleFileSelected}
+            onFileDropped={importScheduleFile}
+            onDownloadTemplate={handleDownloadTemplate}
+            importing={importing}
+            importResult={importResult}
+            recentEvents={liveEvents}
+          />
+        )}
+        {tab === 'announcements' && <AnnouncementsTab />}
+        {tab === 'courses' && <CoursesOversightTab />}
+        {tab === 'projects' && <ProjectsOversightTab />}
+        {tab === 'overview' && <OverviewTab switchTab={switchTab} />}
+        {tab === 'users' && <UsersTab />}
+        {tab === 'audit' && <AuditLogsTab />}
+      </TabTransition>
     </div>
   )
 }

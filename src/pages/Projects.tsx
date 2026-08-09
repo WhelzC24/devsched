@@ -5,6 +5,7 @@ import { format, parseISO } from 'date-fns'
 import { Plus, CheckCircle2, Clock, Calendar, Users, Briefcase, X, type LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import useAuth from '../hooks/useAuth'
+import TabTransition from '../components/TabTransition'
 import { getProfiles } from '../lib/profilePii'
 
 interface ProjectTab {
@@ -395,6 +396,7 @@ export default function Projects() {
       </div>
 
       {/* Project overview card */}
+      <TabTransition tabKey={activeTab}>
       {visibleTabs.length > 0 && (() => {
         const active = visibleTabs.find(t => t.id === activeTab)
         return (
@@ -440,6 +442,7 @@ export default function Projects() {
       {tabs.length > 0 && visibleTabs.length === 0 && (
         <div className="glass-card p-8 text-center text-xs text-deep-400">No {projectView} projects.</div>
       )}
+      </TabTransition>
 
       {/* Milestones + Team */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">

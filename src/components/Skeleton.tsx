@@ -1,7 +1,7 @@
 export function Skeleton({ className = '' }: { className?: string }) {
   return (
     <div
-      className={`animate-pulse rounded-lg bg-deep-600/50 ${className}`}
+      className={`skeleton-pulse rounded-lg bg-deep-600 ${className}`}
     />
   )
 }
@@ -90,31 +90,6 @@ export function CalendarSkeleton() {
           ))}
         </div>
       </div>
-    </div>
-  )
-}
-
-export function TableSkeleton({ rows = 5, cols = 4 }: { rows?: number; cols?: number }) {
-  return (
-    <div className="overflow-x-auto">
-      <table className="data-table">
-        <thead>
-          <tr>
-            {Array.from({ length: cols }).map((_, i) => (
-              <th key={i}><Skeleton className="h-3 w-20" /></th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {Array.from({ length: rows }).map((_, i) => (
-            <tr key={i}>
-              {Array.from({ length: cols }).map((_, j) => (
-                <td key={j}><Skeleton className="h-4 w-full" /></td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
   )
 }

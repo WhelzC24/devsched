@@ -1,9 +1,9 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { supabase } from '../../lib/supabase'
 import { toast } from 'sonner'
 import useAuth from '../../hooks/useAuth'
 import { getProfiles } from '../../lib/profilePii'
-import { TableSkeleton } from '../../components/Skeleton'
+import { DataGrid, type GridColDef } from '@mui/x-data-grid'
 
 type SectionRow = {
   id: string
@@ -125,12 +125,12 @@ export default function StudentTableOverview() {
 
         let status = 'On Track'
         let statusColor = 'text-emerald'
-        let statusBg = 'bg-emerald-500/15'
+        let statusBg = 'bg-emerald/15'
         let workloadColor = 'bg-accent'
         if (workload > 80) {
           status = 'Heavy Week'
           statusColor = 'text-amber-dark'
-          statusBg = 'bg-amber-500/15'
+          statusBg = 'bg-amber/15'
           workloadColor = 'bg-amber'
         } else if (workload > 60) {
           status = 'Busy'
@@ -169,59 +169,88 @@ export default function StudentTableOverview() {
     })
   }, [loadData, userId])
 
+  const columns: GridColDef<OverviewRow>[] = useMemo(() => [
+    {
+      field: 'name',
+      headerName: 'Student',
+      flex: 1,
+      minWidth: 160,
+      renderCell: (params) => <span className="font-medium text-deep-100">{params.value as string}</span>,
+    },
+    {
+      field: 'section',
+      headerName: 'Section',
+      width: 130,
+      renderCell: (params) => <span className="text-deep-300">{params.value as string}</span>,
+    },
+    {
+      field: 'tasksDue7',
+      headerName: 'Tasks Due (7D)',
+      width: 140,
+      align: 'center',
+      headerAlign: 'center',
+    },
+    {
+      field: 'workload',
+      headerName: 'Workload',
+      width: 140,
+      sortable: true,
+      renderCell: (params) => (
+        <div className="flex items-center gap-2">
+          <div className="w-16 progress-bar">
+            <div className={`progress-bar-fill ${params.row.workloadColor}`} style={{ width: `${params.row.workload}%` }} />
+          </div>
+          <span className="text-[10px] text-deep-300">{params.row.workload}%</span>
+        </div>
+      ),
+    },
+    {
+      field: 'completion',
+      headerName: 'Completion',
+      width: 130,
+      sortable: true,
+      renderCell: (params) => (
+        <div className="flex items-center gap-2">
+          <div className="w-12 progress-bar">
+            <div className="progress-bar-fill bg-emerald" style={{ width: `${params.row.completion}%` }} />
+          </div>
+          <span className="text-[10px] text-deep-300">{params.row.completion}%</span>
+        </div>
+      ),
+    },
+    {
+      field: 'status',
+      headerName: 'Status',
+      width: 130,
+      renderCell: (params) => (
+        <span className={`tag-pill text-[9px] ${params.row.statusColor} ${params.row.statusBg}`}>
+          {params.row.status}
+        </span>
+      ),
+    },
+  ], [])
+
   return (
     <div id="student-workload-overview" className="glass-card p-5">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-sm font-bold text-deep-50">Student Workload Overview</h3>
         <button onClick={handleExportCSV} className="text-xs text-accent-light hover:text-accent font-medium">Export CSV</button>
       </div>
-      <div className="overflow-x-auto">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Student</th>
-              <th>Section</th>
-              <th>Tasks Due (7D)</th>
-              <th>Workload</th>
-              <th>Completion</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <tr><td colSpan={6} className="p-0"><TableSkeleton rows={3} cols={6} /></td></tr>
-            ) : rows.length === 0 ? (
-              <tr><td colSpan={6} className="text-center py-8 text-deep-400 text-sm">No students found in your handled sections.</td></tr>
-            ) : rows.map((row) => (
-              <tr key={row.id}>
-                <td className="font-medium text-deep-100">{row.name}</td>
-                <td className="text-deep-300">{row.section}</td>
-                <td className="text-center">{row.tasksDue7}</td>
-                <td>
-                  <div className="flex items-center gap-2">
-                    <div className="w-16 progress-bar">
-                      <div className={`progress-bar-fill ${row.workloadColor}`} style={{ width: `${row.workload}%` }} />
-                    </div>
-                    <span className="text-[10px] text-deep-300">{row.workload}%</span>
-                  </div>
-                </td>
-                <td>
-                  <div className="flex items-center gap-2">
-                    <div className="w-12 progress-bar">
-                      <div className="progress-bar-fill bg-emerald" style={{ width: `${row.completion}%` }} />
-                    </div>
-                    <span className="text-[10px] text-deep-300">{row.completion}%</span>
-                  </div>
-                </td>
-                <td>
-                  <span className={`tag-pill text-[9px] ${row.statusColor} ${row.statusBg}`}>
-                    {row.status}
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div style={{ height: 420, width: '100%' }}>
+        <DataGrid
+          rows={rows}
+          columns={columns}
+          loading={loading}
+          getRowId={(row) => row.id}
+          disableRowSelectionOnClick
+          density="compact"
+          hideFooter
+          slots={{
+            noRowsOverlay: () => (
+              <div className="flex h-full items-center justify-center text-sm text-deep-400">No students found in your handled sections.</div>
+            ),
+          }}
+        />
       </div>
     </div>
   )
