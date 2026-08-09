@@ -8,7 +8,9 @@ import { getCurrentProfile } from '../lib/profilePii'
 import AuthLoading from './AuthLoading'
 import DevSchedIcon from './DevSchedIcon'
 import AnimateHeight from './AnimateHeight'
-import { AlertTriangle, BellDot, Calendar, CalendarDays, LayoutDashboard, CheckSquare, Briefcase, BookOpen, BarChart3, Grid3X3, Settings, LogOut, Folder, HelpCircle, Menu, Megaphone, Users, Shield, Upload, User } from 'lucide-react'
+import BottomNav from './BottomNav'
+import { AlertTriangle, BellDot, Calendar, CalendarDays, LayoutDashboard, CheckSquare, Briefcase, BookOpen, BarChart3, Grid3X3, Settings, LogOut, Folder, HelpCircle, Menu, Megaphone, Users, Shield, Upload, User, X } from 'lucide-react'
+import { type Role, resolveNavTo, getCurrentTab, ROLE_ACCENT } from './navConfig'
 
 const MotionNavLink = motion(NavLink)
 
@@ -52,27 +54,26 @@ const ADMIN_LINKS = [
   { to: '/admin-dashboard?tab=audit', label: 'Audit Log', icon: Shield },
 ]
 
-type StudentSectionRow = {
-  course_sections: {
-    name: string
-    code: string | null
-    year_level: string | null
-    section: string | null
-  } | Array<{
-    name: string
-    code: string | null
-    year_level: string | null
-    section: string | null
-  }> | null
+type CourseSection = {
+  name: string
+  code: string | null
+  year_level: string | null
+  section: string | null
 }
 
-function singleSection(section: StudentSectionRow['course_sections']) {
+type StudentSectionRow = {
+  course_sections: CourseSection | CourseSection[] | null
+}
+
+function singleSection(section: StudentSectionRow['course_sections']): CourseSection | null {
   return Array.isArray(section) ? section[0] ?? null : section
 }
 
-function courseName(section: NonNullable<ReturnType<typeof singleSection>>) {
+function courseName(section: CourseSection) {
   return section.code ? `${section.code} - ${section.name}` : section.name
 }
+
+// ── Off-canvas panel link (labeled row, dark ink surface) ──────────────────
 
 interface SidebarLinkProps {
   to: string;
@@ -83,14 +84,13 @@ interface SidebarLinkProps {
   currentPathname: string;
   onClick?: () => void;
   currentTab?: string | null;
+  accent: { solidBg: string; solidFg: string };
 }
 
-function SidebarLink_({ to, label, icon: Icon, badge, search, currentPathname, onClick, currentTab }: SidebarLinkProps) {
+function SidebarLink_({ to, label, icon: Icon, badge, search, currentPathname, onClick, currentTab, accent }: SidebarLinkProps) {
   const navigate = useNavigate()
   const prefersReduced = useReducedMotion()
-  const linkPath = to.split('?')[0]
-  const sameBase = linkPath === currentPathname
-  const finalTo = to.includes('?') ? to : (sameBase ? `${to}${search}` : to)
+  const finalTo = resolveNavTo(to, currentPathname, search)
 
   const handleClick = useCallback((e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault()
@@ -109,10 +109,10 @@ function SidebarLink_({ to, label, icon: Icon, badge, search, currentPathname, o
       className={({ isActive }) => {
         const linkTab = to.includes('?') ? new URLSearchParams(to.split('?')[1]).get('tab') : null
         const displayActive = linkTab ? linkTab === currentTab : isActive
-        return `sidebar-link group relative flex items-center gap-3 px-4 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 ${
+        return `sidebar-link group relative flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-md transition-all duration-200 ${
           displayActive
-            ? 'bg-[var(--sidebar-accent)]/10 text-[var(--sidebar-accent-dark)]'
-            : 'text-deep-300 hover:text-deep-100 hover:bg-surface-warm/50'
+            ? `${accent.solidBg} ${accent.solidFg}`
+            : 'text-white/60 hover:text-white hover:bg-white/8'
         }`
       }}
     >
@@ -121,13 +121,6 @@ function SidebarLink_({ to, label, icon: Icon, badge, search, currentPathname, o
         const displayActive = linkTab ? linkTab === currentTab : isActive
         return (
           <>
-            {displayActive && (
-              <motion.div
-                layoutId="sidebar-active-indicator"
-                className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] bg-[var(--sidebar-accent)] rounded-r-full"
-                transition={prefersReduced ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 35, mass: 0.8 }}
-              />
-            )}
             <motion.span
               className="h-[18px] w-[18px] shrink-0 flex items-center justify-center"
               animate={{ scale: displayActive && !prefersReduced ? 1.08 : 1 }}
@@ -137,7 +130,9 @@ function SidebarLink_({ to, label, icon: Icon, badge, search, currentPathname, o
             </motion.span>
             <span className="flex-1">{label}</span>
             {badge !== undefined && badge > 0 && (
-              <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--sidebar-accent)]/10 px-1.5 text-[11px] font-bold text-[var(--sidebar-accent-dark)] leading-none">
+              <span className={`flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold leading-none ${
+                displayActive ? 'bg-black/10' : 'bg-white/10 text-white/70'
+              }`}>
                 {badge}
               </span>
             )}
@@ -157,18 +152,19 @@ interface SidebarSectionProps {
   currentPathname: string;
   onClick?: () => void;
   currentTab?: string | null;
+  accent: { solidBg: string; solidFg: string };
 }
 
-function SidebarSection_({ title, links, search, currentPathname, onClick, currentTab }: SidebarSectionProps) {
+function SidebarSection_({ title, links, search, currentPathname, onClick, currentTab, accent }: SidebarSectionProps) {
   return (
     <div>
-      <div className="flex items-center gap-2 px-4 py-2">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-deep-400">{title}</span>
-        <div className="flex-1 h-px bg-gradient-to-r from-border-warm/60 to-transparent" />
+      <div className="flex items-center gap-2 px-3 py-2">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-white/35">{title}</span>
+        <div className="flex-1 h-px bg-white/10" />
       </div>
-      <div className="mt-0.5 space-y-0.5 px-2">
+      <div className="mt-0.5 space-y-0.5 px-1">
         {links.map((link) => (
-          <SidebarLink key={link.to} {...link} search={search} currentPathname={currentPathname} currentTab={currentTab} onClick={onClick} />
+          <SidebarLink key={link.to} {...link} search={search} currentPathname={currentPathname} currentTab={currentTab} onClick={onClick} accent={accent} />
         ))}
       </div>
     </div>
@@ -176,6 +172,111 @@ function SidebarSection_({ title, links, search, currentPathname, onClick, curre
 }
 
 const SidebarSection = memo(SidebarSection_)
+
+// ── Icon rail (desktop, ~76px, always dark ink) ─────────────────────────────
+
+function NavTooltip({ label }: { label: string }) {
+  return (
+    <span
+      role="tooltip"
+      className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 scale-95 whitespace-nowrap rounded-md bg-ink px-2.5 py-1.5 text-xs font-semibold text-white opacity-0 shadow-lg ring-1 ring-white/10 transition-all duration-150 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100"
+    >
+      {label}
+    </span>
+  )
+}
+
+interface RailLinkProps {
+  to: string;
+  label: string;
+  icon: React.ElementType;
+  badge?: number;
+  search: string;
+  currentPathname: string;
+  onClick?: () => void;
+  currentTab?: string | null;
+  accent: { solidBg: string; solidFg: string };
+}
+
+function RailLink_({ to, label, icon: Icon, badge, search, currentPathname, onClick, currentTab, accent }: RailLinkProps) {
+  const navigate = useNavigate()
+  const prefersReduced = useReducedMotion()
+  const finalTo = resolveNavTo(to, currentPathname, search)
+  const linkTab = to.includes('?') ? new URLSearchParams(to.split('?')[1]).get('tab') : null
+
+  const handleClick = useCallback((e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault()
+    navigate(finalTo)
+    onClick?.()
+  }, [navigate, finalTo, onClick])
+
+  return (
+    <NavLink to={finalTo} onClick={handleClick} aria-label={label} className="sidebar-link group relative flex shrink-0 outline-none">
+      {({ isActive }) => {
+        const displayActive = linkTab ? linkTab === currentTab : isActive
+        return (
+          <>
+            <motion.span
+              className={`relative flex h-11 w-11 items-center justify-center rounded-lg transition-colors duration-150 ${
+                displayActive ? `${accent.solidBg} ${accent.solidFg}` : 'text-white/55 hover:bg-white/10 hover:text-white'
+              }`}
+              whileHover={prefersReduced ? undefined : { scale: 1.05 }}
+              whileTap={prefersReduced ? undefined : { scale: 0.95 }}
+            >
+              <Icon className="h-5 w-5" />
+              {badge !== undefined && badge > 0 && (
+                <span className="badge-pulse absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose px-1 text-[9px] font-bold leading-none text-white">
+                  {badge > 99 ? '99+' : badge}
+                </span>
+              )}
+            </motion.span>
+            <NavTooltip label={label} />
+          </>
+        )
+      }}
+    </NavLink>
+  )
+}
+
+const RailLink = memo(RailLink_)
+
+interface RailGroupProps {
+  links: { to: string; label: string; icon: React.ElementType; badge?: number }[];
+  search: string;
+  currentPathname: string;
+  onClick?: () => void;
+  currentTab?: string | null;
+  accent: { solidBg: string; solidFg: string };
+  divider?: boolean;
+}
+
+function RailGroup_({ links, divider, ...rest }: RailGroupProps) {
+  return (
+    <>
+      {links.map((link) => (
+        <RailLink key={link.to} {...link} {...rest} />
+      ))}
+      {divider && <div className="my-1.5 h-px w-7 shrink-0 bg-white/10" aria-hidden="true" />}
+    </>
+  )
+}
+
+const RailGroup = memo(RailGroup_)
+
+function RailIconButton({ icon: Icon, label, onClick, disabled }: { icon: React.ElementType; label: string; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      className="group relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-white/55 transition-colors duration-150 hover:bg-white/10 hover:text-white disabled:opacity-50"
+    >
+      <Icon className="h-5 w-5" />
+      <NavTooltip label={label} />
+    </button>
+  )
+}
 
 function getInitials(name: string) {
   return name
@@ -195,7 +296,7 @@ export default function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [taskCount, setTaskCount] = useState(0)
   const [signingOut, setSigningOut] = useState(false)
-  const [studentSection, setStudentSection] = useState<ReturnType<typeof singleSection>>(null)
+  const [studentSection, setStudentSection] = useState<CourseSection | null>(null)
   const [missingStudentId, setMissingStudentId] = useState(false)
   const search = location.search
   const mainLinks = MAIN_LINKS.map(link =>
@@ -289,10 +390,19 @@ export default function Layout() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [navigate, search])
 
-  const role = user?.role || 'student'
-  const rawTab = new URLSearchParams(location.search).get('tab')
-  const tabbedPaths = ['/admin-dashboard', '/instructor-dashboard']
-  const currentTab = rawTab || (tabbedPaths.includes(location.pathname) ? 'dashboard' : null)
+  // Close the off-canvas nav panel on Escape (it's now reachable from the desktop rail too)
+  useEffect(() => {
+    if (!sidebarOpen) return
+    function handleEscape(e: KeyboardEvent) {
+      if (e.key === 'Escape') setSidebarOpen(false)
+    }
+    window.addEventListener('keydown', handleEscape)
+    return () => window.removeEventListener('keydown', handleEscape)
+  }, [sidebarOpen])
+
+  const role: Role = (user?.role as Role) || 'student'
+  const accent = ROLE_ACCENT[role]
+  const currentTab = getCurrentTab(location.pathname, location.search)
 
   const displayName = user?.full_name || user?.email?.split('@')[0] || 'User'
   const initials = getInitials(displayName)
@@ -318,78 +428,131 @@ export default function Layout() {
 
   const currentPage = pageTitles[location.pathname] || { title: 'DevSched' }
 
+  const handleSignOut = useCallback(async () => {
+    setSigningOut(true)
+    await new Promise<void>((resolve) => setTimeout(resolve, 1200))
+    await logout()
+  }, [logout])
+
+  const closePanel = useCallback(() => setSidebarOpen(false), [])
+  const openPanel = useCallback(() => setSidebarOpen(true), [])
+
   return (
     <div className="flex h-screen overflow-hidden bg-canvas">
-      {/* Mobile overlay */}
-      {sidebarOpen && (
-        <div className="fixed inset-0 z-40 bg-black/20 md:hidden" onClick={() => setSidebarOpen(false)} />
-      )}
-
-      {/* Sidebar — warm ivory */}
+      {/* Desktop icon rail — persistent, always dark ink */}
       <aside
         data-role={role}
-        style={{
-          '--sidebar-accent': role === 'admin' ? 'var(--color-emerald)' : role === 'instructor' ? 'var(--color-amber)' : 'var(--color-accent)',
-          '--sidebar-accent-dark': role === 'admin' ? 'var(--color-emerald-dark)' : role === 'instructor' ? 'var(--color-amber-dark)' : 'var(--color-accent-dark)',
-        } as React.CSSProperties}
-        className={`
-        fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-surface border-r border-border-cream
-        transition-transform duration-300 md:relative md:translate-x-0
-        ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
-      `}>
-        {/* Logo */}
-        <div className="flex items-center gap-3 px-5 pt-5 pb-4 border-b-2 border-[var(--sidebar-accent)]/20">
-          <DevSchedIcon size={40} variant={role as 'student' | 'instructor' | 'admin'} />
-          <div>
-            <div className="text-base font-bold text-deep-50 tracking-tight">
-              Dev<span className="text-accent">Sched</span>
-            </div>
-            {role === 'instructor' && (
-              <span className="tag-pill text-[10px] bg-[var(--sidebar-accent)]/10 text-[var(--sidebar-accent-dark)] mt-0.5">INSTRUCTOR</span>
-            )}
-            {role === 'admin' && (
-              <span className="tag-pill text-[10px] bg-[var(--sidebar-accent)]/10 text-[var(--sidebar-accent-dark)] mt-0.5">ADMIN</span>
-            )}
-          </div>
-        </div>
+        aria-label="Primary navigation"
+        className="hidden md:flex md:w-[76px] md:shrink-0 md:flex-col md:items-center md:gap-1 bg-ink py-4"
+      >
+        <button
+          onClick={() => navigate('/dashboard' + search)}
+          aria-label="DevSched home"
+          className="mb-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-white/10"
+        >
+          <DevSchedIcon size={28} variant="white" />
+        </button>
 
-        {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto py-4 space-y-2 px-2 pb-24">
+        <nav className="flex flex-1 flex-col items-center gap-1 overflow-y-auto scrollbar-hide px-2 py-1">
           {role === 'student' && (
             <>
-              <SidebarSection title="Main" links={mainLinks} search={search} currentPathname={location.pathname} onClick={() => setSidebarOpen(false)} />
-              <SidebarSection title="Academic" links={ACADEMIC_LINKS} search={search} currentPathname={location.pathname} onClick={() => setSidebarOpen(false)} />
-              <SidebarSection title="Settings" links={SETTINGS_LINKS} search={search} currentPathname={location.pathname} onClick={() => setSidebarOpen(false)} />
+              <RailGroup links={mainLinks} search={search} currentPathname={location.pathname} accent={accent} divider />
+              <RailGroup links={ACADEMIC_LINKS} search={search} currentPathname={location.pathname} accent={accent} divider />
+              <RailGroup links={SETTINGS_LINKS} search={search} currentPathname={location.pathname} accent={accent} />
             </>
           )}
           {role === 'instructor' && (
             <>
-              <SidebarSection title="Instructor" links={INSTRUCTOR_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} onClick={() => setSidebarOpen(false)} />
-              <SidebarSection title="Settings" links={SETTINGS_LINKS} search={search} currentPathname={location.pathname} onClick={() => setSidebarOpen(false)} />
+              <RailGroup links={INSTRUCTOR_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} accent={accent} divider />
+              <RailGroup links={SETTINGS_LINKS} search={search} currentPathname={location.pathname} accent={accent} />
             </>
           )}
           {role === 'admin' && (
             <>
-              <SidebarSection title="Admin" links={ADMIN_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} onClick={() => setSidebarOpen(false)} />
-              <SidebarSection title="Settings" links={SETTINGS_LINKS} search={search} currentPathname={location.pathname} onClick={() => setSidebarOpen(false)} />
+              <RailGroup links={ADMIN_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} accent={accent} divider />
+              <RailGroup links={SETTINGS_LINKS} search={search} currentPathname={location.pathname} accent={accent} />
             </>
           )}
         </nav>
 
-        {/* User profile — warm surface */}
-        <div className="p-3 mx-3 mb-3 rounded-xl bg-surface-warm/50 border border-border-cream">
+        <div className="flex shrink-0 flex-col items-center gap-1 border-t border-white/10 pt-2">
+          <RailIconButton icon={Menu} label="Browse all navigation" onClick={openPanel} />
+          <RailIconButton icon={LogOut} label="Sign out" onClick={handleSignOut} disabled={signingOut} />
+        </div>
+      </aside>
+
+      {/* Off-canvas nav panel — mobile drawer AND desktop "browse all" flyout */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[1px]"
+          onClick={closePanel}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside
+        id="nav-panel"
+        aria-label="All navigation destinations"
+        aria-hidden={!sidebarOpen}
+        className={`fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col bg-ink shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.2,0,0,1)] ${
+          sidebarOpen ? 'translate-x-0 md:translate-x-[76px]' : '-translate-x-full'
+        }`}
+      >
+        <div className="flex items-center justify-between gap-3 border-b border-white/10 px-5 pt-5 pb-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <DevSchedIcon size={36} variant="white" />
+            <div className="min-w-0">
+              <div className="font-display text-base font-bold tracking-tight text-white">
+                Dev<span className="text-accent">Sched</span>
+              </div>
+              <span className="tag-pill mt-0.5 bg-white/10 text-[10px] text-white/70">{roleSubtitle}</span>
+            </div>
+          </div>
           <button
-            onClick={() => { navigate('/profile'); setSidebarOpen(false) }}
-            className="flex items-center gap-3 w-full text-left group"
+            onClick={closePanel}
+            aria-label="Close navigation menu"
+            className="shrink-0 rounded-lg p-2 text-white/50 transition-colors hover:bg-white/10 hover:text-white"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-white text-sm font-bold shrink-0 group-hover:ring-2 group-hover:ring-accent/30 transition-all">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <nav className="flex-1 overflow-y-auto space-y-2 px-2 py-4">
+          {role === 'student' && (
+            <>
+              <SidebarSection title="Main" links={mainLinks} search={search} currentPathname={location.pathname} onClick={closePanel} accent={accent} />
+              <SidebarSection title="Academic" links={ACADEMIC_LINKS} search={search} currentPathname={location.pathname} onClick={closePanel} accent={accent} />
+              <SidebarSection title="Settings" links={SETTINGS_LINKS} search={search} currentPathname={location.pathname} onClick={closePanel} accent={accent} />
+            </>
+          )}
+          {role === 'instructor' && (
+            <>
+              <SidebarSection title="Instructor" links={INSTRUCTOR_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} onClick={closePanel} accent={accent} />
+              <SidebarSection title="Settings" links={SETTINGS_LINKS} search={search} currentPathname={location.pathname} onClick={closePanel} accent={accent} />
+            </>
+          )}
+          {role === 'admin' && (
+            <>
+              <SidebarSection title="Admin" links={ADMIN_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} onClick={closePanel} accent={accent} />
+              <SidebarSection title="Settings" links={SETTINGS_LINKS} search={search} currentPathname={location.pathname} onClick={closePanel} accent={accent} />
+            </>
+          )}
+        </nav>
+
+        {/* User card */}
+        <div className="mx-3 mb-3 rounded-lg border border-white/10 bg-white/5 p-3">
+          <button
+            onClick={() => { navigate('/profile'); closePanel() }}
+            className="group flex w-full items-center gap-3 text-left"
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-white transition-all group-hover:ring-2 group-hover:ring-accent/40">
               {initials}
             </div>
-            <div className="flex-1 min-w-0">
-              <div className="text-sm font-semibold text-deep-100 truncate group-hover:text-accent transition-colors">{displayName}</div>
-              <div className="text-[11px] text-deep-300 truncate">{roleSubtitle}</div>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-semibold text-white transition-colors group-hover:text-accent">{displayName}</div>
+              <div className="truncate text-[11px] text-white/50">{roleSubtitle}</div>
               {role === 'student' && studentSection && (
-                <div className="mt-1 space-y-0.5 text-[10px] text-deep-400">
+                <div className="mt-1 space-y-0.5 text-[10px] text-white/40">
                   <div className="truncate">Course: {courseName(studentSection)}</div>
                   <div className="flex gap-1">
                     <span>Year: {studentSection.year_level || 'No year'}</span>
@@ -400,14 +563,10 @@ export default function Layout() {
             </div>
           </button>
           <button
-            onClick={async () => {
-              setSigningOut(true)
-              await new Promise(r => setTimeout(r, 1200))
-              await logout()
-            }}
+            onClick={handleSignOut}
             disabled={signingOut}
             aria-label="Sign out of DevSched"
-            className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-deep-400 hover:text-rose hover:bg-rose/5 transition-all disabled:opacity-50"
+            className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-md px-3 py-2 text-xs font-medium text-white/50 transition-all hover:bg-rose/10 hover:text-rose disabled:opacity-50"
           >
             <LogOut className="h-3.5 w-3.5" />
             Sign Out
@@ -417,42 +576,56 @@ export default function Layout() {
 
       {/* Main area */}
       <div className="flex flex-1 flex-col min-w-0">
-        {/* Top bar — parchment */}
-        <header className="flex items-center justify-between border-b border-border-cream bg-canvas/90 backdrop-blur-sm px-4 py-3 md:px-8">
-          <div className="flex items-center gap-3">
+        {/* Top bar */}
+        <header className="flex items-center justify-between gap-3 border-b border-border-cream bg-canvas/90 backdrop-blur-sm px-4 py-3 md:px-8">
+          <div className="flex min-w-0 items-center gap-3">
             <button
-              className="md:hidden p-2 -ml-2 rounded-lg text-deep-300 hover:text-deep-100 hover:bg-surface-warm/50 hover:scale-105 active:scale-95 transition-all"
-              onClick={() => setSidebarOpen(true)}
+              className="md:hidden flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-deep-300 transition-all hover:bg-surface-warm/60 hover:text-deep-100 active:scale-95"
+              onClick={openPanel}
               aria-label="Open navigation menu"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div>
-              <h1 className="text-base font-bold text-deep-50 tracking-tight">{currentPage.title}</h1>
+            <div className="min-w-0">
+              <h1 className="font-display truncate text-base font-bold tracking-tight text-deep-50">{currentPage.title}</h1>
               {currentPage.subtitle && (
-                <p className="text-xs text-deep-300 mt-0.5">{currentPage.subtitle}</p>
+                <p className="truncate text-xs text-deep-300 mt-0.5">{currentPage.subtitle}</p>
               )}
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <button
               onClick={() => navigate('/notifications' + search)}
-              className="relative p-2 rounded-lg text-deep-300 hover:text-deep-100 hover:bg-surface-warm/50 hover:scale-105 active:scale-95 transition-all"
+              className="relative flex h-10 w-10 items-center justify-center rounded-full text-deep-300 transition-all hover:bg-surface-warm/60 hover:text-deep-100 active:scale-95"
               aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
             >
               <BellDot className="h-[18px] w-[18px]" />
               {unreadCount > 0 && (
-                <span className="badge-pulse absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-rose text-[10px] font-bold text-white leading-none px-1">
+                <span className="badge-pulse absolute top-1 right-1 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-rose text-[10px] font-bold text-white leading-none px-1">
                   {unreadCount > 99 ? '99+' : unreadCount}
                 </span>
               )}
+            </button>
+
+            <button
+              onClick={() => navigate('/profile')}
+              className="flex items-center gap-2.5 rounded-full border border-border-cream bg-surface py-1 pl-1 pr-3 transition-all hover:border-accent/30 hover:bg-surface-warm/60 active:scale-[0.98]"
+              aria-label={`Open profile — ${displayName}, ${roleSubtitle}`}
+            >
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-white">
+                {initials}
+              </div>
+              <div className="hidden flex-col items-start leading-tight sm:flex">
+                <span className="text-xs font-semibold text-deep-100">{displayName}</span>
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-deep-400">{roleSubtitle}</span>
+              </div>
             </button>
           </div>
         </header>
 
         {/* Page content */}
         <main className="flex-1 overflow-y-auto">
-          <div className="min-h-full px-4 py-5 pb-8 md:px-8 md:py-6 md:pb-10">
+          <div className="min-h-full px-4 py-5 pb-24 md:px-8 md:py-6 md:pb-10">
             {role === 'student' && missingStudentId && (
               <div className="mb-5 flex flex-col gap-3 rounded-xl border border-amber/30 bg-amber/8 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-3">
@@ -494,6 +667,9 @@ export default function Layout() {
           </div>
         </main>
       </div>
+
+      {/* Mobile bottom nav */}
+      <BottomNav role={role} taskCount={taskCount} unreadCount={unreadCount} onOpenMore={openPanel} />
 
       {/* Sign-out loading overlay */}
       {signingOut && (

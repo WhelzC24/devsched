@@ -1,9 +1,18 @@
 import { useState, useEffect, useMemo } from 'react'
-import { UserCheck, BookOpen, Settings, Download, Search, Users as UsersIcon } from 'lucide-react'
+import { UserCheck, BookOpen, Settings, Download, Search, Users as UsersIcon, ChevronLeft, ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '../../lib/supabase'
 import { getAdminProfiles, type DecryptedProfile } from '../../lib/profilePii'
-import { DataGrid, type GridColDef } from '@mui/x-data-grid'
+import {
+  useLegacyTable as useReactTable,
+  getCoreRowModel,
+  getSortedRowModel,
+  getPaginationRowModel,
+  type LegacyColumnDef as ColumnDef,
+} from '@tanstack/react-table/legacy'
+import { flexRender, type SortingState } from '@tanstack/react-table'
+import { Table } from '../../components/application/table/table'
+import type { SortDescriptor } from 'react-aria-components'
 
 type ProfileRow = DecryptedProfile
 
@@ -51,27 +60,22 @@ export default function UsersTab() {
       : 'bg-emerald/15 text-emerald'
   }
 
-  const columns: GridColDef<ProfileRow>[] = useMemo(() => [
+  const columns = useMemo<ColumnDef<ProfileRow>[]>(() => [
     {
-      field: 'full_name',
-      headerName: 'Name',
-      flex: 1,
-      minWidth: 160,
-      renderCell: (params) => <span className="font-medium text-deep-50 text-xs">{params.value || '—'}</span>,
+      accessorKey: 'full_name',
+      header: 'Name',
+      cell: ({ getValue }) => <span className="font-medium text-deep-50 text-xs">{getValue<string | null>() || '—'}</span>,
     },
     {
-      field: 'email',
-      headerName: 'Email',
-      flex: 1.2,
-      minWidth: 200,
-      renderCell: (params) => <span className="text-deep-400 text-[11px]">{params.value || '—'}</span>,
+      accessorKey: 'email',
+      header: 'Email',
+      cell: ({ getValue }) => <span className="text-deep-400 text-[11px]">{getValue<string | null>() || '—'}</span>,
     },
     {
-      field: 'role',
-      headerName: 'Role',
-      width: 130,
-      renderCell: (params) => {
-        const role = (params.value as string) || 'student'
+      accessorKey: 'role',
+      header: 'Role',
+      cell: ({ getValue }) => {
+        const role = getValue<string | null>() || 'student'
         return (
           <span className={`tag-pill text-[8px] ${roleBadge(role)}`}>
             {role.charAt(0).toUpperCase() + role.slice(1)}
@@ -80,14 +84,38 @@ export default function UsersTab() {
       },
     },
     {
-      field: 'department',
-      headerName: 'Department',
-      flex: 1,
-      minWidth: 160,
-      valueGetter: (_value, row) => departmentLabel(row) || '—',
-      renderCell: (params) => <span className="text-deep-400 text-[11px]">{params.value as string}</span>,
+      id: 'department',
+      header: 'Department',
+      accessorFn: (row) => departmentLabel(row) || '—',
+      cell: ({ getValue }) => <span className="text-deep-400 text-[11px]">{getValue<string>()}</span>,
     },
   ], [])
+
+  const [sorting, setSorting] = useState<SortingState>([])
+
+  const table = useReactTable({
+    data: filtered,
+    columns,
+    state: { sorting },
+    onSortingChange: setSorting,
+    getRowId: (row) => row.id,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    initialState: { pagination: { pageSize: 25, pageIndex: 0 } },
+  })
+
+  const sortDescriptor = sorting[0]
+    ? { column: sorting[0].id, direction: sorting[0].desc ? 'descending' as const : 'ascending' as const }
+    : undefined
+
+  function handleSortChange(descriptor: SortDescriptor) {
+    setSorting(descriptor.column ? [{ id: String(descriptor.column), desc: descriptor.direction === 'descending' }] : [])
+  }
+
+  const { pageIndex, pageSize } = table.getState().pagination
+  const pageRangeStart = filtered.length === 0 ? 0 : pageIndex * pageSize + 1
+  const pageRangeEnd = Math.min((pageIndex + 1) * pageSize, filtered.length)
 
   const totalUsers = counts.students + counts.instructors + counts.admins
 
@@ -127,22 +155,50 @@ export default function UsersTab() {
           <input className="input-field pl-9 py-2 text-xs w-full" placeholder="Search users..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
         </div>
 
-        <div style={{ height: 480, width: '100%' }}>
-          <DataGrid
-            rows={filtered}
-            columns={columns}
-            getRowId={(row) => row.id}
-            disableRowSelectionOnClick
-            density="compact"
-            initialState={{ pagination: { paginationModel: { pageSize: 25 } } }}
-            pageSizeOptions={[10, 25, 50, 100]}
-            slots={{
-              noRowsOverlay: () => (
-                <div className="flex h-full items-center justify-center text-xs text-deep-400">No users found.</div>
-              ),
-            }}
-          />
-        </div>
+        {filtered.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-8 text-center text-xs text-deep-400">No users found.</div>
+        ) : (
+          <>
+            <Table aria-label="User directory" sortDescriptor={sortDescriptor} onSortChange={handleSortChange}>
+              <Table.Header columns={table.getHeaderGroups()[0].headers}>
+                {(header) => (
+                  <Table.Head id={header.id} allowsSorting={header.column.getCanSort()} label={header.column.columnDef.header as string} />
+                )}
+              </Table.Header>
+              <Table.Body items={table.getRowModel().rows}>
+                {(row) => (
+                  <Table.Row id={row.id} columns={row.getVisibleCells()}>
+                    {(cell) => <Table.Cell>{flexRender(cell.column.columnDef.cell, cell.getContext())}</Table.Cell>}
+                  </Table.Row>
+                )}
+              </Table.Body>
+            </Table>
+            <div className="mt-3 flex items-center justify-between gap-3 border-t border-border-cream pt-3">
+              <span className="text-[11px] text-deep-400">
+                Showing {pageRangeStart}–{pageRangeEnd} of {filtered.length} users
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => table.previousPage()}
+                  disabled={!table.getCanPreviousPage()}
+                  className="flex h-7 w-7 items-center justify-center rounded-md border border-border-cream text-deep-300 transition-colors hover:text-deep-50 disabled:opacity-40 disabled:hover:text-deep-300"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </button>
+                <span className="px-1 text-[11px] text-deep-300">
+                  Page {table.getState().pagination.pageIndex + 1} of {Math.max(table.getPageCount(), 1)}
+                </span>
+                <button
+                  onClick={() => table.nextPage()}
+                  disabled={!table.getCanNextPage()}
+                  className="flex h-7 w-7 items-center justify-center rounded-md border border-border-cream text-deep-300 transition-colors hover:text-deep-50 disabled:opacity-40 disabled:hover:text-deep-300"
+                >
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </div>
   )

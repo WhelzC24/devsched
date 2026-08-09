@@ -1,7 +1,17 @@
 import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '../../lib/supabase'
-import { Shield, ShieldAlert, LogOut, Search } from 'lucide-react'
-import { DataGrid, type GridColDef } from '@mui/x-data-grid'
+import { Shield, ShieldAlert, LogOut, Search, ChevronLeft, ChevronRight } from 'lucide-react'
+import {
+  useLegacyTable as useReactTable,
+  getCoreRowModel,
+  getSortedRowModel,
+  getPaginationRowModel,
+  type LegacyColumnDef as ColumnDef,
+} from '@tanstack/react-table/legacy'
+import { flexRender, type SortingState } from '@tanstack/react-table'
+import { Table } from '../../components/application/table/table'
+import type { SortDescriptor } from 'react-aria-components'
+import { Skeleton } from '../../components/Skeleton'
 
 type AuditLog = {
   id: string
@@ -70,13 +80,12 @@ export default function AuditLogsTab() {
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
   }
 
-  const columns: GridColDef<AuditLog>[] = useMemo(() => [
+  const columns = useMemo<ColumnDef<AuditLog>[]>(() => [
     {
-      field: 'event_type',
-      headerName: 'Event',
-      width: 150,
-      renderCell: (params) => {
-        const ev = getEventDetails(params.value as string)
+      accessorKey: 'event_type',
+      header: 'Event',
+      cell: ({ getValue }) => {
+        const ev = getEventDetails(getValue<string>())
         return (
           <span className={`inline-flex items-center gap-1.5 text-[10px] px-2 py-1 rounded-md ${ev.bg} ${ev.color}`}>
             <ev.icon className="h-3 w-3" />
@@ -86,41 +95,61 @@ export default function AuditLogsTab() {
       },
     },
     {
-      field: 'email',
-      headerName: 'User',
-      flex: 1,
-      minWidth: 180,
-      renderCell: (params) => (
+      accessorKey: 'email',
+      header: 'User',
+      cell: ({ row }) => (
         <div className="text-xs text-deep-100 leading-tight py-1">
-          {params.value || 'Unknown'}
-          <span className="text-[10px] text-deep-400 block">{params.row.user_id?.slice(0, 8)}...</span>
+          {row.original.email || 'Unknown'}
+          <span className="text-[10px] text-deep-400 block">{row.original.user_id?.slice(0, 8)}...</span>
         </div>
       ),
     },
     {
-      field: 'details',
-      headerName: 'Details',
-      flex: 1,
-      minWidth: 200,
-      sortable: false,
-      valueGetter: (_value, row) =>
+      id: 'details',
+      header: 'Details',
+      enableSorting: false,
+      accessorFn: (row) =>
         row.user_agent
           ? `${row.user_agent.slice(0, 60)}${row.user_agent.length > 60 ? '…' : ''}`
           : row.ip_address || '—',
-      renderCell: (params) => (
-        <span className="text-[10px] text-deep-300 truncate">{params.value as string}</span>
+      cell: ({ getValue }) => (
+        <span className="text-[10px] text-deep-300 truncate">{getValue<string>()}</span>
       ),
     },
     {
-      field: 'created_at',
-      headerName: 'Time',
-      width: 160,
-      valueGetter: (value) => formatAuditTime(value as string),
-      renderCell: (params) => (
-        <span className="text-[10px] text-deep-400 whitespace-nowrap">{params.value as string}</span>
+      accessorKey: 'created_at',
+      header: 'Time',
+      cell: ({ getValue }) => (
+        <span className="text-[10px] text-deep-400 whitespace-nowrap">{formatAuditTime(getValue<string>())}</span>
       ),
     },
   ], [])
+
+  const [sorting, setSorting] = useState<SortingState>([])
+
+  const table = useReactTable({
+    data: filtered,
+    columns,
+    state: { sorting },
+    onSortingChange: setSorting,
+    getRowId: (row) => row.id,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    initialState: { pagination: { pageSize: 25, pageIndex: 0 } },
+  })
+
+  const sortDescriptor = sorting[0]
+    ? { column: sorting[0].id, direction: sorting[0].desc ? 'descending' as const : 'ascending' as const }
+    : undefined
+
+  function handleSortChange(descriptor: SortDescriptor) {
+    setSorting(descriptor.column ? [{ id: String(descriptor.column), desc: descriptor.direction === 'descending' }] : [])
+  }
+
+  const { pageIndex, pageSize } = table.getState().pagination
+  const pageRangeStart = filtered.length === 0 ? 0 : pageIndex * pageSize + 1
+  const pageRangeEnd = Math.min((pageIndex + 1) * pageSize, filtered.length)
 
   return (
     <div className="space-y-4">
@@ -178,26 +207,61 @@ export default function AuditLogsTab() {
         <p className="text-[11px] text-deep-400 mb-3">
           Showing the {Math.min(logs.length, 100)} newest of {totalEvents} recorded events.
         </p>
-        <div style={{ height: 480, width: '100%' }}>
-          <DataGrid
-            rows={filtered}
-            columns={columns}
-            loading={logLoading}
-            getRowId={(row) => row.id}
-            disableRowSelectionOnClick
-            density="compact"
-            initialState={{ pagination: { paginationModel: { pageSize: 25 } } }}
-            pageSizeOptions={[10, 25, 50, 100]}
-            slots={{
-              noRowsOverlay: () => (
-                <div className="flex h-full flex-col items-center justify-center text-deep-400">
-                  <Shield className="h-10 w-10 mb-2 opacity-40" />
-                  <p>No audit events found</p>
-                </div>
-              ),
-            }}
-          />
-        </div>
+        {logLoading ? (
+          <div className="space-y-2">
+            <Skeleton className="h-10 w-full rounded-lg" />
+            <Skeleton className="h-10 w-full rounded-lg" />
+            <Skeleton className="h-10 w-full rounded-lg" />
+            <Skeleton className="h-10 w-full rounded-lg" />
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-8 text-center">
+            <Shield className="mx-auto mb-2 h-8 w-8 text-deep-400 opacity-40" />
+            <p className="text-sm font-medium text-deep-200">No audit events found</p>
+            <p className="mt-1 text-xs text-deep-400">Events matching your filters will appear here.</p>
+          </div>
+        ) : (
+          <>
+            <Table aria-label="Audit log events" sortDescriptor={sortDescriptor} onSortChange={handleSortChange}>
+              <Table.Header columns={table.getHeaderGroups()[0].headers}>
+                {(header) => (
+                  <Table.Head id={header.id} allowsSorting={header.column.getCanSort()} label={header.column.columnDef.header as string} />
+                )}
+              </Table.Header>
+              <Table.Body items={table.getRowModel().rows}>
+                {(row) => (
+                  <Table.Row id={row.id} columns={row.getVisibleCells()}>
+                    {(cell) => <Table.Cell>{flexRender(cell.column.columnDef.cell, cell.getContext())}</Table.Cell>}
+                  </Table.Row>
+                )}
+              </Table.Body>
+            </Table>
+            <div className="mt-3 flex items-center justify-between gap-3 border-t border-border-cream pt-3">
+              <span className="text-[11px] text-deep-400">
+                Showing {pageRangeStart}–{pageRangeEnd} of {filtered.length} events
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => table.previousPage()}
+                  disabled={!table.getCanPreviousPage()}
+                  className="flex h-7 w-7 items-center justify-center rounded-md border border-border-cream text-deep-300 transition-colors hover:text-deep-50 disabled:opacity-40 disabled:hover:text-deep-300"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </button>
+                <span className="px-1 text-[11px] text-deep-300">
+                  Page {table.getState().pagination.pageIndex + 1} of {Math.max(table.getPageCount(), 1)}
+                </span>
+                <button
+                  onClick={() => table.nextPage()}
+                  disabled={!table.getCanNextPage()}
+                  className="flex h-7 w-7 items-center justify-center rounded-md border border-border-cream text-deep-300 transition-colors hover:text-deep-50 disabled:opacity-40 disabled:hover:text-deep-300"
+                >
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </div>
   )

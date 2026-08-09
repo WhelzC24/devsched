@@ -4,7 +4,16 @@ import { Search } from 'lucide-react'
 import { toast } from 'sonner'
 import useAuth from '../../hooks/useAuth'
 import { getProfiles } from '../../lib/profilePii'
-import { DataGrid, type GridColDef } from '@mui/x-data-grid'
+import {
+  useLegacyTable as useReactTable,
+  getCoreRowModel,
+  getSortedRowModel,
+  type LegacyColumnDef as ColumnDef,
+} from '@tanstack/react-table/legacy'
+import { flexRender, type SortingState } from '@tanstack/react-table'
+import { Table } from '../../components/application/table/table'
+import type { SortDescriptor } from 'react-aria-components'
+import { Skeleton } from '../../components/Skeleton'
 
 type Student = {
   id: string
@@ -117,35 +126,29 @@ export default function StudentsTab() {
   const sections = ['All Sections', ...Array.from(new Set(students.map(student => student.section).filter(section => section !== '—')))]
   const needsAttention = students.filter(s => s.overdue > 0).length
 
-  const columns: GridColDef<Student>[] = useMemo(() => [
+  const columns = useMemo<ColumnDef<Student>[]>(() => [
     {
-      field: 'full_name',
-      headerName: 'Student',
-      flex: 1,
-      minWidth: 160,
-      renderCell: (params) => <span className="font-medium text-deep-50">{params.value || '—'}</span>,
+      accessorKey: 'full_name',
+      header: 'Student',
+      cell: ({ getValue }) => <span className="font-medium text-deep-50">{getValue<string | null>() || '—'}</span>,
     },
     {
-      field: 'email',
-      headerName: 'Email',
-      flex: 1,
-      minWidth: 180,
-      renderCell: (params) => <span className="text-deep-400 text-[11px]">{params.value as string}</span>,
+      accessorKey: 'email',
+      header: 'Email',
+      cell: ({ getValue }) => <span className="text-deep-400 text-[11px]">{getValue<string | null>()}</span>,
     },
     {
-      field: 'section',
-      headerName: 'Section',
-      width: 140,
-      renderCell: (params) => <span className="text-deep-400 text-[11px]">{params.value as string}</span>,
+      accessorKey: 'section',
+      header: 'Section',
+      cell: ({ getValue }) => <span className="text-deep-400 text-[11px]">{getValue<string>()}</span>,
     },
     {
-      field: 'overdue',
-      headerName: 'Status',
-      width: 140,
-      renderCell: (params) => (
-        params.row.overdue > 0 ? (
+      accessorKey: 'overdue',
+      header: 'Status',
+      cell: ({ row }) => (
+        row.original.overdue > 0 ? (
           <span className="tag-pill text-[9px] bg-amber/15 text-amber-dark">
-            {params.row.overdue} overdue
+            {row.original.overdue} overdue
           </span>
         ) : (
           <span className="tag-pill text-[9px] bg-emerald/15 text-emerald">
@@ -155,6 +158,26 @@ export default function StudentsTab() {
       ),
     },
   ], [])
+
+  const [sorting, setSorting] = useState<SortingState>([])
+
+  const table = useReactTable({
+    data: filtered,
+    columns,
+    state: { sorting },
+    onSortingChange: setSorting,
+    getRowId: (row) => row.id,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+  })
+
+  const sortDescriptor = sorting[0]
+    ? { column: sorting[0].id, direction: sorting[0].desc ? 'descending' as const : 'ascending' as const }
+    : undefined
+
+  function handleSortChange(descriptor: SortDescriptor) {
+    setSorting(descriptor.column ? [{ id: String(descriptor.column), desc: descriptor.direction === 'descending' }] : [])
+  }
 
   return (
     <div className="space-y-5">
@@ -218,22 +241,33 @@ export default function StudentsTab() {
             toast.success('CSV exported', { description: 'student_list.csv' })
           }} className="text-xs text-accent-light hover:text-accent font-medium">Export CSV</button>
         </div>
-        <div style={{ height: 420, width: '100%' }}>
-          <DataGrid
-            rows={filtered}
-            columns={columns}
-            loading={loading}
-            getRowId={(row) => row.id}
-            disableRowSelectionOnClick
-            density="compact"
-            hideFooter
-            slots={{
-              noRowsOverlay: () => (
-                <div className="flex h-full items-center justify-center text-deep-400">No students found</div>
-              ),
-            }}
-          />
-        </div>
+        {loading ? (
+          <div className="space-y-2">
+            <Skeleton className="h-10 w-full rounded-lg" />
+            <Skeleton className="h-10 w-full rounded-lg" />
+            <Skeleton className="h-10 w-full rounded-lg" />
+            <Skeleton className="h-10 w-full rounded-lg" />
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-8 text-center text-deep-400">No students found</div>
+        ) : (
+          <div className="max-h-[420px] overflow-y-auto rounded-lg border border-border-cream">
+            <Table aria-label="Handled students" sortDescriptor={sortDescriptor} onSortChange={handleSortChange}>
+              <Table.Header columns={table.getHeaderGroups()[0].headers} className="sticky top-0 z-10">
+                {(header) => (
+                  <Table.Head id={header.id} allowsSorting={header.column.getCanSort()} label={header.column.columnDef.header as string} />
+                )}
+              </Table.Header>
+              <Table.Body items={table.getRowModel().rows}>
+                {(row) => (
+                  <Table.Row id={row.id} columns={row.getVisibleCells()}>
+                    {(cell) => <Table.Cell>{flexRender(cell.column.columnDef.cell, cell.getContext())}</Table.Cell>}
+                  </Table.Row>
+                )}
+              </Table.Body>
+            </Table>
+          </div>
+        )}
       </div>
     </div>
   )

@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Activity, Archive, ArrowLeft, CalendarDays, CheckCircle2, Clock, Loader2, MessageSquare, Plus, RotateCcw, Send, Trash2, Users } from 'lucide-react'
 import { toast } from 'sonner'
-import { parseISO, format } from 'date-fns'
-import { DatePicker } from '@mui/x-date-pickers/DatePicker'
+import { parseDate } from '@internationalized/date'
+import { DatePicker } from '../components/application/date-picker/date-picker'
 import useAuth from '../hooks/useAuth'
 import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh'
 import { supabase } from '../lib/supabase'
@@ -728,9 +728,8 @@ export default function ProjectWorkspace() {
                   </select>
                   <DatePicker
                     label="Due date"
-                    value={taskForm.dueDate ? parseISO(taskForm.dueDate) : null}
-                    onChange={(newValue) => setTaskForm(form => ({ ...form, dueDate: newValue ? format(newValue, 'yyyy-MM-dd') : '' }))}
-                    slotProps={{ textField: { size: 'small', fullWidth: true } }}
+                    value={taskForm.dueDate ? parseDate(taskForm.dueDate) : null}
+                    onChange={(newValue) => setTaskForm(form => ({ ...form, dueDate: newValue ? newValue.toString() : '' }))}
                   />
                   <select className="input-field w-full" value={taskForm.priority} onChange={event => setTaskForm(form => ({ ...form, priority: event.target.value as ProjectTask['priority'] }))}>
                     <option value="low">Low</option>

@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, BookOpen, CheckCircle2, ExternalLink, FileText, Loader2, MessageSquare, Plus, Send, Users } from 'lucide-react'
 import { toast } from 'sonner'
-import { parseISO, format } from 'date-fns'
-import { DatePicker } from '@mui/x-date-pickers/DatePicker'
+import { parseDate } from '@internationalized/date'
+import { DatePicker } from '../components/application/date-picker/date-picker'
 import useAuth from '../hooks/useAuth'
 import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh'
 import { supabase } from '../lib/supabase'
@@ -880,9 +880,9 @@ export default function CourseWorkspace() {
                     <option value="critical">Critical</option>
                   </select>
                   <DatePicker
-                    value={assignmentForm.dueDate ? parseISO(assignmentForm.dueDate) : null}
-                    onChange={(newValue) => setAssignmentForm(form => ({ ...form, dueDate: newValue ? format(newValue, 'yyyy-MM-dd') : '' }))}
-                    slotProps={{ textField: { size: 'small', fullWidth: true, 'aria-label': 'Assignment due date' } }}
+                    aria-label="Assignment due date"
+                    value={assignmentForm.dueDate ? parseDate(assignmentForm.dueDate) : null}
+                    onChange={(newValue) => setAssignmentForm(form => ({ ...form, dueDate: newValue ? newValue.toString() : '' }))}
                   />
                 </div>
                 <textarea
@@ -1167,9 +1167,9 @@ export default function CourseWorkspace() {
                   <option value="group">Group Project</option>
                 </select>
                 <DatePicker
-                  value={projectForm.dueDate ? parseISO(projectForm.dueDate) : null}
-                  onChange={(newValue) => setProjectForm(form => ({ ...form, dueDate: newValue ? format(newValue, 'yyyy-MM-dd') : '' }))}
-                  slotProps={{ textField: { size: 'small', fullWidth: true, 'aria-label': 'Project due date' } }}
+                  aria-label="Project due date"
+                  value={projectForm.dueDate ? parseDate(projectForm.dueDate) : null}
+                  onChange={(newValue) => setProjectForm(form => ({ ...form, dueDate: newValue ? newValue.toString() : '' }))}
                 />
                 {projectForm.projectType === 'group' && (
                   <div>

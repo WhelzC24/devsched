@@ -1,15 +1,13 @@
 import { useState, useEffect } from 'react'
 import { Moon } from 'lucide-react'
-import { useColorScheme } from '@mui/material/styles'
 import { loadSettings, persistSettings, type Setting } from './preferencesStorage'
 
 const defaults: Setting[] = [
   { id: 'dark', label: 'Dark mode', description: 'Switch to a dark color scheme.', icon: Moon, value: false, persist: true },
 ]
 
-function applyDarkMode(isDark: boolean, setMode: (mode: 'light' | 'dark') => void) {
+function applyDarkMode(isDark: boolean) {
   document.documentElement.classList.toggle('dark', isDark)
-  setMode(isDark ? 'dark' : 'light')
 }
 
 function Toggle({ checked, onChange }: { checked: boolean; onChange: () => void }) {
@@ -25,13 +23,12 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: () => void 
 export default function Preferences() {
   const [settings, setSettings] = useState<Setting[]>(() => loadSettings(defaults))
   const [saved, setSaved] = useState(false)
-  const { setMode } = useColorScheme()
 
   useEffect(() => {
     persistSettings(settings)
     const darkSetting = settings.find(s => s.id === 'dark')
-    if (darkSetting) applyDarkMode(darkSetting.value, setMode)
-  }, [settings, setMode])
+    if (darkSetting) applyDarkMode(darkSetting.value)
+  }, [settings])
 
   const toggle = (id: string) => {
     setSettings(prev => prev.map(s => s.id === id ? { ...s, value: !s.value } : s))

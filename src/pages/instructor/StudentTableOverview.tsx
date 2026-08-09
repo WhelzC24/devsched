@@ -3,7 +3,16 @@ import { supabase } from '../../lib/supabase'
 import { toast } from 'sonner'
 import useAuth from '../../hooks/useAuth'
 import { getProfiles } from '../../lib/profilePii'
-import { DataGrid, type GridColDef } from '@mui/x-data-grid'
+import {
+  useLegacyTable as useReactTable,
+  getCoreRowModel,
+  getSortedRowModel,
+  type LegacyColumnDef as ColumnDef,
+} from '@tanstack/react-table/legacy'
+import { flexRender, type SortingState } from '@tanstack/react-table'
+import { Table } from '../../components/application/table/table'
+import type { SortDescriptor } from 'react-aria-components'
+import { Skeleton } from '../../components/Skeleton'
 
 type SectionRow = {
   id: string
@@ -169,66 +178,76 @@ export default function StudentTableOverview() {
     })
   }, [loadData, userId])
 
-  const columns: GridColDef<OverviewRow>[] = useMemo(() => [
+  const columns = useMemo<ColumnDef<OverviewRow>[]>(() => [
     {
-      field: 'name',
-      headerName: 'Student',
-      flex: 1,
-      minWidth: 160,
-      renderCell: (params) => <span className="font-medium text-deep-100">{params.value as string}</span>,
+      accessorKey: 'name',
+      header: 'Student',
+      cell: ({ getValue }) => <span className="font-medium text-deep-100">{getValue<string>()}</span>,
     },
     {
-      field: 'section',
-      headerName: 'Section',
-      width: 130,
-      renderCell: (params) => <span className="text-deep-300">{params.value as string}</span>,
+      accessorKey: 'section',
+      header: 'Section',
+      cell: ({ getValue }) => <span className="text-deep-300">{getValue<string>()}</span>,
     },
     {
-      field: 'tasksDue7',
-      headerName: 'Tasks Due (7D)',
-      width: 140,
-      align: 'center',
-      headerAlign: 'center',
+      accessorKey: 'tasksDue7',
+      header: 'Tasks Due (7D)',
+      cell: ({ getValue }) => <span className="block text-center">{getValue<string>()}</span>,
     },
     {
-      field: 'workload',
-      headerName: 'Workload',
-      width: 140,
-      sortable: true,
-      renderCell: (params) => (
+      accessorKey: 'workload',
+      header: 'Workload',
+      cell: ({ row }) => (
         <div className="flex items-center gap-2">
           <div className="w-16 progress-bar">
-            <div className={`progress-bar-fill ${params.row.workloadColor}`} style={{ width: `${params.row.workload}%` }} />
+            <div className={`progress-bar-fill ${row.original.workloadColor}`} style={{ width: `${row.original.workload}%` }} />
           </div>
-          <span className="text-[10px] text-deep-300">{params.row.workload}%</span>
+          <span className="text-[10px] text-deep-300">{row.original.workload}%</span>
         </div>
       ),
     },
     {
-      field: 'completion',
-      headerName: 'Completion',
-      width: 130,
-      sortable: true,
-      renderCell: (params) => (
+      accessorKey: 'completion',
+      header: 'Completion',
+      cell: ({ row }) => (
         <div className="flex items-center gap-2">
           <div className="w-12 progress-bar">
-            <div className="progress-bar-fill bg-emerald" style={{ width: `${params.row.completion}%` }} />
+            <div className="progress-bar-fill bg-emerald" style={{ width: `${row.original.completion}%` }} />
           </div>
-          <span className="text-[10px] text-deep-300">{params.row.completion}%</span>
+          <span className="text-[10px] text-deep-300">{row.original.completion}%</span>
         </div>
       ),
     },
     {
-      field: 'status',
-      headerName: 'Status',
-      width: 130,
-      renderCell: (params) => (
-        <span className={`tag-pill text-[9px] ${params.row.statusColor} ${params.row.statusBg}`}>
-          {params.row.status}
+      accessorKey: 'status',
+      header: 'Status',
+      cell: ({ row }) => (
+        <span className={`tag-pill text-[9px] ${row.original.statusColor} ${row.original.statusBg}`}>
+          {row.original.status}
         </span>
       ),
     },
   ], [])
+
+  const [sorting, setSorting] = useState<SortingState>([])
+
+  const table = useReactTable({
+    data: rows,
+    columns,
+    state: { sorting },
+    onSortingChange: setSorting,
+    getRowId: (row) => row.id,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+  })
+
+  const sortDescriptor = sorting[0]
+    ? { column: sorting[0].id, direction: sorting[0].desc ? 'descending' as const : 'ascending' as const }
+    : undefined
+
+  function handleSortChange(descriptor: SortDescriptor) {
+    setSorting(descriptor.column ? [{ id: String(descriptor.column), desc: descriptor.direction === 'descending' }] : [])
+  }
 
   return (
     <div id="student-workload-overview" className="glass-card p-5">
@@ -236,22 +255,41 @@ export default function StudentTableOverview() {
         <h3 className="text-sm font-bold text-deep-50">Student Workload Overview</h3>
         <button onClick={handleExportCSV} className="text-xs text-accent-light hover:text-accent font-medium">Export CSV</button>
       </div>
-      <div style={{ height: 420, width: '100%' }}>
-        <DataGrid
-          rows={rows}
-          columns={columns}
-          loading={loading}
-          getRowId={(row) => row.id}
-          disableRowSelectionOnClick
-          density="compact"
-          hideFooter
-          slots={{
-            noRowsOverlay: () => (
-              <div className="flex h-full items-center justify-center text-sm text-deep-400">No students found in your handled sections.</div>
-            ),
-          }}
-        />
-      </div>
+      {loading ? (
+        <div className="space-y-2">
+          <Skeleton className="h-10 w-full rounded-lg" />
+          <Skeleton className="h-10 w-full rounded-lg" />
+          <Skeleton className="h-10 w-full rounded-lg" />
+          <Skeleton className="h-10 w-full rounded-lg" />
+        </div>
+      ) : rows.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-8 text-center text-sm text-deep-400">No students found in your handled sections.</div>
+      ) : (
+        <div className="max-h-[420px] overflow-y-auto rounded-lg border border-border-cream">
+          <Table aria-label="Student workload overview" sortDescriptor={sortDescriptor} onSortChange={handleSortChange}>
+            <Table.Header columns={table.getHeaderGroups()[0].headers} className="sticky top-0 z-10">
+              {(header) => (
+                <Table.Head
+                  id={header.id}
+                  allowsSorting={header.column.getCanSort()}
+                  label={header.column.id === 'tasksDue7' ? undefined : (header.column.columnDef.header as string)}
+                >
+                  {header.column.id === 'tasksDue7' && (
+                    <span className="w-full text-center text-xs font-semibold whitespace-nowrap text-deep-400">Tasks Due (7D)</span>
+                  )}
+                </Table.Head>
+              )}
+            </Table.Header>
+            <Table.Body items={table.getRowModel().rows}>
+              {(row) => (
+                <Table.Row id={row.id} columns={row.getVisibleCells()}>
+                  {(cell) => <Table.Cell>{flexRender(cell.column.columnDef.cell, cell.getContext())}</Table.Cell>}
+                </Table.Row>
+              )}
+            </Table.Body>
+          </Table>
+        </div>
+      )}
     </div>
   )
 }

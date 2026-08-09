@@ -2,93 +2,108 @@
 @import "tailwindcss";
 
 /* ═══════════════════════════════════════════════════════════════════
- * DevSched Design System v3 — CampusKit (BISU Institutional palette)
+ * DevSched Design System v4 — Learnify (Ronas IT–inspired)
  *
- * Collegiate maroon-and-gold system for university academic portals.
- * Serif headings (Vollkorn), sans body (DM Sans), mono for course
- * codes/IDs (Source Code Pro). Structured, dense, formal — built for
- * scannable academic data: grades, schedules, rosters, deadlines.
+ * Warm off-white canvas, near-black ink, and a playful coral / purple /
+ * yellow brand trio on a single rounded geometric sans (Kodchasan) for
+ * both display and body copy, with mono reserved for course codes/IDs
+ * (Source Code Pro). Heavily rounded, high-energy, friendly — built for
+ * an approachable student/instructor/admin scheduling product.
  * ═══════════════════════════════════════════════════════════════════ */
 
 @theme {
   /* ── Canvas ─────────────────────────────────────────────────── */
-  --color-canvas: #f8fafc;       /* Surface Base — page background */
+  --color-canvas: #f7f7f5;       /* Surface Base — page background */
   --color-surface: #ffffff;      /* Cards, sidebar, modal panels */
-  --color-surface-warm: #f1f5f9; /* Raised — tabs, hover fills, controls */
+  --color-surface-warm: #efeee9; /* Raised — tabs, hover fills, controls */
 
   /* ── Deep palette (light→dark scale for post-v2 compat) ───────── */
-  --color-deep-900: #f8fafc;     /* Page background */
+  --color-deep-900: #f7f7f5;     /* Page background */
   --color-deep-800: #ffffff;     /* Cards, elevated panels */
-  --color-deep-700: #f1f5f9;     /* Section bg, hover fills */
-  --color-deep-600: #e2e8f0;     /* Borders, tab bars, dividers */
-  --color-deep-500: #cbd5e1;     /* Stronger borders, input borders */
-  --color-deep-400: #94a3b8;     /* Muted text, footnotes */
-  --color-deep-300: #475569;     /* Secondary body text, nav links */
-  --color-deep-200: #334155;     /* Primary body text */
-  --color-deep-100: #1e293b;     /* Strong body text */
-  --color-deep-50:  #0f172a;     /* Near-black — headings, emphasis */
+  --color-deep-700: #efeee9;     /* Section bg, hover fills */
+  --color-deep-600: #ded9d0;     /* Borders, tab bars, dividers */
+  --color-deep-500: #c7c0b3;     /* Stronger borders, input borders */
+  --color-deep-400: #766c5f;     /* Muted text, footnotes */
+  --color-deep-300: #5c554b;     /* Secondary body text, nav links */
+  --color-deep-200: #362f28;     /* Primary body text */
+  --color-deep-100: #221f1a;     /* Strong body text */
+  --color-deep-50:  #151313;     /* Ink — headings, emphasis */
 
-  /* ── Accent: Maroon ─────────────────────────────────────────── */
-  --color-accent: #7f1d1d;         /* Maroon — primary actions, nav highlights */
-  --color-accent-light: #b45252;   /* Soft icon tint, hover */
-  --color-accent-dark: #5b1212;    /* Hover, pressed, active text */
+  /* ── Ink (invariant, both modes) ───────────────────────────── */
+  --color-ink: #151313;   /* Always-dark surface (icon rail, sidebar), independent of light/dark theme */
 
-  /* ── Institutional secondary: Gold ─────────────────────────────── */
-  --color-gold: #ca8a04;          /* Accents, awards, honors */
-  --color-gold-dark: #a16207;
-  --color-navy: #1e3a5f;          /* Informational, links, nav */
-  --color-navy-dark: #16294a;
+  /* ── Accent: Coral ──────────────────────────────────────────── */
+  --color-accent: #ff5734;         /* Coral — primary actions, CTAs, nav highlights */
+  --color-accent-light: #ff8f73;   /* Soft icon tint, hover fill */
+  --color-accent-dark: #c23417;    /* Readable text-on-light, pressed/active state */
+
+  /* ── Secondary brand: Purple ───────────────────────────────── */
+  --color-purple: #be94f5;        /* Secondary accent — icon tints, decorative fills */
+  --color-purple-dark: #7c3fd9;   /* Readable text-on-light, pressed state */
+
+  /* ── Tertiary brand: Yellow (kept token name "gold") ─────────── */
+  --color-gold: #fccc42;          /* Tertiary accent — highlights, callouts */
+  --color-gold-dark: #8a6608;     /* Readable text-on-light */
+  --color-navy: #6b4fa0;          /* Decorative third ambient tint (plum) */
+  --color-navy-dark: #4a3570;
 
   --ease-devsched: cubic-bezier(0.2, 0, 0, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   /* ── Semantic ───────────────────────────────────────────────── */
-  --color-rose: #dc2626;          /* Error — failed, withdrawal */
-  --color-rose-dark: #b91c1c;
-  --color-cyan: #2563eb;          /* Info — announcements, updates */
-  --color-emerald: #16a34a;       /* Success — pass, enrollment confirmed */
-  --color-emerald-dark: #0f8838;
-  --color-amber: #d97706;         /* Warning — deadline approaching */
-  --color-amber-dark: #a16207;
+  --color-rose: #e5484d;          /* Error — failed, withdrawal */
+  --color-rose-dark: #c22a3e;
+  --color-cyan: #3b7cf6;          /* Info — announcements, updates */
+  --color-emerald: #1f9d55;       /* Success — pass, enrollment confirmed */
+  --color-emerald-dark: #15803d;
+  --color-amber: #e8920a;         /* Warning — deadline approaching */
+  --color-amber-dark: #96590a;
 
   /* ── Borders ────────────────────────────────────────────────── */
-  --color-border-cream: #e2e8f0;  /* Light dividers */
-  --color-border-warm: #cbd5e1;   /* Stronger input/table borders */
+  --color-border-cream: #e9e4da;  /* Light dividers */
+  --color-border-warm: #d8cfbd;   /* Stronger input/table borders */
 
-  /* ── Typography (CampusKit, Google Fonts) ──────────────────── */
-  --font-display: "Vollkorn", Georgia, "Times New Roman", serif;
-  --font-body: "DM Sans", system-ui, -apple-system, sans-serif;
+  /* ── Typography (Learnify, self-hosted @fontsource) ──────────── */
+  --font-display: "Kodchasan", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-body: "Kodchasan", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "Source Code Pro", ui-monospace, "JetBrains Mono", Menlo, monospace;
 
-  /* ── Radii ──────────────────────────────────────────────────── */
-  --radius-card: 6px;
-  --radius-card-lg: 8px;
+  /* ── Radii — heavily rounded, playful geometry ─────────────────
+   * sm=8 (tags/badges) · md=12 (inputs/buttons/controls)
+   * lg=20 (cards/panels/kanban columns) · xl=28 (modals/hero panels)
+   * full=9999 (avatars/chips/pills/toggles) — Tailwind core, untouched.
+   * ─────────────────────────────────────────────────────────────── */
+  --radius-card: 20px;
+  --radius-card-lg: 28px;
   --radius-pill: 9999px;
-  --radius-btn: 6px;
+  --radius-btn: 12px;
 
   /* ── shadcn/ui Tokens ───────────────────────────────────────── */
-  --color-background: #f8fafc;
-  --color-foreground: #334155;
+  --color-background: #f7f7f5;
+  --color-foreground: #362f28;
   --color-card: #ffffff;
-  --color-card-foreground: #334155;
+  --color-card-foreground: #362f28;
   --color-popover: #ffffff;
-  --color-popover-foreground: #334155;
-  --color-primary: #7f1d1d;
-  --color-primary-foreground: #ffffff;
-  --color-secondary: #f1f5f9;
-  --color-secondary-foreground: #334155;
-  --color-muted: #f1f5f9;
-  --color-muted-foreground: #64748b;
-  --color-accent-foreground: #ffffff;
-  --color-destructive: #dc2626;
+  --color-popover-foreground: #362f28;
+  --color-primary: #ffffff;
+  --color-primary-foreground: #151313;
+  --color-secondary: var(--color-neutral-700);
+  --color-secondary-foreground: #362f28;
+  --color-muted: #efeee9;
+  --color-muted-foreground: #766c5f;
+  --color-accent-foreground: #151313;
+  --color-destructive: #e5484d;
   --color-destructive-foreground: #ffffff;
-  --color-border: #e2e8f0;
-  --color-input: #cbd5e1;
-  --color-ring: #7f1d1d;
-  --radius-sm: 0.25rem;
-  --radius-md: 0.375rem;
-  --radius-lg: 0.5rem;
-  --radius-xl: 0.75rem;
+  --color-border: #e9e4da;
+  --color-input: #d8cfbd;
+  --color-ring: #c23417;
+
+  /* ── Tailwind default radius scale (feeds rounded-sm/md/lg/xl utilities
+   *    used throughout Untitled UI components) ──────────────────── */
+  --radius-sm: 0.5rem;   /* 8px */
+  --radius-md: 0.75rem;  /* 12px */
+  --radius-lg: 1.25rem;  /* 20px */
+  --radius-xl: 1.75rem;  /* 28px */
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -104,8 +119,8 @@
   }
 
   body {
-    background: #f8fafc;
-    color: #334155;
+    background: #f7f7f5;
+    color: #362f28;
     font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -113,17 +128,20 @@
 
   h1 {
     font-family: var(--font-display);
+    font-weight: 600;
   }
 
-  /* High-contrast display serif reads fussy below ~18px; keep the compact
-     top-bar breadcrumb title in the body sans for clean utility. */
+  /* Kodchasan reads clean at any size — no serif-vs-sans swap needed for
+     the compact top-bar breadcrumb title, but keep the rule for callers
+     that want an explicit body-weight title. */
   h1.text-base {
     font-family: var(--font-body);
+    font-weight: 600;
   }
 
   /* ── Focus-visible: keyboard focus indicator ──────────────── */
   :focus-visible {
-    outline: 2px solid #7f1d1d;
+    outline: 2px solid #c23417;
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -145,11 +163,11 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
+    background: #d8cfbd;
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #94a3b8;
+    background: #c7c0b3;
   }
 
   /* ── App semantic surfaces ────────────────────────────────── */
@@ -158,15 +176,15 @@
   }
 
   .bg-surface {
-    background-color: #f8fafc;
+    background-color: #f7f7f5;
   }
 
   .text-ink {
-    color: #0f172a;
+    color: #151313;
   }
 
   .text-muted {
-    color: #475569;
+    color: #5c554b;
   }
 
   /* ══════════════════════════════════════════════════════════════
@@ -175,31 +193,31 @@
 
   .glass-card {
     background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+    border: 1px solid #e9e4da;
+    border-radius: 20px;
+    box-shadow: 0 2px 4px rgba(21, 19, 19, 0.05);
     transition: box-shadow 0.25s var(--ease-devsched), border-color 0.25s var(--ease-devsched);
   }
 
   .glass-card:hover {
-    border-color: #cbd5e1;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    border-color: #d8cfbd;
+    box-shadow: 0 8px 20px rgba(21, 19, 19, 0.08);
   }
 
   .stat-card {
     background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
+    border: 1px solid #e9e4da;
+    border-radius: 20px;
     padding: 16px 20px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+    box-shadow: 0 2px 4px rgba(21, 19, 19, 0.05);
     transition: box-shadow 0.25s var(--ease-devsched), border-color 0.25s var(--ease-devsched), transform 0.25s var(--ease-devsched);
     cursor: default;
   }
 
   .stat-card:hover {
     background: #ffffff;
-    border-color: #cbd5e1;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    border-color: #d8cfbd;
+    box-shadow: 0 8px 20px rgba(21, 19, 19, 0.08);
     transform: translateY(-1px);
   }
 
@@ -213,7 +231,7 @@
     justify-content: center;
     gap: 6px;
     padding: 8px 16px;
-    border-radius: 6px;
+    border-radius: 12px;
     font-size: 0.8125rem;
     font-weight: 600;
     transition: transform 0.15s var(--ease-devsched), background 0.15s var(--ease-devsched), opacity 0.15s var(--ease-devsched), box-shadow 0.15s var(--ease-devsched);
@@ -232,29 +250,30 @@
   }
 
   .btn:focus-visible {
-    outline: 2px solid #7f1d1d;
+    outline: 2px solid #c23417;
     outline-offset: 2px;
   }
 
   .btn-primary {
-    background: #7f1d1d;
-    color: #ffffff;
+    background: var(--color-accent);
+    color: #151313;
   }
   .btn-primary:hover {
-    background: #5b1212;
-    box-shadow: 0 4px 12px rgba(127, 29, 29, 0.25);
+    background: var(--color-accent-light);
+    box-shadow: 0 8px 24px -4px rgba(255, 87, 52, 0.45), 0 2px 8px rgba(255, 87, 52, 0.25);
   }
   .btn-primary:active {
-    background: #450e0e;
+    background: var(--color-accent-dark);
+    color: #ffffff;
     box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
   }
 
   .btn-ghost {
     background: transparent;
-    color: #7f1d1d;
+    color: var(--color-accent-dark);
   }
   .btn-ghost:hover {
-    background: #fef2f2;
+    background: #fff1ed;
   }
   .btn-ghost:active {
     transform: scale(0.97);
@@ -262,23 +281,23 @@
 
   .btn-secondary {
     background: #ffffff;
-    color: #7f1d1d;
-    border: 1px solid #7f1d1d;
+    color: var(--color-accent-dark);
+    border: 1px solid var(--color-accent);
   }
   .btn-secondary:hover {
-    background: #fef2f2;
+    background: #fff1ed;
   }
   .btn-secondary:active {
     transform: scale(0.97);
   }
 
   .btn-gradient {
-    background: #7f1d1d;
-    color: #ffffff;
+    background: var(--color-accent);
+    color: #151313;
   }
   .btn-gradient:hover {
-    background: #5b1212;
-    box-shadow: 0 4px 12px rgba(127, 29, 29, 0.25);
+    background: var(--color-accent-light);
+    box-shadow: 0 8px 24px -4px rgba(255, 87, 52, 0.45), 0 2px 8px rgba(255, 87, 52, 0.25);
   }
 
   /* ══════════════════════════════════════════════════════════════
@@ -288,20 +307,20 @@
   .input-field {
     width: 100%;
     background: #ffffff;
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
+    border: 1px solid #d8cfbd;
+    border-radius: 12px;
     padding: 10px 14px;
-    color: #334155;
+    color: #362f28;
     font-size: 0.875rem;
     transition: background 0.2s var(--ease-devsched), border-color 0.2s var(--ease-devsched), box-shadow 0.2s var(--ease-devsched);
     outline: none;
   }
   .input-field::placeholder {
-    color: #94a3b8;
+    color: #766c5f;
   }
   .input-field:focus {
-    border-color: #7f1d1d;
-    box-shadow: 0 0 0 3px rgba(127, 29, 29, 0.12);
+    border-color: var(--color-accent-dark);
+    box-shadow: 0 0 0 3px rgba(194, 52, 23, 0.12);
   }
 
   /* ══════════════════════════════════════════════════════════════
@@ -326,7 +345,7 @@
   .progress-bar {
     height: 4px;
     border-radius: 9999px;
-    background: #e2e8f0;
+    background: #e9e4da;
     overflow: hidden;
   }
   .progress-bar-fill {
@@ -351,22 +370,22 @@
    * ══════════════════════════════════════════════════════════════ */
 
   .kanban-column {
-    background: #f1f5f9;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
+    background: #efeee9;
+    border: 1px solid #e9e4da;
+    border-radius: 20px;
     padding: 12px;
     min-height: 400px;
   }
 
   /* ══════════════════════════════════════════════════════════════
-   * Auth page — subtle institutional grid
+   * Auth page — soft coral grid
    * ══════════════════════════════════════════════════════════════ */
 
   .auth-bg {
     background:
-      radial-gradient(ellipse 80% 60% at 50% -20%, rgba(127, 29, 29, 0.05), transparent),
-      linear-gradient(rgba(127, 29, 29, 0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(127, 29, 29, 0.03) 1px, transparent 1px);
+      radial-gradient(ellipse 80% 60% at 50% -20%, rgba(255, 87, 52, 0.06), transparent),
+      linear-gradient(rgba(255, 87, 52, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 87, 52, 0.035) 1px, transparent 1px);
     background-size: 100% 100%, 48px 48px, 48px 48px;
   }
 
@@ -392,17 +411,17 @@
   .toggle-track {
     position: absolute;
     inset: 0;
-    background: #cbd5e1;
+    background: #d8cfbd;
     border-radius: 9999px;
     transition: background 0.2s var(--ease-devsched);
   }
 
   .toggle-switch input:checked + .toggle-track {
-    background: #7f1d1d;
+    background: var(--color-accent);
   }
 
   .toggle-switch input:focus-visible + .toggle-track {
-    outline: 2px solid #7f1d1d;
+    outline: 2px solid #c23417;
     outline-offset: 2px;
   }
 
@@ -414,13 +433,13 @@
     height: 20px;
     background: #ffffff;
     border-radius: 9999px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+    box-shadow: 0 1px 3px rgba(21, 19, 19, 0.15);
     transition: transform 0.35s var(--ease-spring), box-shadow 0.2s var(--ease-devsched);
   }
 
   .toggle-switch input:checked ~ .toggle-thumb {
     transform: translateX(20px);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15), 0 0 0 4px rgba(127, 29, 29, 0.12);
+    box-shadow: 0 1px 3px rgba(21, 19, 19, 0.15), 0 0 0 4px rgba(255, 87, 52, 0.15);
   }
 
   /* ══════════════════════════════════════════════════════════════
@@ -455,7 +474,7 @@
     width: 18px;
     height: 18px;
     border: 2px solid var(--color-border-warm);
-    border-radius: 5px;
+    border-radius: 8px;
     transition: border-color 0.2s var(--ease-devsched), background-color 0.2s var(--ease-devsched);
   }
 
@@ -479,7 +498,7 @@
   }
 
   .ui-checkbox input:checked ~ .ui-checkbox-box::after {
-    border-color: #ffffff;
+    border-color: #151313;
     transform: translate(2px, 2px) rotate(-45deg) scale(1);
   }
 
@@ -507,7 +526,7 @@
  * it paints above <body>'s own background but below every app surface;
  * opaque surfaces (glass-card, bg-surface, sidebar) simply occlude it,
  * while translucent chrome (auth-bg grid, header's bg-canvas/90) tints
- * softly. Institutional palette (maroon / gold / navy) at low opacity
+ * softly. Warm brand palette (coral / yellow / plum) at low opacity
  * keeps dense data views (tables, kanban, calendars) fully legible.
  * ═══════════════════════════════════════════════════════════════════ */
 
@@ -532,7 +551,7 @@
   left: -8%;
   width: 44vw;
   height: 44vw;
-  background: #7f1d1d;
+  background: #ff5734;
   animation: ambientDriftA 46s ease-in-out infinite alternate;
 }
 
@@ -541,7 +560,7 @@
   right: -6%;
   width: 38vw;
   height: 38vw;
-  background: #ca8a04;
+  background: #fccc42;
   animation: ambientDriftB 54s ease-in-out infinite alternate;
 }
 
@@ -550,7 +569,7 @@
   right: 18%;
   width: 30vw;
   height: 30vw;
-  background: #1e3a5f;
+  background: #6b4fa0;
   opacity: 0.12;
   animation: ambientDriftC 62s ease-in-out infinite alternate;
 }
@@ -649,10 +668,10 @@
 
 @keyframes badge-glow {
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45);
+    box-shadow: 0 0 0 0 rgba(229, 72, 77, 0.45);
   }
   50% {
-    box-shadow: 0 0 0 5px rgba(220, 38, 38, 0);
+    box-shadow: 0 0 0 5px rgba(229, 72, 77, 0);
   }
 }
 
@@ -674,7 +693,7 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════════
- * Dark Mode — Institutional Night
+ * Dark Mode — Ink Night
  * ═══════════════════════════════════════════════════════════════════ */
 
 .dark {
@@ -683,261 +702,311 @@
 
 /* ── Theme variable overrides ──────────────────────────────── */
 .dark {
-  --color-canvas: #0f172a;
-  --color-surface: #1e293b;
-  --color-surface-warm: #263449;
+  --color-canvas: #151313;
+  --color-surface: #221f1a;
+  --color-surface-warm: #2a2724;
 
-  --color-deep-900: #0f172a;
-  --color-deep-800: #1e293b;
-  --color-deep-700: #1e293b;
-  --color-deep-600: #263449;
-  --color-deep-500: #334155;
-  --color-deep-400: #94a3b8;
-  --color-deep-300: #cbd5e1;
-  --color-deep-200: #e2e8f0;
-  --color-deep-100: #f1f5f9;
-  --color-deep-50: #f8fafc;
+  --color-deep-900: #151313;
+  --color-deep-800: #221f1a;
+  --color-deep-700: #2a2724;
+  --color-deep-600: #3a352e;
+  --color-deep-500: #4d4740;
+  --color-deep-400: #a89d8c;
+  --color-deep-300: #cbc2b3;
+  --color-deep-200: #e5e0d5;
+  --color-deep-100: #f0ece3;
+  --color-deep-50: #f7f7f5;
 
-  --color-accent: #c14848;
-  --color-accent-light: #d97a7a;
-  --color-accent-dark: #7f1d1d;
+  --color-accent: #ff7a5c;
+  --color-accent-light: #ffab94;
+  --color-accent-dark: #c23417;
 
-  --color-gold: #eab308;
-  --color-gold-dark: #ca8a04;
-  --color-navy: #5b8bc4;
-  --color-navy-dark: #3d6a9e;
+  --color-purple: #cdb0f8;
+  --color-purple-dark: #9b6ef0;
 
-  --color-rose: #ffb0a8;
-  --color-cyan: #7db3ff;
-  --color-emerald: #83e6a8;
-  --color-emerald-dark: #4fbf7a;
-  --color-amber: #ffd36b;
-  --color-amber-dark: #eab308;
+  --color-gold: #fdd873;
+  --color-gold-dark: #a3790a;
+  --color-navy: #9377c9;
+  --color-navy-dark: #4a3570;
 
-  --color-border-cream: #263449;
-  --color-border-warm: #334155;
+  --color-rose: #ff8992;
+  --color-rose-dark: #ff8992;
+  --color-cyan: #8fb4ff;
+  --color-emerald: #5ee08a;
+  --color-emerald-dark: #5ee08a;
+  --color-amber: #ffc94d;
+  --color-amber-dark: #ffc94d;
 
-  --color-background: #0f172a;
-  --color-foreground: #cbd5e1;
-  --color-card: #1e293b;
-  --color-card-foreground: #cbd5e1;
-  --color-popover: #1e293b;
-  --color-popover-foreground: #cbd5e1;
-  --color-primary: #c14848;
-  --color-primary-foreground: #0f172a;
-  --color-secondary: #263449;
-  --color-secondary-foreground: #cbd5e1;
-  --color-muted: #263449;
-  --color-muted-foreground: #94a3b8;
-  --color-destructive: #ffb0a8;
-  --color-border: #263449;
-  --color-input: #334155;
-  --color-ring: #c14848;
+  --color-border-cream: #2a2724;
+  --color-border-warm: #3a352e;
+
+  --color-background: #151313;
+  --color-foreground: #cbc2b3;
+  --color-card: #221f1a;
+  --color-card-foreground: #cbc2b3;
+  --color-popover: #221f1a;
+  --color-popover-foreground: #cbc2b3;
+  --color-primary: #221f1a;
+  --color-primary-foreground: #151313;
+  --color-secondary: var(--color-neutral-300);
+  --color-secondary-foreground: #cbc2b3;
+  --color-muted: #2a2724;
+  --color-muted-foreground: #a89d8c;
+  --color-destructive: #ff8992;
+  --color-border: #2a2724;
+  --color-input: #3a352e;
+  --color-ring: #ff7a5c;
 }
 
 .dark body {
-  background: #0f172a;
-  color: #cbd5e1;
+  background: #151313;
+  color: #cbc2b3;
 }
 
 .dark .bg-card {
-  background-color: #1e293b;
+  background-color: #221f1a;
 }
 
 .dark .bg-surface {
-  background-color: #0f172a;
+  background-color: #151313;
 }
 
 .dark .text-ink {
-  color: #f8fafc;
+  color: #f7f7f5;
 }
 
 .dark .text-muted {
-  color: #94a3b8;
+  color: #a89d8c;
 }
 
 /* ── Scrollbar ──────────────────────────────────────────────── */
 .dark ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: #3a352e;
 }
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: #4d4740;
 }
 
 /* ── Glass card ─────────────────────────────────────────────── */
 .dark .glass-card {
-  background: #1e293b;
-  border-color: #263449;
+  background: #221f1a;
+  border-color: #2a2724;
 }
 .dark .glass-card:hover {
-  border-color: #334155;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  border-color: #3a352e;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
 }
 
 /* ── Stat card ──────────────────────────────────────────────── */
 .dark .stat-card {
-  background: #1e293b;
-  border-color: #263449;
+  background: #221f1a;
+  border-color: #2a2724;
 }
 .dark .stat-card:hover {
-  background: #263449;
-  border-color: #334155;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  background: #2a2724;
+  border-color: #3a352e;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
 }
 
 /* ── Buttons ────────────────────────────────────────────────── */
 .dark .btn-primary {
-  background: #c14848;
-  color: #0f172a;
+  background: #ff7a5c;
+  color: #151313;
 }
 .dark .btn-primary:hover {
-  background: #d97a7a;
+  background: #ffab94;
+  box-shadow: 0 8px 24px -4px rgba(255, 122, 92, 0.4), 0 2px 8px rgba(255, 122, 92, 0.22);
 }
 .dark .btn-primary:active {
-  background: #7f1d1d;
+  background: #c23417;
+  color: #ffffff;
 }
 
 .dark .btn-ghost {
-  background: #263449;
-  color: #cbd5e1;
-  border-color: #334155;
+  background: transparent;
+  color: #ff7a5c;
 }
 .dark .btn-ghost:hover {
-  background: #334155;
-  color: #f1f5f9;
+  background: rgba(255, 122, 92, 0.1);
 }
 
 .dark .btn-secondary {
-  background: #1e293b;
-  color: #d97a7a;
-  border-color: #334155;
+  background: #221f1a;
+  color: #ff7a5c;
+  border-color: #ff7a5c;
 }
 .dark .btn-secondary:hover {
-  background: #263449;
+  background: rgba(255, 122, 92, 0.1);
 }
 
 .dark .btn-gradient {
-  background: #c14848;
-  color: #0f172a;
+  background: #ff7a5c;
+  color: #151313;
 }
 .dark .btn-gradient:hover {
-  background: #d97a7a;
+  background: #ffab94;
+  box-shadow: 0 8px 24px -4px rgba(255, 122, 92, 0.4), 0 2px 8px rgba(255, 122, 92, 0.22);
 }
 
 /* ── Inputs ─────────────────────────────────────────────────── */
 .dark .input-field {
-  background: #1e293b;
-  border-color: #334155;
-  color: #cbd5e1;
+  background: #221f1a;
+  border-color: #3a352e;
+  color: #cbc2b3;
 }
 .dark .input-field::placeholder {
-  color: #94a3b8;
+  color: #a89d8c;
 }
 .dark .input-field:focus {
-  border-color: #c14848;
-  box-shadow: 0 0 0 3px rgba(193, 72, 72, 0.15);
+  border-color: #ff7a5c;
+  box-shadow: 0 0 0 3px rgba(255, 122, 92, 0.18);
 }
 
 /* ── Progress bar ───────────────────────────────────────────── */
 .dark .progress-bar {
-  background: #263449;
+  background: #2a2724;
 }
 
 /* ── Kanban column ──────────────────────────────────────────── */
 .dark .kanban-column {
-  background: #1e293b;
-  border-color: #263449;
+  background: #221f1a;
+  border-color: #2a2724;
 }
 
 /* ── Toggle switch dark ─────────────────────────────────────── */
 .dark .toggle-track {
-  background: #334155;
+  background: #3a352e;
 }
 .dark .toggle-switch input:checked + .toggle-track {
-  background: #c14848;
+  background: #ff7a5c;
 }
 .dark .toggle-thumb {
-  background: #f8fafc;
+  background: #f7f7f5;
 }
 
 /* ── Checkbox dark ──────────────────────────────────────────── */
 .dark .ui-checkbox-box {
-  border-color: #334155;
+  border-color: #3a352e;
 }
 
 /* Tailwind color utilities are generated after base rules, so these explicit
    readability overrides keep semantic text from blending into the surface. */
 .text-muted {
-  color: #475569;
+  color: #5c554b;
 }
 
 .text-accent {
-  color: #7f1d1d;
+  color: #c23417;
 }
 
 .text-accent-light {
-  color: #7f1d1d;
+  color: #c23417;
 }
 
 .text-accent-dark {
-  color: #5b1212;
+  color: #9c2913;
+}
+
+.text-purple {
+  color: #7c3fd9;
+}
+
+.text-purple-dark {
+  color: #6428b4;
+}
+
+.text-gold {
+  color: #8a6608;
+}
+
+.text-gold-dark {
+  color: #6b4f06;
 }
 
 .text-amber,
 .text-amber-dark {
-  color: #a16207;
+  color: #96590a;
 }
 
 .text-rose,
 .text-rose-dark {
-  color: #b91c1c;
+  color: #c22a3e;
 }
 
 .text-emerald,
 .text-emerald-dark,
 .text-emerald-500 {
-  color: #0f8838;
+  color: #15803d;
 }
 
 .text-deep-400 {
-  color: #94a3b8;
+  color: #766c5f;
 }
 
 .bg-accent.text-white {
-  background-color: #7f1d1d;
+  background-color: #c23417;
+}
+
+.bg-purple.text-white {
+  background-color: #7c3fd9;
+}
+
+.bg-gold.text-white {
+  background-color: #8a6608;
 }
 
 .dark .text-accent,
 .dark .text-accent-light,
 .dark .text-accent-dark {
-  color: #d97a7a;
+  color: #ff8f73;
+}
+
+.dark .text-purple,
+.dark .text-purple-dark {
+  color: #cdb0f8;
+}
+
+.dark .text-gold,
+.dark .text-gold-dark {
+  color: #fdd873;
 }
 
 .dark .text-amber,
 .dark .text-amber-dark {
-  color: #ffd36b;
+  color: #ffc94d;
 }
 
 .dark .text-rose,
 .dark .text-rose-dark {
-  color: #ffb0a8;
+  color: #ff8992;
 }
 
 .dark .text-emerald,
 .dark .text-emerald-dark,
 .dark .text-emerald-500 {
-  color: #83e6a8;
+  color: #5ee08a;
 }
 
 .dark .text-deep-400 {
-  color: #94a3b8;
+  color: #a89d8c;
 }
 
 .dark .bg-accent.text-white {
-  background-color: #c14848;
-  color: #0f172a;
+  background-color: #ff7a5c;
+  color: #151313;
 }
 
 .dark .bg-accent-dark.text-white {
-  background-color: #7f1d1d;
+  background-color: #c23417;
+  color: #ffffff;
+}
+
+.dark .bg-purple.text-white {
+  background-color: #cdb0f8;
+  color: #151313;
+}
+
+.dark .bg-gold.text-white {
+  background-color: #fdd873;
+  color: #151313;
 }
