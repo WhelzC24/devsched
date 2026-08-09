@@ -20,7 +20,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['vite.svg'],
+      includeAssets: ['DevSchedIcon.png'],
       manifest: {
         name: 'DevSched',
         short_name: 'DevSched',
@@ -30,7 +30,9 @@ export default defineConfig({
         display: 'standalone',
         start_url: '/',
         icons: [
-          { src: '/vite.svg', sizes: '192x192', type: 'image/svg+xml' },
+          { src: '/DevSchedIcon.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/DevSchedIcon.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/DevSchedIcon.png', sizes: '2048x2048', type: 'image/png', purpose: 'any' },
         ],
       },
       workbox: {

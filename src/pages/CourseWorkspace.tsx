@@ -1180,11 +1180,14 @@ export default function CourseWorkspace() {
                       <div className="space-y-1.5">
                         {roster.map(enrollment => (
                           <label key={enrollment.student_id} className="flex items-center gap-2 rounded-lg bg-surface px-3 py-2 text-xs text-deep-300">
-                            <input
-                              type="checkbox"
-                              checked={projectForm.memberIds.includes(enrollment.student_id)}
-                              onChange={() => toggleProjectMember(enrollment.student_id)}
-                            />
+                            <span className="ui-checkbox">
+                              <input
+                                type="checkbox"
+                                checked={projectForm.memberIds.includes(enrollment.student_id)}
+                                onChange={() => toggleProjectMember(enrollment.student_id)}
+                              />
+                              <span className="ui-checkbox-box" />
+                            </span>
                             {enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'}
                           </label>
                         ))}
