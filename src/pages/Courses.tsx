@@ -1,10 +1,19 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import { BookOpen, GraduationCap, Plus, UserPlus, Users } from 'lucide-react'
 import useAuth from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
 import { getProfiles, profileName } from '../lib/profilePii'
 import { toast } from 'sonner'
 import { CardSkeleton } from '../components/Skeleton'
+import { Card } from '@/components/base/card/card'
+import { Pill } from '@/components/base/badges/pill'
+import { Button } from '@/components/base/buttons/button'
+import { Input } from '@/components/base/input/input'
+import { Select, SelectItem } from '@/components/base/select/select'
+import { Avatar } from '@/components/base/avatar/avatar'
+
+type CourseColor = 'coral' | 'purple' | 'gold'
 
 type Course = {
   id: string
@@ -15,7 +24,7 @@ type Course = {
   instructorName: string | null
   enrollmentCount: number
   source: string | null
-  color: string
+  color: CourseColor
 }
 
 type CourseSectionRow = {
@@ -39,21 +48,23 @@ type EnrollmentCourseRow = {
   course_sections: CourseSectionRow | CourseSectionRow[] | null
 }
 
-const colorCycle = ['accent', 'emerald', 'amber', 'rose', 'cyan']
+const colorCycle: CourseColor[] = ['coral', 'purple', 'gold']
 const SECTION_OPTIONS = ['Block A', 'Block B'] as const
 const emptyWorkspaceForm: WorkspaceForm = { name: '', yearLevel: '3rd Year', section: '' }
 
-const colorMap: Record<string, string> = {
-  accent: 'border-accent/30 bg-accent/8 text-accent-dark',
-  emerald: 'border-emerald/30 bg-emerald/8 text-emerald-dark',
-  amber: 'border-amber/30 bg-amber/8 text-amber-dark',
-  rose: 'border-rose/30 bg-rose/8 text-rose',
-  cyan: 'border-accent-light/30 bg-accent-light/8 text-accent-light',
+function initials(name: string) {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .map(word => word[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2) || 'IN'
 }
 
 export default function Courses() {
   const { user } = useAuth()
-  const [selected, setSelected] = useState<string | null>(null)
+  const navigate = useNavigate()
   const [courses, setCourses] = useState<Course[]>([])
   const [loading, setLoading] = useState(true)
   const [classCode, setClassCode] = useState('')
@@ -162,6 +173,7 @@ export default function Courses() {
   }
 
   const totalEnrollments = courses.reduce((sum, course) => sum + course.enrollmentCount, 0)
+  const averageClassSize = courses.length > 0 ? Math.round(totalEnrollments / courses.length) : 0
 
   return (
     <div className="space-y-5">
@@ -169,61 +181,97 @@ export default function Courses() {
         <div>
           <h1 className="text-2xl font-bold text-deep-50 tracking-tight">My Courses</h1>
           <p className="mt-1 text-sm text-deep-300">
-            {loading ? 'Loading course sections...' : `${courses.length} course sections · ${totalEnrollments} enrolled students`}
+            {loading ? 'Loading course sections...' : `${courses.length} course section${courses.length === 1 ? '' : 's'} · ${totalEnrollments} enrolled student${totalEnrollments === 1 ? '' : 's'}`}
           </p>
         </div>
       </header>
 
-      {user?.role === 'student' && (
-        <form onSubmit={joinCourse} className="glass-card flex flex-col gap-3 p-4 sm:flex-row sm:items-end">
-          <div className="flex-1">
-            <label htmlFor="class-code" className="text-xs font-semibold text-deep-200">Join Course</label>
-            <p className="mt-1 text-[11px] text-deep-400">Enter the class code shared by your instructor or administrator.</p>
-            <input
-              id="class-code"
-              className="input-field mt-2 uppercase"
-              placeholder="Class code"
-              value={classCode}
-              onChange={event => setClassCode(event.target.value.toUpperCase())}
-            />
+      {!loading && courses.length > 0 && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="stat-card">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/10">
+              <BookOpen className="h-[18px] w-[18px] text-accent" />
+            </div>
+            <div className="mt-3 text-2xl font-bold text-deep-50">{courses.length}</div>
+            <div className="text-[11px] text-deep-300">Course Sections</div>
           </div>
-          <button type="submit" disabled={joining || !classCode.trim()} className="btn btn-primary justify-center py-2 text-xs">
-            {joining ? 'Joining...' : 'Join Course'}
-          </button>
-        </form>
+          <div className="stat-card">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-purple/12">
+              <Users className="h-[18px] w-[18px] text-purple-dark" />
+            </div>
+            <div className="mt-3 text-2xl font-bold text-deep-50">{totalEnrollments}</div>
+            <div className="text-[11px] text-deep-300">Enrolled Students</div>
+          </div>
+          <div className="stat-card">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gold/15">
+              <GraduationCap className="h-[18px] w-[18px] text-gold-dark" />
+            </div>
+            <div className="mt-3 text-2xl font-bold text-deep-50">{averageClassSize}</div>
+            <div className="text-[11px] text-deep-300">Avg. Class Size</div>
+          </div>
+        </div>
+      )}
+
+      {user?.role === 'student' && (
+        <Card>
+          <form onSubmit={joinCourse} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div className="flex-1">
+              <Input
+                label="Join Course"
+                hint="Enter the class code shared by your instructor or administrator."
+                placeholder="Class code"
+                value={classCode}
+                onChange={value => setClassCode(value.toUpperCase())}
+                inputClassName="uppercase tracking-wider"
+              />
+            </div>
+            <Button type="submit" color="primary" iconLeading={UserPlus} isDisabled={joining || !classCode.trim()} isLoading={joining}>
+              {joining ? 'Joining...' : 'Join Course'}
+            </Button>
+          </form>
+        </Card>
       )}
 
       {user?.role === 'instructor' && (
-        <form onSubmit={createWorkspace} className="glass-card grid gap-3 p-4 lg:grid-cols-4">
-          <div className="lg:col-span-4">
-            <h2 className="text-sm font-bold text-deep-50">Create Course Workspace</h2>
-            <p className="mt-1 text-[11px] text-deep-400">Create a handled classroom. DevSched generates the course code and class code automatically.</p>
-          </div>
-          <input
-            className="input-field lg:col-span-2"
-            placeholder="Course name"
-            value={workspaceForm.name}
-            onChange={event => setWorkspaceForm(form => ({ ...form, name: event.target.value }))}
-          />
-          <input
-            className="input-field"
-            placeholder="Year level"
-            value={workspaceForm.yearLevel}
-            onChange={event => setWorkspaceForm(form => ({ ...form, yearLevel: event.target.value }))}
-          />
-          <select
-            className="input-field"
-            aria-label="Section"
-            value={workspaceForm.section}
-            onChange={event => setWorkspaceForm(form => ({ ...form, section: event.target.value }))}
-          >
-            <option value="">Select section</option>
-            {SECTION_OPTIONS.map(section => <option key={section} value={section}>{section}</option>)}
-          </select>
-          <button type="submit" disabled={creatingWorkspace || !workspaceForm.name.trim() || !workspaceForm.section} className="btn btn-primary justify-center py-2 text-xs lg:col-span-4">
-            {creatingWorkspace ? 'Creating...' : 'Create Course Workspace'}
-          </button>
-        </form>
+        <Card>
+          <form onSubmit={createWorkspace} className="space-y-3">
+            <div>
+              <h2 className="text-sm font-bold text-deep-50">Create Course Workspace</h2>
+              <p className="mt-1 text-[11px] text-deep-400">Create a handled classroom. DevSched generates the course code and class code automatically.</p>
+            </div>
+            <div className="grid gap-3 lg:grid-cols-4">
+              <Input
+                className="lg:col-span-2"
+                placeholder="Course name"
+                value={workspaceForm.name}
+                onChange={value => setWorkspaceForm(form => ({ ...form, name: value }))}
+              />
+              <Input
+                placeholder="Year level"
+                value={workspaceForm.yearLevel}
+                onChange={value => setWorkspaceForm(form => ({ ...form, yearLevel: value }))}
+              />
+              <Select
+                aria-label="Section"
+                placeholder="Select section"
+                selectedKey={workspaceForm.section || null}
+                onSelectionChange={key => setWorkspaceForm(form => ({ ...form, section: key ? String(key) : '' }))}
+              >
+                {SECTION_OPTIONS.map(section => <SelectItem key={section} id={section} label={section} />)}
+              </Select>
+            </div>
+            <Button
+              type="submit"
+              color="primary"
+              className="w-full justify-center"
+              iconLeading={Plus}
+              isDisabled={creatingWorkspace || !workspaceForm.name.trim() || !workspaceForm.section}
+              isLoading={creatingWorkspace}
+            >
+              {creatingWorkspace ? 'Creating...' : 'Create Course Workspace'}
+            </Button>
+          </form>
+        </Card>
       )}
 
       {loading ? (
@@ -233,62 +281,41 @@ export default function Courses() {
           ))}
         </div>
       ) : courses.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-8 text-center">
+        <Card className="border-2 border-dashed border-border-warm text-center py-8">
           <p className="text-sm font-medium text-deep-200">No courses yet</p>
           <p className="mt-1 text-xs text-deep-400">Your enrolled or handled course sections will appear here after joining, admin assignment, or instructor setup.</p>
-        </div>
+        </Card>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {courses.map((course) => (
-            <article
-              key={course.id}
-              className={`rounded-2xl border text-left bg-surface px-4 py-4 transition-all hover:shadow-sm ${
-                selected === course.id ? 'ring-1 ring-accent/50 border-accent/40' : 'border-border-cream'
-              }`}
-            >
-              <button type="button" onClick={() => setSelected(selected === course.id ? null : course.id)} className="w-full text-left">
-                <div className="flex items-center justify-between mb-3">
-                  <span className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold ${colorMap[course.color]}`}>
-                    {course.code || 'COURSE'}
-                  </span>
-                  <span className="text-[11px] text-deep-400">{course.enrollmentCount} enrolled</span>
-                </div>
-                <h3 className="text-sm font-semibold text-deep-100">{course.name}</h3>
-              </button>
-
-              <div className="mt-2 space-y-1 text-xs text-deep-400">
-                <div>{course.instructorName || 'Instructor not assigned'}</div>
-                <div className="flex flex-wrap gap-2 text-[11px]">
-                  <span className="rounded bg-surface-warm px-2 py-1">Year: {course.yearLevel || 'No year level'}</span>
-                  <span className="rounded bg-surface-warm px-2 py-1">Section: {course.section || 'No section'}</span>
-                  {course.source === 'instructor' && <span className="rounded bg-accent/10 px-2 py-1 font-medium text-accent-dark">Instructor-created</span>}
-                </div>
+          {courses.map(course => (
+            <Card key={course.id} variant={course.color} className="flex h-full flex-col">
+              <div className="flex items-center justify-between gap-2">
+                <Pill color={course.color} size="sm">{course.code || 'COURSE'}</Pill>
+                <Pill color="neutral" size="sm">{course.enrollmentCount} enrolled</Pill>
               </div>
 
-              {selected === course.id && (
-                <div className="mt-3 pt-3 border-t border-border-cream space-y-2">
-                  <div className="flex items-center gap-2 text-xs text-deep-200">
-                    <span className="text-deep-400">Status:</span>
-                    <span className="rounded bg-emerald/8 px-1.5 py-0.5 text-[11px] font-medium text-emerald-dark">Active</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-xs text-deep-200">
-                    <span className="text-deep-400">Year:</span>
-                    <span className="text-deep-300">{course.yearLevel || 'No year'}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-xs text-deep-200">
-                    <span className="text-deep-400">Section:</span>
-                    <span className="text-deep-300">{course.section || 'No section'}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-xs text-deep-200">
-                    <span className="text-deep-400">Students:</span>
-                    <span className="text-deep-300">{course.enrollmentCount}</span>
-                  </div>
-                </div>
-              )}
-              <Link to={`/courses/${course.id}`} className="btn btn-primary mt-4 w-full justify-center py-2 text-xs">
+              <h3 className="mt-3 text-base leading-snug font-bold text-deep-50">{course.name}</h3>
+
+              <div className="mt-3 flex items-center gap-2">
+                <Avatar size="xs" initials={initials(course.instructorName || 'NA')} />
+                <span className="truncate text-xs text-deep-300">{course.instructorName || 'Instructor not assigned'}</span>
+              </div>
+
+              <div className="mt-3 flex flex-1 flex-wrap items-start gap-1.5">
+                <Pill color="neutral" size="sm">{course.yearLevel || 'No year level'}</Pill>
+                <Pill color="neutral" size="sm">{course.section || 'No section'}</Pill>
+                {course.source === 'instructor' && <Pill color={course.color} size="sm">Instructor-created</Pill>}
+              </div>
+
+              <Button
+                color="primary"
+                size="sm"
+                className="mt-4 w-full justify-center"
+                onClick={() => navigate(`/courses/${course.id}`)}
+              >
                 Open Workspace
-              </Link>
-            </article>
+              </Button>
+            </Card>
           ))}
         </div>
       )}

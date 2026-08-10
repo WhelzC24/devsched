@@ -5,6 +5,7 @@ import {
 } from 'lucide-react'
 import useNotifications, { type NotificationType } from '../hooks/useNotifications'
 import { getRecentAlerts } from './dashboardAlerts'
+import { Card } from '@/components/base/card/card'
 
 const ALERT_ICONS: Record<NotificationType, ElementType> = {
   task_assigned: CheckSquare,
@@ -57,7 +58,7 @@ export default function RecentAlertsCard({ search = '' }: RecentAlertsCardProps)
   const alerts = getRecentAlerts(notifications)
 
   return (
-    <div className="glass-card p-5">
+    <Card>
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-sm font-bold text-deep-50">Recent Alerts</h3>
         {alerts.length > 0 ? (
@@ -84,12 +85,12 @@ export default function RecentAlertsCard({ search = '' }: RecentAlertsCardProps)
           )
         })}
         {alerts.length === 0 && (
-          <div className="rounded-xl border border-dashed border-deep-400/40 bg-surface px-4 py-7 text-center">
+          <div className="rounded-lg border border-dashed border-deep-400/40 bg-surface px-4 py-7 text-center">
             <p className="text-sm font-medium text-deep-200">No unread alerts</p>
             <p className="mt-1 text-xs text-deep-400">New announcements and deadlines will appear here.</p>
           </div>
         )}
       </div>
-    </div>
+    </Card>
   )
 }

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Moon } from 'lucide-react'
+import { Toggle } from '@/components/base/toggle/toggle'
 import { loadSettings, persistSettings, type Setting } from './preferencesStorage'
 
 const defaults: Setting[] = [
@@ -8,16 +9,6 @@ const defaults: Setting[] = [
 
 function applyDarkMode(isDark: boolean) {
   document.documentElement.classList.toggle('dark', isDark)
-}
-
-function Toggle({ checked, onChange }: { checked: boolean; onChange: () => void }) {
-  return (
-    <label className="toggle-switch">
-      <input type="checkbox" checked={checked} onChange={onChange} />
-      <span className="toggle-track" />
-      <span className="toggle-thumb" />
-    </label>
-  )
 }
 
 export default function Preferences() {
@@ -39,11 +30,11 @@ export default function Preferences() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-deep-50 tracking-tight">Preferences</h1>
+        <h1 className="text-2xl font-bold text-deep-50 tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>Preferences</h1>
         <p className="text-sm text-deep-300">Customize your DevSched experience.</p>
       </div>
 
-      <div className="rounded-2xl border border-border-cream bg-surface overflow-hidden">
+      <div className="rounded-lg border border-border-cream bg-surface overflow-hidden">
         {settings.map((setting, i) => {
           const Icon = setting.icon
           return (
@@ -52,7 +43,7 @@ export default function Preferences() {
               className={`flex items-center justify-between gap-4 px-5 py-4 ${i < settings.length - 1 ? 'border-b border-border-cream' : ''}`}
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/8 text-accent shrink-0">
+                <div className="flex h-9 w-9 items-center justify-center rounded-md bg-accent/8 text-accent shrink-0">
                   <Icon className="h-4 w-4" />
                 </div>
                 <div className="min-w-0">
@@ -60,7 +51,11 @@ export default function Preferences() {
                   <p className="text-xs text-deep-400 mt-0.5">{setting.description}</p>
                 </div>
               </div>
-              <Toggle checked={setting.value} onChange={() => toggle(setting.id)} />
+              <Toggle
+                aria-label={setting.label}
+                isSelected={setting.value}
+                onChange={() => toggle(setting.id)}
+              />
             </div>
           )
         })}

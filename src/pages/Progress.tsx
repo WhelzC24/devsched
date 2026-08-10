@@ -4,6 +4,9 @@ import useAuth from '../hooks/useAuth'
 import { BarChart3, CheckCircle2, Clock, TrendingUp, Calendar } from 'lucide-react'
 import { taskContextLabel } from './taskContext'
 import { DashboardSkeleton } from '../components/Skeleton'
+import { Card } from '@/components/base/card/card'
+import { Pill } from '@/components/base/badges/pill'
+import { ProgressBar } from '@/components/base/progress-bar/progress-bar'
 
 type TaskCounts = {
   todo: number
@@ -84,11 +87,13 @@ export default function Progress() {
       {loading ? (
         <DashboardSkeleton />
       ) : counts.total === 0 ? (
-        <div className="text-center py-12 text-deep-400">
-          <BarChart3 className="h-12 w-12 mx-auto mb-3 opacity-30" />
-          <p>No tasks yet</p>
-          <p className="text-xs text-deep-300 mt-1">Create tasks to see your progress here</p>
-        </div>
+        <Card className="border-2 border-dashed border-border-warm text-center py-12">
+          <BarChart3 className="h-10 w-10 mx-auto mb-3 text-deep-400/50" />
+          <p className="text-sm font-semibold text-deep-100">No tasks yet</p>
+          <p className="text-xs text-deep-300 mt-1 max-w-xs mx-auto">
+            Create a task from My Tasks, a course assignment, or a project to start tracking your completion rate and workload here.
+          </p>
+        </Card>
       ) : (
         <>
           {/* Overview stats */}
@@ -136,7 +141,7 @@ export default function Progress() {
           </div>
 
           {/* Status breakdown bar */}
-          <div className="glass-card p-5">
+          <Card>
             <h3 className="text-sm font-bold text-deep-50 mb-4">Task Status Overview</h3>
             <div className="flex h-8 rounded-lg overflow-hidden">
               <div
@@ -161,25 +166,16 @@ export default function Progress() {
                 {completionRate > 8 && `Done ${counts.completed}`}
               </div>
             </div>
-            <div className="flex items-center gap-4 mt-3 text-[10px] text-deep-400">
-              <div className="flex items-center gap-1.5">
-                <div className="w-2.5 h-2.5 rounded bg-amber" />
-                <span>To Do ({counts.todo})</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <div className="w-2.5 h-2.5 rounded bg-accent-light" />
-                <span>In Progress ({counts.in_progress}) / Under Review ({counts.under_review})</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <div className="w-2.5 h-2.5 rounded bg-emerald" />
-                <span>Completed ({counts.completed})</span>
-              </div>
+            <div className="flex flex-wrap items-center gap-2 mt-3">
+              <Pill color="warning" size="sm" dot>To Do ({counts.todo})</Pill>
+              <Pill color="coral" size="sm" dot>In Progress ({counts.in_progress}) / Under Review ({counts.under_review})</Pill>
+              <Pill color="success" size="sm" dot>Completed ({counts.completed})</Pill>
             </div>
-          </div>
+          </Card>
 
           {/* Workload breakdown */}
           {workloadStats.length > 0 && (
-            <div className="glass-card p-5">
+            <Card>
               <h3 className="text-sm font-bold text-deep-50 mb-4">Workload Breakdown</h3>
               <div className="space-y-3">
                 {workloadStats.map((cs) => {
@@ -190,17 +186,16 @@ export default function Progress() {
                         <span className="text-xs font-medium text-deep-100">{cs.context}</span>
                         <span className="text-[10px] text-deep-400">{cs.completed}/{cs.total} tasks</span>
                       </div>
-                      <div className="progress-bar">
-                        <div
-                          className={`progress-bar-fill ${rate >= 80 ? 'bg-emerald' : rate >= 50 ? 'bg-accent' : 'bg-amber'}`}
-                          style={{ width: `${rate}%` }}
-                        />
-                      </div>
+                      <ProgressBar
+                        value={rate}
+                        color={rate >= 80 ? 'success' : rate >= 50 ? 'coral' : 'warning'}
+                        aria-label={`${cs.context} completion`}
+                      />
                     </div>
                   )
                 })}
               </div>
-            </div>
+            </Card>
           )}
         </>
       )}

@@ -11,6 +11,10 @@ import {
   ArrowUp,
 } from 'lucide-react'
 import useTasks from '../hooks/useTasks'
+import { Card } from '../components/base/card/card'
+import type { CardProps } from '../components/base/card/card'
+import { Pill } from '../components/base/badges/pill'
+import { SegmentedControl } from '../components/application/tabs/segmented-control'
 import { taskContextLabel } from './taskContext'
 
 type QuadrantKey = 'q1' | 'q2' | 'q3' | 'q4'
@@ -19,9 +23,10 @@ type QuadrantDef = {
   key: QuadrantKey
   label: string
   subtitle: string
+  legend: string
+  cardVariant: NonNullable<CardProps['variant']>
   dotColor: string
-  glowColor: string
-  bgGlow: string
+  accentColor: string
   icon: React.ElementType
 }
 
@@ -30,36 +35,40 @@ const quadrantDefs: QuadrantDef[] = [
     key: 'q1',
     label: 'Do First',
     subtitle: 'URGENT + IMPORTANT',
-    dotColor: 'bg-rose',
-    glowColor: '',
-    bgGlow: '',
+    legend: 'Urgent & Important',
+    cardVariant: 'coral',
+    dotColor: 'bg-accent',
+    accentColor: 'text-accent-dark',
     icon: AlertCircle,
   },
   {
     key: 'q2',
     label: 'Schedule',
     subtitle: 'NOT URGENT + IMPORTANT',
-    dotColor: 'bg-amber',
-    glowColor: '',
-    bgGlow: '',
+    legend: 'Not Urgent & Important',
+    cardVariant: 'gold',
+    dotColor: 'bg-gold',
+    accentColor: 'text-gold-dark',
     icon: Circle,
   },
   {
     key: 'q3',
     label: 'Delegate',
     subtitle: 'URGENT + NOT IMPORTANT',
-    dotColor: 'bg-accent-light',
-    glowColor: '',
-    bgGlow: '',
+    legend: 'Urgent & Not Important',
+    cardVariant: 'purple',
+    dotColor: 'bg-purple',
+    accentColor: 'text-purple-dark',
     icon: ArrowUp,
   },
   {
     key: 'q4',
     label: 'Eliminate',
     subtitle: 'NOT URGENT + NOT IMPORTANT',
-    dotColor: 'bg-emerald',
-    glowColor: '',
-    bgGlow: '',
+    legend: 'Not Urgent & Not Important',
+    cardVariant: 'default',
+    dotColor: 'bg-deep-400',
+    accentColor: 'text-deep-400',
     icon: CheckCircle2,
   },
 ]
@@ -86,13 +95,13 @@ function TaskCard({ task }: { task: { title: string; context: string; priority: 
   const dueLabel = days === null ? 'No date' : days < 0 ? 'Overdue!' : days === 0 ? 'Due today' : days === 1 ? 'Due tomorrow' : `Due in ${days} days`
 
   return (
-    <div className="rounded-xl border border-border-cream bg-surface p-3">
+    <Card noPadding className="p-3">
       <span className="text-xs font-semibold text-deep-50 leading-snug">{task.title}</span>
       <div className="mt-2 flex items-center gap-2">
-        <span className="tag-pill bg-accent/8 text-[9px] text-accent-dark">{task.context}</span>
+        <Pill color="coral" size="sm">{task.context}</Pill>
         <span className="text-[10px] text-deep-400">{dueLabel}</span>
       </div>
-    </div>
+    </Card>
   )
 }
 
@@ -100,7 +109,7 @@ function Quadrant({ def, tasks }: { def: QuadrantDef; tasks: { title: string; co
   const Icon = def.icon
 
   return (
-    <div className="relative flex flex-col rounded-2xl border border-border-cream bg-surface p-4 shadow-sm">
+    <Card variant={def.cardVariant} className="relative flex flex-col">
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className={`flex h-3 w-3 rounded-full ${def.dotColor}`} />
@@ -108,12 +117,12 @@ function Quadrant({ def, tasks }: { def: QuadrantDef; tasks: { title: string; co
             {def.label}
           </span>
         </div>
-        <span className="rounded-full bg-surface-warm px-2 py-0.5 text-[10px] font-semibold text-deep-400">
+        <span className="rounded-full bg-surface px-2 py-0.5 text-[10px] font-semibold text-deep-400">
           {tasks.length} TASK{tasks.length !== 1 ? 'S' : ''}
         </span>
       </div>
 
-      <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.1em] text-deep-400">
+      <p className={`mb-2 text-[10px] font-medium uppercase tracking-[0.1em] ${def.accentColor}`}>
         <Icon className="mr-1 inline-block h-3 w-3" />
         {def.subtitle}
       </p>
@@ -129,7 +138,7 @@ function Quadrant({ def, tasks }: { def: QuadrantDef; tasks: { title: string; co
           ))
         )}
       </div>
-    </div>
+    </Card>
   )
 }
 
@@ -176,7 +185,7 @@ export default function PriorityMatrix() {
       </div>
 
       {/* Info banner — single concise explanation */}
-      <div className="flex items-start gap-3 rounded-2xl border border-border-cream bg-surface p-4">
+      <Card className="flex items-start gap-3">
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent/8 text-accent-dark">
           <Info className="h-4 w-4" />
         </div>
@@ -184,23 +193,18 @@ export default function PriorityMatrix() {
           <p className="text-xs text-deep-300 leading-relaxed">
             <strong className="text-deep-100">Eisenhower Method</strong> — DevSched sorts your open tasks into quadrants using two deterministic rules: <strong className="text-deep-100">Urgent</strong> means due within 3 days or overdue, and <strong className="text-deep-100">Important</strong> means High or Critical priority. Completed and cancelled tasks are hidden.
           </p>
-          <div className="flex flex-wrap gap-1.5 mt-2">
-            {filterContexts.map((filter) => (
-              <button
-                key={filter}
-                onClick={() => setActiveFilter(filter)}
-                className={`rounded-full px-2.5 py-1 text-[9px] font-semibold uppercase tracking-wider transition-all ${
-                  activeFilter === filter
-                    ? 'bg-accent text-white shadow-sm'
-                    : 'bg-surface-warm/50 text-deep-400 hover:bg-surface-warm hover:text-deep-200 border border-border-cream'
-                }`}
-              >
-                {filter}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            aria-label="Filter priority matrix by task context"
+            options={filterContexts.map((filter) => ({ id: filter, label: filter }))}
+            selectedKeys={[activeFilter]}
+            onSelectionChange={(keys) => {
+              const [key] = Array.from(keys)
+              setActiveFilter(String(key))
+            }}
+            className="mt-3"
+          />
         </div>
-      </div>
+      </Card>
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-[1fr_280px]">
         <div className="space-y-4">
@@ -240,7 +244,7 @@ export default function PriorityMatrix() {
         </div>
 
         <aside className="space-y-5">
-          <div className="rounded-2xl border border-border-cream bg-surface p-4">
+          <Card>
             <h3 className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em] text-deep-100">
               <Info className="h-3.5 w-3.5 text-deep-400" />
               How Sorting Works
@@ -268,44 +272,27 @@ export default function PriorityMatrix() {
                 </div>
               </div>
             </div>
-          </div>
+          </Card>
 
-          <div className="rounded-2xl border border-border-cream bg-surface p-4">
+          <Card>
             <h3 className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em] text-deep-100">
               <Square className="h-3.5 w-3.5 text-deep-400" />
               Legend
             </h3>
             <div className="space-y-2.5">
-              <div className="flex items-center gap-3">
-                <span className="flex h-3 w-3 rounded bg-rose" />
-                <div>
-                  <div className="text-xs font-medium text-deep-100">Q1 – Do First</div>
-                  <div className="text-[10px] text-deep-400">Urgent & Important</div>
+              {quadrantDefs.map((def) => (
+                <div key={def.key} className="flex items-center gap-3">
+                  <span className={`flex h-3 w-3 rounded ${def.dotColor}`} />
+                  <div>
+                    <div className="text-xs font-medium text-deep-100">
+                      {def.key.replace('q', 'Q')} – {def.label}
+                    </div>
+                    <div className="text-[10px] text-deep-400">{def.legend}</div>
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="flex h-3 w-3 rounded bg-amber" />
-                <div>
-                  <div className="text-xs font-medium text-deep-100">Q2 – Schedule</div>
-                  <div className="text-[10px] text-deep-400">Not Urgent & Important</div>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="flex h-3 w-3 rounded bg-accent-light" />
-                <div>
-                  <div className="text-xs font-medium text-deep-100">Q3 – Delegate</div>
-                  <div className="text-[10px] text-deep-400">Urgent & Not Important</div>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="flex h-3 w-3 rounded bg-emerald" />
-                <div>
-                  <div className="text-xs font-medium text-deep-100">Q4 – Eliminate</div>
-                  <div className="text-[10px] text-deep-400">Not Urgent & Not Important</div>
-                </div>
-              </div>
+              ))}
             </div>
-          </div>
+          </Card>
         </aside>
       </div>
     </div>

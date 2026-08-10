@@ -491,6 +491,45 @@
     --outline-color-brand_alt: var(--color-border-brand_alt);
     --outline-color-brand-solid: var(--color-bg-brand-solid);
     --outline-color-brand-solid_hover: var(--color-bg-brand-solid_hover);
+
+    /* ─────────────────────────────────────────────────────────────────
+     * BARE COLOR ALIASES (Tailwind v4 `--color-*` namespace compat)
+     * Tailwind v4's officially documented `--color-*` namespace backs
+     * EVERY color utility (bg-*, text-*, ring-*, border-*, outline-*,
+     * fill-*, stroke-*, …) — a class like `bg-brand-solid` resolves
+     * against a BARE `--color-brand-solid` variable, not the prefixed
+     * `--color-bg-brand-solid` above (that prefix only self-documents
+     * which property the token was designed for under the old
+     * Tailwind v3 per-property config). Tailwind also honors the
+     * legacy `--background-color-*`/`--text-color-*`/`--border-color-*`/
+     * `--ring-color-*`/`--outline-color-*` sections below as a more
+     * specific fallback (and always prefers them when both exist), so
+     * these bare aliases are a defensive, spec-documented safety net
+     * rather than the only thing standing between these tokens and a
+     * silently-transparent utility.
+     * ───────────────────────────────────────────────────────────────── */
+    --color-brand-secondary: var(--color-bg-brand-secondary);
+    --color-brand-secondary_hover: var(--color-text-brand-secondary_hover);
+    --color-brand-solid: var(--color-bg-brand-solid);
+    --color-brand-solid_hover: var(--color-bg-brand-solid_hover);
+    --color-brand-tertiary: var(--color-text-brand-tertiary);
+    --color-error-primary: var(--color-bg-error-primary);
+    --color-error-primary_hover: var(--color-text-error-primary_hover);
+    --color-error-secondary: var(--color-bg-error-secondary);
+    --color-error-solid: var(--color-bg-error-solid);
+    --color-error-solid_hover: var(--color-bg-error-solid_hover);
+    --color-error_subtle: var(--color-border-error_subtle);
+    --color-primary-solid: var(--color-bg-primary-solid);
+    --color-primary_alt: var(--color-bg-primary_alt);
+    --color-primary_hover: var(--color-bg-primary_hover);
+    --color-secondary-solid: var(--color-bg-secondary-solid);
+    --color-secondary_alt: var(--color-bg-secondary_alt);
+    --color-secondary_hover: var(--color-bg-secondary_hover);
+    --color-success-secondary: var(--color-bg-success-secondary);
+    --color-success-solid: var(--color-bg-success-solid);
+    --color-tertiary_hover: var(--color-text-tertiary_hover);
+    --color-warning-secondary: var(--color-bg-warning-secondary);
+    --color-warning-solid: var(--color-bg-warning-solid);
 }
 
 @layer base {

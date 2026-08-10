@@ -4,7 +4,24 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import AuthLoading from '../components/AuthLoading'
 import DevSchedIcon from '../components/DevSchedIcon'
-import { Loader2, GraduationCap, Shield, UserCheck, Mail, Lock, Eye, EyeOff, ArrowRight, CheckCircle2, BookOpen, Hash } from 'lucide-react'
+import { Button } from '@/components/base/buttons/button'
+import { InputBase } from '@/components/base/input/input'
+import { Card } from '@/components/base/card/card'
+import { Pill } from '@/components/base/badges/pill'
+import { SegmentedControl } from '@/components/application/tabs/segmented-control'
+import { GraduationCap, Shield, UserCheck, Mail, Lock, Eye, EyeOff, ArrowRight, CheckCircle2, BookOpen, Hash } from 'lucide-react'
+
+/** Inline multi-color Google "G" mark — kept as a raw SVG so the official brand colors render exactly, unlike a single-tone icon font glyph. */
+function GoogleLogo() {
+  return (
+    <svg className="h-4 w-4" viewBox="0 0 24 24">
+      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" />
+      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+    </svg>
+  )
+}
 
 export default function Auth() {
   const navigate = useNavigate()
@@ -141,6 +158,8 @@ export default function Auth() {
     if (oauthError) setError(oauthError.message)
   }
 
+  const onboardingParam = new URLSearchParams(window.location.search).get('onboarding') === 'true'
+
   return (
     <>
       <style>{`
@@ -164,15 +183,15 @@ export default function Auth() {
             <div className="flex items-center gap-3 mb-10">
               <DevSchedIcon size={48} variant="primary" />
               <div>
-                <div className="text-2xl font-bold text-deep-50 tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>
+                <div className="font-display text-2xl font-bold text-deep-50 tracking-tight">
                   Dev<span className="text-accent">Sched</span>
                 </div>
-                <span className="tag-pill text-[10px] bg-accent/8 text-accent-dark mt-1">BISU Calape Campus</span>
+                <Pill color="coral" size="sm" uppercase className="mt-1">BISU Calape Campus</Pill>
               </div>
             </div>
 
             {/* Headline */}
-            <h1 className="text-[3.25rem] font-bold leading-[1.1] text-deep-50 mb-5" style={{ fontFamily: 'var(--font-display)' }}>
+            <h1 className="font-display text-[3.25rem] font-bold leading-[1.1] text-deep-50 mb-5">
               Plan smarter.<br />Deliver on time.
             </h1>
 
@@ -188,20 +207,20 @@ export default function Auth() {
             {/* Mobile logo */}
             <div className="flex items-center gap-3 mb-8 justify-center lg:hidden">
               <DevSchedIcon size={40} variant="primary" />
-              <div className="text-xl font-bold text-deep-50 tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>
+              <div className="font-display text-xl font-bold text-deep-50 tracking-tight">
                 Dev<span className="text-accent">Sched</span>
               </div>
             </div>
 
             {/* ── Onboarding: Student ID ── */}
             {signupStep === 'student-id' && (
-              <div className="rounded-2xl border border-border-cream bg-surface p-8 shadow-xl">
+              <div className="rounded-xl border border-border-cream bg-surface p-8 shadow-xl">
                 <div className="mb-7 text-center lg:text-left">
                   <div className="flex items-center gap-2 mb-3 justify-center lg:justify-start">
                     <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent/10 text-accent text-[10px] font-bold">1</span>
                     <span className="text-[10px] text-deep-400 uppercase tracking-wider font-semibold">Student account setup</span>
                   </div>
-                  <h2 className="text-2xl font-bold text-deep-50 mb-1.5" style={{ fontFamily: 'var(--font-display)' }}>Student ID</h2>
+                  <h2 className="font-display text-2xl font-bold text-deep-50 mb-1.5">Student ID</h2>
                   <p className="text-sm text-deep-300">Public registration is for student accounts only.</p>
                 </div>
 
@@ -210,19 +229,16 @@ export default function Auth() {
                     <label className="text-[11px] font-semibold uppercase tracking-wider text-deep-400 mb-1.5 block">
                       Student ID Number
                     </label>
-                    <div className="relative">
-                      <Hash className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-deep-400" />
-                      <input
-                        className="input-field pl-10"
-                        type="text"
-                        inputMode="numeric"
-                        pattern="\d{6}"
-                        placeholder="e.g., 717224"
-                        value={studentId}
-                        onChange={(e) => setStudentId(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                        autoFocus
-                      />
-                    </div>
+                    <InputBase
+                      icon={Hash}
+                      type="text"
+                      inputMode="numeric"
+                      pattern="\d{6}"
+                      placeholder="e.g., 717224"
+                      value={studentId}
+                      onChange={(e) => setStudentId(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      autoFocus
+                    />
                     <p className="text-[10px] text-deep-400 mt-1.5">Your official 6-digit BISU student identification number</p>
                   </div>
 
@@ -232,37 +248,34 @@ export default function Auth() {
                     </div>
                   )}
 
-                  <button
+                  <Button
                     type="button"
+                    color="primary"
+                    size="lg"
+                    isLoading={loading}
+                    isDisabled={loading}
+                    iconTrailing={ArrowRight}
                     onClick={handleCompleteOnboarding}
-                    disabled={loading}
-                    className="btn btn-primary w-full py-3 text-sm flex items-center justify-center gap-2 group"
+                    className="w-full"
                   >
-                    {loading ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform duration-200" />
-                    )}
-                    <span>{loading ? 'Setting up...' : 'Complete Setup'}</span>
-                  </button>
+                    {loading ? 'Setting up...' : 'Complete Setup'}
+                  </Button>
 
-                  <button
+                  <Button
                     type="button"
+                    color="ghost"
+                    size="sm"
+                    className="w-full text-xs text-deep-400"
                     onClick={() => {
-                      const params = new URLSearchParams(window.location.search)
-                      if (params.get('onboarding') === 'true') {
+                      if (onboardingParam) {
                         supabase.auth.signOut().then(() => { window.location.href = '/auth' })
                       } else {
                         setSignupStep('form'); setMode('signup'); setStudentId(''); setError('')
                       }
                     }}
-                    className="btn btn-ghost w-full text-xs py-2 text-deep-400"
                   >
-                    {new URLSearchParams(window.location.search).get('onboarding') === 'true'
-                      ? '← Sign out'
-                      : '← Back to sign up'
-                    }
-                  </button>
+                    {onboardingParam ? '← Sign out' : '← Back to sign up'}
+                  </Button>
                 </div>
               </div>
             )}
@@ -278,54 +291,50 @@ export default function Auth() {
                     exit={prefersReduced ? { opacity: 0 } : { rotateY: flipDirection * -90, opacity: 0 }}
                     transition={prefersReduced ? { duration: 0.15 } : { duration: 0.35, ease: [0.2, 0, 0, 1] }}
                     style={{ transformStyle: 'preserve-3d', backfaceVisibility: 'hidden' }}
-                    className="rounded-2xl border border-border-cream bg-surface p-8 shadow-xl"
+                    className="rounded-xl border border-border-cream bg-surface p-8 shadow-xl"
                   >
                     {/* Header */}
                     <div className="mb-7 text-center lg:text-left">
                       {mode === 'signin' ? (
                         <>
-                          <h2 className="text-2xl font-bold text-deep-50 mb-1.5" style={{ fontFamily: 'var(--font-display)' }}>Welcome back</h2>
+                          <h2 className="font-display text-2xl font-bold text-deep-50 mb-1.5">Welcome back</h2>
                           <p className="text-sm text-deep-300">Sign in to continue to your dashboard</p>
                         </>
                       ) : (
                         <>
-                          <h2 className="text-2xl font-bold text-deep-50 mb-1.5" style={{ fontFamily: 'var(--font-display)' }}>Create an account</h2>
+                          <h2 className="font-display text-2xl font-bold text-deep-50 mb-1.5">Create an account</h2>
                           <p className="text-sm text-deep-300">Create a student account. Admin and instructor accounts are provisioned by the school.</p>
                         </>
                       )}
                     </div>
 
-                    {/* Mode tabs */}
-                    <div className="flex gap-1 mb-6 p-1 rounded-xl bg-surface-warm/60 border border-border-cream">
-                      {([{ id: 'signin', label: 'Sign In' }, { id: 'signup', label: 'Register' }] as const).map((m) => (
-                        <button
-                          key={m.id}
-                          onClick={() => { setFlipDirection(m.id === 'signup' ? 1 : -1); setMode(m.id); setError('') }}
-                          className={`flex-1 py-2.5 text-xs font-semibold rounded-lg transition-all duration-200 ${
-                            mode === m.id
-                              ? 'bg-surface shadow-sm text-deep-100 ring-1 ring-black/5'
-                              : 'text-deep-400 hover:text-deep-200 hover:bg-surface-warm/40'
-                          }`}
-                        >
-                          {m.label}
-                        </button>
-                      ))}
-                    </div>
+                    {/* Mode switch */}
+                    <SegmentedControl
+                      aria-label="Authentication mode"
+                      options={[{ id: 'signin', label: 'Sign In' }, { id: 'signup', label: 'Register' }]}
+                      selectedKeys={[mode]}
+                      onSelectionChange={(keys) => {
+                        const next = [...keys][0] as 'signin' | 'signup' | undefined
+                        if (!next || next === mode) return
+                        setFlipDirection(next === 'signup' ? 1 : -1)
+                        setMode(next)
+                        setError('')
+                      }}
+                      className="mb-6 w-full [&>button]:flex-1 [&>button]:justify-center"
+                    />
 
                     {/* Demo credentials */}
                     {mode === 'signin' && showDemoCredentials && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEmail('visual.student@bisu.edu.ph')
-                            setPassword('VisualTest123!')
-                          }}
-                          className="mb-5 w-full rounded-xl border border-dashed border-amber/30 bg-amber/5 px-4 py-3 text-left transition-all duration-200 hover:border-amber/50 hover:bg-amber/8 active:scale-[0.99] group"
+                      <div className="mb-5 space-y-2.5">
+                        <Card
+                          variant="coral"
+                          interactive
+                          onClick={() => { setEmail('visual.student@bisu.edu.ph'); setPassword('VisualTest123!') }}
+                          className="group p-3.5"
                         >
                           <div className="flex items-center gap-2 mb-1">
-                            <BookOpen className="h-3.5 w-3.5 text-amber" />
-                            <p className="text-[10px] font-semibold text-amber uppercase tracking-wider">Demo Account</p>
+                            <BookOpen className="h-3.5 w-3.5 text-accent-dark" />
+                            <Pill color="coral" size="sm" uppercase>Student demo</Pill>
                             <span className="ml-auto text-[9px] text-deep-400 font-medium opacity-0 group-hover:opacity-100 transition-opacity">Click to autofill</span>
                           </div>
                           <p className="text-[11px] text-deep-300">
@@ -333,18 +342,17 @@ export default function Auth() {
                             {' / '}
                             <span className="font-mono text-deep-200">VisualTest123!</span>
                           </p>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEmail('visual.instructor@bisu.edu.ph')
-                            setPassword('VisualTest123!')
-                          }}
-                          className="mb-5 w-full rounded-xl border border-dashed border-navy/30 bg-navy/5 px-4 py-3 text-left transition-all duration-200 hover:border-navy/50 hover:bg-navy/8 active:scale-[0.99] group"
+                        </Card>
+
+                        <Card
+                          variant="gold"
+                          interactive
+                          onClick={() => { setEmail('visual.instructor@bisu.edu.ph'); setPassword('VisualTest123!') }}
+                          className="group p-3.5"
                         >
                           <div className="flex items-center gap-2 mb-1">
-                            <GraduationCap className="h-3.5 w-3.5 text-navy" />
-                            <p className="text-[10px] font-semibold text-navy uppercase tracking-wider">Instructor Demo</p>
+                            <GraduationCap className="h-3.5 w-3.5 text-gold-dark" />
+                            <Pill color="gold" size="sm" uppercase>Instructor demo</Pill>
                             <span className="ml-auto text-[9px] text-deep-400 font-medium opacity-0 group-hover:opacity-100 transition-opacity">Click to autofill</span>
                           </div>
                           <p className="text-[11px] text-deep-300">
@@ -352,18 +360,16 @@ export default function Auth() {
                             {' / '}
                             <span className="font-mono text-deep-200">VisualTest123!</span>
                           </p>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEmail('visual.admin@bisu.edu.ph')
-                            setPassword('VisualTest123!')
-                          }}
-                          className="mb-5 w-full rounded-xl border border-dashed border-emerald/30 bg-emerald/5 px-4 py-3 text-left transition-all duration-200 hover:border-emerald/50 hover:bg-emerald/8 active:scale-[0.99] group"
+                        </Card>
+
+                        <Card
+                          interactive
+                          onClick={() => { setEmail('visual.admin@bisu.edu.ph'); setPassword('VisualTest123!') }}
+                          className="group bg-emerald/8 border-emerald/20 p-3.5"
                         >
                           <div className="flex items-center gap-2 mb-1">
-                            <Shield className="h-3.5 w-3.5 text-emerald" />
-                            <p className="text-[10px] font-semibold text-emerald uppercase tracking-wider">Admin Demo</p>
+                            <Shield className="h-3.5 w-3.5 text-emerald-dark" />
+                            <Pill color="success" size="sm" uppercase>Admin demo</Pill>
                             <span className="ml-auto text-[9px] text-deep-400 font-medium opacity-0 group-hover:opacity-100 transition-opacity">Click to autofill</span>
                           </div>
                           <p className="text-[11px] text-deep-300">
@@ -371,8 +377,8 @@ export default function Auth() {
                             {' / '}
                             <span className="font-mono text-deep-200">VisualTest123!</span>
                           </p>
-                        </button>
-                      </>
+                        </Card>
+                      </div>
                     )}
 
                     {/* Sign In / Sign Up form */}
@@ -382,17 +388,14 @@ export default function Auth() {
                           <label className="text-[11px] font-semibold uppercase tracking-wider text-deep-400 mb-1.5 block">
                             Full Name
                           </label>
-                          <div className="relative">
-                            <UserCheck className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-deep-400" />
-                            <input
-                              className="input-field pl-10"
-                              type="text"
-                              placeholder="e.g., Juan Dela Cruz"
-                              value={fullName}
-                              onChange={(e) => setFullName(e.target.value)}
-                              required={mode === 'signup'}
-                            />
-                          </div>
+                          <InputBase
+                            icon={UserCheck}
+                            type="text"
+                            placeholder="e.g., Juan Dela Cruz"
+                            value={fullName}
+                            onChange={(e) => setFullName(e.target.value)}
+                            required={mode === 'signup'}
+                          />
                         </div>
                       )}
 
@@ -400,17 +403,14 @@ export default function Auth() {
                         <label className="text-[11px] font-semibold uppercase tracking-wider text-deep-400 mb-1.5 block">
                           Email
                         </label>
-                        <div className="relative">
-                          <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-deep-400" />
-                          <input
-                            className="input-field pl-10"
-                            type="email"
-                            placeholder="you@bisu.edu.ph"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            required
-                          />
-                        </div>
+                        <InputBase
+                          icon={Mail}
+                          type="email"
+                          placeholder="you@bisu.edu.ph"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          required
+                        />
                       </div>
 
                       <div>
@@ -418,9 +418,9 @@ export default function Auth() {
                           Password
                         </label>
                         <div className="relative">
-                          <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-deep-400" />
-                          <input
-                            className="input-field pl-10 pr-10"
+                          <InputBase
+                            icon={Lock}
+                            className="pr-10"
                             type={showPassword ? 'text' : 'password'}
                             placeholder="Enter your password"
                             value={password}
@@ -439,13 +439,15 @@ export default function Auth() {
 
                       {mode === 'signin' && (
                         <div className="flex justify-end">
-                          <button
+                          <Button
                             type="button"
+                            color="link-color"
+                            size="sm"
+                            className="text-xs"
                             onClick={() => navigate('/auth/forgot-password')}
-                            className="text-xs text-accent hover:text-accent-dark transition-colors font-medium"
                           >
                             Forgot password?
-                          </button>
+                          </Button>
                         </div>
                       )}
 
@@ -463,23 +465,17 @@ export default function Auth() {
                         </div>
                       )}
 
-                      <button
+                      <Button
                         type="submit"
-                        disabled={loading}
-                        className="btn btn-primary w-full py-3 text-sm flex items-center justify-center gap-2 group"
+                        color="primary"
+                        size="lg"
+                        isLoading={loading}
+                        isDisabled={loading}
+                        iconTrailing={ArrowRight}
+                        className="w-full"
                       >
-                        {loading ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform duration-200" />
-                        )}
-                        <span>
-                          {loading
-                            ? 'Please wait...'
-                            : mode === 'signin' ? 'Sign In' : 'Create Account'
-                          }
-                        </span>
-                      </button>
+                        {mode === 'signin' ? 'Sign In' : 'Create Account'}
+                      </Button>
                     </form>
 
                     {/* Social login */}
@@ -493,21 +489,17 @@ export default function Auth() {
                         </div>
                       </div>
 
-                      <div className="flex">
-                        <button
-                          onClick={handleGoogleSignIn}
-                          disabled={loading}
-                          className="btn btn-ghost w-full py-2.5 text-xs flex items-center justify-center gap-2"
-                        >
-                          <svg className="h-4 w-4" viewBox="0 0 24 24">
-                            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/>
-                            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-                          </svg>
-                          Google
-                        </button>
-                      </div>
+                      <Button
+                        type="button"
+                        color="secondary"
+                        size="md"
+                        isDisabled={loading}
+                        onClick={handleGoogleSignIn}
+                        iconLeading={<GoogleLogo />}
+                        className="w-full"
+                      >
+                        Google
+                      </Button>
                     </div>
 
                     {/* Footer */}
@@ -515,15 +507,27 @@ export default function Auth() {
                       <p className="text-center text-xs text-deep-400">
                         {mode === 'signin' ? (
                           <>New to DevSched?{' '}
-                            <button onClick={() => { setFlipDirection(1); setMode('signup'); setError('') }} className="text-accent hover:text-accent-dark transition-colors font-semibold">
+                            <Button
+                              type="button"
+                              color="link-color"
+                              size="sm"
+                              className="text-xs font-semibold"
+                              onClick={() => { setFlipDirection(1); setMode('signup'); setError('') }}
+                            >
                               Create an account
-                            </button>
+                            </Button>
                           </>
                         ) : (
                           <>Already have an account?{' '}
-                            <button onClick={() => { setFlipDirection(-1); setMode('signin'); setError('') }} className="text-accent hover:text-accent-dark transition-colors font-semibold">
+                            <Button
+                              type="button"
+                              color="link-color"
+                              size="sm"
+                              className="text-xs font-semibold"
+                              onClick={() => { setFlipDirection(-1); setMode('signin'); setError('') }}
+                            >
                               Sign in
-                            </button>
+                            </Button>
                           </>
                         )}
                       </p>

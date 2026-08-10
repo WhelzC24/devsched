@@ -5,6 +5,13 @@ import useAuth from '../hooks/useAuth'
 import { formatDistanceToNow, parseISO } from 'date-fns'
 import { parseDate } from '@internationalized/date'
 import { DatePicker } from '../components/application/date-picker/date-picker'
+import { Card } from '../components/base/card/card'
+import { Pill } from '../components/base/badges/pill'
+import { Button } from '../components/base/buttons/button'
+import { Input } from '../components/base/input/input'
+import { Textarea } from '../components/base/textarea/textarea'
+import { Select, SelectItem } from '../components/base/select/select'
+import { SegmentedControl } from '../components/application/tabs/segmented-control'
 import { Plus, Search, Clock, AlertCircle, CheckCircle2, User, X } from 'lucide-react'
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd'
 import type { DropResult } from '@hello-pangea/dnd'
@@ -22,6 +29,13 @@ const COLUMNS = [
   { id: 'under_review', title: 'Under Review', icon: User, count: 0 },
   { id: 'completed', title: 'Completed', icon: CheckCircle2, count: 0 },
 ]
+
+const PRIORITY_PILL_COLOR: Record<string, 'error' | 'warning' | 'success'> = {
+  critical: 'error',
+  high: 'error',
+  medium: 'warning',
+  low: 'success',
+}
 
 export default function Tasks() {
   const { tasks, createTask, updateTask } = useTasks()
@@ -58,6 +72,10 @@ export default function Tasks() {
   }, [location.search])
 
   const taskContexts = Array.from(new Set(tasks.map(taskContextLabel))).sort()
+  const contextFilterOptions = [
+    { id: 'all', label: 'All Tasks' },
+    ...taskContexts.map((context) => ({ id: context, label: context })),
+  ]
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault()
@@ -105,17 +123,11 @@ export default function Tasks() {
       })
   }
 
-  function getPriorityBadge(priority: string) {
-    const styles: Record<string, string> = {
-      critical: 'bg-rose/15 text-rose font-bold',
-      high: 'bg-rose/8 text-rose',
-      medium: 'bg-amber/8 text-amber',
-      low: 'bg-emerald/8 text-emerald',
-    }
+  function getPriorityPill(priority: string) {
     return (
-      <span className={`tag-pill text-[9px] ${styles[priority] || 'bg-surface-warm/50 text-deep-400'}`}>
-        {priority?.toUpperCase() || 'NORMAL'}
-      </span>
+      <Pill color={PRIORITY_PILL_COLOR[priority] || 'neutral'} size="sm" uppercase className={priority === 'critical' ? 'font-bold' : undefined}>
+        {priority ? priority.toUpperCase() : 'NORMAL'}
+      </Pill>
     )
   }
 
@@ -136,104 +148,88 @@ export default function Tasks() {
     <div>
       {/* Header with filters */}
       <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3 mb-5">
-        <div className="relative w-full xl:max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-deep-400" />
-          <input
-            ref={searchRef}
-            className="input-field pl-10"
-            placeholder="Search tasks..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
+        <Input
+          ref={searchRef}
+          icon={Search}
+          placeholder="Search tasks..."
+          aria-label="Search tasks"
+          value={search}
+          onChange={setSearch}
+          className="w-full xl:max-w-md"
+        />
         <div className="flex w-full xl:w-auto flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto rounded-lg border border-border-cream bg-surface-warm/50 p-1">
-            {['All', ...taskContexts].map((context) => (
-              <button
-                key={context}
-                onClick={() => setFilterContext(context === 'All' ? null : context)}
-                className={`shrink-0 px-3 py-1.5 text-[11px] font-medium rounded-md transition-all ${
-                  (context === 'All' && !filterContext) || filterContext === context
-                    ? 'bg-surface shadow-sm text-deep-100'
-                    : 'text-deep-400 hover:text-deep-200'
-                }`}
-              >
-                {context === 'All' ? 'All Tasks' : context}
-              </button>
-            ))}
-          </div>
-          <button
+          <SegmentedControl
+            aria-label="Filter tasks by context"
+            options={contextFilterOptions}
+            selectedKeys={[filterContext ?? 'all']}
+            onSelectionChange={(keys) => {
+              const [key] = Array.from(keys)
+              setFilterContext(key === 'all' ? null : String(key))
+            }}
+          />
+          <Button
+            color="primary"
+            size="md"
+            iconLeading={Plus}
             onClick={() => { setShowForm(true); setFormError(null) }}
-            className="btn btn-primary justify-center py-2 px-4 text-xs sm:shrink-0"
             aria-label="Add new task"
+            className="justify-center sm:shrink-0"
           >
-            <Plus className="h-3.5 w-3.5" />
             Add Task
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Create Task Modal */}
       {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm" onClick={() => setShowForm(false)}>
-          <div className="w-full max-w-lg rounded-2xl border border-border-cream bg-surface p-6 shadow-xl" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm p-4" onClick={() => setShowForm(false)}>
+          <div className="w-full max-w-lg rounded-xl border border-border-cream bg-surface p-6 shadow-xl" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
               <h2 className="text-lg font-bold text-deep-50">New Task</h2>
-              <button onClick={() => setShowForm(false)} className="rounded-lg p-1.5 text-deep-400 hover:bg-surface-warm hover:text-deep-100 transition-colors">
+              <button onClick={() => setShowForm(false)} aria-label="Close" className="rounded-lg p-1.5 text-deep-400 hover:bg-surface-warm hover:text-deep-100 transition-colors">
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             <form onSubmit={handleCreate} className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-deep-400 mb-1.5">Title *</label>
-                <input
-                  className="input-field w-full"
-                  placeholder="What needs to be done?"
-                  value={formData.title}
-                  onChange={e => setFormData(f => ({ ...f, title: e.target.value }))}
-                  autoFocus
-                  required
-                />
-              </div>
+              <Input
+                label="Title"
+                placeholder="What needs to be done?"
+                value={formData.title}
+                onChange={(value) => setFormData(f => ({ ...f, title: value }))}
+                autoFocus
+                isRequired
+              />
 
-              <div>
-                <label className="block text-xs font-medium text-deep-400 mb-1.5">Description</label>
-                <textarea
-                  className="input-field w-full min-h-[80px] resize-y"
-                  placeholder="Optional details..."
-                  value={formData.description}
-                  onChange={e => setFormData(f => ({ ...f, description: e.target.value }))}
-                />
-              </div>
+              <Textarea
+                label="Description"
+                placeholder="Optional details..."
+                rows={3}
+                value={formData.description}
+                onChange={(value) => setFormData(f => ({ ...f, description: value }))}
+              />
 
               <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-medium text-deep-400 mb-1.5">Status</label>
-                  <select
-                    className="input-field w-full"
-                    value={formData.status}
-                    onChange={e => setFormData(f => ({ ...f, status: e.target.value as TaskStatus }))}
-                  >
-                    <option value="todo">To Do</option>
-                    <option value="in_progress">In Progress</option>
-                    <option value="under_review">Under Review</option>
-                    <option value="completed">Completed</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-deep-400 mb-1.5">Priority</label>
-                  <select
-                    className="input-field w-full"
-                    value={formData.priority}
-                    onChange={e => setFormData(f => ({ ...f, priority: e.target.value as TaskPriority }))}
-                  >
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                    <option value="critical">Critical</option>
-                  </select>
-                </div>
+                <Select
+                  label="Status"
+                  selectedKey={formData.status}
+                  onSelectionChange={(key) => setFormData(f => ({ ...f, status: key as TaskStatus }))}
+                >
+                  <SelectItem id="todo" label="To Do" />
+                  <SelectItem id="in_progress" label="In Progress" />
+                  <SelectItem id="under_review" label="Under Review" />
+                  <SelectItem id="completed" label="Completed" />
+                </Select>
+                <Select
+                  label="Priority"
+                  selectedKey={formData.priority}
+                  onSelectionChange={(key) => setFormData(f => ({ ...f, priority: key as TaskPriority }))}
+                >
+                  <SelectItem id="low" label="Low" />
+                  <SelectItem id="medium" label="Medium" />
+                  <SelectItem id="high" label="High" />
+                  <SelectItem id="critical" label="Critical" />
+                </Select>
               </div>
 
               <DatePicker
@@ -249,12 +245,12 @@ export default function Tasks() {
               )}
 
               <div className="flex items-center justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setShowForm(false)} className="btn btn-ghost text-xs px-4 py-2 rounded-lg">
+                <Button type="button" color="secondary" size="md" onClick={() => setShowForm(false)}>
                   Cancel
-                </button>
-                <button type="submit" disabled={creating} className="btn btn-primary text-xs px-5 py-2 rounded-lg">
+                </Button>
+                <Button type="submit" color="primary" size="md" isLoading={creating}>
                   {creating ? 'Creating...' : 'Create Task'}
-                </button>
+                </Button>
               </div>
             </form>
           </div>
@@ -274,7 +270,7 @@ export default function Tasks() {
                   <column.icon className="h-4 w-4 text-deep-400" />
                   <h3 className="text-xs font-bold text-deep-50 uppercase tracking-wider">{column.title}</h3>
                 </div>
-                <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-surface-warm px-1.5 text-[10px] font-bold text-deep-400">
+                <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-surface px-1.5 text-[10px] font-bold text-deep-400">
                   {column.count}
                 </span>
               </div>
@@ -294,9 +290,10 @@ export default function Tasks() {
                         {(provided) => {
                           const { style, ...draggableProps } = provided.draggableProps
                           return (
-                            <div
+                            <Card
                               ref={provided.innerRef}
-                              className={`glass-card !p-3 !rounded-lg transition-all hover:border-accent/30 ${editable ? 'cursor-grab' : 'cursor-not-allowed opacity-80'}`}
+                              noPadding
+                              className={`p-3 hover:border-accent/30 hover:shadow-md ${editable ? 'cursor-grab' : 'cursor-not-allowed opacity-80'}`}
                               {...draggableProps}
                               {...provided.dragHandleProps}
                               style={style as React.CSSProperties}
@@ -311,7 +308,7 @@ export default function Tasks() {
                               )}
 
                               <div className="flex items-center justify-between mt-2 pt-2 border-t border-border-cream">
-                                {getPriorityBadge(task.priority)}
+                                {getPriorityPill(task.priority)}
                                 {task.due_date && (
                                   <div className="flex items-center gap-1 text-[10px] text-deep-400">
                                     <Clock className="h-3 w-3" />
@@ -326,21 +323,21 @@ export default function Tasks() {
                               </div>
 
                               <div className="flex items-center gap-1.5 mt-2">
-                                <div className="flex h-5 w-5 items-center justify-center rounded-full bg-accent text-[8px] font-bold text-white">
+                                <div className="flex h-5 w-5 items-center justify-center rounded-full bg-accent text-[8px] font-bold text-primary-foreground">
                                   {task.section_id ? 'CA' : task.project_id ? 'PT' : 'PS'}
                                 </div>
                                 <span className="text-[10px] text-deep-400 truncate">
                                   {taskContextLabel(task)}
                                 </span>
                               </div>
-                            </div>
+                            </Card>
                           )
                         }}
                       </Draggable>
                       )
                     })}
                     {columnTasks.length === 0 && (
-                      <div className="rounded-xl border border-dashed border-border-warm bg-surface px-3 py-8 text-center">
+                      <div className="rounded-lg border border-dashed border-border-warm bg-surface px-3 py-8 text-center">
                         <p className="text-xs font-semibold text-deep-300">No tasks here</p>
                         <p className="mt-1 text-[11px] text-deep-400">Drag a card into this column or add a new task.</p>
                       </div>

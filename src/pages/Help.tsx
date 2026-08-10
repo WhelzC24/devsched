@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { Accordion } from '@/components/base/accordion/accordion'
+import { Pill } from '@/components/base/badges/pill'
 
 const faqs = [
   {
@@ -35,60 +36,43 @@ const faqs = [
   },
 ]
 
+const shortcuts = [
+  { action: 'New Task', keys: 'Ctrl + T' },
+  { action: 'Quick Search', keys: 'Ctrl + K' },
+  { action: 'Go to Dashboard', keys: 'Ctrl + 1' },
+  { action: 'Go to Tasks', keys: 'Ctrl + 2' },
+]
+
 export default function Help() {
-  const [openIndex, setOpenIndex] = useState<number | null>(null)
-
-  const toggle = (i: number) => setOpenIndex(openIndex === i ? null : i)
-
   return (
     <div className="space-y-5">
       <header className="flex items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-deep-50 tracking-tight">Help & FAQ</h1>
+          <h1 className="text-2xl font-bold text-deep-50 tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>Help & FAQ</h1>
           <p className="mt-1 text-sm text-deep-300">Common questions and how-to guides for DevSched</p>
         </div>
       </header>
 
-      <section className="rounded-2xl border border-border-cream bg-surface px-5">
-        <div className="divide-y divide-border-cream">
-          {faqs.map((faq, i) => (
-            <div key={i}>
-              <button
-                onClick={() => toggle(i)}
-                className="flex w-full items-center justify-between gap-4 py-4 text-left"
-              >
-                <span className="text-sm font-medium text-deep-100">{faq.q}</span>
-                <span className={`text-deep-400 transition-transform ${openIndex === i ? 'rotate-180' : ''}`}>
-                  ▼
-                </span>
-              </button>
-              {openIndex === i && (
-                <div className="pb-4 text-xs text-deep-300 leading-relaxed">{faq.a}</div>
-              )}
+      <Accordion>
+        {faqs.map((faq, i) => (
+          <Accordion.Item key={i} id={`faq-${i}`} title={faq.q}>
+            {faq.a}
+          </Accordion.Item>
+        ))}
+      </Accordion>
+
+      <section className="rounded-lg border border-border-cream bg-surface px-5 py-5">
+        <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-deep-400 mb-3">Keyboard Shortcuts</h2>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {shortcuts.map((shortcut) => (
+            <div
+              key={shortcut.action}
+              className="flex items-center justify-between rounded-md border border-border-cream bg-surface-warm/30 px-3 py-2"
+            >
+              <span className="text-xs text-deep-300">{shortcut.action}</span>
+              <Pill color="neutral" size="sm" className="font-mono">{shortcut.keys}</Pill>
             </div>
           ))}
-        </div>
-      </section>
-
-      <section className="rounded-2xl border border-border-cream bg-surface px-5 py-5">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-deep-400 mb-3">Keyboard Shortcuts</h2>
-        <div className="grid gap-2 text-xs text-deep-300 sm:grid-cols-2">
-          <div className="flex items-center justify-between rounded-lg bg-surface-warm/30 px-3 py-2">
-            <span>New Task</span>
-            <kbd className="rounded border border-border-warm bg-surface px-2 py-0.5 text-[11px] font-mono">Ctrl + T</kbd>
-          </div>
-          <div className="flex items-center justify-between rounded-lg bg-surface-warm/30 px-3 py-2">
-            <span>Quick Search</span>
-            <kbd className="rounded border border-border-warm bg-surface px-2 py-0.5 text-[11px] font-mono">Ctrl + K</kbd>
-          </div>
-          <div className="flex items-center justify-between rounded-lg bg-surface-warm/30 px-3 py-2">
-            <span>Go to Dashboard</span>
-            <kbd className="rounded border border-border-warm bg-surface px-2 py-0.5 text-[11px] font-mono">Ctrl + 1</kbd>
-          </div>
-          <div className="flex items-center justify-between rounded-lg bg-surface-warm/30 px-3 py-2">
-            <span>Go to Tasks</span>
-            <kbd className="rounded border border-border-warm bg-surface px-2 py-0.5 text-[11px] font-mono">Ctrl + 2</kbd>
-          </div>
         </div>
       </section>
     </div>

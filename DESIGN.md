@@ -252,16 +252,28 @@ Admin sections:
 
 ### `/auth`
 
-The auth page is a split editorial landing surface on large screens and a centered form on smaller screens.
+The auth page is a split editorial landing surface on large screens and a centered form on smaller screens, rebuilt on the shared Learnify base primitives (`Button`, `InputBase`, `Card`, `Pill`, `SegmentedControl`).
 
-- Background: subtle maroon grid — 3% lines at 48px spacing plus a faint radial glow (right form panel), plus the site-wide ambient background (`.ambient-bg`, see Motion & Ambient Background below) showing through
-- Desktop hero (`lg:` and up): large Vollkorn headline "Plan smarter. Deliver on time." over the plain auth-bg canvas — no photograph; the ambient blobs are the sole background motion; hidden below `lg`
-- Form width: max `400px`
-- Form entry animation: 0.4s fade/translate up
-- Mode control: segmented three-way switch in a light slate panel
-- Demo cards: dashed role cards using amber/student, navy/instructor, emerald/admin
-- Social login divider: centered label over hairline rule
-- CTA: full-width maroon button with arrow motion on hover
+- Background: warm coral grid (`.auth-bg`, 3% lines at 48px spacing plus a faint radial glow) layered under the site-wide ambient background
+- Desktop hero (`lg:` and up): Kodchasan bold headline "Plan smarter. Deliver on time." over the plain auth-bg canvas — no photograph; the ambient blobs are the sole background motion; hidden below `lg`
+- Form width: max `400px`, panel radius bumped to `rounded-xl` (28px, hero-panel tier)
+- Form entry animation: 0.4s fade/translate up (`.auth-form-card`)
+- Mode control: `SegmentedControl` (pill variant) two-way Sign In / Register switch, full width — replaces the old ad-hoc tab buttons; the whole card (including this control) flips as one unit
+- 3D flip transition (unchanged mechanic): `framer-motion` `AnimatePresence` rotates the card ±90° on `rotateY` keyed on `mode`, direction set by which control was pressed; falls back to a plain opacity crossfade under `useReducedMotion()`
+- Demo cards: `Card` tinted variants keyed to `ROLE_ACCENT` — student=coral (`variant="coral"`), instructor=gold (`variant="gold"`), admin=emerald (`bg-emerald/8` override — Card has no built-in emerald variant), each `interactive` with a `Pill` role label and a "Click to autofill" hover hint
+- Form fields: `InputBase` with a leading lucide icon; password field keeps a manually positioned show/hide toggle inside the field
+- "Forgot password?" and the mode-switch footer links use `Button color="link-color"` (coral text, no chrome)
+- Social login: `Button color="secondary"` with the inline multi-color Google mark, under a centered "or continue with" divider
+- CTA: full-width `Button color="primary"` (coral) with a trailing arrow icon and a built-in loading spinner
+
+### `/auth/forgot-password`
+
+Standalone public route (not behind `ProtectedRoute`) that reuses the `/auth` portal's hero/card shell and owns the full email → `resetPasswordForEmail` → confirmation flow.
+
+- Same split hero / centered-form layout, `auth-bg`, and `.auth-form-card` entry animation as `/auth`
+- Static (non-flipping) `rounded-xl` panel — no mode switch, just a `Button color="link-color"` "Back to Sign In" link, headline, and a single `InputBase` email field
+- Submit: full-width `Button color="primary"` with a mail icon and loading state
+- Confirmation state swaps the form for a centered emerald icon badge, "Check your inbox" message with the submitted email echoed back, and a `Button color="ghost"` "Back to Sign In" action
 
 ### Student `/dashboard`
 
@@ -299,23 +311,27 @@ Courses is a simple academic card catalog.
 
 ### `/courses/:courseId`
 
-Course Workspace is the native Classroom-inspired academic workspace.
+Course Workspace is the native Classroom-inspired academic workspace, rebuilt on the shared Learnify base primitives (`Card`, `Pill`, `Button`, `Input`, `Textarea`, `Select`, `Checkbox`, `Avatar`, `ProgressBar`).
 
-- Header starts with `Back to courses`, course code, title, instructor, and compact counts for assignments/materials/students
-- Course Stream uses post cards with author, timestamp, and uppercase post-type pill
-- Instructor actions are embedded where they are needed: `Publish Post`, `Create Assignment`, and `Add Material`
-- Assignments show due date, priority, submission counts, submitted/graded state, and review controls
-- Student view shows submission status, grade/feedback when available, and `Submit Assignment`
-- Materials use simple title/link/description cards instead of a separate resource library metaphor
-- Roster panel shows enrolled students with names/emails
-- Footer note labels it as a native Classroom module, not an external API integration
+- Header `Card` starts with `Back to courses`, a coral `Pill` course code, title, and neutral `Pill`s for year/section/instructor (plus a coral Class Code `Pill`, instructor/admin only), with a compact 3-up assignments/materials/students count strip
+- Course Stream `Card` uses bordered post articles with author, timestamp, and an uppercase type `Pill` (`info` for announcements, `purple` for discussions); instructor composer uses `Input` (title) + `Textarea` (body) + `Button` (`Publish Post`)
+- Assignments `Card` composer uses `Input` (title), `Select`/`SelectItem` (priority), and the existing `DatePicker` (due date); each assignment article shows a neutral due-date `Pill`, a semantic priority `Pill` (`priorityPillColor`: success/warning/error), and a submission-count `Pill`
+- Student view shows a semantic submission-status `Pill` (`submissionPillColor`: info/warning/success for submitted/returned/graded), grade/feedback when available, and a `Textarea` + `Button` (`Submit Assignment`) when ungraded
+- Instructor review row uses `Input` (grade), `Input` (feedback), and a `Button` (`Review`) per submission
+- Priority Matrix `Card` (instructor/admin only) lists urgent assignments and projects as linked rows with an urgency `Pill`
+- Student Progress `Card` (instructor/admin only) lists per-student assignment/project stats with a status `Pill` and a `ProgressBar` for average project completion
+- Materials `Card` composer uses `Input` (title/link) + `Textarea` (note) + `Button` (`Add Material`); materials render as simple title/link/description rows instead of a separate resource library metaphor
+- Roster `Card` shows enrolled students as `Avatar` (initials) + name/email rows
+- Course Projects `Card` composer uses `Input`, `Select`/`SelectItem` (project type, group leader), the existing `DatePicker`, and `Checkbox` rows for group member selection; each project renders a `ProgressBar` and task/member stats, linking to its `/projects/:projectId` workspace
+- Footer `Card` labels it as a native Classroom module, not an external API integration
 
 ### Student `/progress`
 
-Progress is currently a sparse empty-state screen.
+Progress is a task-completion dashboard that degrades to a calm empty state when the student has no tasks yet.
 
-- Header: "Track your task completion and course progress"
-- Empty state: "No tasks yet" with action-oriented explanation
+- Header: "Track your task completion and workload progress"
+- Empty state (zero tasks): dashed-border `Card` with a muted chart icon, "No tasks yet" title, and copy pointing to the next action — create a task from My Tasks, a course assignment, or a project
+- With data: four `stat-card` metrics (Completion Rate, In Progress, Pending, Events), a Task Status Overview card with a segmented completion bar plus `Pill` legend (dot variant, warning/coral/success), and a Workload Breakdown card listing each task context (Personal/Course/Project) with a `ProgressBar`
 - Uses the same shell/card spacing as dashboard routes
 
 ### Student `/priority-matrix`
@@ -330,46 +346,49 @@ Priority Matrix is an Eisenhower board.
 
 ### Student `/resources`
 
-Resources combines upload, link, and reference library patterns.
+Resources is a private file-upload surface backed directly by Supabase Storage — it does not include a task-linking area or a curated tools/documentation library; those are out of scope for the current data model.
 
-- Upload card references Supabase Storage and task linking
-- Uploaded files section uses table/list language but currently shows loading state
-- Link-to-task area has Add Link CTA
-- Resource library grouped into Documentation, Tools, Academic, Learning categories
+- Dashed-border `Card` upload dropzone with a coral-tinted icon roundel, drag-free click-to-browse button, and privacy note ("stored privately in your own space")
+- Uploaded Files section header carries a neutral `Pill` file-count badge
+- Loading state uses `ListSkeleton`; empty state is a dashed-border `Card` with calm copy ("No files uploaded yet")
+- Each uploaded file renders as an interactive `Card` (open/delete icon actions) tagged with a data-driven category `Pill` (Document/Image/Archive/Data/File) derived from the file's stored MIME type, plus formatted size
 
 ### Student `/notifications`
 
 Notifications is a tabbed inbox.
 
-- Header shows unread count
-- Filter tabs: All, Deadlines, Collaborative, System, Institutional, Read
-- Empty/loading state is compact and centered inside the content flow
+- Header shows a coral `Pill` unread-count badge next to the title, plus a `Button` (`color="tertiary"`) "Mark All Read" action when unread items exist
+- Filter tabs use the `SegmentedControl` primitive (`pill` variant): All, Deadlines, Collaborative, System, Institutional, Read
+- Each notification is an interactive `Card` (clickable only while unread, marks read on click) with a type-colored icon roundel and a matching decorative/semantic `Pill` naming the notification type
+- Empty/loading state is a dashed-border `Card` with calm, filter-aware copy (e.g. "No notifications in Deadlines")
 
 ### Student `/profile`
 
-Profile is a settings form plus account summary.
+Profile is a settings form plus account summary, rebuilt on the Learnify base component library.
 
-- Prominent amber incomplete-profile warning when required fields are missing
-- Profile card includes initials avatar, role pill, personal information form
-- Summary card shows role, department, membership, status
-- Password and account settings sections follow the same card language
-- Danger zone uses destructive copy and red action treatment
+- Amber incomplete-profile warning banner (`rounded-lg`, `bg-amber/8`) lists exactly which required fields are missing; still gates on the same `emptyFields`/`isIncomplete` logic as before, unchanged.
+- Profile card (`Card` primitive) shows a coral gradient banner behind a circular `Avatar` (initials fallback, `size="2xl"`) filled with the signed-in user's `ROLE_ACCENT` solid color (coral/gold/emerald for student/instructor/admin) and a white `ring-4 ring-surface` border, so the same page renders correctly for all three roles.
+- Role badge is a `Pill` (`coral` for student, `gold` for instructor, `success`/emerald for admin, uppercase) next to the account email.
+- Personal Information card uses `Input` (leading icon, label, hint) for Full Name/Email(disabled)/Department/Student ID, and `Select`/`SelectItem` for Year Level and the admin-managed (disabled) Section field — replacing the old raw `<input>`/`<select>` + `input-field` markup.
+- Academic Summary renders the same read-only role/course/year/section/member-since/status tiles inside a `Card`, now on `rounded-md` tiles.
+- Change Password and Account Settings (Preferences/Help quick links) keep their original Supabase `auth.updateUser` flow and copy, restyled onto `Card` + `Input` + `Button` (`color="secondary"`).
+- Danger Zone keeps its own rose-tinted panel (not a `Card` variant — no destructive tint exists in the shared variant set) with a `Button color="secondary-destructive"` Delete Account action.
 
 ### Student `/preferences`
 
-Preferences is a compact settings list.
+Preferences is a compact settings list, rebuilt on the shared base `Toggle` component.
 
-- Rows combine title, explanatory text, and toggle switch
-- Toggles follow the maroon track/thumb system
-- Copy is plain and direct: email notifications, weekly digest, dark mode, compact lists
+- Rows combine an accent-tinted icon chip, title, explanatory text, and the base `Toggle` (`@/components/base/toggle/toggle`) in place of the old hand-rolled `.toggle-switch` markup — same coral track/thumb (`bg-brand-solid`, remapped to coral) either way, now sourced from the shared component library instead of a page-local duplicate.
+- `loadSettings`/`persistSettings`/`isDarkModeEnabled` (`preferencesStorage.ts`) and the dark-mode `document.documentElement.classList.toggle('dark', …)` side effect are untouched.
+- Copy is plain and direct: currently just Dark Mode, following the same `Setting[]` shape so more rows drop in without markup changes.
 
 ### Student `/help`
 
-Help is an FAQ and shortcut reference.
+Help is an FAQ and shortcut reference, rebuilt on the shared `Accordion` component.
 
-- Accordion-style FAQ list uses chevron affordances
-- Keyboard shortcuts are rendered as compact command rows
-- Uses calm documentation tone rather than marketing copy
+- FAQ list uses `Accordion`/`Accordion.Item` (`@/components/base/accordion/accordion`, React Aria disclosure group) instead of the old hand-rolled `openIndex` state + `▼` glyph — each row expands/collapses independently with the shared chevron-rotate affordance.
+- Keyboard shortcuts render as compact bordered rows (`rounded-md border border-border-cream`) with the key combo in a `Pill` (`color="neutral"`, monospace) instead of a bare `<kbd>` tag.
+- Uses calm documentation tone rather than marketing copy.
 
 ## Instructor Frontends
 

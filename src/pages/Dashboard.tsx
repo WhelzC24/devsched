@@ -7,6 +7,11 @@ import { supabase } from '../lib/supabase'
 import { getCurrentProfile } from '../lib/profilePii'
 import RecentAlertsCard from './RecentAlertsCard'
 import { getDashboardGroupProjects, type DashboardGroupProject } from './dashboardGroupProjects'
+import { Card } from '@/components/base/card/card'
+import { Pill, type PillColor } from '@/components/base/badges/pill'
+import { ProgressBar } from '@/components/base/progress-bar/progress-bar'
+import { AvatarStack } from '@/components/base/avatar/avatar-stack'
+import { Button } from '@/components/base/buttons/button'
 import {
   ClipboardList, AlarmClock, Handshake, CheckCircle2, Plus,
   AlertTriangle
@@ -215,14 +220,15 @@ export default function Dashboard() {
           <p className="mt-1 text-sm text-deep-300">{format(new Date(), 'EEEE, MMMM d, yyyy')}</p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            onClick={() => navigate(`/tasks?new=1${search ? '&' + search.slice(1) : ''}`)}
-            className="btn btn-primary py-2 px-4 text-xs flex items-center gap-1.5"
+          <Button
+            size="sm"
+            color="primary"
+            iconLeading={Plus}
             aria-label="Create new task"
+            onPress={() => navigate(`/tasks?new=1${search ? '&' + search.slice(1) : ''}`)}
           >
-            <Plus size={14} />
             New Task
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -230,7 +236,7 @@ export default function Dashboard() {
       {profileIncomplete && (
         <Link
           to="/profile"
-          className="flex items-start gap-3 rounded-xl border border-amber/30 bg-amber/8 px-5 py-4 hover:bg-amber/10 transition-colors"
+          className="flex items-start gap-3 rounded-lg border border-amber/30 bg-amber/8 px-5 py-4 hover:bg-amber/10 transition-colors"
         >
           <AlertTriangle className="h-5 w-5 text-amber mt-0.5 shrink-0" />
           <div className="space-y-1">
@@ -246,25 +252,25 @@ export default function Dashboard() {
       {/* Stats cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          { icon: ClipboardList, label: 'Tasks Today', value: todayTasks.length.toString(), sub: `${todayTasks.filter(t => t.status === 'todo').length} open`, color: 'text-accent', bg: 'bg-accent/8' },
-          { icon: AlarmClock, label: 'Due This Week', value: dueThisWeek.length.toString(), sub: `${highPriorityThisWeek.length} high priority`, color: 'text-amber', bg: 'bg-amber/8' },
-          { icon: Handshake, label: 'Course Projects', value: groupProjects.length.toString(), sub: `${groupProjects.filter(p => p.progress < 100).length} active`, color: 'text-emerald', bg: 'bg-emerald/8' },
-          { icon: CheckCircle2, label: 'Completed', value: `${completionRate}%`, sub: `${completedTasks.length} tasks done`, color: 'text-emerald', bg: 'bg-emerald/8' },
+          { icon: ClipboardList, label: 'Tasks Today', value: todayTasks.length.toString(), sub: `${todayTasks.filter(t => t.status === 'todo').length} open`, bg: 'bg-accent/8', iconColor: 'text-accent' },
+          { icon: AlarmClock, label: 'Due This Week', value: dueThisWeek.length.toString(), sub: `${highPriorityThisWeek.length} high priority`, bg: 'bg-amber/8', iconColor: 'text-amber' },
+          { icon: Handshake, label: 'Course Projects', value: groupProjects.length.toString(), sub: `${groupProjects.filter(p => p.progress < 100).length} active`, bg: 'bg-emerald/8', iconColor: 'text-emerald' },
+          { icon: CheckCircle2, label: 'Completed', value: `${completionRate}%`, sub: `${completedTasks.length} tasks done`, bg: 'bg-emerald/8', iconColor: 'text-emerald' },
         ].map((stat, i) => (
-          <div key={i} className="stat-card">
+          <Card key={i} className="p-4">
             <div className="flex items-start justify-between mb-3">
               <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${stat.bg}`}>
-                <stat.icon className={`h-[18px] w-[18px] ${stat.color}`} />
+                <stat.icon className={`h-[18px] w-[18px] ${stat.iconColor}`} />
               </div>
             </div>
-            <div className="text-2xl font-bold text-deep-50 mb-0.5">{stat.value}</div>
+            <div className="text-2xl font-bold text-accent mb-0.5">{stat.value}</div>
             <div className="text-[11px] font-medium text-deep-300">{stat.label}</div>
             <div className="text-[10px] font-medium text-deep-300 mt-1">{stat.sub}</div>
-          </div>
+          </Card>
         ))}
       </div>
 
-      <div className="glass-card p-5">
+      <Card>
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-bold text-deep-50">What Needs Attention</h3>
@@ -273,7 +279,7 @@ export default function Dashboard() {
           <Link to={`/tasks${search}`} className="text-xs font-semibold text-accent hover:text-accent-dark">View workload →</Link>
         </div>
         {attentionItems.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-6 text-center">
+          <div className="rounded-lg border border-dashed border-border-warm bg-surface px-4 py-6 text-center">
             <p className="text-sm font-medium text-deep-100">You’re all caught up.</p>
             <p className="mt-1 text-xs text-deep-300">New course work and project tasks will appear here.</p>
           </div>
@@ -282,14 +288,15 @@ export default function Dashboard() {
             {attentionItems.map(({ task, days }) => {
               const action = taskAction(task, search)
               const dueLabel = days === null ? 'No due date' : days < 0 ? `${Math.abs(days)} day${days === -1 ? '' : 's'} overdue` : days === 0 ? 'Due today' : `Due in ${days} day${days === 1 ? '' : 's'}`
+              const overdue = days !== null && days < 0
               return (
-                <Link key={task.id} to={action.href} className="rounded-xl border border-border-cream bg-surface px-4 py-3 transition-colors hover:border-accent/30">
+                <Link key={task.id} to={action.href} className="rounded-lg border border-border-cream bg-surface px-4 py-3 transition-colors hover:border-accent/30 hover:shadow-sm">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-deep-100">{task.title}</p>
                       <p className="mt-1 text-[11px] text-deep-300">{task.project_id ? 'Project task' : task.section_id ? 'Course assignment' : 'Personal task'}</p>
                     </div>
-                    <span className={`rounded px-2 py-1 text-[10px] font-semibold ${days !== null && days < 0 ? 'bg-rose/10 text-rose' : 'bg-amber/10 text-amber'}`}>{dueLabel}</span>
+                    <Pill color={overdue ? 'error' : 'warning'} size="sm">{dueLabel}</Pill>
                   </div>
                   <div className="mt-3 flex items-center justify-between text-[11px]">
                     <span className="text-deep-400">Priority: {task.priority}</span>
@@ -300,12 +307,12 @@ export default function Dashboard() {
             })}
           </div>
         )}
-      </div>
+      </Card>
 
       {/* Middle row: Tasks + Calendar */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Today's Tasks */}
-        <div className="glass-card p-5">
+        <Card>
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-bold text-deep-50">Today's Tasks</h3>
             <Link to={`/tasks${search}`} className="text-xs text-accent hover:text-accent-dark font-medium">
@@ -314,7 +321,7 @@ export default function Dashboard() {
           </div>
           <div className="space-y-1.5">
             {todayTasks.slice(0, 5).map((task) => {
-              const priorityColors: Record<string, string> = { high: 'bg-rose/8 text-rose', medium: 'bg-amber/8 text-amber', low: 'bg-emerald/8 text-emerald' }
+              const priorityColor: Record<string, PillColor> = { high: 'error', medium: 'warning', low: 'success' }
               return (
                 <div key={task.id} className="flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-accent/3 transition-colors">
                   <div className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
@@ -327,9 +334,9 @@ export default function Dashboard() {
                       {task.title}
                     </div>
                     <div className="flex items-center gap-2 mt-0.5">
-                      <span className={`tag-pill text-[9px] ${priorityColors[task.priority] || 'bg-surface-warm/50 text-deep-400'}`}>
+                      <Pill color={priorityColor[task.priority] || 'neutral'} size="sm" uppercase>
                         {task.priority?.toUpperCase() || 'NORMAL'}
-                      </span>
+                      </Pill>
                       <span className="text-[10px] text-deep-400">{'General'}</span>
                     </div>
                   </div>
@@ -340,16 +347,16 @@ export default function Dashboard() {
               )
             })}
             {todayTasks.length === 0 && (
-              <div className="rounded-xl border border-dashed border-deep-400/40 bg-surface px-4 py-8 text-center">
+              <div className="rounded-lg border border-dashed border-deep-400/40 bg-surface px-4 py-8 text-center">
                 <p className="text-sm font-medium text-deep-200">No tasks due today</p>
                 <p className="mt-1 text-xs text-deep-400">Nothing on your plate right now.</p>
               </div>
             )}
           </div>
-        </div>
+        </Card>
 
         {/* Calendar Widget */}
-        <div className="glass-card p-5">
+        <Card>
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-bold text-deep-50">{format(today, 'MMMM yyyy')}</h3>
             <Link to={`/calendar${search}`} className="text-xs text-accent hover:text-accent-dark font-medium">
@@ -371,7 +378,7 @@ export default function Dashboard() {
               })
               return (
                 <div key={i} className={`text-center py-1.5 rounded-lg text-xs relative ${
-                  isSelected ? 'bg-accent text-white font-bold' : 'text-deep-200 hover:bg-surface-warm/50'
+                  isSelected ? 'bg-accent text-primary-foreground font-bold' : 'text-deep-200 hover:bg-surface-warm/50'
                 }`}>
                   {day.getDate()}
                   {hasEvent && !isSelected && (
@@ -398,13 +405,13 @@ export default function Dashboard() {
               )
             })}
           </div>
-        </div>
+        </Card>
       </div>
 
-      {/* Bottom row: Schedule + Projects + Alerts */}
+      {/* Bottom row: Schedule + Group Projects + Alerts */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Today's Schedule */}
-        <div className="glass-card p-5">
+        <Card>
           <h3 className="text-sm font-bold text-deep-50 mb-4">Today's Schedule</h3>
           <div className="space-y-4">
             {scheduleItems.map((item, i) => (
@@ -419,21 +426,23 @@ export default function Dashboard() {
                   <div className="text-xs text-deep-400 mb-0.5">{item.time}</div>
                   <div className="text-sm font-medium text-deep-100">{item.title}</div>
                   <div className="text-[11px] text-deep-400 mt-0.5">{item.location}</div>
-                  <span className={`tag-pill text-[9px] mt-1.5 inline-block ${
-                    item.color === 'emerald' ? 'bg-emerald/8 text-emerald' :
-                    item.color === 'rose' ? 'bg-rose/8 text-rose' :
-                    'bg-amber/8 text-amber'
-                  }`}>{item.type}</span>
+                  <Pill
+                    size="sm"
+                    className="mt-1.5"
+                    color={item.color === 'emerald' ? 'success' : item.color === 'rose' ? 'error' : 'warning'}
+                  >
+                    {item.type}
+                  </Pill>
                 </div>
               </div>
             ))}
           </div>
-        </div>
+        </Card>
 
-        {/* Course Project Progress */}
-        <div className="glass-card p-5">
+        {/* Group Project Progress */}
+        <Card>
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-bold text-deep-50">Course Project Progress</h3>
+            <h3 className="text-sm font-bold text-deep-50">Group Project Progress</h3>
             <Link to={`/projects${search}`} className="text-xs text-accent hover:text-accent-dark font-medium">
               View All →
             </Link>
@@ -445,20 +454,23 @@ export default function Dashboard() {
                   <span className="text-xs font-medium text-deep-100">{proj.name}</span>
                   <span className="text-[11px] text-deep-400">{proj.progress}%</span>
                 </div>
-                <div className="progress-bar">
-                  <div className={`progress-bar-fill ${proj.color}`} style={{ width: `${proj.progress}%` }} />
+                <ProgressBar value={proj.progress} size="sm" fillClassName={proj.color} />
+                <div className="mt-1.5 flex items-center gap-2">
+                  {proj.members > 0 && (
+                    <AvatarStack members={Array.from({ length: proj.members }, () => ({}))} size="xs" max={4} />
+                  )}
+                  <span className="text-[10px] font-medium text-deep-400">{proj.members} member{proj.members === 1 ? '' : 's'}</span>
                 </div>
-                <div className="mt-1 text-[10px] font-medium text-deep-400">{proj.members} member{proj.members === 1 ? '' : 's'}</div>
               </Link>
             ))}
             {groupProjects.length === 0 && (
-              <div className="rounded-xl border border-dashed border-deep-400/40 bg-surface px-4 py-8 text-center">
+              <div className="rounded-lg border border-dashed border-deep-400/40 bg-surface px-4 py-8 text-center">
                 <p className="text-sm font-medium text-deep-200">No course projects yet</p>
                 <p className="mt-1 text-xs text-deep-400">Joined projects will show progress here.</p>
               </div>
             )}
           </div>
-        </div>
+        </Card>
 
         <RecentAlertsCard search={search} />
       </div>

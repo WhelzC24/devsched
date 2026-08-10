@@ -8,6 +8,15 @@ import useAuth from '../hooks/useAuth'
 import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh'
 import { supabase } from '../lib/supabase'
 import { getProfiles } from '../lib/profilePii'
+import { Card } from '@/components/base/card/card'
+import { Pill, type PillColor } from '@/components/base/badges/pill'
+import { Button } from '@/components/base/buttons/button'
+import { Input } from '@/components/base/input/input'
+import { Textarea } from '@/components/base/textarea/textarea'
+import { Select, SelectItem } from '@/components/base/select/select'
+import { Checkbox } from '@/components/base/checkbox/checkbox'
+import { Avatar } from '@/components/base/avatar/avatar'
+import { ProgressBar } from '@/components/base/progress-bar/progress-bar'
 
 type CourseSection = {
   id: string
@@ -143,11 +152,21 @@ type ProjectForm = {
   leaderId: string
 }
 
-const priorityClasses: Record<string, string> = {
-  low: 'bg-emerald/10 text-emerald-dark',
-  medium: 'bg-amber/10 text-amber',
-  high: 'bg-rose/10 text-rose',
-  critical: 'bg-rose/15 text-rose',
+function priorityPillColor(priority: string | null): PillColor {
+  switch (priority) {
+    case 'low': return 'success'
+    case 'high': return 'error'
+    case 'critical': return 'error'
+    default: return 'warning'
+  }
+}
+
+function submissionPillColor(status: AssignmentSubmission['status']): PillColor {
+  switch (status) {
+    case 'graded': return 'success'
+    case 'returned': return 'warning'
+    default: return 'info'
+  }
 }
 
 function formatDate(value: string | null) {
@@ -763,44 +782,42 @@ export default function CourseWorkspace() {
 
   return (
     <div className="space-y-5">
-      <header className="rounded-2xl border border-border-cream bg-surface p-5">
-        <Link to="/courses" className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-deep-400 hover:text-accent">
+      <Card>
+        <Link to="/courses" className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-deep-400 transition-colors hover:text-accent">
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to courses
         </Link>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <span className="rounded-md border border-accent/25 bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent-dark">
-              {course.code || 'COURSE'}
-            </span>
+            <Pill color="coral" size="sm" uppercase>{course.code || 'COURSE'}</Pill>
             <h1 className="mt-3 text-2xl font-bold tracking-tight text-deep-50">{course.name}</h1>
-            <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-deep-400">
-              <span className="rounded bg-surface-warm px-2 py-1">Year: {course.year_level || 'No year level'}</span>
-              <span className="rounded bg-surface-warm px-2 py-1">Section: {course.section || 'No section'}</span>
-              {canTeach && <span className="rounded bg-accent/10 px-2 py-1 font-semibold text-accent-dark">Class Code: {course.class_code || 'Generating...'}</span>}
-              <span className="rounded bg-surface-warm px-2 py-1">Instructor: {course.profiles?.full_name || 'Not assigned'}</span>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              <Pill size="sm" color="neutral">Year: {course.year_level || 'No year level'}</Pill>
+              <Pill size="sm" color="neutral">Section: {course.section || 'No section'}</Pill>
+              {canTeach && <Pill size="sm" color="coral">Class Code: {course.class_code || 'Generating...'}</Pill>}
+              <Pill size="sm" color="neutral">Instructor: {course.profiles?.full_name || 'Not assigned'}</Pill>
             </div>
           </div>
           <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-xl bg-surface-warm/60 px-4 py-2">
+            <div className="rounded-lg bg-surface-warm/60 px-4 py-2">
               <div className="text-lg font-bold text-deep-50">{assignments.length}</div>
               <div className="text-[10px] uppercase tracking-wider text-deep-400">Assignments</div>
             </div>
-            <div className="rounded-xl bg-surface-warm/60 px-4 py-2">
+            <div className="rounded-lg bg-surface-warm/60 px-4 py-2">
               <div className="text-lg font-bold text-deep-50">{materials.length}</div>
               <div className="text-[10px] uppercase tracking-wider text-deep-400">Materials</div>
             </div>
-            <div className="rounded-xl bg-surface-warm/60 px-4 py-2">
+            <div className="rounded-lg bg-surface-warm/60 px-4 py-2">
               <div className="text-lg font-bold text-deep-50">{roster.length}</div>
               <div className="text-[10px] uppercase tracking-wider text-deep-400">Students</div>
             </div>
           </div>
         </div>
-      </header>
+      </Card>
 
       <div className="grid gap-5 xl:grid-cols-[1.4fr_0.9fr]">
         <div className="space-y-5">
-          <section className="glass-card p-5">
+          <Card>
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-bold text-deep-50">Course Stream</h2>
@@ -810,47 +827,48 @@ export default function CourseWorkspace() {
             </div>
 
             {canTeach && (
-              <div className="mb-4 rounded-xl border border-border-cream bg-surface-warm/30 p-3">
-                <input
-                  className="input-field w-full"
+              <div className="mb-4 rounded-lg border border-border-cream bg-surface-warm/30 p-3">
+                <Input
+                  aria-label="Announcement title"
                   placeholder="Announcement title"
                   value={postForm.title}
-                  onChange={event => setPostForm(form => ({ ...form, title: event.target.value }))}
+                  onChange={value => setPostForm(form => ({ ...form, title: value }))}
                 />
-                <textarea
-                  className="input-field mt-2 min-h-[80px] w-full resize-y"
+                <Textarea
+                  aria-label="Course update"
                   placeholder="Write a course update..."
+                  rows={3}
+                  className="mt-2"
                   value={postForm.body}
-                  onChange={event => setPostForm(form => ({ ...form, body: event.target.value }))}
+                  onChange={value => setPostForm(form => ({ ...form, body: value }))}
                 />
-                <button onClick={createPost} disabled={saving || !postForm.title.trim()} className="btn btn-primary mt-2 px-3 py-2 text-xs disabled:opacity-60">
-                  <Send className="h-3.5 w-3.5" />
+                <Button color="primary" size="sm" iconLeading={Send} className="mt-2" onClick={createPost} isDisabled={saving || !postForm.title.trim()} isLoading={saving}>
                   Publish Post
-                </button>
+                </Button>
               </div>
             )}
 
             <div className="space-y-3">
               {posts.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-6 text-center text-xs text-deep-400">
+                <div className="rounded-lg border border-dashed border-border-warm bg-surface px-4 py-6 text-center text-xs text-deep-400">
                   No course posts yet.
                 </div>
               ) : posts.map(post => (
-                <article key={post.id} className="rounded-xl border border-border-cream bg-surface px-4 py-3">
+                <article key={post.id} className="rounded-lg border border-border-cream bg-surface px-4 py-3">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h3 className="text-sm font-semibold text-deep-100">{post.title}</h3>
                       <p className="mt-1 text-[11px] text-deep-400">{post.profiles?.full_name || 'Instructor'} · {formatDateTime(post.created_at)}</p>
                     </div>
-                    <span className="tag-pill bg-accent/10 text-accent-dark">{post.post_type}</span>
+                    <Pill size="sm" color={post.post_type === 'announcement' ? 'info' : 'purple'} uppercase>{post.post_type}</Pill>
                   </div>
                   {post.body && <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-deep-300">{post.body}</p>}
                 </article>
               ))}
             </div>
-          </section>
+          </Card>
 
-          <section className="glass-card p-5">
+          <Card>
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-bold text-deep-50">Assignments</h2>
@@ -860,89 +878,90 @@ export default function CourseWorkspace() {
             </div>
 
             {canTeach && (
-              <div className="mb-4 rounded-xl border border-border-cream bg-surface-warm/30 p-3">
-                <div className="grid gap-2 md:grid-cols-[1fr_150px_150px]">
-                  <input
-                    className="input-field w-full"
+              <div className="mb-4 rounded-lg border border-border-cream bg-surface-warm/30 p-3">
+                <div className="grid gap-3 md:grid-cols-[1fr_150px_150px]">
+                  <Input
+                    aria-label="Assignment title"
                     placeholder="Assignment title"
                     value={assignmentForm.title}
-                    onChange={event => setAssignmentForm(form => ({ ...form, title: event.target.value }))}
+                    onChange={value => setAssignmentForm(form => ({ ...form, title: value }))}
                   />
-                  <select
-                    className="input-field w-full"
-                    value={assignmentForm.priority}
-                    onChange={event => setAssignmentForm(form => ({ ...form, priority: event.target.value as AssignmentForm['priority'] }))}
+                  <Select
                     aria-label="Assignment priority"
+                    selectedKey={assignmentForm.priority}
+                    onSelectionChange={key => setAssignmentForm(form => ({ ...form, priority: key as AssignmentForm['priority'] }))}
                   >
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                    <option value="critical">Critical</option>
-                  </select>
+                    <SelectItem id="low" label="Low" />
+                    <SelectItem id="medium" label="Medium" />
+                    <SelectItem id="high" label="High" />
+                    <SelectItem id="critical" label="Critical" />
+                  </Select>
                   <DatePicker
                     aria-label="Assignment due date"
                     value={assignmentForm.dueDate ? parseDate(assignmentForm.dueDate) : null}
                     onChange={(newValue) => setAssignmentForm(form => ({ ...form, dueDate: newValue ? newValue.toString() : '' }))}
                   />
                 </div>
-                <textarea
-                  className="input-field mt-2 min-h-[70px] w-full resize-y"
+                <Textarea
+                  aria-label="Assignment instructions"
                   placeholder="Assignment instructions"
+                  rows={3}
+                  className="mt-2"
                   value={assignmentForm.description}
-                  onChange={event => setAssignmentForm(form => ({ ...form, description: event.target.value }))}
+                  onChange={value => setAssignmentForm(form => ({ ...form, description: value }))}
                 />
-                <button onClick={createAssignment} disabled={saving || !assignmentForm.title.trim()} className="btn btn-primary mt-2 px-3 py-2 text-xs disabled:opacity-60">
-                  <Plus className="h-3.5 w-3.5" />
+                <Button color="primary" size="sm" iconLeading={Plus} className="mt-2" onClick={createAssignment} isDisabled={saving || !assignmentForm.title.trim()} isLoading={saving}>
                   Create Assignment
-                </button>
+                </Button>
               </div>
             )}
 
             <div className="space-y-3">
               {assignments.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-6 text-center text-xs text-deep-400">
+                <div className="rounded-lg border border-dashed border-border-warm bg-surface px-4 py-6 text-center text-xs text-deep-400">
                   No course assignments yet.
                 </div>
               ) : assignments.map(assignment => {
                 const taskSubmissions = submissions.filter(submission => submission.task_id === assignment.id)
                 const mySubmission = taskSubmissions.find(submission => submission.student_id === user?.id)
                 return (
-                  <article id={`assignment-${assignment.id}`} key={assignment.id} className="rounded-xl border border-border-cream bg-surface p-4">
+                  <article id={`assignment-${assignment.id}`} key={assignment.id} className="rounded-lg border border-border-cream bg-surface p-4">
                     <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                       <div>
                         <h3 className="text-sm font-semibold text-deep-100">{assignment.title}</h3>
                         <p className="mt-1 text-xs leading-5 text-deep-400">{assignment.description || 'No description provided.'}</p>
-                        <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
-                          <span className="rounded bg-surface-warm px-2 py-1 text-deep-300">Due {formatDate(assignment.due_date)}</span>
-                          <span className={`rounded px-2 py-1 ${priorityClasses[assignment.priority || 'medium']}`}>{assignment.priority || 'medium'}</span>
-                          <span className="rounded bg-surface-warm px-2 py-1 text-deep-300">{taskSubmissions.length}/{roster.length} submitted</span>
+                        <div className="mt-3 flex flex-wrap gap-1.5">
+                          <Pill size="sm" color="neutral" dot>Due {formatDate(assignment.due_date)}</Pill>
+                          <Pill size="sm" color={priorityPillColor(assignment.priority)} uppercase>{assignment.priority || 'medium'}</Pill>
+                          <Pill size="sm" color="neutral">{taskSubmissions.length}/{roster.length} submitted</Pill>
                         </div>
                       </div>
                       {mySubmission && (
-                        <span className="tag-pill bg-emerald/10 text-emerald-dark">{mySubmission.status}</span>
+                        <Pill size="sm" color={submissionPillColor(mySubmission.status)} uppercase>{mySubmission.status}</Pill>
                       )}
                     </div>
 
                     {!canTeach && (
-                      <div className="mt-4 rounded-xl border border-border-cream bg-surface-warm/30 p-3">
+                      <div className="mt-4 rounded-lg border border-border-cream bg-surface-warm/30 p-3">
                         {mySubmission ? (
                           <div className="text-xs text-deep-300">
                             <p className="font-semibold text-deep-100">Submitted {formatDateTime(mySubmission.submitted_at)}</p>
                             <p className="mt-2 whitespace-pre-wrap">{mySubmission.content}</p>
-                            {mySubmission.feedback && <p className="mt-2 rounded-lg bg-surface px-3 py-2">Feedback: {mySubmission.feedback}</p>}
+                            {mySubmission.feedback && <p className="mt-2 rounded-md bg-surface px-3 py-2">Feedback: {mySubmission.feedback}</p>}
                             {mySubmission.grade !== null && <p className="mt-2 font-semibold text-accent-dark">Grade: {mySubmission.grade}</p>}
                           </div>
                         ) : (
                           <>
-                            <textarea
-                              className="input-field min-h-[80px] w-full resize-y"
+                            <Textarea
+                              aria-label="Assignment submission"
                               placeholder="Write your answer or paste your submission link..."
+                              rows={3}
                               value={submissionDrafts[assignment.id] || ''}
-                              onChange={event => setSubmissionDrafts(current => ({ ...current, [assignment.id]: event.target.value }))}
+                              onChange={value => setSubmissionDrafts(current => ({ ...current, [assignment.id]: value }))}
                             />
-                            <button onClick={() => submitAssignment(assignment.id)} disabled={saving || !submissionDrafts[assignment.id]?.trim()} className="btn btn-primary mt-2 px-3 py-2 text-xs disabled:opacity-60">
+                            <Button color="primary" size="sm" className="mt-2" onClick={() => submitAssignment(assignment.id)} isDisabled={saving || !submissionDrafts[assignment.id]?.trim()} isLoading={saving}>
                               Submit Assignment
-                            </button>
+                            </Button>
                           </>
                         )}
                       </div>
@@ -953,30 +972,30 @@ export default function CourseWorkspace() {
                         {taskSubmissions.map(submission => {
                           const draft = reviewDrafts[submission.id] || { grade: submission.grade?.toString() || '', feedback: submission.feedback || '' }
                           return (
-                            <div key={submission.id} className="rounded-xl border border-border-cream bg-surface-warm/30 p-3">
+                            <div key={submission.id} className="rounded-lg border border-border-cream bg-surface-warm/30 p-3">
                               <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
                                 <div className="text-xs text-deep-300">
                                   <p className="font-semibold text-deep-100">{submission.profiles?.full_name || submission.profiles?.email || 'Student'}</p>
                                   <p className="mt-1 whitespace-pre-wrap">{submission.content}</p>
                                 </div>
-                                <span className="tag-pill bg-emerald/10 text-emerald-dark">{submission.status}</span>
+                                <Pill size="sm" color={submissionPillColor(submission.status)} uppercase>{submission.status}</Pill>
                               </div>
                               <div className="mt-3 grid gap-2 md:grid-cols-[90px_1fr_auto]">
-                                <input
-                                  className="input-field py-2 text-xs"
+                                <Input
+                                  aria-label="Grade"
                                   placeholder="Grade"
                                   value={draft.grade}
-                                  onChange={event => setReviewDrafts(current => ({ ...current, [submission.id]: { ...draft, grade: event.target.value } }))}
+                                  onChange={value => setReviewDrafts(current => ({ ...current, [submission.id]: { ...draft, grade: value } }))}
                                 />
-                                <input
-                                  className="input-field py-2 text-xs"
+                                <Input
+                                  aria-label="Feedback"
                                   placeholder="Feedback"
                                   value={draft.feedback}
-                                  onChange={event => setReviewDrafts(current => ({ ...current, [submission.id]: { ...draft, feedback: event.target.value } }))}
+                                  onChange={value => setReviewDrafts(current => ({ ...current, [submission.id]: { ...draft, feedback: value } }))}
                                 />
-                                <button onClick={() => reviewSubmission(submission)} disabled={saving} className="btn btn-primary px-3 py-2 text-xs disabled:opacity-60">
+                                <Button color="primary" size="sm" onClick={() => reviewSubmission(submission)} isDisabled={saving} isLoading={saving}>
                                   Review
-                                </button>
+                                </Button>
                               </div>
                             </div>
                           )
@@ -987,12 +1006,12 @@ export default function CourseWorkspace() {
                 )
               })}
             </div>
-          </section>
+          </Card>
         </div>
 
         <aside className="space-y-5">
           {canTeach && (
-            <section className="glass-card p-5">
+            <Card>
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div>
                   <h2 className="text-sm font-bold text-deep-50">Priority Matrix</h2>
@@ -1001,28 +1020,28 @@ export default function CourseWorkspace() {
                 <CheckCircle2 className="h-4 w-4 text-amber" />
               </div>
               {instructorPriorityItems.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-6 text-center text-xs text-deep-400">No urgent course or project items.</div>
+                <div className="rounded-lg border border-dashed border-border-warm bg-surface px-4 py-6 text-center text-xs text-deep-400">No urgent course or project items.</div>
               ) : (
                 <div className="space-y-2">
                   {instructorPriorityItems.map(item => (
-                    <Link key={item.id} to={item.href} className="block rounded-xl border border-border-cream bg-surface px-3 py-3 transition-colors hover:border-accent/30">
+                    <Link key={item.id} to={item.href} className="block rounded-lg border border-border-cream bg-surface px-3 py-3 transition-colors hover:border-accent/30">
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <p className="text-xs font-semibold text-deep-100">{item.title}</p>
                           <p className="mt-1 text-[11px] text-deep-400">{item.type} · {item.detail}</p>
                         </div>
-                        <span className={`rounded px-2 py-1 text-[10px] font-semibold ${item.urgency === 'Urgent' ? 'bg-rose/10 text-rose' : 'bg-surface-warm text-deep-300'}`}>{item.urgency}</span>
+                        <Pill size="sm" color={item.urgency === 'Urgent' ? 'error' : 'neutral'} uppercase>{item.urgency}</Pill>
                       </div>
                       <p className="mt-2 text-[10px] font-semibold text-accent-dark">{item.importance}</p>
                     </Link>
                   ))}
                 </div>
               )}
-            </section>
+            </Card>
           )}
 
           {canTeach && (
-            <section className="glass-card p-5">
+            <Card>
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div>
                   <h2 className="text-sm font-bold text-deep-50">Student Progress</h2>
@@ -1031,22 +1050,21 @@ export default function CourseWorkspace() {
                 <Users className="h-4 w-4 text-emerald" />
               </div>
               {studentProgress.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-6 text-center text-xs text-deep-400">No enrolled students to monitor yet.</div>
+                <div className="rounded-lg border border-dashed border-border-warm bg-surface px-4 py-6 text-center text-xs text-deep-400">No enrolled students to monitor yet.</div>
               ) : (
                 <div className="space-y-3">
                   {studentProgress.map(student => {
                     const assignmentTotal = assignments.length
                     const projectTaskLabel = `${student.completedProjectTasks}/${student.assignedProjectTasks} project tasks done`
+                    const needsAttention = student.missingAssignments > 0 || student.overdueProjectTasks > 0
                     return (
-                      <article key={student.studentId} className="rounded-xl border border-border-cream bg-surface px-3 py-3">
+                      <article key={student.studentId} className="rounded-lg border border-border-cream bg-surface px-3 py-3">
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <p className="truncate text-xs font-semibold text-deep-100">{student.name}</p>
                             <p className="truncate text-[11px] text-deep-400">{student.email}</p>
                           </div>
-                          <span className={`rounded px-2 py-1 text-[10px] font-semibold ${student.missingAssignments || student.overdueProjectTasks ? 'bg-rose/10 text-rose' : 'bg-emerald/10 text-emerald-dark'}`}>
-                            {student.missingAssignments || student.overdueProjectTasks ? 'Needs attention' : 'On track'}
-                          </span>
+                          <Pill size="sm" color={needsAttention ? 'error' : 'success'} uppercase>{needsAttention ? 'Needs attention' : 'On track'}</Pill>
                         </div>
                         <div className="mt-3 grid grid-cols-2 gap-2 text-[10px] text-deep-400">
                           <span>{student.submittedAssignments}/{assignmentTotal} assignments submitted</span>
@@ -1059,25 +1077,17 @@ export default function CourseWorkspace() {
                           <span>{student.overdueProjectTasks} overdue task{student.overdueProjectTasks === 1 ? '' : 's'}</span>
                         </div>
                         {student.averageProjectProgress > 0 && (
-                          <div className="mt-3">
-                            <div className="mb-1 flex justify-between text-[10px] font-semibold text-deep-400">
-                              <span>Project progress</span>
-                              <span>{student.averageProjectProgress}%</span>
-                            </div>
-                            <div className="progress-bar">
-                              <div className="progress-bar-fill bg-emerald" style={{ width: `${student.averageProjectProgress}%` }} />
-                            </div>
-                          </div>
+                          <ProgressBar className="mt-3" color="success" label="Project progress" showValue value={student.averageProjectProgress} />
                         )}
                       </article>
                     )
                   })}
                 </div>
               )}
-            </section>
+            </Card>
           )}
 
-          <section className="glass-card p-5">
+          <Card>
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-bold text-deep-50">Materials</h2>
@@ -1087,19 +1097,19 @@ export default function CourseWorkspace() {
             </div>
 
             {canTeach && (
-              <div className="mb-4 space-y-2 rounded-xl border border-border-cream bg-surface-warm/30 p-3">
-                <input className="input-field w-full" placeholder="Material title" value={materialForm.title} onChange={event => setMaterialForm(form => ({ ...form, title: event.target.value }))} />
-                <input className="input-field w-full" placeholder="https://resource-link" value={materialForm.url} onChange={event => setMaterialForm(form => ({ ...form, url: event.target.value }))} />
-                <textarea className="input-field min-h-[60px] w-full resize-y" placeholder="Optional note" value={materialForm.description} onChange={event => setMaterialForm(form => ({ ...form, description: event.target.value }))} />
-                <button onClick={addMaterial} disabled={saving || !materialForm.title.trim() || !materialForm.url.trim()} className="btn btn-primary px-3 py-2 text-xs disabled:opacity-60">Add Material</button>
+              <div className="mb-4 space-y-2 rounded-lg border border-border-cream bg-surface-warm/30 p-3">
+                <Input aria-label="Material title" placeholder="Material title" value={materialForm.title} onChange={value => setMaterialForm(form => ({ ...form, title: value }))} />
+                <Input aria-label="Material link" placeholder="https://resource-link" value={materialForm.url} onChange={value => setMaterialForm(form => ({ ...form, url: value }))} />
+                <Textarea aria-label="Material note" placeholder="Optional note" rows={2} value={materialForm.description} onChange={value => setMaterialForm(form => ({ ...form, description: value }))} />
+                <Button color="primary" size="sm" onClick={addMaterial} isDisabled={saving || !materialForm.title.trim() || !materialForm.url.trim()} isLoading={saving}>Add Material</Button>
               </div>
             )}
 
             <div className="space-y-2">
               {materials.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-6 text-center text-xs text-deep-400">No materials yet.</div>
+                <div className="rounded-lg border border-dashed border-border-warm bg-surface px-4 py-6 text-center text-xs text-deep-400">No materials yet.</div>
               ) : materials.map(material => (
-                <a key={material.id} href={material.url || '#'} target="_blank" rel="noopener noreferrer" className="block rounded-xl border border-border-cream bg-surface px-3 py-3 transition-colors hover:border-accent/30">
+                <a key={material.id} href={material.url || '#'} target="_blank" rel="noopener noreferrer" className="block rounded-lg border border-border-cream bg-surface px-3 py-3 transition-colors hover:border-accent/30">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <p className="text-sm font-semibold text-deep-100">{material.title}</p>
@@ -1110,9 +1120,9 @@ export default function CourseWorkspace() {
                 </a>
               ))}
             </div>
-          </section>
+          </Card>
 
-          <section className="glass-card p-5">
+          <Card>
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-bold text-deep-50">Roster</h2>
@@ -1122,14 +1132,15 @@ export default function CourseWorkspace() {
             </div>
 
             {roster.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-6 text-center text-xs text-deep-400">No students enrolled yet.</div>
+              <div className="rounded-lg border border-dashed border-border-warm bg-surface px-4 py-6 text-center text-xs text-deep-400">No students enrolled yet.</div>
             ) : (
               <div className="space-y-2">
                 {roster.map(enrollment => (
-                  <div key={enrollment.id} className="flex items-center gap-3 rounded-xl border border-border-cream bg-surface px-3 py-2">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent-dark">
-                      {enrollment.profiles?.full_name ? initials(enrollment.profiles.full_name) : (enrollment.profiles?.email || 'S').slice(0, 2).toUpperCase()}
-                    </div>
+                  <div key={enrollment.id} className="flex items-center gap-3 rounded-lg border border-border-cream bg-surface px-3 py-2">
+                    <Avatar
+                      size="sm"
+                      initials={enrollment.profiles?.full_name ? initials(enrollment.profiles.full_name) : (enrollment.profiles?.email || 'S').slice(0, 2).toUpperCase()}
+                    />
                     <div className="min-w-0">
                       <p className="truncate text-xs font-semibold text-deep-100">{enrollment.profiles?.full_name || 'Student'}</p>
                       <p className="truncate text-[11px] text-deep-400">{enrollment.profiles?.email || 'No email'}</p>
@@ -1138,9 +1149,9 @@ export default function CourseWorkspace() {
                 ))}
               </div>
             )}
-          </section>
+          </Card>
 
-          <section className="glass-card p-5">
+          <Card>
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-bold text-deep-50">Course Projects</h2>
@@ -1150,22 +1161,21 @@ export default function CourseWorkspace() {
             </div>
 
             {canTeach && (
-              <div className="mb-4 space-y-3 rounded-xl border border-border-cream bg-surface-warm/30 p-3">
-                <input
-                  className="input-field w-full"
+              <div className="mb-4 space-y-3 rounded-lg border border-border-cream bg-surface-warm/30 p-3">
+                <Input
+                  aria-label="Project title"
                   placeholder="Project title"
                   value={projectForm.name}
-                  onChange={event => setProjectForm(form => ({ ...form, name: event.target.value }))}
+                  onChange={value => setProjectForm(form => ({ ...form, name: value }))}
                 />
-                <select
-                  className="input-field w-full"
-                  value={projectForm.projectType}
-                  onChange={event => setProjectForm(form => ({ ...form, projectType: event.target.value as ProjectForm['projectType'], memberIds: [], leaderId: '' }))}
+                <Select
                   aria-label="Project Type"
+                  selectedKey={projectForm.projectType}
+                  onSelectionChange={key => setProjectForm(form => ({ ...form, projectType: key as ProjectForm['projectType'], memberIds: [], leaderId: '' }))}
                 >
-                  <option value="individual">Individual Project</option>
-                  <option value="group">Group Project</option>
-                </select>
+                  <SelectItem id="individual" label="Individual Project" />
+                  <SelectItem id="group" label="Group Project" />
+                </Select>
                 <DatePicker
                   aria-label="Project due date"
                   value={projectForm.dueDate ? parseDate(projectForm.dueDate) : null}
@@ -1175,60 +1185,57 @@ export default function CourseWorkspace() {
                   <div>
                     <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-deep-400">Students</p>
                     {roster.length === 0 ? (
-                      <p className="rounded-lg border border-dashed border-border-warm bg-surface px-3 py-3 text-xs text-deep-400">Enroll students before creating a group project.</p>
+                      <p className="rounded-md border border-dashed border-border-warm bg-surface px-3 py-3 text-xs text-deep-400">Enroll students before creating a group project.</p>
                     ) : (
                       <div className="space-y-1.5">
                         {roster.map(enrollment => (
-                          <label key={enrollment.student_id} className="flex items-center gap-2 rounded-lg bg-surface px-3 py-2 text-xs text-deep-300">
-                            <span className="ui-checkbox">
-                              <input
-                                type="checkbox"
-                                checked={projectForm.memberIds.includes(enrollment.student_id)}
-                                onChange={() => toggleProjectMember(enrollment.student_id)}
-                              />
-                              <span className="ui-checkbox-box" />
-                            </span>
-                            {enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'}
-                          </label>
+                          <div key={enrollment.student_id} className="rounded-md bg-surface px-3 py-2">
+                            <Checkbox
+                              label={enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'}
+                              isSelected={projectForm.memberIds.includes(enrollment.student_id)}
+                              onChange={() => toggleProjectMember(enrollment.student_id)}
+                            />
+                          </div>
                         ))}
                       </div>
                     )}
                   </div>
                 )}
                 {projectForm.projectType === 'individual' ? (
-                  <p className="rounded-lg border border-dashed border-border-warm bg-surface px-3 py-3 text-xs text-deep-400">
+                  <p className="rounded-md border border-dashed border-border-warm bg-surface px-3 py-3 text-xs text-deep-400">
                     Creates one separate individual workspace for each enrolled student. Students are assigned as Owner automatically.
                   </p>
                 ) : (
-                  <select
-                    className="input-field w-full"
-                    value={projectForm.leaderId}
-                    onChange={event => setProjectForm(form => ({ ...form, leaderId: event.target.value }))}
+                  <Select
                     aria-label="Group Leader"
+                    placeholder="Select Group Leader"
+                    selectedKey={projectForm.leaderId || null}
+                    onSelectionChange={key => setProjectForm(form => ({ ...form, leaderId: key ? String(key) : '' }))}
                   >
-                    <option value="">Select Group Leader</option>
                     {roster
                       .filter(enrollment => projectForm.memberIds.includes(enrollment.student_id))
-                      .map(enrollment => <option key={enrollment.student_id} value={enrollment.student_id}>{enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'}</option>)}
-                  </select>
+                      .map(enrollment => <SelectItem key={enrollment.student_id} id={enrollment.student_id} label={enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'} />)}
+                  </Select>
                 )}
-                <button
+                <Button
+                  color="primary"
+                  size="sm"
+                  iconLeading={Plus}
                   onClick={createCourseProject}
-                  disabled={saving || !projectForm.name.trim() || (projectForm.projectType === 'group' ? !projectForm.leaderId : roster.length === 0)}
-                  className="btn btn-primary px-3 py-2 text-xs disabled:opacity-60"
+                  isDisabled={saving || !projectForm.name.trim() || (projectForm.projectType === 'group' ? !projectForm.leaderId : roster.length === 0)}
+                  isLoading={saving}
                 >
-                  <Plus className="h-3.5 w-3.5" />
                   {projectForm.projectType === 'individual' ? 'Create for All Enrolled Students' : 'Create Group Project'}
-                </button>
+                </Button>
               </div>
             )}
 
             {projects.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-6 text-center text-xs text-deep-400">No course projects yet.</div>
+              <div className="rounded-lg border border-dashed border-border-warm bg-surface px-4 py-6 text-center text-xs text-deep-400">No course projects yet.</div>
             ) : (
               <div className="space-y-2">
                 {projects.map(project => (
-                  <Link key={project.id} to={`/projects/${project.id}`} className="block rounded-xl border border-border-cream bg-surface px-3 py-3 transition-colors hover:border-accent/30">
+                  <Link key={project.id} to={`/projects/${project.id}`} className="block rounded-lg border border-border-cream bg-surface px-3 py-3 transition-colors hover:border-accent/30">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-deep-100">{project.name}</p>
@@ -1240,9 +1247,7 @@ export default function CourseWorkspace() {
                       </div>
                       <span className="text-[11px] font-semibold text-accent-dark">{project.progress}%</span>
                     </div>
-                    <div className="mt-3 progress-bar">
-                      <div className="progress-bar-fill bg-accent-light" style={{ width: `${project.progress}%` }} />
-                    </div>
+                    <ProgressBar className="mt-3" color="coral" value={project.progress} />
                     <div className="mt-2 grid grid-cols-2 gap-1 text-[10px] text-deep-400">
                       <span>{project.completedTaskCount}/{project.taskCount} tasks done</span>
                       <span>{project.openTaskCount} open</span>
@@ -1258,9 +1263,9 @@ export default function CourseWorkspace() {
                 ))}
               </div>
             )}
-          </section>
+          </Card>
 
-          <section className="glass-card p-5">
+          <Card>
             <div className="flex items-start gap-3">
               <BookOpen className="mt-0.5 h-4 w-4 text-accent" />
               <div>
@@ -1270,7 +1275,7 @@ export default function CourseWorkspace() {
                 </p>
               </div>
             </div>
-          </section>
+          </Card>
         </aside>
       </div>
     </div>

@@ -20,6 +20,12 @@ import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh'
 import { format, startOfWeek, addDays, isSameDay, isToday, parseISO } from 'date-fns'
 import { ChevronLeft, ChevronRight, Plus, X, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { Card } from '@/components/base/card/card'
+import { Button } from '@/components/base/buttons/button'
+import { Input } from '@/components/base/input/input'
+import { Textarea } from '@/components/base/textarea/textarea'
+import { Select, SelectItem } from '@/components/base/select/select'
+import { SegmentedControl } from '@/components/application/tabs/segmented-control'
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December']
 
@@ -32,11 +38,11 @@ const EVENT_TYPES: string[] = ['class', 'exam', 'deadline', 'thesis', 'instituti
 const TYPE_ORDER: Record<string, number> = { class: 0, exam: 1, deadline: 2, thesis: 3, institutional: 4 }
 
 const MOCKUP_COLORS: Record<string, { dot: string; bg: string; text: string; border: string }> = {
-  class:         { dot: 'bg-accent',          bg: 'bg-accent/8',  text: 'text-accent-dark',  border: 'border-accent/25' },
-  exam:          { dot: 'bg-accent-light',            bg: 'bg-accent-light/8',    text: 'text-accent-light',          border: 'border-accent-light/25' },
-  deadline:      { dot: 'bg-amber',           bg: 'bg-amber/8',   text: 'text-amber-dark',    border: 'border-amber/25' },
-  thesis:        { dot: 'bg-emerald',         bg: 'bg-emerald/8', text: 'text-emerald-dark',  border: 'border-emerald/25' },
-  institutional: { dot: 'bg-rose',            bg: 'bg-rose/8',    text: 'text-rose',          border: 'border-rose/25' },
+  class:         { dot: 'bg-cyan',    bg: 'bg-cyan/8',    text: 'text-cyan',        border: 'border-cyan/25' },
+  exam:          { dot: 'bg-rose',    bg: 'bg-rose/8',    text: 'text-rose-dark',   border: 'border-rose/25' },
+  deadline:      { dot: 'bg-amber',   bg: 'bg-amber/8',   text: 'text-amber-dark',  border: 'border-amber/25' },
+  thesis:        { dot: 'bg-purple',  bg: 'bg-purple/10', text: 'text-purple-dark', border: 'border-purple/25' },
+  institutional: { dot: 'bg-gold',    bg: 'bg-gold/10',   text: 'text-gold-dark',   border: 'border-gold/25' },
 }
 
 const LEGEND_LABELS: Record<string, string> = {
@@ -411,30 +417,23 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
       {!embedded && (
         <header className="flex items-start justify-end gap-4 flex-wrap">
           <div className="flex items-center gap-2">
-            {/* View mode toggle */}
-            <div className="flex rounded-lg border border-border-warm bg-surface overflow-hidden text-xs font-medium">
-              {(['day', 'week', 'month'] as const).map(v => (
-                <button
-                  key={v}
-                  onClick={() => setView(v)}
-                  className={`px-3 py-2 transition-all active:scale-95 ${
-                    view === v
-                      ? 'bg-accent text-white shadow-sm'
-                      : 'text-muted hover:text-ink hover:bg-surface-warm/60'
-                  }`}
-                >
-                  {v.charAt(0).toUpperCase() + v.slice(1)}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              aria-label="Calendar view"
+              options={[
+                { id: 'day', label: 'Day' },
+                { id: 'week', label: 'Week' },
+                { id: 'month', label: 'Month' },
+              ]}
+              selectedKeys={new Set([view])}
+              onSelectionChange={(keys) => {
+                const next = Array.from(keys)[0]
+                if (next) setView(next as 'day' | 'week' | 'month')
+              }}
+            />
             {user?.role !== 'student' && (
-              <button
-                onClick={() => setShowEventModal(true)}
-                className="flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-dark hover:-translate-y-0.5 active:scale-95 hover:shadow-md transition-all shadow-sm"
-              >
-                <Plus className="h-3.5 w-3.5" />
+              <Button size="sm" color="primary" iconLeading={Plus} onClick={() => setShowEventModal(true)}>
                 {user?.role === 'instructor' ? 'Add Class' : 'Add Event'}
-              </button>
+              </Button>
             )}
           </div>
         </header>
@@ -445,27 +444,18 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
         <div>
           {/* Month navigation */}
           <div className="flex items-center justify-between mb-3">
-            <button onClick={prevMonth} className="rounded-lg border border-border-warm bg-surface p-2 text-deep-400 hover:text-deep-100 hover:bg-surface-warm hover:scale-105 active:scale-95 transition-all">
-              <ChevronLeft className="h-4 w-4" />
-            </button>
+            <Button size="sm" color="secondary" iconLeading={ChevronLeft} aria-label="Previous month" onClick={prevMonth} />
             <div className="flex items-center gap-3">
               <h2 className="text-sm font-semibold text-ink">{MONTHS[month]} {year}</h2>
-              <button
-                onClick={goToday}
-                className="rounded-lg border border-border-warm bg-surface px-3 py-1.5 text-[11px] font-medium text-deep-400 hover:text-deep-100 hover:bg-surface-warm active:scale-95 transition-all"
-              >
-                Today
-              </button>
+              <Button size="sm" color="secondary" onClick={goToday}>Today</Button>
             </div>
-            <button onClick={nextMonth} className="rounded-lg border border-border-warm bg-surface p-2 text-deep-400 hover:text-deep-100 hover:bg-surface-warm hover:scale-105 active:scale-95 transition-all">
-              <ChevronRight className="h-4 w-4" />
-            </button>
+            <Button size="sm" color="secondary" iconLeading={ChevronRight} aria-label="Next month" onClick={nextMonth} />
           </div>
 
           <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
           {/* ========== MONTH VIEW ========== */}
           {view === 'month' && (
-            <section className="rounded-2xl border border-border-cream bg-surface shadow-sm overflow-hidden">
+            <section className="rounded-lg border border-border-cream bg-surface shadow-sm overflow-hidden">
               {/* Day headers */}
               <div className="grid grid-cols-7 border-b border-border-cream text-center">
                 {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(h => (
@@ -554,7 +544,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
 
           {/* ========== WEEK VIEW ========== */}
           {view === 'week' && (
-            <section className="rounded-2xl border border-border-warm bg-card/70 shadow-sm overflow-hidden">
+            <section className="rounded-lg border border-border-cream bg-surface shadow-sm overflow-hidden">
               <div className="grid grid-cols-7 border-b border-border-warm text-center">
                 {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((h, i) => (
                   <div key={h} className={`py-2 text-[11px] font-semibold uppercase tracking-wider ${
@@ -623,14 +613,14 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
           )}
           <DragOverlay>
             {activeDragTitle ? (
-              <div className="rounded border border-accent/40 bg-surface px-2 py-1 text-[10px] shadow-lg">{activeDragTitle}</div>
+              <div className="rounded-md border border-accent/40 bg-surface px-2 py-1 text-[10px] shadow-lg">{activeDragTitle}</div>
             ) : null}
           </DragOverlay>
           </DndContext>
 
           {/* ========== DAY VIEW ========== */}
           {view === 'day' && (
-            <section className="rounded-2xl border border-border-warm bg-card/70 p-5 shadow-sm">
+            <section className="rounded-lg border border-border-cream bg-surface p-5 shadow-sm">
               <h3 className="text-sm font-semibold text-ink mb-4">
                 {format(selectedDate, 'EEEE, MMMM d, yyyy')}
               </h3>
@@ -689,7 +679,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
         {/* ===== RIGHT PANEL ===== */}
         <div className="space-y-4">
           {/* Legend */}
-          <section className="rounded-2xl border border-border-warm bg-card/70 p-4 shadow-sm">
+          <Card noPadding className="p-4">
             <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-3">Event Legend</h3>
             <div className="space-y-2.5">
               <div className="flex items-center gap-2.5 text-xs">
@@ -706,26 +696,26 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                 )
               })}
             </div>
-          </section>
+          </Card>
 
           {/* Stats cards */}
           <section className="space-y-3">
-            <div className="rounded-2xl border border-accent/20 bg-accent/8 p-4 shadow-sm">
+            <div className="rounded-lg border border-accent/20 bg-accent/8 p-4 shadow-sm">
               <div className="text-xl font-bold text-accent-dark">{tasksThisMonth}</div>
               <div className="text-[11px] text-deep-400 font-medium uppercase tracking-wider">Tasks This Month</div>
             </div>
-            <div className="rounded-2xl border border-accent/30 bg-accent/6 p-4 shadow-sm">
-              <div className="text-xl font-bold text-accent-dark">{examsThisMonth}</div>
+            <div className="rounded-lg border border-rose/25 bg-rose/8 p-4 shadow-sm">
+              <div className="text-xl font-bold text-rose-dark">{examsThisMonth}</div>
               <div className="text-[11px] text-deep-400 font-medium uppercase tracking-wider">Exams Ahead</div>
             </div>
-            <div className="rounded-2xl border border-emerald/30 bg-emerald/6 p-4 shadow-sm">
-              <div className="text-xl font-bold text-emerald-dark">{totalEventsThisMonth}</div>
+            <div className="rounded-lg border border-purple/25 bg-purple/10 p-4 shadow-sm">
+              <div className="text-xl font-bold text-purple-dark">{totalEventsThisMonth}</div>
               <div className="text-[11px] text-deep-400 font-medium uppercase tracking-wider">Events This Month</div>
             </div>
           </section>
 
           {/* Upcoming events */}
-          <section className="rounded-2xl border border-border-cream bg-surface p-4 shadow-sm">
+          <section className="rounded-lg border border-border-cream bg-surface p-4 shadow-sm">
             <h3 className="text-[11px] font-semibold uppercase tracking-wider text-deep-400 mb-3">Upcoming</h3>
             {upcomingEvents.length === 0 ? (
               <div className="rounded-xl border border-dashed border-border-warm bg-surface px-3 py-4 text-center">
@@ -763,7 +753,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
       {/* Add Event Modal */}
       {showEventModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => setShowEventModal(false)}>
-          <div className="w-full max-w-md rounded-2xl border border-border-warm bg-surface p-6 shadow-xl" onClick={e => e.stopPropagation()}>
+          <div className="w-full max-w-md rounded-xl border border-border-warm bg-surface p-6 shadow-xl" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold text-ink">{user?.role === 'instructor' ? 'New Class' : 'New Event'}</h2>
               <button onClick={() => setShowEventModal(false)} className="p-1 rounded-lg text-deep-400 hover:text-deep-100 hover:bg-surface-warm transition-colors">
@@ -771,35 +761,42 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
               </button>
             </div>
             <form onSubmit={handleAddEvent} className="space-y-3">
-              <div>
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1 block">Title *</label>
-                <input className="input-field w-full" value={eventForm.title} onChange={e => setEventForm(f => ({ ...f, title: e.target.value }))} placeholder="Event title" required />
-              </div>
-              <div>
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1 block">Description</label>
-                <textarea className="input-field w-full min-h-[60px]" value={eventForm.description} onChange={e => setEventForm(f => ({ ...f, description: e.target.value }))} placeholder="Optional description" />
-              </div>
+              <Input
+                label="Title"
+                isRequired
+                value={eventForm.title}
+                onChange={value => setEventForm(f => ({ ...f, title: value }))}
+                placeholder="Event title"
+              />
+              <Textarea
+                label="Description"
+                value={eventForm.description}
+                onChange={value => setEventForm(f => ({ ...f, description: value }))}
+                placeholder="Optional description"
+                rows={3}
+              />
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1 block">Date *</label>
                   <input className="input-field w-full" type="date" value={eventForm.event_date} onChange={e => setEventForm(f => ({ ...f, event_date: e.target.value }))} required />
                 </div>
-                <div>
-                  <label className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1 block">Type</label>
-                  <select className="input-field w-full" value={eventForm.event_type} onChange={e => setEventForm(f => ({ ...f, event_type: e.target.value }))}>
-                    {user?.role === 'instructor' ? (
-                      <option value="class">Class</option>
-                    ) : (
-                      <>
-                        <option value="institutional">Event</option>
-                        <option value="exam">Exam</option>
-                        <option value="deadline">Deadline</option>
-                        <option value="thesis">Thesis</option>
-                        <option value="class">Class</option>
-                      </>
-                    )}
-                  </select>
-                </div>
+                <Select
+                  label="Type"
+                  selectedKey={eventForm.event_type}
+                  onSelectionChange={key => setEventForm(f => ({ ...f, event_type: String(key) }))}
+                >
+                  {user?.role === 'instructor' ? (
+                    <SelectItem id="class" label="Class" />
+                  ) : (
+                    <>
+                      <SelectItem id="institutional" label="Event" />
+                      <SelectItem id="exam" label="Exam" />
+                      <SelectItem id="deadline" label="Deadline" />
+                      <SelectItem id="thesis" label="Thesis" />
+                      <SelectItem id="class" label="Class" />
+                    </>
+                  )}
+                </Select>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -811,18 +808,20 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                   <input className="input-field w-full" type="time" value={eventForm.end_time} onChange={e => setEventForm(f => ({ ...f, end_time: e.target.value }))} />
                 </div>
               </div>
-              <div>
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1 block">Location</label>
-                <input className="input-field w-full" value={eventForm.location} onChange={e => setEventForm(f => ({ ...f, location: e.target.value }))} placeholder="Room / building" />
-              </div>
+              <Input
+                label="Location"
+                value={eventForm.location}
+                onChange={value => setEventForm(f => ({ ...f, location: value }))}
+                placeholder="Room / building"
+              />
               {eventError && (
                 <div className="rounded-lg bg-rose/8 border border-rose/20 px-4 py-2.5 text-xs text-rose">{eventError}</div>
               )}
               <div className="flex gap-2 pt-1">
-                <button type="button" onClick={() => setShowEventModal(false)} className="btn btn-ghost flex-1 py-2.5 text-xs">Cancel</button>
-                <button type="submit" disabled={saving} className="btn btn-primary flex-1 py-2.5 text-xs">
+                <Button type="button" color="secondary" size="sm" className="flex-1" onClick={() => setShowEventModal(false)}>Cancel</Button>
+                <Button type="submit" color="primary" size="sm" className="flex-1" isDisabled={saving}>
                   {saving ? 'Saving...' : user?.role === 'instructor' ? 'Create Class' : 'Create Event'}
-                </button>
+                </Button>
               </div>
             </form>
           </div>
@@ -832,7 +831,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
       {/* Quick-create personal task modal (students only) */}
       {quickCreateDate && user?.role === 'student' && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => setQuickCreateDate(null)}>
-          <div className="w-full max-w-sm rounded-2xl border border-border-warm bg-surface p-6 shadow-xl" onClick={e => e.stopPropagation()}>
+          <div className="w-full max-w-sm rounded-xl border border-border-warm bg-surface p-6 shadow-xl" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold text-ink">New Personal Task</h2>
               <button onClick={() => setQuickCreateDate(null)} className="p-1 rounded-lg text-deep-400 hover:text-deep-100 hover:bg-surface-warm transition-colors">
@@ -840,26 +839,23 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
               </button>
             </div>
             <form onSubmit={handleQuickCreate} className="space-y-3">
-              <div>
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1 block">Title *</label>
-                <input
-                  className="input-field w-full"
-                  autoFocus
-                  value={quickTitle}
-                  onChange={e => setQuickTitle(e.target.value)}
-                  placeholder="e.g. Review Chapter 4"
-                  required
-                />
-              </div>
+              <Input
+                label="Title"
+                isRequired
+                autoFocus
+                value={quickTitle}
+                onChange={value => setQuickTitle(value)}
+                placeholder="e.g. Review Chapter 4"
+              />
               <div>
                 <label className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1 block">Date</label>
                 <input className="input-field w-full" type="date" value={quickCreateDate} readOnly />
               </div>
               <div className="flex gap-2 pt-1">
-                <button type="button" onClick={() => setQuickCreateDate(null)} className="btn btn-ghost flex-1 py-2.5 text-xs">Cancel</button>
-                <button type="submit" disabled={quickSaving} className="btn btn-primary flex-1 py-2.5 text-xs">
+                <Button type="button" color="secondary" size="sm" className="flex-1" onClick={() => setQuickCreateDate(null)}>Cancel</Button>
+                <Button type="submit" color="primary" size="sm" className="flex-1" isDisabled={quickSaving}>
                   {quickSaving ? 'Adding...' : 'Add Task'}
-                </button>
+                </Button>
               </div>
             </form>
           </div>

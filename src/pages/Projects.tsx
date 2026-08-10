@@ -1,24 +1,21 @@
-import { useState, useEffect, useMemo } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { useState, useEffect, useCallback } from 'react'
+import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { format, parseISO } from 'date-fns'
-import { Plus, CheckCircle2, Clock, Calendar, Users, Briefcase, X, type LucideIcon } from 'lucide-react'
+import { Plus, Calendar, Briefcase, X } from 'lucide-react'
 import { toast } from 'sonner'
 import useAuth from '../hooks/useAuth'
 import TabTransition from '../components/TabTransition'
 import { getProfiles } from '../lib/profilePii'
-
-interface ProjectTab {
-  id: string
-  name: string
-  description: string | null
-  status?: 'active' | 'delayed'
-  archivedAt: string | null
-  projectType: 'individual' | 'group'
-  courseLabel: string | null
-  yearLabel: string | null
-  sectionLabel: string | null
-}
+import { Card } from '../components/base/card/card'
+import { Pill, type PillColor } from '../components/base/badges/pill'
+import { AvatarStack } from '../components/base/avatar/avatar-stack'
+import { ProgressBar } from '../components/base/progress-bar/progress-bar'
+import { Button } from '../components/base/buttons/button'
+import { Input } from '../components/base/input/input'
+import { Select, SelectItem } from '../components/base/select/select'
+import { SegmentedControl } from '../components/application/tabs/segmented-control'
+import { ROLE_ACCENT, type Role } from '../components/navConfig'
 
 type CourseSectionRef = {
   id: string
@@ -48,66 +45,38 @@ type ProjectRow = {
   course_sections: CourseSectionRef | CourseSectionRef[] | null
 }
 
-type TaskRow = {
-  title: string
+type ProjectTaskAggRow = {
+  project_id: string
   status: string | null
   due_date: string | null
-  updated_at: string | null
-  assigned_to: string | null
 }
 
-type ProjectMemberRow = {
+type ProjectMemberAggRow = {
+  project_id: string
   user_id: string
   role: string | null
 }
 
-type Milestone = {
-  phase: string
-  status: 'Completed' | 'In Progress' | 'Not Started'
-  date: string
-  dueDate: string | null
-  progress: number
-  color: string
-  tag: 'Done' | 'On Track' | 'Upcoming'
-  tagColor: string
-}
-
-type TeamMember = {
+type ProjectMemberSummary = {
   initials: string
   name: string
-  role: string
-  color: string
 }
 
-type SprintTask = {
-  title: string
+type ProjectSummary = {
+  id: string
+  name: string
+  description: string | null
   status: string | null
-  assignee: string
-  due?: string
-  completed?: string
-  color: string
-}
-
-type ActivityItem = {
-  action: string
-  time: string
-  icon: LucideIcon
-  color: string
-}
-
-function toProjectTab(project: ProjectRow): ProjectTab {
-  const course = singleCourse(project.course_sections)
-  return {
-    id: project.id,
-    name: project.name,
-    description: project.description,
-    status: project.status === 'delayed' ? 'delayed' : 'active',
-    archivedAt: project.archived_at,
-    projectType: project.project_type === 'individual' ? 'individual' : 'group',
-    courseLabel: course ? formatCourseName(course) : null,
-    yearLabel: course?.year_level ?? null,
-    sectionLabel: course?.section ?? null,
-  }
+  archivedAt: string | null
+  projectType: 'individual' | 'group'
+  courseLabel: string | null
+  yearLabel: string | null
+  sectionLabel: string | null
+  progress: number
+  taskCount: number
+  completedCount: number
+  members: ProjectMemberSummary[]
+  nextDueDate: string | null
 }
 
 function singleCourse(course: CourseSectionRef | CourseSectionRef[] | null) {
@@ -122,29 +91,58 @@ function formatCourseOption(course: CourseSectionRef) {
   return [formatCourseName(course), course.year_level ? `Year: ${course.year_level}` : null, course.section ? `Section: ${course.section}` : null].filter(Boolean).join(' | ')
 }
 
-function projectRoleLabel(role: string | null, profileRole?: string | null, projectType: 'individual' | 'group' = 'group') {
-  if (projectType === 'individual' && profileRole === 'student' && ['owner', 'manager'].includes(role || 'member')) return 'Owner'
-  if (role === 'manager') return 'Group Leader'
-  if (role === 'owner') return profileRole === 'student' ? 'Group Leader' : profileRole === 'admin' ? 'Administrator' : 'Instructor'
-  return 'Member'
+function initialsOf(name: string) {
+  return name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase() || 'PM'
+}
+
+/** On Track / At Risk / Delayed, matching the derivation instructors see on the Group Projects overview. */
+function deriveProjectStatus(status: string | null, progress: number, taskCount: number): { label: string; color: Extract<PillColor, 'success' | 'warning' | 'error'> } {
+  if (status === 'delayed' || (taskCount > 0 && progress < 30)) return { label: 'Delayed', color: 'error' }
+  if (status === 'at_risk' || (taskCount > 0 && progress >= 30 && progress < 50)) return { label: 'At Risk', color: 'warning' }
+  return { label: 'On Track', color: 'success' }
+}
+
+function buildProjectSummary(
+  row: ProjectRow,
+  tasks: ProjectTaskAggRow[],
+  members: ProjectMemberAggRow[],
+  profilesById: Map<string, { full_name: string | null; email: string | null }>,
+): ProjectSummary {
+  const course = singleCourse(row.course_sections)
+  const completedCount = tasks.filter((t) => t.status === 'completed').length
+  const progress = tasks.length > 0 ? Math.round((completedCount / tasks.length) * 100) : 0
+  const nextDueDate = tasks
+    .filter((t) => t.status !== 'completed' && t.due_date)
+    .map((t) => t.due_date as string)
+    .sort()[0] ?? null
+
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    status: row.status,
+    archivedAt: row.archived_at,
+    projectType: row.project_type === 'individual' ? 'individual' : 'group',
+    courseLabel: course ? formatCourseName(course) : null,
+    yearLabel: course?.year_level ?? null,
+    sectionLabel: course?.section ?? null,
+    progress,
+    taskCount: tasks.length,
+    completedCount,
+    members: members.map((member) => {
+      const profile = profilesById.get(member.user_id)
+      const name = profile?.full_name || profile?.email || 'Member'
+      return { initials: initialsOf(name), name }
+    }),
+    nextDueDate,
+  }
 }
 
 export default function Projects() {
-  const location = useLocation()
-  const search = location.search
   const { user } = useAuth()
-  const [activeTab, setActiveTab] = useState('')
   const [projectView, setProjectView] = useState<'active' | 'archived'>('active')
-
-  const [tabs, setTabs] = useState<ProjectTab[]>([])
-
-  const [milestones, setMilestones] = useState<Milestone[]>([])
-
-  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([])
-
-  const [sprintTasks, setSprintTasks] = useState<SprintTask[]>([])
-
-  const [activityLog, setActivityLog] = useState<ActivityItem[]>([])
+  const [projects, setProjects] = useState<ProjectSummary[]>([])
+  const [loading, setLoading] = useState(true)
 
   const [showNewProject, setShowNewProject] = useState(false)
   const [newProjectName, setNewProjectName] = useState('')
@@ -184,170 +182,77 @@ export default function Projects() {
     void Promise.resolve().then(fetchCourseOptions)
   }, [user])
 
-  useEffect(() => {
-    async function fetchProjects() {
-      const { data } = await supabase
-        .from('projects')
-        .select('id, name, description, status, archived_at, project_type, section_id, course_sections(id, name, code, year_level, section)')
-        .order('created_at', { ascending: true })
+  const loadProjects = useCallback(async () => {
+    const { data } = await supabase
+      .from('projects')
+      .select('id, name, description, status, archived_at, project_type, section_id, course_sections(id, name, code, year_level, section)')
+      .order('created_at', { ascending: true })
 
-      if (data) {
-        const mapped = (data as ProjectRow[]).map(toProjectTab)
-        setTabs(mapped)
-        setActiveTab(current => current || mapped[0]?.id || '')
-      }
-    }
-    fetchProjects()
+    const rows = (data ?? []) as ProjectRow[]
+    const ids = rows.map(row => row.id)
+
+    const [tasksResult, membersResult] = await Promise.all([
+      ids.length
+        ? supabase.from('tasks').select('project_id, status, due_date').in('project_id', ids)
+        : Promise.resolve({ data: [] as ProjectTaskAggRow[] }),
+      ids.length
+        ? supabase.from('project_members').select('project_id, user_id, role').in('project_id', ids)
+        : Promise.resolve({ data: [] as ProjectMemberAggRow[] }),
+    ])
+
+    const taskRows = (tasksResult.data ?? []) as ProjectTaskAggRow[]
+    const memberRows = (membersResult.data ?? []) as ProjectMemberAggRow[]
+    const profilesById = await getProfiles(memberRows.map(member => member.user_id))
+
+    const tasksByProject = new Map<string, ProjectTaskAggRow[]>()
+    for (const task of taskRows) tasksByProject.set(task.project_id, [...(tasksByProject.get(task.project_id) ?? []), task])
+
+    const membersByProject = new Map<string, ProjectMemberAggRow[]>()
+    for (const member of memberRows) membersByProject.set(member.project_id, [...(membersByProject.get(member.project_id) ?? []), member])
+
+    setProjects(rows.map(row => buildProjectSummary(row, tasksByProject.get(row.id) ?? [], membersByProject.get(row.id) ?? [], profilesById)))
+    setLoading(false)
   }, [])
 
-  const visibleTabs = useMemo(
-    () => tabs.filter(tab => projectView === 'archived' ? Boolean(tab.archivedAt) : !tab.archivedAt),
-    [projectView, tabs]
-  )
-  const activeProjectType = useMemo(() => tabs.find(tab => tab.id === activeTab)?.projectType, [activeTab, tabs])
-
   useEffect(() => {
-    let cancelled = false
-    queueMicrotask(() => {
-      if (!cancelled && !visibleTabs.some(tab => tab.id === activeTab)) setActiveTab(visibleTabs[0]?.id || '')
-    })
-    return () => { cancelled = true }
-  }, [activeTab, visibleTabs])
+    void Promise.resolve().then(loadProjects)
+  }, [loadProjects])
 
-  useEffect(() => {
-    if (!activeTab) return
-    let cancelled = false
+  const visibleProjects = projects.filter(project => projectView === 'archived' ? Boolean(project.archivedAt) : !project.archivedAt)
+  const roleAccent = ROLE_ACCENT[(user?.role as Role) ?? 'student']
 
-    async function fetchMilestones() {
-      const { data } = await supabase
-        .from('tasks')
-        .select('*')
-        .eq('project_id', activeTab)
-        .order('created_at', { ascending: true })
-
-      if (cancelled) return
-      if (data) {
-        const mapped = (data as TaskRow[]).map((t) => {
-          const status: Milestone['status'] = t.status === 'completed' ? 'Completed' : t.status === 'in_progress' ? 'In Progress' : 'Not Started'
-          const tag: Milestone['tag'] = t.status === 'completed' ? 'Done' : t.status === 'in_progress' ? 'On Track' : 'Upcoming'
-          return {
-            phase: t.title,
-            status,
-            date: t.due_date ? `Due ${format(parseISO(t.due_date), 'MMM d')}` : '',
-            dueDate: t.due_date,
-            progress: t.status === 'completed' ? 100 : t.status === 'in_progress' ? 50 : 0,
-            color: t.status === 'completed' ? 'bg-emerald' : t.status === 'in_progress' ? 'bg-accent' : 'bg-deep-400',
-            tag,
-            tagColor: t.status === 'completed' ? 'bg-emerald/8 text-emerald-dark' : t.status === 'in_progress' ? 'bg-accent/8 text-accent-dark' : 'bg-amber/8 text-amber-dark',
-          }
-        })
-        setMilestones(mapped)
-      } else {
-        setMilestones([])
-      }
+  async function createProject() {
+    if (!newProjectName.trim() || !newProjectSectionId) return
+    setCreatingProject(true)
+    const { error } = await supabase
+      .from('projects')
+      .insert({
+        name: newProjectName.trim(),
+        created_by: user?.id,
+        section_id: newProjectSectionId,
+        project_type: newProjectType,
+      })
+      .select('id')
+      .single()
+    if (error) {
+      toast.error('Failed to create project', { description: error.message })
+    } else {
+      toast.success('Project created', { description: newProjectName.trim() })
+      setShowNewProject(false)
+      setNewProjectName('')
+      setNewProjectSectionId('')
+      setNewProjectType('group')
+      await loadProjects()
     }
-
-    async function fetchTeamMembers() {
-      const { data } = await supabase
-        .from('project_members')
-        .select('user_id, role')
-        .eq('project_id', activeTab)
-
-      if (cancelled) return
-      if (data) {
-        const members = data as unknown as ProjectMemberRow[]
-        const profilesById = await getProfiles(members.map(member => member.user_id))
-        if (cancelled) return
-        const mapped = members.map((m) => {
-          const profile = profilesById.get(m.user_id)
-          const fullName: string = profile?.full_name || 'Unknown'
-          const initials = fullName.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()
-          return {
-            initials,
-            name: fullName,
-            role: projectRoleLabel(m.role, profile?.role, activeProjectType),
-            color: 'bg-accent-dark',
-          }
-        })
-        setTeamMembers(mapped)
-      } else {
-        setTeamMembers([])
-      }
-    }
-
-    async function fetchSprintTasks() {
-      const { data } = await supabase
-        .from('tasks')
-        .select('*')
-        .eq('project_id', activeTab)
-        .order('created_at', { ascending: false })
-        .limit(10)
-
-      if (cancelled) return
-      if (data) {
-        const mapped = (data as TaskRow[]).map((t) => ({
-          title: t.title,
-          status: t.status,
-          assignee: t.assigned_to ? 'Assigned' : 'Unassigned',
-          due: t.due_date ? format(parseISO(t.due_date), 'MMM d') : undefined,
-          completed: t.status === 'completed' && t.updated_at ? format(parseISO(t.updated_at), 'MMM d') : undefined,
-          color: t.status === 'completed' ? 'text-emerald' : t.status === 'in_progress' ? 'text-accent-light' : 'text-amber',
-        }))
-        setSprintTasks(mapped)
-      } else {
-        setSprintTasks([])
-      }
-    }
-
-    async function fetchActivityLog() {
-      const { data } = await supabase
-        .from('tasks')
-        .select('*')
-        .eq('project_id', activeTab)
-        .order('updated_at', { ascending: false })
-        .limit(5)
-
-      if (cancelled) return
-      if (data) {
-        const mapped = (data as TaskRow[]).map((t) => ({
-          action: `${t.status === 'completed' ? 'completed' : 'updated'} "${t.title}"`,
-          time: t.updated_at ? format(parseISO(t.updated_at), 'MMM d, h:mm a') : 'Now',
-          icon: t.status === 'completed' ? CheckCircle2 : Clock,
-          color: t.status === 'completed' ? 'text-emerald' : 'text-accent',
-        }))
-        setActivityLog(mapped)
-      } else {
-        setActivityLog([])
-      }
-    }
-
-    queueMicrotask(() => {
-      if (cancelled) return
-      setMilestones([])
-      setTeamMembers([])
-      setSprintTasks([])
-      setActivityLog([])
-      fetchMilestones()
-      fetchTeamMembers()
-      fetchSprintTasks()
-      fetchActivityLog()
-    })
-    return () => { cancelled = true }
-  }, [activeProjectType, activeTab])
-
-  const completedMilestones = milestones.filter(m => m.status === 'Completed').length
-  const pendingMilestones = milestones.filter(m => m.status !== 'Completed').length
-  const projectProgress = milestones.length > 0 ? Math.round((completedMilestones / milestones.length) * 100) : 0
-  const nextMilestone = [...milestones]
-    .filter((m): m is Milestone & { dueDate: string } => Boolean(m.dueDate))
-    .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())[0]
+    setCreatingProject(false)
+  }
 
   return (
     <div>
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-5">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald text-white shadow-sm">
+          <div className={`flex h-10 w-10 items-center justify-center rounded-lg shadow-sm ${roleAccent.solidBg} ${roleAccent.solidFg}`}>
             <Briefcase className="h-5 w-5" />
           </div>
           <div>
@@ -356,223 +261,105 @@ export default function Projects() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {(['active', 'archived'] as const).map(view => (
-            <button key={view} onClick={() => setProjectView(view)} className={`btn text-xs py-2 px-4 rounded-full ${projectView === view ? 'btn-primary' : 'btn-ghost'}`}>
-              {view === 'active' ? 'Active' : 'Archived'}
-            </button>
-          ))}
-          <button onClick={() => setShowNewProject(true)} className="btn btn-primary text-xs py-2 px-4 rounded-full">
-            <Plus className="h-3.5 w-3.5" />
+          <SegmentedControl
+            options={[{ id: 'active', label: 'Active' }, { id: 'archived', label: 'Archived' }]}
+            selectedKeys={new Set([projectView])}
+            onSelectionChange={(keys) => {
+              const [next] = Array.from(keys)
+              if (next) setProjectView(next as 'active' | 'archived')
+            }}
+          />
+          <Button color="primary" size="sm" iconLeading={Plus} onClick={() => setShowNewProject(true)}>
             New Project
-          </button>
+          </Button>
         </div>
       </div>
 
-      {/* Project tabs */}
-      <div className="flex items-center gap-1 mb-5 border-b border-border-cream pb-2">
-        {visibleTabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`relative px-4 py-2 text-xs font-medium rounded-lg transition-all ${
-              activeTab === tab.id
-                ? 'text-deep-50 bg-surface-warm/80'
-                : 'text-deep-400 hover:text-deep-200'
-            }`}
-          >
-            {tab.name}
-            {tab.status && (
-              <span className={`ml-2 tag-pill text-[8px] ${
-                tab.status === 'active' ? 'bg-emerald/8 text-emerald-dark' : 'bg-amber/8 text-amber-dark'
-              }`}>
-                {tab.status === 'active' ? 'Active' : 'Delayed'}
-              </span>
-            )}
-            {activeTab === tab.id && (
-              <div className="absolute bottom-[-9px] left-0 right-0 h-0.5 bg-accent rounded-full" />
-            )}
-          </button>
-        ))}
-      </div>
-
-      {/* Project overview card */}
-      <TabTransition tabKey={activeTab}>
-      {visibleTabs.length > 0 && (() => {
-        const active = visibleTabs.find(t => t.id === activeTab)
-        return (
-          <div className="glass-card p-5 mb-5">
-            <div className="flex items-start justify-between mb-3">
-              <div>
-                <h3 className="text-base font-bold text-deep-50">{active?.name || 'Project'}</h3>
-                {active?.description && <p className="text-xs text-deep-300 mt-1">{active.description}</p>}
-                {active?.archivedAt && <p className="mt-1 text-[11px] font-semibold text-amber-dark">Archived project</p>}
-                <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-deep-400">
-                  <span className="rounded bg-surface-warm px-2 py-1">Type: {active?.projectType === 'individual' ? 'Individual Project' : 'Group Project'}</span>
-                  <span className="rounded bg-surface-warm px-2 py-1">Course: {active?.courseLabel || 'Not assigned'}</span>
-                  <span className="rounded bg-surface-warm px-2 py-1">Year: {active?.yearLabel || 'No year'}</span>
-                  <span className="rounded bg-surface-warm px-2 py-1">Section: {active?.sectionLabel || 'No section'}</span>
-                </div>
-              </div>
-              <span className="tag-pill bg-emerald/8 text-emerald-dark flex items-center gap-1.5 text-[10px]">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald" />
-                {active?.status === 'delayed' ? 'Delayed' : 'On Track'}
-              </span>
-            </div>
-            {nextMilestone && (
-              <div className="flex items-center gap-4 text-[11px] text-deep-300 mb-4">
-                <span className="flex items-center gap-1"><Calendar className="h-3 w-3" /> Next due: {format(parseISO(nextMilestone.dueDate), 'MMM d, yyyy')}</span>
-              </div>
-            )}
-
-            <div className="grid grid-cols-4 gap-3 mb-4">
-              <div><div className="text-lg font-bold text-emerald-dark">{projectProgress}%</div><div className="text-[10px] text-deep-400">PROGRESS</div></div>
-              <div><div className="text-lg font-bold text-deep-50">{milestones.length}</div><div className="text-[10px] text-deep-400">TOTAL TASKS</div></div>
-              <div><div className="text-lg font-bold text-amber-dark">{pendingMilestones}</div><div className="text-[10px] text-deep-400">PENDING</div></div>
-              <div><div className="text-lg font-bold text-deep-50">{teamMembers.length}</div><div className="text-[10px] text-deep-400">MEMBERS</div></div>
-            </div>
-            <div className="progress-bar">
-              <div className="progress-bar-fill bg-emerald" style={{ width: `${projectProgress}%` }} />
-            </div>
-            <Link to={`/projects/${activeTab}`} className="btn btn-primary mt-4 inline-flex px-4 py-2 text-xs">
-              Open Workspace
-            </Link>
+      {/* Project grid */}
+      <TabTransition tabKey={projectView}>
+        {loading ? (
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {[0, 1, 2].map(i => <div key={i} className="h-64 animate-pulse rounded-lg bg-surface-warm/60" />)}
           </div>
-        )
-      })()}
-      {tabs.length > 0 && visibleTabs.length === 0 && (
-        <div className="glass-card p-8 text-center text-xs text-deep-400">No {projectView} projects.</div>
-      )}
-      </TabTransition>
-
-      {/* Milestones + Team */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
-        <div className="glass-card p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-bold text-deep-50">Project Milestones</h3>
-            <Link to={activeTab ? `/projects/${activeTab}` : '/projects'} className="text-xs text-accent hover:text-accent-dark font-medium">Open Board</Link>
+        ) : visibleProjects.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-border-warm bg-surface px-8 py-12 text-center">
+            <p className="text-sm font-semibold text-deep-200">No {projectView} projects</p>
+            <p className="mt-1 text-xs text-deep-400">
+              {projectView === 'active' ? 'Start a new project to track tasks and milestones with your team.' : 'Archived projects will show up here.'}
+            </p>
           </div>
-          <div className="space-y-4">
-            {milestones.length === 0 ? (
-              <p className="text-xs text-deep-400">No milestones yet.</p>
-            ) : (
-              milestones.map((m, i) => (
-                <div key={i} className="flex items-start gap-3">
-                  <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full mt-0.5 ${
-                    m.status === 'Completed' ? 'bg-emerald/15' : 'bg-surface-warm'
-                  }`}>
-                    {m.status === 'Completed'
-                      ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald" />
-                       : <Clock className={`h-3.5 w-3.5 ${m.status === 'In Progress' ? 'text-accent-light' : 'text-deep-400'}`} />
-                    }
-                  </div>
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-medium text-deep-100">{m.phase}</span>
-                      <span className={`tag-pill text-[8px] ${m.tagColor}`}>{m.tag}</span>
+        ) : (
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {visibleProjects.map((project) => {
+              const statusInfo = deriveProjectStatus(project.status, project.progress, project.taskCount)
+              return (
+                <Card key={project.id} className="flex flex-col">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h3 className="truncate text-base font-bold text-deep-50">{project.name}</h3>
+                      {project.description && <p className="mt-1 line-clamp-2 text-xs text-deep-300">{project.description}</p>}
                     </div>
-                    {m.status !== 'Not Started' && (
-                      <div className="mt-2 progress-bar">
-                        <div className={`progress-bar-fill ${m.color}`} style={{ width: `${m.progress}%` }} />
-                      </div>
+                    <Pill color={statusInfo.color} size="sm" uppercase dot>{statusInfo.label}</Pill>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    <Pill color={project.projectType === 'individual' ? 'purple' : 'coral'} size="sm">
+                      {project.projectType === 'individual' ? 'Individual' : 'Group'}
+                    </Pill>
+                    {project.courseLabel && <Pill color="gold" size="sm">{project.courseLabel}</Pill>}
+                    {project.archivedAt && <Pill color="neutral" size="sm">Archived</Pill>}
+                  </div>
+
+                  <div className="mt-4">
+                    <ProgressBar value={project.progress} color={statusInfo.color} showValue label="Completion" />
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+                    <div>
+                      <div className="text-sm font-bold text-deep-50">{project.taskCount}</div>
+                      <div className="text-[10px] uppercase tracking-wide text-deep-400">Tasks</div>
+                    </div>
+                    <div>
+                      <div className="text-sm font-bold text-deep-50">{project.completedCount}</div>
+                      <div className="text-[10px] uppercase tracking-wide text-deep-400">Done</div>
+                    </div>
+                    <div>
+                      <div className="text-sm font-bold text-deep-50">{project.members.length}</div>
+                      <div className="text-[10px] uppercase tracking-wide text-deep-400">{project.projectType === 'individual' ? 'Owner' : 'Members'}</div>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 flex flex-1 items-end justify-between gap-3">
+                    {project.members.length > 0 ? (
+                      <AvatarStack members={project.members.map(member => ({ initials: member.initials, alt: member.name }))} size="sm" max={4} />
+                    ) : (
+                      <span className="text-[11px] text-deep-400">No members yet</span>
                     )}
-                    <div className="text-[10px] text-deep-400 mt-1">{m.status} · {m.date}</div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        <div className="glass-card p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-bold text-deep-50">Team Members</h3>
-            <Link to={activeTab ? `/projects/${activeTab}` : '/projects'} className="text-xs text-accent hover:text-accent-dark font-medium">Manage Team</Link>
-          </div>
-          <div className="space-y-4">
-            {teamMembers.length === 0 ? (
-              <p className="text-xs text-deep-400">No team members yet.</p>
-            ) : (
-              teamMembers.map((member, i) => (
-                <div key={i} className="flex items-center gap-3 p-3 rounded-lg bg-surface-warm">
-                  <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${member.color} text-white text-sm font-bold shadow-sm`}>
-                    {member.initials}
-                  </div>
-                  <div className="flex-1">
-                    <div className="text-sm font-semibold text-deep-100">{member.name}</div>
-                    <div className="text-[10px] text-deep-400">{member.role}</div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Tasks + Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div className="glass-card p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-bold text-deep-50">Current Sprint Tasks</h3>
-            <Link to={activeTab ? `/projects/${activeTab}` : `/tasks${search}`} className="text-xs text-accent hover:text-accent-dark font-medium">View Board →</Link>
-          </div>
-          <div className="space-y-2">
-            {sprintTasks.length === 0 ? (
-              <p className="text-xs text-deep-400">No tasks yet.</p>
-            ) : (
-              sprintTasks.map((task, i) => (
-                <div key={i} className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-accent/3 transition-colors">
-                  <div className="flex h-5 w-5 shrink-0 items-center justify-center">
-                    {task.status === 'completed'
-                      ? <CheckCircle2 className="h-5 w-5 text-emerald" />
-                       : <div className={`h-4 w-4 rounded-full border-2 ${task.status === 'in_progress' ? 'border-accent-light' : 'border-border-warm'}`} />
-                    }
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className={`text-xs font-medium ${task.status === 'completed' ? 'text-deep-400 line-through' : 'text-deep-100'} truncate`}>
-                      {task.title}
-                    </div>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <span className={`flex items-center gap-1 text-[10px] ${task.color}`}>
-                        <Users className="h-3 w-3" />
-                        {task.assignee}
+                    {project.nextDueDate && (
+                      <span className="flex items-center gap-1 text-[11px] text-deep-400">
+                        <Calendar className="h-3 w-3" />
+                        Due {format(parseISO(project.nextDueDate), 'MMM d')}
                       </span>
-                      {task.due && <span className="text-[10px] text-deep-400">Due {task.due}</span>}
-                      {task.completed && <span className="text-[10px] text-emerald">Completed {task.completed}</span>}
-                    </div>
+                    )}
                   </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
 
-        <div className="glass-card p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-bold text-deep-50">Team Activity Log</h3>
-            <Link to={activeTab ? `/projects/${activeTab}` : '/projects'} className="text-xs text-accent hover:text-accent-dark font-medium">Full Log →</Link>
+                  <Link
+                    to={`/projects/${project.id}`}
+                    className="mt-4 inline-flex w-full items-center justify-center gap-1 rounded-md border border-accent/30 bg-accent/8 px-3.5 py-2.5 text-sm font-semibold text-accent-dark transition-colors hover:bg-accent/15"
+                  >
+                    Open Workspace
+                  </Link>
+                </Card>
+              )
+            })}
           </div>
-          <div className="space-y-3">
-            {activityLog.length === 0 ? (
-              <p className="text-xs text-deep-400">No recent activity.</p>
-            ) : (
-              activityLog.map((log, i) => (
-                <div key={i} className="flex items-start gap-3 px-2 py-2">
-                  <log.icon className={`h-4 w-4 mt-0.5 shrink-0 ${log.color}`} />
-                  <div className="flex-1 min-w-0">
-                    <div className="text-xs text-deep-100">{log.action}</div>
-                    <div className="text-[10px] text-deep-400 mt-0.5">{log.time}</div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      </div>
+        )}
+      </TabTransition>
 
       {/* New Project Modal */}
       {showNewProject && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => setShowNewProject(false)}>
-          <div className="w-full max-w-md rounded-2xl border border-border-cream bg-surface p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
+          <div className="w-full max-w-md rounded-xl border border-border-cream bg-surface p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
               <h2 className="text-lg font-semibold text-deep-50">New Project</h2>
               <button onClick={() => setShowNewProject(false)} className="rounded-lg p-1.5 text-deep-400 hover:bg-surface-warm hover:text-deep-200 transition-colors">
@@ -580,75 +367,45 @@ export default function Projects() {
               </button>
             </div>
             <div className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-deep-400 mb-1.5">Project Name *</label>
-                <input
-                  className="input-field w-full"
-                  placeholder="e.g. Thesis Project"
-                  value={newProjectName}
-                  onChange={e => setNewProjectName(e.target.value)}
-                  autoFocus
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-deep-400 mb-1.5">Course *</label>
-                <select
-                  className="input-field w-full"
-                  value={newProjectSectionId}
-                  onChange={e => setNewProjectSectionId(e.target.value)}
-                >
-                  <option value="">Select course section</option>
-                  {courseOptions.map(course => <option key={course.id} value={course.id}>{course.label}</option>)}
-                </select>
-                {courseOptions.length === 0 && <p className="mt-1 text-[11px] text-deep-400">Admin must assign you to a course section before creating a course project.</p>}
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-deep-400 mb-1.5">Project Type *</label>
-                <select
-                  className="input-field w-full"
-                  value={newProjectType}
-                  onChange={event => setNewProjectType(event.target.value as 'individual' | 'group')}
-                >
-                  <option value="individual">Individual Project</option>
-                  <option value="group">Group Project</option>
-                </select>
-                <p className="mt-1 text-[11px] text-deep-400">Individual projects show you as Owner. Group projects use Group Leader and members.</p>
-              </div>
+              <Input
+                label="Project Name"
+                isRequired
+                placeholder="e.g. Thesis Project"
+                value={newProjectName}
+                onChange={setNewProjectName}
+                autoFocus
+              />
+              <Select
+                label="Course"
+                isRequired
+                placeholder="Select course section"
+                selectedKey={newProjectSectionId || null}
+                onSelectionChange={(key) => setNewProjectSectionId(key ? String(key) : '')}
+                hint={courseOptions.length === 0 ? 'Admin must assign you to a course section before creating a course project.' : undefined}
+              >
+                {courseOptions.map(course => <SelectItem key={course.id} id={course.id} label={course.label} />)}
+              </Select>
+              <Select
+                label="Project Type"
+                isRequired
+                selectedKey={newProjectType}
+                onSelectionChange={(key) => setNewProjectType(key as 'individual' | 'group')}
+                hint="Individual projects show you as Owner. Group projects use Group Leader and members."
+              >
+                <SelectItem id="individual" label="Individual Project" />
+                <SelectItem id="group" label="Group Project" />
+              </Select>
               <div className="flex items-center justify-end gap-2 pt-2">
-                <button onClick={() => setShowNewProject(false)} className="btn btn-ghost text-xs px-4 py-2 rounded-lg">Cancel</button>
-                <button
-                  onClick={async () => {
-                    if (!newProjectName.trim() || !newProjectSectionId) return
-                    setCreatingProject(true)
-                    const { data: project, error } = await supabase
-                      .from('projects')
-                      .insert({
-                        name: newProjectName.trim(),
-                        created_by: user?.id,
-                        section_id: newProjectSectionId,
-                        project_type: newProjectType,
-                      })
-                      .select('id')
-                      .single()
-                    if (error) {
-                      toast.error('Failed to create project', { description: error.message })
-                    } else {
-                      toast.success('Project created', { description: newProjectName.trim() })
-                      setShowNewProject(false)
-                      setNewProjectName('')
-                      setNewProjectSectionId('')
-                      setNewProjectType('group')
-                      const { data } = await supabase.from('projects').select('id, name, description, status, archived_at, project_type, section_id, course_sections(id, name, code, year_level, section)').order('created_at', { ascending: true })
-                      if (data) setTabs((data as ProjectRow[]).map(toProjectTab))
-                      if (project?.id) setActiveTab(project.id)
-                    }
-                    setCreatingProject(false)
-                  }}
-                  disabled={creatingProject || !newProjectName.trim() || !newProjectSectionId}
-                  className="btn btn-primary text-xs px-5 py-2 rounded-lg"
+                <Button color="secondary" size="sm" onClick={() => setShowNewProject(false)}>Cancel</Button>
+                <Button
+                  color="primary"
+                  size="sm"
+                  onClick={createProject}
+                  isDisabled={creatingProject || !newProjectName.trim() || !newProjectSectionId}
+                  isLoading={creatingProject}
                 >
                   {creatingProject ? 'Creating...' : 'Create Project'}
-                </button>
+                </Button>
               </div>
             </div>
           </div>
