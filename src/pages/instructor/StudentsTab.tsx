@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
-import { Search } from 'lucide-react'
+import { Search, Users, AlertTriangle, BookOpen } from 'lucide-react'
 import { toast } from 'sonner'
 import useAuth from '../../hooks/useAuth'
 import { getProfiles } from '../../lib/profilePii'
@@ -14,6 +14,10 @@ import { flexRender, type SortingState } from '@tanstack/react-table'
 import { Table } from '../../components/application/table/table'
 import type { SortDescriptor } from 'react-aria-components'
 import { Skeleton } from '../../components/Skeleton'
+import { Card } from '../../components/base/card/card'
+import { Pill } from '../../components/base/badges/pill'
+import { Input } from '../../components/base/input/input'
+import { SegmentedControl } from '../../components/application/tabs/segmented-control'
 
 type Student = {
   id: string
@@ -147,13 +151,9 @@ export default function StudentsTab() {
       header: 'Status',
       cell: ({ row }) => (
         row.original.overdue > 0 ? (
-          <span className="tag-pill text-[9px] bg-amber/15 text-amber-dark">
-            {row.original.overdue} overdue
-          </span>
+          <Pill color="warning" size="sm" uppercase>{row.original.overdue} overdue</Pill>
         ) : (
-          <span className="tag-pill text-[9px] bg-emerald/15 text-emerald">
-            Active
-          </span>
+          <Pill color="success" size="sm" uppercase>Active</Pill>
         )
       ),
     },
@@ -182,64 +182,78 @@ export default function StudentsTab() {
   return (
     <div className="space-y-5">
       {/* Header actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <div className="relative">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-deep-400" />
-            <input
-              type="text"
-              placeholder="Search students..."
-              className="input-field pl-8 py-2 w-56"
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-            />
-          </div>
-          <div className="flex items-center gap-1.5">
-            {sections.map((s) => (
-              <button key={s} onClick={() => setActiveSection(s)} className={`tag-pill text-[10px] ${s === activeSection ? 'bg-accent/20 text-accent-light' : 'bg-surface-warm/30 text-deep-400 hover:text-deep-50'}`}>
-                {s}
-              </button>
-            ))}
-          </div>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <Input
+            icon={Search}
+            placeholder="Search students..."
+            aria-label="Search students"
+            value={searchQuery}
+            onChange={setSearchQuery}
+            className="w-full sm:w-64"
+          />
+          <SegmentedControl
+            aria-label="Filter students by section"
+            options={sections.map((s) => ({ id: s, label: s }))}
+            selectedKeys={[activeSection]}
+            onSelectionChange={(keys) => {
+              const [key] = Array.from(keys)
+              if (key) setActiveSection(String(key))
+            }}
+          />
         </div>
-        <span className="rounded-lg border border-border-cream bg-surface px-3 py-2 text-[11px] text-deep-400">Admins manage official enrollments</span>
+        <p className="text-[11px] text-deep-400 lg:text-right">Admins manage official enrollments</p>
       </div>
 
       {/* Stats row */}
-      <div className="grid grid-cols-3 gap-3">
-        <div className="stat-card">
-          <div className="text-2xl font-bold text-deep-50">{filtered.length}</div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <Card className="p-4">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/10">
+            <Users className="h-[18px] w-[18px] text-accent" />
+          </div>
+          <div className="mt-3 text-2xl font-bold text-deep-50">{filtered.length}</div>
           <div className="text-[11px] text-deep-300">Total Students</div>
-        </div>
-        <div className="stat-card">
-          <div className="text-2xl font-bold text-amber">{needsAttention}</div>
+        </Card>
+        <Card className="p-4">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber/10">
+            <AlertTriangle className="h-[18px] w-[18px] text-amber" />
+          </div>
+          <div className="mt-3 text-2xl font-bold text-amber">{needsAttention}</div>
           <div className="text-[11px] text-deep-300">Needs Attention</div>
-        </div>
-        <div className="stat-card">
-          <div className="text-2xl font-bold text-emerald">{sectionCount}</div>
+        </Card>
+        <Card className="p-4">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gold/12">
+            <BookOpen className="h-[18px] w-[18px] text-gold-dark" />
+          </div>
+          <div className="mt-3 text-2xl font-bold text-deep-50">{sectionCount}</div>
           <div className="text-[11px] text-deep-300">Handled Sections</div>
-        </div>
+        </Card>
       </div>
 
       {/* Student table */}
-      <div className="glass-card p-5">
+      <Card>
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-bold text-deep-50">Handled Students</h3>
-          <button onClick={() => {
-            const rows = [['Name', 'Email', 'Section', 'Overdue Tasks']]
-            for (const s of filtered) {
-              rows.push([s.full_name || '', s.email || '', s.section || '', String(s.overdue)])
-            }
-            const csv = rows.map(r => r.map(c => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n')
-            const blob = new Blob([csv], { type: 'text/csv' })
-            const url = URL.createObjectURL(blob)
-            const a = document.createElement('a')
-            a.href = url
-            a.download = 'student_list.csv'
-            a.click()
-            URL.revokeObjectURL(url)
-            toast.success('CSV exported', { description: 'student_list.csv' })
-          }} className="text-xs text-accent-light hover:text-accent font-medium">Export CSV</button>
+          <button
+            onClick={() => {
+              const rows = [['Name', 'Email', 'Section', 'Overdue Tasks']]
+              for (const s of filtered) {
+                rows.push([s.full_name || '', s.email || '', s.section || '', String(s.overdue)])
+              }
+              const csv = rows.map(r => r.map(c => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n')
+              const blob = new Blob([csv], { type: 'text/csv' })
+              const url = URL.createObjectURL(blob)
+              const a = document.createElement('a')
+              a.href = url
+              a.download = 'student_list.csv'
+              a.click()
+              URL.revokeObjectURL(url)
+              toast.success('CSV exported', { description: 'student_list.csv' })
+            }}
+            className="text-xs text-accent-light hover:text-accent font-medium"
+          >
+            Export CSV
+          </button>
         </div>
         {loading ? (
           <div className="space-y-2">
@@ -249,7 +263,11 @@ export default function StudentsTab() {
             <Skeleton className="h-10 w-full rounded-lg" />
           </div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-8 text-center text-deep-400">No students found</div>
+          <div className="rounded-xl border-2 border-dashed border-border-warm px-4 py-10 text-center">
+            <Users className="mx-auto mb-3 h-8 w-8 text-deep-400/50" />
+            <p className="text-sm font-semibold text-deep-100">No students found</p>
+            <p className="mt-1 text-xs text-deep-300">Try a different search term or section filter.</p>
+          </div>
         ) : (
           <div className="max-h-[420px] overflow-y-auto rounded-lg border border-border-cream">
             <Table aria-label="Handled students" sortDescriptor={sortDescriptor} onSortChange={handleSortChange}>
@@ -268,7 +286,7 @@ export default function StudentsTab() {
             </Table>
           </div>
         )}
-      </div>
+      </Card>
     </div>
   )
 }

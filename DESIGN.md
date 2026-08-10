@@ -392,25 +392,26 @@ Help is an FAQ and shortcut reference, rebuilt on the shared `Accordion` compone
 
 ## Instructor Frontends
 
-The instructor role keeps the same shell but swaps the sidebar identity and route set. The user card displays `Instructor User` and subtitle `DCIT 26 · Instructor`. The sidebar logo includes an `INSTRUCTOR` role badge.
+The instructor role keeps the same shell but swaps the sidebar identity and route set. The user card displays `Instructor User` and subtitle `DCIT 26 · Instructor`. The sidebar logo includes an `INSTRUCTOR` role badge. Instructor-specific chrome (stat-card accent numbers, icon roundels, status highlights) uses `ROLE_ACCENT.instructor` (gold) instead of the student coral; primary action buttons stay the universal coral per the shared Buttons spec.
 
-Observed instructor tabs:
+`/instructor-dashboard?tab=…` tabs (`src/pages/InstructorDashboard.tsx`):
 
-- Dashboard
-- Courses
-- My Students
-- Assignments
-- Group Projects
-- Course Schedule
-- Calendar route
+- `dashboard` — `DashboardTab.tsx`
+- `students` — `StudentsTab.tsx`
+- `calendar` — `CalendarTab.tsx`, a thin wrapper reusing the shared Academic Calendar frontend, unchanged
+- `schedule` — `ScheduleTab.tsx`
+
+There is no separate `assignments` or `projects` tab. Both `tab=assignments` and `tab=projects` render the same `CourseScopedWorkNotice` (defined inline in `InstructorDashboard.tsx`) — a single gold-accented `Card` explaining that coursework and group projects now live inside each course's native Workspace, with a coral `Button` linking to `/courses` (the same rebuilt course catalog students use). The formerly separate "Assignments" tab and the "Group Projects has filter tabs (All Projects/On Track/At Risk/Delayed)…" standalone-page description below are obsolete and consolidated into this single notice.
 
 Observed design notes:
 
-- Dashboard shows workload heatmap, group project status, recent alerts, and student workload overview.
+- Dashboard (`DashboardTab.tsx`) opens with a greeting header (`Good morning/afternoon/evening, {name}` + date) and `View Calendar` / `Export Report` / `Open Courses` actions, four gold-accented stat `Card`s (Total Students/Active Tasks/Institutional Events/Sections), a rose-tinted deadline-bottleneck banner when one is detected, then a 3-up row of `WorkloadHeatmap`, `GroupProjectsOverview`, and `RecentAlertsCard`, followed by `StudentTableOverview`.
+- `WorkloadHeatmap` is a `Card`-wrapped month grid; cell intensity escalates gold → amber → coral with density, rose is reserved for detected same-day bottlenecks.
+- `GroupProjectsOverview` is a `Card`-wrapped list of the 5 most recent group projects (no filter tabs — this compact dashboard panel is not the full project catalog); each row shows a status `Pill` (success/warning/error for On Track/At Risk/Delayed) and a `ProgressBar`.
+- My Students (`StudentsTab.tsx`) is a roster search/filter surface: an `Input` search field plus a dynamic `SegmentedControl` filter row (`All Sections` + each section the instructor handles), three stat `Card`s (Total Students — coral icon roundel; Needs Attention — amber; Handled Sections — gold, matching `ROLE_ACCENT.instructor`), and a single `Card`-wrapped, sortable `@tanstack/react-table`-driven roster table (Student/Email/Section/Status columns) with `Pill` status badges (`success` Active / `warning` N overdue) and an Export CSV action in the card header.
 - Courses uses the same course card catalog and opens the native Course Workspace.
-- Group Projects has filter tabs (`All Projects`, `On Track`, `At Risk`, `Delayed`), a New Project action, stat cards, and workspace entry points.
-- Course Schedule uses a week label card, Add Schedule action, Weekly Class Schedule panel, Upcoming Deadlines panel, and Quick Actions list.
-- Instructor calendar route reuses the main Academic Calendar frontend.
+- Course Schedule (`ScheduleTab.tsx`) header row: tertiary `Button` (`This Week`, refresh) + gold `Pill` week label (`Week · Mon–Fri`), plus a primary coral `Button` (`Add Schedule`) linking to `/calendar`. Below: a two-column grid — a `Card`-wrapped `Weekly Class Schedule` panel (Mon–Fri sections, gold uppercase day labels, each class row showing time/room/section with a gold `Pill`) spans 2 columns; a sidebar stacks an `Upcoming Deadlines` `Card` (amber date labels, warning `Pill` count badge, `View` links to `/calendar`) and a `Quick Actions` `Card` (tertiary `Button` list: Schedule Make-up Class, View Full Calendar, Export Schedule/.ics). Empty per-day/per-panel states use dashed-border panels with calm copy (`No classes scheduled`, `No upcoming deadlines.`).
+- Instructor calendar route reuses the main Academic Calendar frontend, unchanged.
 
 ## Admin Frontends
 

@@ -1,4 +1,4 @@
-import { Link, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Users, ClipboardList, BarChart3, Calendar, BookOpen } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
@@ -8,12 +8,15 @@ import StudentsTab from './instructor/StudentsTab'
 import CalendarTab from './instructor/CalendarTab'
 import ScheduleTab from './instructor/ScheduleTab'
 import TabTransition from '../components/TabTransition'
+import { Card } from '@/components/base/card/card'
+import { Button } from '@/components/base/buttons/button'
 
 function CourseScopedWorkNotice() {
+  const navigate = useNavigate()
   return (
-    <div className="glass-card p-6">
+    <Card>
       <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10 text-accent-dark">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gold/10 text-gold-dark">
           <BookOpen className="h-5 w-5" />
         </div>
         <div>
@@ -21,10 +24,12 @@ function CourseScopedWorkNotice() {
           <p className="mt-1 max-w-xl text-sm text-deep-300">
             Assignments and group projects are now managed inside each handled course so coursework, roster, submissions, and collaboration stay together.
           </p>
-          <Link to="/courses" className="btn btn-primary mt-4 px-4 py-2 text-xs">Go to Courses</Link>
+          <Button size="sm" color="primary" className="mt-4" onClick={() => navigate('/courses')}>
+            Go to Courses
+          </Button>
         </div>
       </div>
-    </div>
+    </Card>
   )
 }
 
@@ -66,10 +71,10 @@ export default function InstructorDashboard() {
   }, [user])
 
   const statCards = [
-    { icon: Users, label: 'Total Students', value: String(stats.students), sub: `${stats.sections} sections enrolled`, color: 'text-accent', bg: 'bg-accent/10' },
-    { icon: ClipboardList, label: 'Active Tasks', value: String(stats.tasks), sub: 'Across all courses', color: 'text-accent-light', bg: 'bg-accent-light/10' },
-    { icon: Calendar, label: 'Institutional Events', value: String(stats.events), sub: 'This month', color: 'text-emerald', bg: 'bg-emerald/10' },
-    { icon: BarChart3, label: 'Sections', value: String(stats.sections), sub: 'Course sections', color: 'text-amber', bg: 'bg-amber/10' },
+    { icon: Users, label: 'Total Students', value: String(stats.students), sub: `${stats.sections} sections enrolled`, color: 'text-gold-dark', bg: 'bg-gold/10' },
+    { icon: ClipboardList, label: 'Active Tasks', value: String(stats.tasks), sub: 'Across all courses', color: 'text-accent', bg: 'bg-accent/8' },
+    { icon: Calendar, label: 'Institutional Events', value: String(stats.events), sub: 'This month', color: 'text-emerald', bg: 'bg-emerald/8' },
+    { icon: BarChart3, label: 'Sections', value: String(stats.sections), sub: 'Course sections', color: 'text-purple-dark', bg: 'bg-purple/10' },
   ]
 
   return (
