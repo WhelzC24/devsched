@@ -1,0 +1,50 @@
+import { useEffect, useRef } from 'react'
+import { useRegisterSW } from 'virtual:pwa-register/react'
+import { toast } from 'sonner'
+import { RefreshCw } from 'lucide-react'
+
+/**
+ * Registers the service worker via the React-idiomatic `virtual:pwa-register/react` import
+ * (registerType: 'prompt' in vite.config.ts, so updates never apply silently). Surfaces both
+ * "app is ready to work offline" and "a new version is available" as sonner toasts instead of
+ * the old auto-reloading behavior — the user stays in control of when a reload interrupts them.
+ */
+export default function UpdateToast() {
+  const offlineToastShown = useRef(false)
+
+  const {
+    offlineReady: [offlineReady, setOfflineReady],
+    needRefresh: [needRefresh, setNeedRefresh],
+    updateServiceWorker,
+  } = useRegisterSW({
+    onRegisteredSW(_url, registration) {
+      // Poll for a new service worker roughly hourly so long-lived tabs still learn about updates.
+      if (!registration) return
+      window.setInterval(() => void registration.update(), 60 * 60 * 1000)
+    },
+  })
+
+  useEffect(() => {
+    if (offlineReady && !offlineToastShown.current) {
+      offlineToastShown.current = true
+      toast.success('DevSched is ready to work offline', { duration: 4000 })
+      setOfflineReady(false)
+    }
+  }, [offlineReady, setOfflineReady])
+
+  useEffect(() => {
+    if (!needRefresh) return
+    toast('Update available', {
+      description: 'A new version of DevSched is ready.',
+      duration: Infinity,
+      icon: <RefreshCw className="h-4 w-4" />,
+      action: {
+        label: 'Reload',
+        onClick: () => void updateServiceWorker(true),
+      },
+      onDismiss: () => setNeedRefresh(false),
+    })
+  }, [needRefresh, setNeedRefresh, updateServiceWorker])
+
+  return null
+}

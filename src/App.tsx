@@ -5,6 +5,9 @@ import Layout from './components/Layout'
 import AmbientBackground from './components/AmbientBackground'
 import ProtectedRoute from './components/ProtectedRoute'
 import PageTransition from './components/PageTransition'
+import InstallPrompt from './components/InstallPrompt'
+import UpdateToast from './components/UpdateToast'
+import OfflineIndicator from './components/OfflineIndicator'
 import useAuth from './hooks/useAuth'
 import { DashboardSkeleton, KanbanSkeleton, CalendarSkeleton } from './components/Skeleton'
 
@@ -27,6 +30,7 @@ const InstructorDashboard = lazy(() => import('./pages/InstructorDashboard'))
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
 const Progress = lazy(() => import('./pages/Progress'))
 const Profile = lazy(() => import('./pages/Profile'))
+const Offline = lazy(() => import('./pages/Offline'))
 
 function CatchAllRedirect() {
   const location = useLocation()
@@ -62,7 +66,15 @@ export default function App() {
   return (
     <>
       <AmbientBackground />
+      <OfflineIndicator />
+      <InstallPrompt />
+      <UpdateToast />
       <Routes>
+        <Route path="/offline" element={
+          <Suspense fallback={null}>
+            <Offline />
+          </Suspense>
+        } />
         <Route path="/auth" element={
           <Suspense fallback={
             <div className="flex h-screen items-center justify-center bg-deep-900">

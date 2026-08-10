@@ -19,24 +19,38 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
-      includeAssets: ['DevSchedIcon.png'],
+      registerType: 'prompt',
+      includeAssets: ['DevSchedIcon.png', 'DevSchedIcon-maskable.png'],
       manifest: {
         name: 'DevSched',
         short_name: 'DevSched',
         description: 'Centralized Academic Workload Optimization and Collaborative Project Tracking',
-        theme_color: '#0f172a',
-        background_color: '#0f172a',
+        theme_color: '#ff5734',
+        background_color: '#f7f7f5',
         display: 'standalone',
         start_url: '/',
+        id: '/',
+        categories: ['education', 'productivity'],
         icons: [
           { src: '/DevSchedIcon.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: '/DevSchedIcon.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
           { src: '/DevSchedIcon.png', sizes: '2048x2048', type: 'image/png', purpose: 'any' },
+          { src: '/DevSchedIcon-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+        screenshots: [
+          { src: '/screenshots/desktop-dashboard.png', sizes: '1280x800', type: 'image/png', form_factor: 'wide', label: 'DevSched dashboard on desktop' },
+          { src: '/screenshots/mobile-dashboard.png', sizes: '390x844', type: 'image/png', form_factor: 'narrow', label: 'DevSched dashboard on mobile' },
+        ],
+        shortcuts: [
+          { name: 'My Tasks', short_name: 'Tasks', url: '/tasks', icons: [{ src: '/DevSchedIcon.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Calendar', short_name: 'Calendar', url: '/calendar', icons: [{ src: '/DevSchedIcon.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Notifications', short_name: 'Alerts', url: '/notifications', icons: [{ src: '/DevSchedIcon.png', sizes: '192x192', type: 'image/png' }] },
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2}'],
+        navigateFallback: '/offline',
+        navigateFallbackDenylist: [/^\/api/],
         runtimeCaching: [
           {
             urlPattern: /^https?:\/\/iklqdixtskocmvvqfxnb\.supabase\.co\/.*/i,
@@ -44,14 +58,6 @@ export default defineConfig({
             options: {
               cacheName: 'api-cache',
               expiration: { maxEntries: 50, maxAgeSeconds: 60 * 60 * 24 },
-            },
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'google-fonts',
-              expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 30 },
             },
           },
         ],

@@ -145,7 +145,7 @@ Additional checks used during readiness testing:
 - Browser console error check must be `0`.
 - Course Workspace realtime smoke.
 - Project Workspace realtime smoke.
-- Production PWA artifact check for `manifest.webmanifest`, `registerSW.js`, and `sw.js`.
+- Production PWA artifact check for `manifest.webmanifest` and `sw.js` (service worker is registered client-side via `useRegisterSW` from `virtual:pwa-register/react`, so no standalone `registerSW.js` is emitted).
 
 ## Data-Gathering Readiness
 
