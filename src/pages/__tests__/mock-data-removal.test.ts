@@ -39,9 +39,9 @@ describe('mockup data removal', () => {
     const text = source('src/pages/Auth.tsx')
 
     expect(text).toContain("import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO_CREDENTIALS === 'true'")
-    expect(text).toContain('Demo Account')
-    expect(text).toContain('Instructor Demo')
-    expect(text).toContain('Admin Demo')
+    expect(text).toContain('Student demo')
+    expect(text).toContain('Instructor demo')
+    expect(text).toContain('Admin demo')
     expect(text).toContain('visual.student@bisu.edu.ph')
     expect(text).toContain('visual.instructor@bisu.edu.ph')
     expect(text).toContain('visual.admin@bisu.edu.ph')

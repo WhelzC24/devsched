@@ -7,7 +7,7 @@ const testDir = dirname(fileURLToPath(import.meta.url))
 const projectRoot = resolve(testDir, '../../..')
 
 function source(path: string) {
-  return readFileSync(resolve(projectRoot, path), 'utf8')
+  return readFileSync(resolve(projectRoot, path), 'utf8').replace(/\r\n/g, '\n')
 }
 
 describe('native course workspace', () => {
@@ -19,7 +19,7 @@ describe('native course workspace', () => {
     expect(app).toContain("const CourseWorkspace = lazy(() => import('./pages/CourseWorkspace'))")
     expect(app).toContain('path="courses/:courseId"')
     expect(courses).toContain('Open Workspace')
-    expect(courses).toContain('to={`/courses/${course.id}`}')
+    expect(courses).toContain('navigate(`/courses/${course.id}`)')
     expect(layout).toContain("label: 'Courses'")
   })
 

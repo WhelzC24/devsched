@@ -13,8 +13,18 @@ import { Textarea } from '../components/base/textarea/textarea'
 import { Select, SelectItem } from '../components/base/select/select'
 import { SegmentedControl } from '../components/application/tabs/segmented-control'
 import { Plus, Search, Clock, AlertCircle, CheckCircle2, User, X } from 'lucide-react'
-import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd'
-import type { DropResult } from '@hello-pangea/dnd'
+import {
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core'
+import type { DragEndEvent, DragStartEvent, DraggableAttributes, DraggableSyntheticListeners } from '@dnd-kit/core'
 import type { Task, TaskStatus, TaskPriority } from '../hooks/useTasks'
 import { taskContextLabel } from './taskContext'
 import { toast } from 'sonner'
@@ -37,6 +47,69 @@ const PRIORITY_PILL_COLOR: Record<string, 'error' | 'warning' | 'success'> = {
   low: 'success',
 }
 
+/** Task card body — shared between the in-column card and its `DragOverlay` clone. */
+function TaskCardBody({ task }: { task: Task }) {
+  return (
+    <>
+      <h4 className="text-xs font-semibold text-deep-50 leading-snug mb-2 line-clamp-2">{task.title}</h4>
+
+      {task.description && <p className="text-[11px] text-deep-300 mb-2 line-clamp-2">{task.description}</p>}
+
+      <div className="flex items-center justify-between mt-2 pt-2 border-t border-border-cream">
+        <Pill color={PRIORITY_PILL_COLOR[task.priority] || 'neutral'} size="sm" uppercase className={task.priority === 'critical' ? 'font-bold' : undefined}>
+          {task.priority ? task.priority.toUpperCase() : 'NORMAL'}
+        </Pill>
+        {task.due_date && (
+          <div className="flex items-center gap-1 text-[10px] text-deep-400">
+            <Clock className="h-3 w-3" />
+            <span>
+              {formatDistanceToNow(typeof task.due_date === 'string' ? parseISO(task.due_date) : new Date(task.due_date), {
+                addSuffix: true,
+              })}
+            </span>
+          </div>
+        )}
+      </div>
+
+      <div className="flex items-center gap-1.5 mt-2">
+        <div className="flex h-5 w-5 items-center justify-center rounded-full bg-accent text-[8px] font-bold text-primary-foreground">
+          {task.section_id ? 'CA' : task.project_id ? 'PT' : 'PS'}
+        </div>
+        <span className="text-[10px] text-deep-400 truncate">{taskContextLabel(task)}</span>
+      </div>
+    </>
+  )
+}
+
+type DraggableTaskRenderArgs = {
+  setNodeRef: (element: HTMLElement | null) => void
+  style: React.CSSProperties
+  attributes: DraggableAttributes
+  listeners: DraggableSyntheticListeners
+  isDragging: boolean
+}
+
+/** Thin render-prop wrapper around `useDraggable` so the hook can be called per-card inside a `.map()`. */
+function DraggableTask({ id, disabled, children }: { id: string; disabled: boolean; children: (args: DraggableTaskRenderArgs) => React.ReactNode }) {
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id, disabled })
+  const style: React.CSSProperties = transform
+    ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, opacity: isDragging ? 0.4 : 1 }
+    : {}
+  return <>{children({ setNodeRef, style, attributes, listeners, isDragging })}</>
+}
+
+/** Thin render-prop wrapper around `useDroppable` so the hook can be called per-column inside a `.map()`. */
+function DroppableColumn({
+  id,
+  children,
+}: {
+  id: string
+  children: (args: { setNodeRef: (element: HTMLElement | null) => void; isOver: boolean }) => React.ReactNode
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id })
+  return <>{children({ setNodeRef, isOver })}</>
+}
+
 export default function Tasks() {
   const { tasks, createTask, updateTask } = useTasks()
   const { user } = useAuth()
@@ -54,6 +127,12 @@ export default function Tasks() {
     due_date: '',
   })
   const [creating, setCreating] = useState(false)
+  const [activeTaskId, setActiveTaskId] = useState<string | null>(null)
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor)
+  )
 
   useEffect(() => {
     if (new URLSearchParams(location.search).has('new')) {
@@ -123,24 +202,24 @@ export default function Tasks() {
       })
   }
 
-  function getPriorityPill(priority: string) {
-    return (
-      <Pill color={PRIORITY_PILL_COLOR[priority] || 'neutral'} size="sm" uppercase className={priority === 'critical' ? 'font-bold' : undefined}>
-        {priority ? priority.toUpperCase() : 'NORMAL'}
-      </Pill>
-    )
+  const activeTask = activeTaskId ? (tasks.find((t) => t.id === activeTaskId) ?? null) : null
+
+  function handleDragStart(event: DragStartEvent) {
+    setActiveTaskId(String(event.active.id))
   }
 
-  async function handleDragEnd(result: DropResult) {
-    const { source, destination, draggableId } = result
-    if (!destination) return
-    if (source.droppableId === destination.droppableId && source.index === destination.index) return
-    if (source.droppableId !== destination.droppableId) {
-      try {
-        await updateTask(draggableId, { status: destination.droppableId as TaskStatus })
-      } catch (err) {
-        toast.error('Failed to move task', { description: (err as Error).message })
-      }
+  async function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event
+    setActiveTaskId(null)
+    if (!over) return
+    const taskId = String(active.id)
+    const targetStatus = String(over.id) as TaskStatus
+    const task = tasks.find((t) => t.id === taskId)
+    if (!task || task.status === targetStatus) return
+    try {
+      await updateTask(taskId, { status: targetStatus })
+    } catch (err) {
+      toast.error('Failed to move task', { description: (err as Error).message })
     }
   }
 
@@ -258,7 +337,7 @@ export default function Tasks() {
       )}
 
       {/* Kanban board */}
-      <DragDropContext onDragEnd={handleDragEnd}>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {columns.map((column) => {
           const columnTasks = getColumnTasks(column.id)
@@ -276,64 +355,30 @@ export default function Tasks() {
               </div>
 
               {/* Task list */}
-              <Droppable droppableId={column.id}>
-                {(provided) => (
+              <DroppableColumn id={column.id}>
+                {({ setNodeRef, isOver }) => (
                   <div
-                    ref={provided.innerRef}
-                    className="space-y-2 min-h-[200px]"
-                    {...provided.droppableProps}
+                    ref={setNodeRef}
+                    className={`space-y-2 min-h-[200px] rounded-lg transition-colors ${isOver ? 'bg-accent/5 ring-1 ring-accent/30' : ''}`}
                   >
-                    {columnTasks.map((task, index) => {
+                    {columnTasks.map((task) => {
                       const editable = canEditTask(task, user?.id)
                       return (
-                      <Draggable key={task.id} draggableId={task.id} index={index} isDragDisabled={!editable}>
-                        {(provided) => {
-                          const { style, ...draggableProps } = provided.draggableProps
-                          return (
+                        <DraggableTask key={task.id} id={task.id} disabled={!editable}>
+                          {({ setNodeRef, style, attributes, listeners, isDragging }) => (
                             <Card
-                              ref={provided.innerRef}
+                              ref={setNodeRef}
                               noPadding
-                              className={`p-3 hover:border-accent/30 hover:shadow-md ${editable ? 'cursor-grab' : 'cursor-not-allowed opacity-80'}`}
-                              {...draggableProps}
-                              {...provided.dragHandleProps}
-                              style={style as React.CSSProperties}
+                              className={`p-3 hover:border-accent/30 hover:shadow-md ${editable ? 'cursor-grab' : 'cursor-not-allowed opacity-80'} ${isDragging ? 'shadow-lg' : ''}`}
+                              style={style}
+                              {...attributes}
+                              {...listeners}
                               title={!editable ? 'Assigned by your instructor — view only' : undefined}
                             >
-                              <h4 className="text-xs font-semibold text-deep-50 leading-snug mb-2 line-clamp-2">
-                                {task.title}
-                              </h4>
-
-                              {task.description && (
-                                <p className="text-[11px] text-deep-300 mb-2 line-clamp-2">{task.description}</p>
-                              )}
-
-                              <div className="flex items-center justify-between mt-2 pt-2 border-t border-border-cream">
-                                {getPriorityPill(task.priority)}
-                                {task.due_date && (
-                                  <div className="flex items-center gap-1 text-[10px] text-deep-400">
-                                    <Clock className="h-3 w-3" />
-                                    <span>
-                                      {formatDistanceToNow(
-                                        typeof task.due_date === 'string' ? parseISO(task.due_date) : new Date(task.due_date),
-                                        { addSuffix: true }
-                                      )}
-                                    </span>
-                                  </div>
-                                )}
-                              </div>
-
-                              <div className="flex items-center gap-1.5 mt-2">
-                                <div className="flex h-5 w-5 items-center justify-center rounded-full bg-accent text-[8px] font-bold text-primary-foreground">
-                                  {task.section_id ? 'CA' : task.project_id ? 'PT' : 'PS'}
-                                </div>
-                                <span className="text-[10px] text-deep-400 truncate">
-                                  {taskContextLabel(task)}
-                                </span>
-                              </div>
+                              <TaskCardBody task={task} />
                             </Card>
-                          )
-                        }}
-                      </Draggable>
+                          )}
+                        </DraggableTask>
                       )
                     })}
                     {columnTasks.length === 0 && (
@@ -342,15 +387,21 @@ export default function Tasks() {
                         <p className="mt-1 text-[11px] text-deep-400">Drag a card into this column or add a new task.</p>
                       </div>
                     )}
-                    {provided.placeholder}
                   </div>
                 )}
-              </Droppable>
+              </DroppableColumn>
             </div>
           )
         })}
       </div>
-      </DragDropContext>
+      <DragOverlay>
+        {activeTask ? (
+          <Card noPadding className="p-3 cursor-grabbing shadow-lg ring-2 ring-accent/40">
+            <TaskCardBody task={activeTask} />
+          </Card>
+        ) : null}
+      </DragOverlay>
+      </DndContext>
     </div>
   )
 }

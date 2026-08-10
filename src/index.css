@@ -44,8 +44,6 @@
   /* ── Tertiary brand: Yellow (kept token name "gold") ─────────── */
   --color-gold: #fccc42;          /* Tertiary accent — highlights, callouts */
   --color-gold-dark: #8a6608;     /* Readable text-on-light */
-  --color-navy: #6b4fa0;          /* Decorative third ambient tint (plum) */
-  --color-navy-dark: #4a3570;
 
   --ease-devsched: cubic-bezier(0.2, 0, 0, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -73,10 +71,6 @@
    * lg=20 (cards/panels/kanban columns) · xl=28 (modals/hero panels)
    * full=9999 (avatars/chips/pills/toggles) — Tailwind core, untouched.
    * ─────────────────────────────────────────────────────────────── */
-  --radius-card: 20px;
-  --radius-card-lg: 28px;
-  --radius-pill: 9999px;
-  --radius-btn: 12px;
 
   /* ── shadcn/ui Tokens ───────────────────────────────────────── */
   --color-background: #f7f7f5;
@@ -254,31 +248,6 @@
     outline-offset: 2px;
   }
 
-  .btn-primary {
-    background: var(--color-accent);
-    color: #151313;
-  }
-  .btn-primary:hover {
-    background: var(--color-accent-light);
-    box-shadow: 0 8px 24px -4px rgba(255, 87, 52, 0.45), 0 2px 8px rgba(255, 87, 52, 0.25);
-  }
-  .btn-primary:active {
-    background: var(--color-accent-dark);
-    color: #ffffff;
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
-  }
-
-  .btn-ghost {
-    background: transparent;
-    color: var(--color-accent-dark);
-  }
-  .btn-ghost:hover {
-    background: #fff1ed;
-  }
-  .btn-ghost:active {
-    transform: scale(0.97);
-  }
-
   .btn-secondary {
     background: #ffffff;
     color: var(--color-accent-dark);
@@ -289,15 +258,6 @@
   }
   .btn-secondary:active {
     transform: scale(0.97);
-  }
-
-  .btn-gradient {
-    background: var(--color-accent);
-    color: #151313;
-  }
-  .btn-gradient:hover {
-    background: var(--color-accent-light);
-    box-shadow: 0 8px 24px -4px rgba(255, 87, 52, 0.45), 0 2px 8px rgba(255, 87, 52, 0.25);
   }
 
   /* ══════════════════════════════════════════════════════════════
@@ -355,17 +315,6 @@
   }
 
   /* ══════════════════════════════════════════════════════════════
-   * Status dot
-   * ══════════════════════════════════════════════════════════════ */
-
-  .status-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    display: inline-block;
-  }
-
-  /* ══════════════════════════════════════════════════════════════
    * Kanban column
    * ══════════════════════════════════════════════════════════════ */
 
@@ -387,133 +336,6 @@
       linear-gradient(rgba(255, 87, 52, 0.035) 1px, transparent 1px),
       linear-gradient(90deg, rgba(255, 87, 52, 0.035) 1px, transparent 1px);
     background-size: 100% 100%, 48px 48px, 48px 48px;
-  }
-
-  /* ══════════════════════════════════════════════════════════════
-   * Toggle Switch
-   * ══════════════════════════════════════════════════════════════ */
-
-  .toggle-switch {
-    position: relative;
-    width: 44px;
-    height: 24px;
-    flex-shrink: 0;
-    cursor: pointer;
-  }
-
-  .toggle-switch input {
-    opacity: 0;
-    width: 0;
-    height: 0;
-    position: absolute;
-  }
-
-  .toggle-track {
-    position: absolute;
-    inset: 0;
-    background: #d8cfbd;
-    border-radius: 9999px;
-    transition: background 0.2s var(--ease-devsched);
-  }
-
-  .toggle-switch input:checked + .toggle-track {
-    background: var(--color-accent);
-  }
-
-  .toggle-switch input:focus-visible + .toggle-track {
-    outline: 2px solid #c23417;
-    outline-offset: 2px;
-  }
-
-  .toggle-thumb {
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 20px;
-    height: 20px;
-    background: #ffffff;
-    border-radius: 9999px;
-    box-shadow: 0 1px 3px rgba(21, 19, 19, 0.15);
-    transition: transform 0.35s var(--ease-spring), box-shadow 0.2s var(--ease-devsched);
-  }
-
-  .toggle-switch input:checked ~ .toggle-thumb {
-    transform: translateX(20px);
-    box-shadow: 0 1px 3px rgba(21, 19, 19, 0.15), 0 0 0 4px rgba(255, 87, 52, 0.15);
-  }
-
-  /* ══════════════════════════════════════════════════════════════
-   * Checkbox — ripple/ink press with drawn checkmark
-   * ══════════════════════════════════════════════════════════════ */
-
-  .ui-checkbox {
-    position: relative;
-    display: inline-flex;
-    flex-shrink: 0;
-    cursor: pointer;
-  }
-
-  .ui-checkbox input {
-    appearance: none;
-    -webkit-appearance: none;
-    position: absolute;
-    inset: -8px;
-    margin: 0;
-    border-radius: 9999px;
-    background: var(--color-accent);
-    opacity: 0;
-    transform: scale(1);
-    pointer-events: none;
-    transition: opacity 0.25s var(--ease-devsched), transform 0.2s var(--ease-devsched);
-  }
-
-  .ui-checkbox-box {
-    position: relative;
-    display: inline-block;
-    box-sizing: border-box;
-    width: 18px;
-    height: 18px;
-    border: 2px solid var(--color-border-warm);
-    border-radius: 8px;
-    transition: border-color 0.2s var(--ease-devsched), background-color 0.2s var(--ease-devsched);
-  }
-
-  .ui-checkbox-box::after {
-    content: "";
-    position: absolute;
-    top: 2px;
-    left: 1px;
-    width: 9px;
-    height: 5px;
-    border: solid 2px transparent;
-    border-right: none;
-    border-top: none;
-    transform: translate(2px, 2px) rotate(-45deg) scale(0);
-    transition: transform 0.2s var(--ease-spring);
-  }
-
-  .ui-checkbox input:checked ~ .ui-checkbox-box {
-    border-color: var(--color-accent);
-    background: var(--color-accent);
-  }
-
-  .ui-checkbox input:checked ~ .ui-checkbox-box::after {
-    border-color: #151313;
-    transform: translate(2px, 2px) rotate(-45deg) scale(1);
-  }
-
-  .ui-checkbox:hover input {
-    opacity: 0.06;
-  }
-
-  .ui-checkbox input:focus-visible {
-    opacity: 0.14;
-  }
-
-  .ui-checkbox input:active {
-    opacity: 0.4;
-    transform: scale(0.65);
-    transition: transform 0.1s, opacity 0.1s;
   }
 
 } /* end @layer base */
@@ -726,8 +548,6 @@
 
   --color-gold: #fdd873;
   --color-gold-dark: #a3790a;
-  --color-navy: #9377c9;
-  --color-navy-dark: #4a3570;
 
   --color-rose: #ff8992;
   --color-rose-dark: #ff8992;
@@ -809,27 +629,6 @@
 }
 
 /* ── Buttons ────────────────────────────────────────────────── */
-.dark .btn-primary {
-  background: #ff7a5c;
-  color: #151313;
-}
-.dark .btn-primary:hover {
-  background: #ffab94;
-  box-shadow: 0 8px 24px -4px rgba(255, 122, 92, 0.4), 0 2px 8px rgba(255, 122, 92, 0.22);
-}
-.dark .btn-primary:active {
-  background: #c23417;
-  color: #ffffff;
-}
-
-.dark .btn-ghost {
-  background: transparent;
-  color: #ff7a5c;
-}
-.dark .btn-ghost:hover {
-  background: rgba(255, 122, 92, 0.1);
-}
-
 .dark .btn-secondary {
   background: #221f1a;
   color: #ff7a5c;
@@ -837,15 +636,6 @@
 }
 .dark .btn-secondary:hover {
   background: rgba(255, 122, 92, 0.1);
-}
-
-.dark .btn-gradient {
-  background: #ff7a5c;
-  color: #151313;
-}
-.dark .btn-gradient:hover {
-  background: #ffab94;
-  box-shadow: 0 8px 24px -4px rgba(255, 122, 92, 0.4), 0 2px 8px rgba(255, 122, 92, 0.22);
 }
 
 /* ── Inputs ─────────────────────────────────────────────────── */
@@ -873,22 +663,6 @@
   border-color: #2a2724;
 }
 
-/* ── Toggle switch dark ─────────────────────────────────────── */
-.dark .toggle-track {
-  background: #3a352e;
-}
-.dark .toggle-switch input:checked + .toggle-track {
-  background: #ff7a5c;
-}
-.dark .toggle-thumb {
-  background: #f7f7f5;
-}
-
-/* ── Checkbox dark ──────────────────────────────────────────── */
-.dark .ui-checkbox-box {
-  border-color: #3a352e;
-}
-
 /* Tailwind color utilities are generated after base rules, so these explicit
    readability overrides keep semantic text from blending into the surface. */
 .text-muted {
@@ -907,16 +681,8 @@
   color: #9c2913;
 }
 
-.text-purple {
-  color: #7c3fd9;
-}
-
 .text-purple-dark {
   color: #6428b4;
-}
-
-.text-gold {
-  color: #8a6608;
 }
 
 .text-gold-dark {
@@ -934,8 +700,7 @@
 }
 
 .text-emerald,
-.text-emerald-dark,
-.text-emerald-500 {
+.text-emerald-dark {
   color: #15803d;
 }
 
@@ -947,26 +712,16 @@
   background-color: #c23417;
 }
 
-.bg-purple.text-white {
-  background-color: #7c3fd9;
-}
-
-.bg-gold.text-white {
-  background-color: #8a6608;
-}
-
 .dark .text-accent,
 .dark .text-accent-light,
 .dark .text-accent-dark {
   color: #ff8f73;
 }
 
-.dark .text-purple,
 .dark .text-purple-dark {
   color: #cdb0f8;
 }
 
-.dark .text-gold,
 .dark .text-gold-dark {
   color: #fdd873;
 }
@@ -982,8 +737,7 @@
 }
 
 .dark .text-emerald,
-.dark .text-emerald-dark,
-.dark .text-emerald-500 {
+.dark .text-emerald-dark {
   color: #5ee08a;
 }
 
@@ -996,17 +750,3 @@
   color: #151313;
 }
 
-.dark .bg-accent-dark.text-white {
-  background-color: #c23417;
-  color: #ffffff;
-}
-
-.dark .bg-purple.text-white {
-  background-color: #cdb0f8;
-  color: #151313;
-}
-
-.dark .bg-gold.text-white {
-  background-color: #fdd873;
-  color: #151313;
-}

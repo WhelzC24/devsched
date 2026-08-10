@@ -19,7 +19,7 @@ describe('native project workspace', () => {
     expect(app).toContain("const ProjectWorkspace = lazy(() => import('./pages/ProjectWorkspace'))")
     expect(app).toContain('path="projects/:projectId"')
     expect(studentProjects).toContain('Open Workspace')
-    expect(studentProjects).toContain('to={`/projects/${activeTab}`}')
+    expect(studentProjects).toContain('to={`/projects/${project.id}`}')
     expect(courseWorkspace).toContain('to={`/projects/${project.id}`}')
   })
 
@@ -32,10 +32,12 @@ describe('native project workspace', () => {
     expect(workspace).toContain('Project Board')
     expect(workspace).toContain('<ProjectBoard')
     expect(workspace).not.toContain('function moveTask(')
-    expect(board).toContain('DragDropContext')
-    expect(board).toContain('@hello-pangea/dnd')
-    expect(board).toContain('droppableId={column.id}')
-    expect(pkg.dependencies).toHaveProperty('@hello-pangea/dnd')
+    expect(board).toContain('DndContext')
+    expect(board).toContain('@dnd-kit/core')
+    expect(board).toContain('useDroppable({ id })')
+    expect(board).not.toContain('@hello-pangea/dnd')
+    expect(pkg.dependencies).toHaveProperty('@dnd-kit/core')
+    expect(pkg.dependencies).not.toHaveProperty('@hello-pangea/dnd')
     expect(workspace).toContain('Backlog')
     expect(workspace).toContain('Doing')
     expect(workspace).toContain('Review')
@@ -80,7 +82,7 @@ describe('native project workspace', () => {
     expect(studentProjects).toContain('Individual Project')
     expect(studentProjects).toContain('Group Project')
     expect(studentProjects).toContain('project_type: newProjectType')
-    expect(studentProjects).toContain("if (role === 'manager') return 'Group Leader'")
+    expect(workspace).toContain("if (role === 'manager') return 'Group Leader'")
   })
 
   it('limits instructor project management to handled course sections', () => {
@@ -103,7 +105,7 @@ describe('native project workspace', () => {
     expect(workspace).toContain("profileRole === 'student' ? 'Group Leader'")
     expect(workspace).toContain("projectRoleLabel('owner', project.profiles?.role, project.project_type)")
     expect(workspace).toContain('projectRoleLabel(member.role, member.profiles?.role, project.project_type)')
-    expect(studentProjects).toContain('projectRoleLabel(m.role, profile?.role, activeProjectType)')
+    expect(studentProjects).toContain("project.projectType === 'individual' ? 'Owner' : 'Members'")
   })
 
   it('keeps group leadership student-only with replacement confirmation', () => {
@@ -147,10 +149,12 @@ describe('native project workspace', () => {
   it('replaces stale project coming-soon actions with workspace links', () => {
     const studentProjects = source('src/pages/Projects.tsx')
     const courseWorkspace = source('src/pages/CourseWorkspace.tsx')
+    const workspace = source('src/pages/ProjectWorkspace.tsx')
 
-    expect(studentProjects).toContain('Open Board')
-    expect(studentProjects).toContain('Manage Team')
-    expect(studentProjects).toContain('Full Log →')
+    expect(studentProjects).toContain('Open Workspace')
+    expect(workspace).toContain('Project Board')
+    expect(workspace).toContain('Invite')
+    expect(workspace).toContain('Activity Feed')
     expect(courseWorkspace).toContain('Latest activity')
     expect(courseWorkspace).toContain('to={`/projects/${project.id}`}')
 
@@ -171,7 +175,7 @@ describe('native project workspace', () => {
     expect(migration).toContain('add column if not exists section_id')
     expect(migration).toContain('references public.course_sections(id)')
     expect(migration).toContain('Users can create course-scoped projects')
-    expect(studentProjects).toContain('Course *')
+    expect(studentProjects).toContain('label="Course"\n                isRequired')
     expect(studentProjects).toContain('section_id: newProjectSectionId')
     expect(courseWorkspace).toContain(".from('projects')")
     expect(courseWorkspace).toContain('section_id: courseId')
@@ -181,8 +185,8 @@ describe('native project workspace', () => {
     expect(workspace).toContain("Year: {project.course_sections?.year_level || 'No year'}")
     expect(workspace).toContain("Section: {project.course_sections?.section || 'No section'}")
     expect(courseWorkspace).toContain('Course Projects')
-    expect(adminOversight).toContain("Course: {project.courseName || 'Not assigned'}")
-    expect(adminOversight).toContain("Section: {project.sectionName || 'No section'}")
+    expect(adminOversight).toContain("{project.courseName || 'Not assigned'}")
+    expect(adminOversight).toContain("{project.sectionName || 'No section'}")
   })
 
   it('supports archiving, restoring, and guarded project deletion', () => {
@@ -223,13 +227,10 @@ describe('native project workspace', () => {
 
   it('clears stale workspace and project detail state while loading new routes', () => {
     const workspace = source('src/pages/ProjectWorkspace.tsx')
-    const studentProjects = source('src/pages/Projects.tsx')
 
     expect(workspace).toContain('const clearWorkspace = useCallback')
     expect(workspace).toContain('clearWorkspace()')
-    expect(studentProjects).toContain('let cancelled = false')
-    expect(studentProjects).toContain('if (cancelled) return')
-    expect(studentProjects).toContain('setMilestones([])')
-    expect(studentProjects).toContain('setTeamMembers([])')
+    expect(workspace).toContain('}, [clearWorkspace, projectId])')
+    expect(workspace).toContain('void Promise.resolve().then(() => loadWorkspace())')
   })
 })

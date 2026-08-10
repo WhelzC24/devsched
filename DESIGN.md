@@ -288,6 +288,14 @@ Standalone public route (not behind `ProtectedRoute`) that reuses the `/auth` po
 - Submit: full-width `Button color="primary"` with a mail icon and loading state
 - Confirmation state swaps the form for a centered emerald icon badge, "Check your inbox" message with the submitted email echoed back, and a `Button color="ghost"` "Back to Sign In" action
 
+### `/offline`
+
+Branded PWA fallback page (`src/pages/Offline.tsx`) rendered outside `Layout`/`ProtectedRoute` — no icon rail, off-canvas panel, or top bar. Served by Workbox's `navigateFallback: '/offline'` for any navigation the service worker can't resolve while offline.
+
+- Centered single-column layout on the plain canvas background: DevSched icon mark, then a `Card` panel
+- `Card` contains an amber `WifiOff` icon roundel, "You're offline" heading, and calm copy noting already-visited pages stay available
+- Full-width `Button color="primary"` "Try Again" reloads the page
+
 ### Student `/dashboard`
 
 Dashboard is a dense academic overview.
@@ -298,8 +306,35 @@ Dashboard is a dense academic overview.
 - Bottom row: schedule timeline, real group project progress, recent alerts
 - Group Project Progress lists the student's actual project memberships, task completion, and links to the native Project Workspace
 - Recent Alerts card surfaces institutional announcements and deadline warnings
-- Panels: Project Milestones, Team Members, Current Sprint Tasks, Team Activity Log
-- Stale placeholder actions now route to the Project Workspace: `Open Board`, `Manage Team`, and `Full Log`
+
+### Student `/tasks`
+
+Tasks is a kanban board for personal, course, and project work assigned to the signed-in user.
+
+- Header row: `Input` search field, a `SegmentedControl` context filter (All + each distinct task context), and a primary `Button` (`Add Task`) opening the composer modal
+- Composer modal: `Input` (title), `Textarea` (description), `Select`/`SelectItem` (status, priority), and the shared `DatePicker` (due date)
+- Board renders four drag-and-drop columns (To Do/In Progress/Under Review/Completed) as `Card`s; each card shows title, description, a priority `Pill`, relative due date, and a context badge (course/project/personal)
+- Cards assigned by an instructor (not owned by the signed-in user) render non-draggable with a "view only" hint
+- Empty columns use dashed-border panels with calm copy ("No tasks here")
+
+### Student `/calendar`
+
+Calendar is the shared `AcademicCalendar` frontend (`src/components/AcademicCalendar.tsx`), rendered standalone (`embedded={false}`) for the student role; the same component powers the Instructor and Admin calendar tabs.
+
+- Header: `SegmentedControl` (Day/Week/Month) view switch plus a primary `Button` (`Add Event`, `Add Class` for instructors) opening the event composer modal
+- Month/Week/Day views render date chips per event/task, color-coded by type (class/exam/deadline/thesis/institutional), with drag-to-reschedule for the user's own tasks
+- Sidebar `Card` shows an Event Legend (color dot + label per event type)
+- Add Event modal: `Input` (title/location), `Textarea` (description), `Select` (event type), date/time fields
+- Day cells double as drop targets and quick-add triggers for personal tasks
+
+### Student `/projects`
+
+Projects is the collaborative project catalog — the list view that links into the native Project Workspace.
+
+- Header: role-accent icon roundel + title/subtitle, a `SegmentedControl` (Active/Archived) view switch, and a primary `Button` (`New Project`)
+- Project `Card`s show name/description, a status `Pill` (`success`/`warning`/`error` dot for On Track/At Risk/Delayed), type/course/archived `Pill`s (`purple` Individual vs `coral` Group), a `ProgressBar`, task/member stat tiles, an `AvatarStack` of members, next-due-date label, and an `Open Workspace` link to `/projects/:projectId`
+- Empty state (per view): dashed-border panel with calm copy ("No active/archived projects")
+- New Project modal: `Input` (name), `Select`/`SelectItem` (course section, project type), Cancel (secondary) / Create Project (primary) `Button`s
 
 ### `/projects/:projectId`
 
