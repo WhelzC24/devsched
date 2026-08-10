@@ -44,7 +44,7 @@ function IndexRedirect() {
 
   if (role === 'admin') return <Navigate to="/admin-dashboard" replace />
   if (role === 'instructor') return <Navigate to="/instructor-dashboard" replace />
-  return <LazyPage component={Dashboard} skeleton={<DashboardSkeleton />} />
+  return <Navigate to="/dashboard" replace />
 }
 
 /** Page-level Suspense wrapper with per-route fallbacks */
