@@ -415,87 +415,86 @@ Observed design notes:
 
 ## Admin Frontends
 
-The admin role uses the same shell with `ADMIN` badge and subtitle `BISU Calape · Admin`. Admin tabs are managed through `admin-dashboard?tab=...` and the sidebar active indicator follows the selected tab.
+The admin role uses the same icon-rail shell, with emerald as `ROLE_ACCENT.admin` (active-route pill, tab-title icon, identity accents throughout). Admin tabs are managed through `admin-dashboard?tab=...`; the tab-title row in `AdminDashboard.tsx` shows the current tab's icon (emerald) and label.
 
 Observed admin tabs:
 
-- Institutional Calendar
-- Class Schedules
-- Announcements
-- Course Oversight
-- Project Oversight
-- Overview
-- Users
-- Audit Log
+- Institutional Calendar (`calendar`)
+- Class Schedules (`schedule`)
+- Announcements (`announcements`)
+- Course Oversight (`courses`)
+- Project Oversight (`projects`)
+- Overview (`overview`)
+- Users (`users`)
+- Audit Log (`audit`)
 
 ### Admin Calendar
 
-Reuses the Academic Calendar frontend inside the admin shell. The page context changes to "Admin Panel" and "BISU Calape Campus".
+Reuses the shared `AcademicCalendar` frontend inside the admin shell (`admin/CalendarTab.tsx` is a thin wrapper, unchanged). The page context changes to "Admin Panel" and "BISU Calape Campus".
 
 - Day view event cards expose visible delete buttons for admins.
 - Month view keeps compact event chips and calendar-first scanning.
 
 ### Admin Class Schedules
 
-Bulk upload workflow.
+Bulk upload workflow (`admin/ScheduleTab.tsx`), rebuilt onto `Card`/`Button`/`Pill`.
 
-- Primary surface: large dashed dropzone
-- Copy: "Drop your schedule file here" and supported structured CSV/JSON deployment explanation
-- Format chips: CSV, JSON, XLSX
-- Actions: Choose File to Upload, Download Template
-- Secondary cards: Upload History and Schedule Templates
+- Bulk Schedule Upload `Card` with a dashed-border dropzone, coral upload icon roundel, `Pill` format chip (CSV), `Button` (primary) for "Choose CSV File to Upload", "Download Template" as a tertiary `Button`
+- Import result banner shows imported/skipped counts with emerald/amber icon per outcome
+- Recently Added Events `Card` lists imported events with a dashed empty state
 
 ### Admin Announcements
 
-Broadcast workflow.
+Broadcast workflow (`admin/AnnouncementsTab.tsx`), rebuilt onto `Card`/`Button`/`Pill`/`Input`/`Textarea`/`Select`.
 
-- Header: "Push notifications, alerts, and holiday announcements to users"
-- Actions: New Announcement, Emergency Alert, Holiday Notice, Schedule Change, General Notice
-- Broadcast History panel shows loading state
-- Uses semantic action naming and bordered card groupings
+- Header: "Push notifications, alerts, and holiday announcements to users" + "New Announcement" primary `Button`
+- Quick-compose row: 4 interactive `Card`s (Emergency Alert/Holiday Notice/Schedule Change/General Notice), each tinted to its semantic `Pill` color (error/success/warning/info) and opening the composer pre-set to that type
+- Broadcast History `Card`: rows show an icon roundel, title + type `Pill`, message preview, audience + timestamp + a "Sent" success `Pill`; dashed empty state when no broadcasts exist yet
+- New Announcement modal: type selector grid, `Input` (Title), `Textarea` (Message), `Select` (Audience: All Users/Students Only/Instructors Only), Cancel (tertiary) / Send Now (primary) `Button`s
+- Confirm-broadcast modal echoes the recipient count and flags emergency alerts with a rose warning line before the final Send Broadcast action
 
 ### Admin Course Oversight
 
-Administrative visibility into course workspace health.
+Administrative visibility into course workspace health (`admin/CoursesOversightTab.tsx`), rebuilt onto `Card`/`Pill`/`Input`/`Select`/`Button`.
 
-- Four stat cards: Courses, Enrollments, Assignments, Submissions
-- Course cards show title/code, instructor, student count, assignments, posts, materials, open assignments, graded/submission ratio, and next due date
+- Four stat `Card`s: Courses, Enrollments, Assignments, Submissions
+- "Add Official Course Section" `Card` form: `Input`/`Select` fields, primary `Button` submit
+- Course `Card`s show title, meta `Pill`s (code/year/section/source/class-code/instructor), inline edit form (`Input`/`Select` fields + "Save Official Details" `Button`), mini stat tiles (students/assignments/posts/materials), a summary line (open assignments/graded ratio/next due date), and a Roster sub-panel with a `Select`-driven enroll flow and a removable student list
 - Each card includes `Open Workspace` to inspect the actual course stream, materials, assignments, submissions, and roster
-- Empty state is a centered dashed card: `No courses found.`
+- Empty state is a dashed `Card`: "No courses found."
 
 ### Admin Project Oversight
 
-Administrative visibility into collaborative project health.
+Administrative visibility into collaborative project health (`admin/ProjectsOversightTab.tsx`), rebuilt onto `Card`/`Pill`/`ProgressBar`.
 
-- Four stat cards: Projects, Members, Tasks, Done
-- Project cards show owner, status, description, progress bar, completion percent, next due date, member/task/comment/activity counts
+- Four stat `Card`s: Projects, Members, Tasks, Done
+- Project `Card`s show owner/status, meta `Pill`s (course/type/year/section — type `Pill` distinguishes Individual=purple vs Group=coral), description, a `ProgressBar` (completion % + "Next due" label), and mini stat tiles (members/tasks/comments/updates)
 - Each card includes `Open Workspace` to inspect the real project board, workload, comments, and activity
-- Progress bars use the same maroon accent as dashboard completion indicators
+- Progress bars use the coral brand accent, matching dashboard completion indicators elsewhere
 
 ### Admin Overview
 
-Institutional metrics dashboard.
+Institutional metrics dashboard (`admin/OverviewTab.tsx`), rebuilt onto `Card`.
 
-- Four stat cards: Registered Users, Events Published, Tasks Created, Active Students
-- Quick Actions card: Add Calendar Event, Send Announcement, Upload Schedule
-- System Status card with labeled status rows: PWA Service Worker, Database, Notification Queue, SSL Certificate
+- Four stat `Card`s: Registered Users, Events Published, Tasks Created, Active Students — the latter three are `interactive` and jump to their related tab (Events→Calendar, Tasks→Schedule, Active Students→Courses) via the `switchTab` prop
+- Quick Actions: 3 interactive `Card`s (Add Calendar Event/Send Announcement/Upload Schedule) with a gradient icon roundel, each calling `switchTab`
+- System Status `Card` with labeled status rows (PWA Service Worker/Database/Notification Queue) — a status dot (emerald when healthy, muted otherwise) plus the live value; the PWA Service Worker check reads real `navigator.serviceWorker` state (legitimately shows "Not detected" outside a production build)
 
 ### Admin Users
 
-User directory table.
+User directory table (`admin/UsersTab.tsx`), rebuilt onto `Card`/`Input`/`Button`; table itself already used `@tanstack/react-table` + the shared `Table` primitive since Phase 0.
 
-- Stat cards summarize Total Users, Students, Instructors, Admins
-- Directory table uses tabular columns: Name, Email, Role, Course
-- Role values are uppercase badges in table rows
-- Export CSV action sits with table heading
+- Stat `Card`s summarize Total Users, Students, Instructors, Admins
+- User Directory `Card`: `Input` search (leading search icon), "Export CSV" tertiary `Button`, sortable `Table` (Name/Email/Role/Department), role values as `Pill`s
+- Pagination footer with Prev/Next icon buttons and a page-count label
 
 ### Admin Audit Log
 
-Security/event monitoring surface.
+Security/event monitoring surface (`admin/AuditLogsTab.tsx`), rebuilt onto `Card`/`Input`/`SegmentedControl`.
 
-- Filter chips: All Events, Login, Logout, Failed Login, Suspicious Login
-- Stat cards: Total Events, Logins, Logouts, Alerts
-- Main panel shows loading audit logs
+- Filter row: `SegmentedControl` (pill variant — All Events/Login/Logout/Failed Login/Suspicious Login) + `Input` search (by email)
+- Stat `Card`s: Total Events, Logins, Logouts, Alerts
+- Most Recent 100 Events `Card`: skeleton loading rows, dashed empty state, sortable `Table` (Event/User/Details/Time) with a Prev/Next pagination footer matching Users
 
 ## Responsive Behavior
 

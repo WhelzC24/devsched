@@ -1,6 +1,9 @@
 import { useState, useEffect, useMemo } from 'react'
 import { UserCheck, BookOpen, Settings, Download, Search, Users as UsersIcon, ChevronLeft, ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
+import { Card } from '@/components/base/card/card'
+import { Button } from '@/components/base/buttons/button'
+import { Input } from '@/components/base/input/input'
 import { supabase } from '../../lib/supabase'
 import { getAdminProfiles, type DecryptedProfile } from '../../lib/profilePii'
 import {
@@ -129,34 +132,32 @@ export default function UsersTab() {
           { icon: BookOpen, value: String(counts.instructors), label: 'Instructors', sub: 'Faculty', color: 'text-accent-light', bg: 'bg-accent-light/10' },
           { icon: Settings, value: String(counts.admins), label: 'Admins', sub: 'System', color: 'text-rose', bg: 'bg-rose/10' },
         ].map((s, i) => (
-          <div key={i} className="stat-card">
+          <Card key={i}>
             <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${s.bg}`}>
               <s.icon className={`h-[18px] w-[18px] ${s.color}`} />
             </div>
             <div className="text-2xl font-bold text-deep-50 mt-3 mb-0.5">{s.value}</div>
             <div className="text-[11px] text-deep-300">{s.label}</div>
             <div className="text-[10px] text-deep-400 mt-1">{s.sub}</div>
-          </div>
+          </Card>
         ))}
       </div>
 
       {/* User table */}
-      <div className="glass-card p-5">
+      <Card>
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-bold text-deep-50">User Directory</h3>
-          <button onClick={exportList} className="text-xs text-accent-light hover:text-accent font-medium">
-            <Download className="h-3.5 w-3.5 inline mr-0.5" />
+          <Button color="tertiary" size="sm" iconLeading={Download} onClick={exportList}>
             Export CSV
-          </button>
+          </Button>
         </div>
 
-        <div className="relative mb-4 max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-deep-400" />
-          <input className="input-field pl-9 py-2 text-xs w-full" placeholder="Search users..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+        <div className="mb-4 max-w-xs">
+          <Input icon={Search} placeholder="Search users..." value={searchQuery} onChange={setSearchQuery} />
         </div>
 
         {filtered.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-8 text-center text-xs text-deep-400">No users found.</div>
+          <div className="rounded-lg border-2 border-dashed border-border-warm bg-surface px-4 py-8 text-center text-xs text-deep-400">No users found.</div>
         ) : (
           <>
             <Table aria-label="User directory" sortDescriptor={sortDescriptor} onSortChange={handleSortChange}>
@@ -199,7 +200,7 @@ export default function UsersTab() {
             </div>
           </>
         )}
-      </div>
+      </Card>
     </div>
   )
 }

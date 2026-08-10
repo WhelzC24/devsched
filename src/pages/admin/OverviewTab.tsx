@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Calendar, BarChart3, Users, CheckCircle2, Megaphone, Upload } from 'lucide-react'
+import { Card } from '@/components/base/card/card'
 import { supabase } from '../../lib/supabase'
 
 interface OverviewTabProps {
@@ -45,7 +46,7 @@ export default function OverviewTab({ switchTab }: OverviewTabProps) {
     <div className="space-y-5">
       {/* Stats row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="stat-card">
+        <Card>
           <div className="flex items-start justify-between mb-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/10">
               <Users className="h-[18px] w-[18px] text-accent" />
@@ -54,8 +55,8 @@ export default function OverviewTab({ switchTab }: OverviewTabProps) {
           <div className="text-2xl font-bold text-deep-50 mb-0.5">{totalUsers}</div>
           <div className="text-[11px] text-deep-300">Registered Users</div>
           <div className="text-[10px] text-deep-400 mt-1">{counts.students} students · {counts.instructors} instructors · {counts.admins} admins</div>
-        </div>
-        <button type="button" className="stat-card cursor-pointer w-full text-left" onClick={() => switchTab('calendar')} aria-label={`${counts.events} events published — open the institutional calendar`}>
+        </Card>
+        <Card interactive onClick={() => switchTab('calendar')} aria-label={`${counts.events} events published — open the institutional calendar`}>
           <div className="flex items-start justify-between mb-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald/10">
               <Calendar className="h-[18px] w-[18px] text-emerald" />
@@ -64,8 +65,8 @@ export default function OverviewTab({ switchTab }: OverviewTabProps) {
           <div className="text-2xl font-bold text-deep-50 mb-0.5">{counts.events}</div>
           <div className="text-[11px] text-deep-300">Events Published</div>
           <div className="text-[10px] text-deep-400 mt-1">On institutional calendar</div>
-        </button>
-        <button type="button" className="stat-card cursor-pointer w-full text-left" onClick={() => switchTab('schedule')} aria-label={`${counts.tasks} tasks created — open schedules`}>
+        </Card>
+        <Card interactive onClick={() => switchTab('schedule')} aria-label={`${counts.tasks} tasks created — open schedules`}>
           <div className="flex items-start justify-between mb-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber/10">
               <BarChart3 className="h-[18px] w-[18px] text-amber" />
@@ -74,8 +75,8 @@ export default function OverviewTab({ switchTab }: OverviewTabProps) {
           <div className="text-2xl font-bold text-deep-50 mb-0.5">{counts.tasks}</div>
           <div className="text-[11px] text-deep-300">Tasks Created</div>
           <div className="text-[10px] text-deep-400 mt-1">Across all courses</div>
-        </button>
-        <button type="button" className="stat-card cursor-pointer w-full text-left" onClick={() => switchTab('courses')} aria-label={`${counts.enrolledStudents} students enrolled in at least one course section — open courses`}>
+        </Card>
+        <Card interactive onClick={() => switchTab('courses')} aria-label={`${counts.enrolledStudents} students enrolled in at least one course section — open courses`}>
           <div className="flex items-start justify-between mb-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose/10">
               <Users className="h-[18px] w-[18px] text-rose" />
@@ -84,7 +85,7 @@ export default function OverviewTab({ switchTab }: OverviewTabProps) {
           <div className="text-2xl font-bold text-deep-50 mb-0.5">{counts.enrolledStudents}</div>
           <div className="text-[11px] text-deep-300">Active Students</div>
           <div className="text-[10px] text-deep-400 mt-1">Enrolled in a course section</div>
-        </button>
+        </Card>
       </div>
 
       {/* Quick actions */}
@@ -92,22 +93,23 @@ export default function OverviewTab({ switchTab }: OverviewTabProps) {
         <h3 className="text-sm font-bold text-deep-50 mb-3">Quick Actions</h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {quickActions.map((qa, i) => (
-            <button
+            <Card
               key={i}
+              interactive
               onClick={qa.action}
-              className="glass-card p-4 flex items-center gap-3 hover:bg-surface-warm/50 transition-all text-left"
+              className="flex items-center gap-3"
             >
               <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br ${qa.color}`}>
                 <qa.icon className="h-5 w-5 text-deep-50" />
               </div>
               <span className="text-sm font-semibold text-deep-50">{qa.label}</span>
-            </button>
+            </Card>
           ))}
         </div>
       </div>
 
       {/* System Status */}
-      <div className="glass-card p-5">
+      <Card>
         <h3 className="text-sm font-bold text-deep-50 mb-4 flex items-center gap-2">
           <CheckCircle2 className="h-4 w-4 text-deep-400" />
           System Status
@@ -123,7 +125,7 @@ export default function OverviewTab({ switchTab }: OverviewTabProps) {
             </div>
           ))}
         </div>
-      </div>
+      </Card>
     </div>
   )
 }

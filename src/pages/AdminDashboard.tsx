@@ -193,7 +193,7 @@ export default function AdminDashboard() {
               const Icon = current.icon
               return (
                 <>
-                  <Icon className="h-5 w-5 text-accent-light" />
+                  <Icon className="h-5 w-5 text-emerald" />
                   <h2 className="text-lg font-bold text-deep-50">{current.label}</h2>
                 </>
               )

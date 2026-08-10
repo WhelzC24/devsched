@@ -12,6 +12,9 @@ import { flexRender, type SortingState } from '@tanstack/react-table'
 import { Table } from '../../components/application/table/table'
 import type { SortDescriptor } from 'react-aria-components'
 import { Skeleton } from '../../components/Skeleton'
+import { Card } from '@/components/base/card/card'
+import { Input } from '@/components/base/input/input'
+import { SegmentedControl } from '@/components/application/tabs/segmented-control'
 
 type AuditLog = {
   id: string
@@ -155,58 +158,47 @@ export default function AuditLogsTab() {
     <div className="space-y-4">
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex items-center gap-1.5 p-1 rounded-lg bg-deep-700/50 border border-deep-500/30">
-          {filterTypes.map(ft => (
-            <button
-              key={ft}
-              onClick={() => setLogFilter(ft)}
-              className={`px-3 py-1.5 text-[11px] font-medium rounded-md capitalize transition-all ${
-                logFilter === ft
-                  ? 'bg-accent/15 text-accent-light'
-                  : 'text-deep-300 hover:text-white'
-              }`}
-            >
-              {ft === 'all' ? 'All Events' : ft.replace(/_/g, ' ')}
-            </button>
-          ))}
-        </div>
-        <div className="relative ml-auto">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3 w-3 text-deep-400" />
-          <input
-            className="input-field pl-8 py-1.5 text-xs w-48"
-            placeholder="Search by email..."
-            value={logSearch}
-            onChange={e => setLogSearch(e.target.value)}
-          />
+        <SegmentedControl
+          variant="pill"
+          options={filterTypes.map(ft => ({ id: ft, label: ft === 'all' ? 'All Events' : ft.replace(/_/g, ' ') }))}
+          selectedKeys={[logFilter]}
+          onSelectionChange={(keys) => {
+            const [next] = [...keys]
+            if (next) setLogFilter(String(next))
+          }}
+        />
+        <div className="ml-auto w-48">
+          <Input icon={Search} placeholder="Search by email..." value={logSearch} onChange={setLogSearch} />
         </div>
       </div>
 
       {/* Stats summary */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="stat-card">
+        <Card>
           <div className="text-2xl font-bold text-deep-50">{totalEvents}</div>
           <div className="text-[11px] text-deep-200">Total Events (all time)</div>
-        </div>
-        <div className="stat-card">
+        </Card>
+        <Card>
           <div className="text-2xl font-bold text-emerald">{logs.filter(l => l.event_type === 'login').length}</div>
           <div className="text-[11px] text-deep-200">Logins (recent 100)</div>
-        </div>
-        <div className="stat-card">
+        </Card>
+        <Card>
           <div className="text-2xl font-bold text-deep-300">{logs.filter(l => l.event_type === 'logout').length}</div>
           <div className="text-[11px] text-deep-200">Logouts (recent 100)</div>
-        </div>
-        <div className="stat-card">
+        </Card>
+        <Card>
           <div className="text-2xl font-bold text-rose">{logs.filter(l => l.event_type === 'failed_login' || l.event_type === 'suspicious_login').length}</div>
           <div className="text-[11px] text-deep-200">Alerts (recent 100)</div>
-        </div>
+        </Card>
       </div>
 
       {/* Table */}
-      <div className="glass-card p-4">
+      <Card>
         <h3 className="text-sm font-bold text-deep-50 mb-1">Most Recent 100 Events</h3>
         <p className="text-[11px] text-deep-400 mb-3">
           Showing the {Math.min(logs.length, 100)} newest of {totalEvents} recorded events.
         </p>
+
         {logLoading ? (
           <div className="space-y-2">
             <Skeleton className="h-10 w-full rounded-lg" />
@@ -262,7 +254,7 @@ export default function AuditLogsTab() {
             </div>
           </>
         )}
-      </div>
+      </Card>
     </div>
   )
 }

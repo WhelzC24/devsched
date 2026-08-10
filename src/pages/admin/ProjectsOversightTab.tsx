@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Activity, BarChart3, Briefcase, CheckCircle2, Clock, Loader2, MessageSquare, Users } from 'lucide-react'
 import { toast } from 'sonner'
+import { Card } from '@/components/base/card/card'
+import { Pill } from '@/components/base/badges/pill'
+import { ProgressBar } from '@/components/base/progress-bar/progress-bar'
 import { supabase } from '../../lib/supabase'
 import { getProfiles } from '../../lib/profilePii'
 
@@ -136,7 +139,7 @@ export default function ProjectsOversightTab() {
   }), { projects: 0, archived: 0, members: 0, tasks: 0, completed: 0 }), [projects])
 
   if (loading) {
-    return <div className="glass-card flex items-center gap-2 p-5 text-sm text-deep-300"><Loader2 className="h-4 w-4 animate-spin" /> Loading project oversight...</div>
+    return <Card className="flex items-center gap-2 text-sm text-deep-300"><Loader2 className="h-4 w-4 animate-spin" /> Loading project oversight...</Card>
   }
 
   return (
@@ -148,56 +151,55 @@ export default function ProjectsOversightTab() {
           { icon: BarChart3, value: totals.tasks, label: 'Tasks', sub: 'Board cards', tone: 'text-amber bg-amber/10' },
           { icon: CheckCircle2, value: totals.completed, label: 'Done', sub: 'Completed cards', tone: 'text-rose bg-rose/10' },
         ].map(stat => (
-          <div key={stat.label} className="stat-card">
+          <Card key={stat.label}>
             <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${stat.tone}`}><stat.icon className="h-[18px] w-[18px]" /></div>
             <div className="mt-3 text-2xl font-bold text-deep-50">{stat.value}</div>
             <div className="text-[11px] text-deep-300">{stat.label}</div>
             <div className="mt-1 text-[10px] text-deep-400">{stat.sub}</div>
-          </div>
+          </Card>
         ))}
       </div>
 
-      <div className="glass-card p-5">
+      <Card>
         <div className="mb-4">
           <h3 className="text-sm font-bold text-deep-50">Project Oversight</h3>
           <p className="mt-1 text-xs text-deep-400">Administrative visibility into collaborative boards, workload, comments, and activity.</p>
         </div>
         <div className="grid gap-3 xl:grid-cols-2">
           {projects.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border-cream p-6 text-center text-xs text-deep-400 xl:col-span-2">No projects found.</div>
+            <div className="rounded-lg border-2 border-dashed border-border-warm p-6 text-center text-xs text-deep-400 xl:col-span-2">No projects found.</div>
           ) : projects.map(project => {
             const progress = project.tasks > 0 ? Math.round((project.completedTasks / project.tasks) * 100) : 0
             return (
-              <article key={project.id} className="rounded-xl border border-border-cream bg-surface-warm/20 p-4">
+              <Card key={project.id} className="bg-surface-warm/20">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="text-sm font-bold text-deep-50">{project.name}</div>
                     <div className="mt-1 text-[11px] text-deep-400">Owner: {project.owner?.full_name || project.owner?.email || 'Unassigned'} · {project.archived_at ? 'Archived' : project.status || 'active'}</div>
-                    <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-deep-400">
-                      <span className="rounded bg-surface px-2 py-1">Course: {project.courseName || 'Not assigned'}</span>
-                      <span className="rounded bg-surface px-2 py-1">Type: {project.project_type === 'individual' ? 'Individual Project' : 'Group Project'}</span>
-                      <span className="rounded bg-surface px-2 py-1">Year: {project.yearLevel || 'No year'}</span>
-                      <span className="rounded bg-surface px-2 py-1">Section: {project.sectionName || 'No section'}</span>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      <Pill color="neutral" size="sm">{project.courseName || 'Not assigned'}</Pill>
+                      <Pill color={project.project_type === 'individual' ? 'purple' : 'coral'} size="sm">{project.project_type === 'individual' ? 'Individual Project' : 'Group Project'}</Pill>
+                      <Pill color="neutral" size="sm">{project.yearLevel || 'No year'}</Pill>
+                      <Pill color="neutral" size="sm">{project.sectionName || 'No section'}</Pill>
                     </div>
                   </div>
-                  <Link to={`/projects/${project.id}`} className="btn btn-ghost px-3 py-2 text-xs">Open Workspace</Link>
+                  <Link to={`/projects/${project.id}`} className="inline-flex items-center rounded-md border border-border-warm bg-surface px-3 py-2 text-xs font-semibold text-deep-200 hover:bg-surface-warm transition-colors">Open Workspace</Link>
                 </div>
                 {project.description && <p className="mt-3 line-clamp-2 text-xs text-deep-300">{project.description}</p>}
-                <div className="mt-4 h-2 rounded-full bg-surface">
-                  <div className="h-2 rounded-full bg-accent" style={{ width: `${progress}%` }} />
+                <div className="mt-4">
+                  <ProgressBar value={progress} showValue label={`Next due: ${formatDate(project.nextDueDate)}`} />
                 </div>
-                <div className="mt-2 text-[11px] font-medium text-deep-400">{progress}% complete · Next due: {formatDate(project.nextDueDate)}</div>
                 <div className="mt-4 grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
                   <div className="rounded-lg bg-surface px-3 py-2"><Users className="mb-1 h-3.5 w-3.5 text-emerald" />{project.members} members</div>
                   <div className="rounded-lg bg-surface px-3 py-2"><Clock className="mb-1 h-3.5 w-3.5 text-amber" />{project.tasks} tasks</div>
                   <div className="rounded-lg bg-surface px-3 py-2"><MessageSquare className="mb-1 h-3.5 w-3.5 text-accent" />{project.comments} comments</div>
                   <div className="rounded-lg bg-surface px-3 py-2"><Activity className="mb-1 h-3.5 w-3.5 text-rose" />{project.activity} updates</div>
                 </div>
-              </article>
+              </Card>
             )
           })}
         </div>
-      </div>
+      </Card>
     </div>
   )
 }

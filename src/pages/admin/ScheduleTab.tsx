@@ -1,4 +1,7 @@
 import { AlertCircle, CalendarDays, CheckCircle2, Upload, Loader2 } from 'lucide-react'
+import { Card } from '@/components/base/card/card'
+import { Button } from '@/components/base/buttons/button'
+import { Pill } from '@/components/base/badges/pill'
 import type { ImportResult } from '../AdminDashboard'
 
 interface ScheduleTabProps {
@@ -44,15 +47,15 @@ export default function ScheduleTab({
   return (
     <div className="space-y-5">
       {/* Bulk Upload Section */}
-      <div className="glass-card p-5">
+      <Card>
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-bold text-deep-50">Bulk Schedule Upload</h3>
-          <button onClick={onDownloadTemplate} className="text-xs text-accent-light hover:text-accent font-medium">
+          <Button color="tertiary" size="sm" onClick={onDownloadTemplate}>
             Download Template
-          </button>
+          </Button>
         </div>
         <div
-          className={`relative flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-8 transition-all ${
+          className={`relative flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-8 transition-all ${
             uploadDrag ? 'border-accent bg-accent/5' : 'border-border-warm/50 hover:border-deep-400 bg-surface-warm/20'
           }`}
           onDragEnter={() => setUploadDrag(true)}
@@ -74,7 +77,7 @@ export default function ScheduleTab({
             className="hidden"
             onChange={onFileSelected}
           />
-          <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-surface-warm/50 mb-4">
+          <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-accent/10 mb-4">
             <Upload className="h-6 w-6 text-accent" />
           </div>
           <p className="text-sm font-medium text-deep-50 mb-1">Drop your schedule CSV here</p>
@@ -82,21 +85,22 @@ export default function ScheduleTab({
             Columns: Title, Type, Date (YYYY-MM-DD), Start Time, End Time, Location, Description. Imported events appear on every user&apos;s Institutional Calendar.
           </p>
           <div className="flex gap-2 mb-4">
-            <span className="tag-pill text-[9px] bg-accent/10 text-accent-light border border-accent/20">CSV</span>
+            <Pill color="coral" size="sm" uppercase>CSV</Pill>
           </div>
-          <button
+          <Button
+            color="primary"
+            size="sm"
+            iconLeading={importing ? Loader2 : Upload}
             onClick={() => fileInputRef.current?.click()}
-            disabled={importing}
-            className="btn btn-primary text-xs py-2.5 px-6 disabled:opacity-60"
+            isDisabled={importing}
           >
-            {importing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
             {importing ? 'Importing…' : 'Choose CSV File to Upload'}
-          </button>
+          </Button>
         </div>
 
         {/* Import result */}
         {importResult && (
-          <div className="mt-4 rounded-xl border border-border-cream p-4" role="status" aria-live="polite">
+          <div className="mt-4 rounded-lg border border-border-cream p-4" role="status" aria-live="polite">
             <div className="flex items-center gap-2 mb-2">
               {importResult.imported > 0
                 ? <CheckCircle2 className="h-4 w-4 text-emerald shrink-0" />
@@ -114,20 +118,23 @@ export default function ScheduleTab({
             )}
           </div>
         )}
-      </div>
+      </Card>
 
       {/* Recently Added Events */}
       <div className="grid grid-cols-1 gap-5">
-        <div className="glass-card p-5">
+        <Card>
           <h3 className="text-sm font-bold text-deep-50 mb-4">Recently Added Events</h3>
           {recentEvents.length === 0 ? (
-            <p className="text-xs text-deep-400">No institutional events yet. Upload a CSV to add them.</p>
+            <div className="rounded-lg border-2 border-dashed border-border-warm px-4 py-8 text-center">
+              <CalendarDays className="mx-auto mb-2 h-6 w-6 text-deep-400/50" />
+              <p className="text-xs text-deep-400">No institutional events yet. Upload a CSV to add them.</p>
+            </div>
           ) : (
             <div className="space-y-2">
               {recentEvents.map((ev) => (
                 <div
                   key={ev.id}
-                  className="flex items-center gap-3 px-3 py-3 rounded-lg hover:bg-accent/2 transition-colors"
+                  className="flex items-center gap-3 px-3 py-3 rounded-md hover:bg-surface-warm/50 transition-colors"
                 >
                   <CalendarDays className="h-5 w-5 text-deep-400 shrink-0" />
                   <div className="flex-1 min-w-0">
@@ -143,8 +150,7 @@ export default function ScheduleTab({
               ))}
             </div>
           )}
-        </div>
-
+        </Card>
       </div>
     </div>
   )

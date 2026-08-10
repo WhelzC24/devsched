@@ -2,6 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BookOpen, CheckCircle2, ClipboardList, FileText, Loader2, MessageSquare, Save, Trash2, UserPlus, Users } from 'lucide-react'
 import { toast } from 'sonner'
+import { Card } from '@/components/base/card/card'
+import { Pill } from '@/components/base/badges/pill'
+import { Button } from '@/components/base/buttons/button'
+import { Input } from '@/components/base/input/input'
+import { Select, SelectItem } from '@/components/base/select/select'
 import { supabase } from '../../lib/supabase'
 import { getAdminProfiles } from '../../lib/profilePii'
 
@@ -294,7 +299,7 @@ export default function CoursesOversightTab() {
   }
 
   if (loading) {
-    return <div className="glass-card flex items-center gap-2 p-5 text-sm text-deep-300"><Loader2 className="h-4 w-4 animate-spin" /> Loading course oversight...</div>
+    return <Card className="flex items-center gap-2 text-sm text-deep-300"><Loader2 className="h-4 w-4 animate-spin" /> Loading course oversight...</Card>
   }
 
   return (
@@ -306,85 +311,89 @@ export default function CoursesOversightTab() {
           { icon: ClipboardList, value: totals.assignments, label: 'Assignments', sub: 'Course tasks', tone: 'text-amber bg-amber/10' },
           { icon: CheckCircle2, value: totals.submissions, label: 'Submissions', sub: 'Student work', tone: 'text-rose bg-rose/10' },
         ].map(stat => (
-          <div key={stat.label} className="stat-card">
+          <Card key={stat.label}>
             <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${stat.tone}`}><stat.icon className="h-[18px] w-[18px]" /></div>
             <div className="mt-3 text-2xl font-bold text-deep-50">{stat.value}</div>
             <div className="text-[11px] text-deep-300">{stat.label}</div>
             <div className="mt-1 text-[10px] text-deep-400">{stat.sub}</div>
-          </div>
+          </Card>
         ))}
       </div>
 
-      <form onSubmit={createSection} className="glass-card grid gap-3 p-5 lg:grid-cols-6">
-        <div className="lg:col-span-6">
-          <h3 className="text-sm font-bold text-deep-50">Add Official Course Section</h3>
-          <p className="mt-1 text-xs text-deep-400">Admins manage official course records. Instructor-created workspaces also appear below for oversight.</p>
-        </div>
-        <input className="input-field lg:col-span-2" placeholder="Course name" value={createForm.name} onChange={event => setCreateForm(form => ({ ...form, name: event.target.value }))} />
-        <input className="input-field" placeholder="Course code" value={createForm.code} onChange={event => setCreateForm(form => ({ ...form, code: event.target.value }))} />
-        <input className="input-field" placeholder="Year level" value={createForm.year_level} onChange={event => setCreateForm(form => ({ ...form, year_level: event.target.value }))} />
-        <select className="input-field" aria-label="Section" value={createForm.section} onChange={event => setCreateForm(form => ({ ...form, section: event.target.value }))}>
-          <option value="">Select section</option>
-          {SECTION_OPTIONS.map(section => <option key={section} value={section}>{section}</option>)}
-        </select>
-        <select className="input-field" aria-label="Assigned instructor" value={createForm.instructor_id} onChange={event => setCreateForm(form => ({ ...form, instructor_id: event.target.value }))}>
-          <option value="">Assign instructor</option>
-          {instructors.map(instructor => <option key={instructor.id} value={instructor.id}>{displayName(instructor)}</option>)}
-        </select>
-        <button type="submit" disabled={saving} className="btn btn-primary justify-center py-2 text-xs lg:col-span-6">
-          <BookOpen className="h-3.5 w-3.5" /> Add Course Section
-        </button>
-      </form>
-
-      <div className="glass-card p-5">
+      <Card>
+        <form onSubmit={createSection} className="grid gap-3 lg:grid-cols-6">
+          <div className="lg:col-span-6">
+            <h3 className="text-sm font-bold text-deep-50">Add Official Course Section</h3>
+            <p className="mt-1 text-xs text-deep-400">Admins manage official course records. Instructor-created workspaces also appear below for oversight.</p>
+          </div>
+          <div className="lg:col-span-2"><Input placeholder="Course name" value={createForm.name} onChange={value => setCreateForm(form => ({ ...form, name: value }))} /></div>
+          <Input placeholder="Course code" value={createForm.code} onChange={value => setCreateForm(form => ({ ...form, code: value }))} />
+          <Input placeholder="Year level" value={createForm.year_level} onChange={value => setCreateForm(form => ({ ...form, year_level: value }))} />
+          <Select aria-label="Section" placeholder="Select section" selectedKey={createForm.section || null} onSelectionChange={key => setCreateForm(form => ({ ...form, section: key ? String(key) : '' }))}>
+            {SECTION_OPTIONS.map(section => <SelectItem key={section} id={section} label={section} />)}
+          </Select>
+          <Select aria-label="Assigned instructor" placeholder="Assign instructor" selectedKey={createForm.instructor_id || null} onSelectionChange={key => setCreateForm(form => ({ ...form, instructor_id: key ? String(key) : '' }))}>
+            {instructors.map(instructor => <SelectItem key={instructor.id} id={instructor.id} label={displayName(instructor)} />)}
+          </Select>
+          <div className="lg:col-span-6">
+            <Button type="submit" color="primary" size="sm" iconLeading={BookOpen} isDisabled={saving} className="w-full justify-center">
+              Add Course Section
+            </Button>
+          </div>
+        </form>
+      </Card>
+      <Card>
         <div className="mb-4">
           <h3 className="text-sm font-bold text-deep-50">Course Oversight</h3>
           <p className="mt-1 text-xs text-deep-400">Official and instructor-created course workspace management plus visibility into resources, rosters, and submission flow.</p>
         </div>
         <div className="grid gap-3 xl:grid-cols-2">
           {sections.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border-cream p-6 text-center text-xs text-deep-400 xl:col-span-2">No courses found. Add the first official course section above or let instructors create handled workspaces.</div>
+            <div className="rounded-lg border-2 border-dashed border-border-warm p-6 text-center text-xs text-deep-400 xl:col-span-2">No courses found. Add the first official course section above or let instructors create handled workspaces.</div>
           ) : sections.map(section => {
             const form = editForms[section.id] ?? toForm(section)
             const enrolledIds = new Set(section.roster.map(student => student.id))
             const availableStudents = students.filter(student => !enrolledIds.has(student.id))
 
             return (
-              <article key={section.id} className="rounded-xl border border-border-cream bg-surface-warm/20 p-4">
+              <Card key={section.id} className="bg-surface-warm/20">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="text-sm font-bold text-deep-50">{section.name}</div>
-                    <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-deep-400">
-                      <span className="rounded bg-surface px-2 py-1">Course: {section.code || section.name}</span>
-                      <span className="rounded bg-surface px-2 py-1">Year: {section.year_level || 'No year'}</span>
-                      <span className="rounded bg-surface px-2 py-1">Section: {section.section || 'No section'}</span>
-                      <span className="rounded bg-surface px-2 py-1">Source: {section.source === 'instructor' ? 'Instructor-created' : 'Admin-created'}</span>
-                      <span className="rounded bg-accent/10 px-2 py-1 font-semibold text-accent-dark">Class Code: {section.class_code || 'Generating...'}</span>
-                      <span className="rounded bg-surface px-2 py-1">Instructor: {displayName(section.instructor)}</span>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      <Pill color="neutral" size="sm">{section.code || section.name}</Pill>
+                      <Pill color="neutral" size="sm">{section.year_level || 'No year'}</Pill>
+                      <Pill color="neutral" size="sm">{section.section || 'No section'}</Pill>
+                      <Pill color="neutral" size="sm">{section.source === 'instructor' ? 'Instructor-created' : 'Admin-created'}</Pill>
+                      <Pill color="coral" size="sm">Class Code: {section.class_code || 'Generating...'}</Pill>
+                      <Pill color="neutral" size="sm">Instructor: {displayName(section.instructor)}</Pill>
                     </div>
                   </div>
                   <div className="flex gap-2">
-                    <Link to={`/courses/${section.id}`} className="btn btn-ghost px-3 py-2 text-xs">Open Workspace</Link>
-                    <button type="button" onClick={() => void removeSection(section)} disabled={saving} className="btn btn-ghost px-3 py-2 text-xs text-rose">
-                      <Trash2 className="h-3.5 w-3.5" /> Remove
-                    </button>
+                    <Link to={`/courses/${section.id}`} className="inline-flex items-center rounded-md border border-border-warm bg-surface px-3 py-2 text-xs font-semibold text-deep-200 hover:bg-surface-warm transition-colors">Open Workspace</Link>
+                    <Button color="tertiary" size="sm" iconLeading={Trash2} onClick={() => void removeSection(section)} isDisabled={saving} className="text-rose">
+                      Remove
+                    </Button>
                   </div>
                 </div>
 
                 <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                  <input className="input-field" aria-label="Course name" value={form.name} onChange={event => setEditForms(current => ({ ...current, [section.id]: { ...form, name: event.target.value } }))} />
-                  <input className="input-field" aria-label="Course code" value={form.code} onChange={event => setEditForms(current => ({ ...current, [section.id]: { ...form, code: event.target.value } }))} />
-                  <input className="input-field" aria-label="Year level" value={form.year_level} onChange={event => setEditForms(current => ({ ...current, [section.id]: { ...form, year_level: event.target.value } }))} />
-                  <select className="input-field" aria-label="Section" value={sectionSelectValue(form.section)} onChange={event => setEditForms(current => ({ ...current, [section.id]: { ...form, section: event.target.value } }))}>
-                    <option value="">Select section</option>
-                    {SECTION_OPTIONS.map(sectionOption => <option key={sectionOption} value={sectionOption}>{sectionOption}</option>)}
-                  </select>
-                  <select className="input-field sm:col-span-2" aria-label="Handled by instructor" value={form.instructor_id} onChange={event => setEditForms(current => ({ ...current, [section.id]: { ...form, instructor_id: event.target.value } }))}>
-                    {instructors.map(instructor => <option key={instructor.id} value={instructor.id}>{displayName(instructor)}</option>)}
-                  </select>
-                  <button type="button" onClick={() => void updateSection(section.id)} disabled={saving} className="btn btn-primary justify-center py-2 text-xs sm:col-span-2">
-                    <Save className="h-3.5 w-3.5" /> Save Official Details
-                  </button>
+                  <Input aria-label="Course name" value={form.name} onChange={value => setEditForms(current => ({ ...current, [section.id]: { ...form, name: value } }))} />
+                  <Input aria-label="Course code" value={form.code} onChange={value => setEditForms(current => ({ ...current, [section.id]: { ...form, code: value } }))} />
+                  <Input aria-label="Year level" value={form.year_level} onChange={value => setEditForms(current => ({ ...current, [section.id]: { ...form, year_level: value } }))} />
+                  <Select aria-label="Section" placeholder="Select section" selectedKey={sectionSelectValue(form.section) || null} onSelectionChange={key => setEditForms(current => ({ ...current, [section.id]: { ...form, section: key ? String(key) : '' } }))}>
+                    {SECTION_OPTIONS.map(sectionOption => <SelectItem key={sectionOption} id={sectionOption} label={sectionOption} />)}
+                  </Select>
+                  <div className="sm:col-span-2">
+                    <Select aria-label="Handled by instructor" selectedKey={form.instructor_id || null} onSelectionChange={key => setEditForms(current => ({ ...current, [section.id]: { ...form, instructor_id: key ? String(key) : '' } }))}>
+                      {instructors.map(instructor => <SelectItem key={instructor.id} id={instructor.id} label={displayName(instructor)} />)}
+                    </Select>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Button color="primary" size="sm" iconLeading={Save} onClick={() => void updateSection(section.id)} isDisabled={saving} className="w-full justify-center">
+                      Save Official Details
+                    </Button>
+                  </div>
                 </div>
 
                 <div className="mt-4 grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
@@ -401,38 +410,37 @@ export default function CoursesOversightTab() {
                   <span>Next due: {formatDate(section.nextDueDate)}</span>
                 </div>
 
-                <div className="mt-4 rounded-xl border border-border-cream bg-surface p-3">
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <div>
-                      <div className="text-xs font-semibold text-deep-100">Roster</div>
-                      <div className="text-[11px] text-deep-400">Enroll or remove students from this official section.</div>
-                    </div>
+                <div className="mt-4 rounded-lg border border-border-cream bg-surface p-3">
+                  <div className="mb-2">
+                    <div className="text-xs font-semibold text-deep-100">Roster</div>
+                    <div className="text-[11px] text-deep-400">Enroll or remove students from this official section.</div>
                   </div>
                   <div className="flex gap-2">
-                    <select className="input-field flex-1" aria-label={`Enroll student in ${section.name}`} value={studentBySection[section.id] ?? ''} onChange={event => setStudentBySection(current => ({ ...current, [section.id]: event.target.value }))}>
-                      <option value="">Choose student</option>
-                      {availableStudents.map(student => <option key={student.id} value={student.id}>{displayName(student)}</option>)}
-                    </select>
-                    <button type="button" onClick={() => void enrollStudent(section.id)} disabled={saving} className="btn btn-ghost px-3 py-2 text-xs">
-                      <UserPlus className="h-3.5 w-3.5" /> Enroll
-                    </button>
+                    <div className="flex-1">
+                      <Select aria-label={`Enroll student in ${section.name}`} placeholder="Choose student" selectedKey={studentBySection[section.id] || null} onSelectionChange={key => setStudentBySection(current => ({ ...current, [section.id]: key ? String(key) : '' }))}>
+                        {availableStudents.map(student => <SelectItem key={student.id} id={student.id} label={displayName(student)} />)}
+                      </Select>
+                    </div>
+                    <Button color="tertiary" size="sm" iconLeading={UserPlus} onClick={() => void enrollStudent(section.id)} isDisabled={saving}>
+                      Enroll
+                    </Button>
                   </div>
                   <div className="mt-3 space-y-2">
                     {section.roster.length === 0 ? (
-                      <div className="rounded-lg border border-dashed border-border-warm px-3 py-3 text-center text-[11px] text-deep-400">No students enrolled yet.</div>
+                      <div className="rounded-lg border-2 border-dashed border-border-warm px-3 py-3 text-center text-[11px] text-deep-400">No students enrolled yet.</div>
                     ) : section.roster.map(student => (
                       <div key={student.id} className="flex items-center justify-between gap-2 rounded-lg bg-surface-warm/40 px-3 py-2 text-[11px]">
                         <span className="truncate text-deep-200">{displayName(student)}</span>
-                        <button type="button" onClick={() => void removeEnrollment(section.id, student.id)} disabled={saving} className="text-rose hover:text-rose">Remove</button>
+                        <button type="button" onClick={() => void removeEnrollment(section.id, student.id)} disabled={saving} className="text-rose hover:text-rose-dark font-medium">Remove</button>
                       </div>
                     ))}
                   </div>
                 </div>
-              </article>
+              </Card>
             )
           })}
         </div>
-      </div>
+      </Card>
     </div>
   )
 }

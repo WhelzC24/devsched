@@ -1,6 +1,12 @@
 import { useState, useEffect } from 'react'
 import { Megaphone, Send, AlertTriangle, CalendarDays, Info, Bell, Users, X, type LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { Card } from '@/components/base/card/card'
+import { Button } from '@/components/base/buttons/button'
+import { Pill, type PillColor } from '@/components/base/badges/pill'
+import { Input } from '@/components/base/input/input'
+import { Textarea } from '@/components/base/textarea/textarea'
+import { Select, SelectItem } from '@/components/base/select/select'
 import { announcementsService } from '../../lib/services'
 
 /* ─── Types ─────────────────────────────────── */
@@ -16,11 +22,11 @@ interface Announcement {
   sentAt: string
 }
 
-const TYPE_CONFIG: Record<AnnouncementType, { icon: LucideIcon; color: string }> = {
-  emergency: { icon: AlertTriangle, color: 'text-rose bg-rose/10 border-rose/20' },
-  schedule_change: { icon: CalendarDays, color: 'text-amber bg-amber/10 border-amber/20' },
-  announcement: { icon: Megaphone, color: 'text-accent-light bg-accent-light/10 border-accent-light/20' },
-  holiday: { icon: Info, color: 'text-emerald bg-emerald/10 border-emerald/20' },
+const TYPE_CONFIG: Record<AnnouncementType, { icon: LucideIcon; color: string; pillColor: PillColor }> = {
+  emergency: { icon: AlertTriangle, color: 'text-rose bg-rose/10 border-rose/20', pillColor: 'error' },
+  schedule_change: { icon: CalendarDays, color: 'text-amber bg-amber/10 border-amber/20', pillColor: 'warning' },
+  announcement: { icon: Megaphone, color: 'text-accent-light bg-accent-light/10 border-accent-light/20', pillColor: 'info' },
+  holiday: { icon: Info, color: 'text-emerald bg-emerald/10 border-emerald/20', pillColor: 'success' },
 }
 
 const ANNOUNCEMENT_TYPES: Array<{ type: AnnouncementType; label: string; icon: LucideIcon }> = [
@@ -29,13 +35,6 @@ const ANNOUNCEMENT_TYPES: Array<{ type: AnnouncementType; label: string; icon: L
   { type: 'schedule_change', label: 'Schedule Change', icon: CalendarDays },
   { type: 'announcement', label: 'General Notice', icon: Megaphone },
 ]
-
-const typeColors: Record<AnnouncementType, string> = {
-  emergency: 'bg-rose/10 text-rose border-rose/20',
-  schedule_change: 'bg-amber/10 text-amber border-amber/20',
-  announcement: 'bg-accent-light/10 text-accent-light border-accent-light/20',
-  holiday: 'bg-emerald/10 text-emerald border-emerald/20',
-}
 
 const typeLabels: Record<AnnouncementType, string> = {
   emergency: 'Emergency',
@@ -155,31 +154,28 @@ export default function AnnouncementsTab() {
         <p className="text-xs text-deep-400">
           Push notifications, alerts, and holiday announcements to users
         </p>
-        <button
-          onClick={() => setShowNewModal(true)}
-          className="btn btn-primary text-xs py-2 px-4"
-        >
-          <Megaphone className="h-3.5 w-3.5" />
+        <Button color="primary" size="sm" iconLeading={Megaphone} onClick={() => setShowNewModal(true)}>
           New Announcement
-        </button>
+        </Button>
       </div>
 
       {/* Quick compose cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {ANNOUNCEMENT_TYPES.map((btn) => (
-          <button
+          <Card
             key={btn.type}
+            interactive
             onClick={() => { setType(btn.type); setShowNewModal(true) }}
-            className={`stat-card flex flex-col items-center gap-2 py-5 ${TYPE_CONFIG[btn.type].color}`}
+            className={`flex flex-col items-center gap-2 py-5 ${TYPE_CONFIG[btn.type].color}`}
           >
             <btn.icon className="h-5 w-5" />
             <span className="text-xs font-medium">{btn.label}</span>
-          </button>
+          </Card>
         ))}
       </div>
 
       {/* Announcement history */}
-      <div className="glass-card p-5">
+      <Card>
         <h3 className="text-sm font-bold text-deep-50 mb-4 flex items-center gap-2">
           <Bell className="h-4 w-4 text-deep-400" />
           Broadcast History
@@ -188,7 +184,10 @@ export default function AnnouncementsTab() {
         {loading ? (
           <p className="text-xs text-deep-400 py-8 text-center">Loading broadcast history...</p>
         ) : announcements.length === 0 ? (
-          <p className="text-xs text-deep-400 py-8 text-center">No broadcasts sent yet.</p>
+          <div className="rounded-lg border-2 border-dashed border-border-warm px-4 py-8 text-center">
+            <Bell className="mx-auto mb-2 h-6 w-6 text-deep-400/50" />
+            <p className="text-xs text-deep-400">No broadcasts sent yet.</p>
+          </div>
         ) : (
           <div className="space-y-2">
             {announcements.map((a) => {
@@ -202,9 +201,7 @@ export default function AnnouncementsTab() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-0.5">
                        <span className="text-sm font-semibold text-deep-100">{a.title}</span>
-                      <span className={`tag-pill text-[8px] ${typeColors[a.type]}`}>
-                        {typeLabels[a.type]}
-                      </span>
+                      <Pill color={cfg.pillColor} size="sm" uppercase>{typeLabels[a.type]}</Pill>
                     </div>
                     <p className="text-[11px] text-deep-300 line-clamp-2">{a.message}</p>
                     <div className="flex items-center gap-3 mt-1.5">
@@ -213,9 +210,7 @@ export default function AnnouncementsTab() {
                         {audienceLabels[a.audience]}
                       </span>
                       <span className="text-[9px] text-deep-400">{a.sentAt}</span>
-                      <span className="tag-pill text-[8px] bg-emerald/10 text-emerald border border-emerald/20">
-                        Sent
-                      </span>
+                      <Pill color="success" size="sm" uppercase>Sent</Pill>
                     </div>
                   </div>
                 </div>
@@ -223,7 +218,7 @@ export default function AnnouncementsTab() {
             })}
           </div>
         )}
-      </div>
+      </Card>
 
       {/* New Announcement Modal */}
       <Modal open={showNewModal} onClose={() => setShowNewModal(false)} title="New Announcement">
@@ -252,46 +247,36 @@ export default function AnnouncementsTab() {
             </div>
           </div>
 
-          <div>
-            <label className="text-[11px] font-semibold text-deep-300 uppercase tracking-wider">Title</label>
-            <input
-              className="input-field mt-1.5 w-full text-xs py-2"
-              placeholder="e.g., Schedule Update for Midterm Week"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-          </div>
+          <Input
+            label="Title"
+            placeholder="e.g., Schedule Update for Midterm Week"
+            value={title}
+            onChange={setTitle}
+          />
 
-          <div>
-            <label className="text-[11px] font-semibold text-deep-300 uppercase tracking-wider">Message</label>
-            <textarea
-              className="input-field mt-1.5 w-full text-xs py-2 min-h-[80px]"
-              placeholder="Type your announcement..."
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-            />
-          </div>
+          <Textarea
+            label="Message"
+            placeholder="Type your announcement..."
+            value={message}
+            onChange={setMessage}
+            rows={3}
+          />
 
-          <div>
-            <label htmlFor="announcement-audience" className="text-[11px] font-semibold text-deep-300 uppercase tracking-wider">Audience</label>
-            <select
-              id="announcement-audience"
-              className="input-field mt-1.5 w-full text-xs py-2"
-              value={audience}
-              onChange={(e) => setAudience(toAudience(e.target.value))}
-            >
-              <option value="all">All Users</option>
-              <option value="students">Students Only</option>
-              <option value="instructors">Instructors Only</option>
-            </select>
-          </div>
+          <Select
+            label="Audience"
+            selectedKey={audience}
+            onSelectionChange={(key) => setAudience(toAudience(key ? String(key) : 'all'))}
+          >
+            <SelectItem id="all" label="All Users" />
+            <SelectItem id="students" label="Students Only" />
+            <SelectItem id="instructors" label="Instructors Only" />
+          </Select>
 
           <div className="flex justify-end gap-2 pt-2">
-            <button onClick={() => setShowNewModal(false)} className="btn btn-ghost text-xs py-2 px-4">Cancel</button>
-            <button onClick={handleSend} disabled={sending} className="btn btn-primary text-xs py-2 px-4">
-              <Send className="h-3.5 w-3.5" />
+            <Button color="tertiary" size="sm" onClick={() => setShowNewModal(false)}>Cancel</Button>
+            <Button color="primary" size="sm" iconLeading={Send} onClick={handleSend} isDisabled={sending}>
               Send Now
-            </button>
+            </Button>
           </div>
         </div>
       </Modal>
@@ -307,10 +292,10 @@ export default function AnnouncementsTab() {
             )}
           </p>
           <div className="flex justify-end gap-2 pt-2">
-            <button onClick={() => setShowConfirm(false)} className="btn btn-ghost text-xs py-2 px-4">Cancel</button>
-            <button onClick={confirmSend} disabled={sending} className="btn btn-primary text-xs py-2 px-4">
-              {sending ? 'Sending...' : <><Send className="h-3.5 w-3.5" /> Send Broadcast</>}
-            </button>
+            <Button color="tertiary" size="sm" onClick={() => setShowConfirm(false)}>Cancel</Button>
+            <Button color="primary" size="sm" iconLeading={Send} onClick={confirmSend} isDisabled={sending} isLoading={sending}>
+              {sending ? 'Sending...' : 'Send Broadcast'}
+            </Button>
           </div>
         </div>
       </Modal>
