@@ -34,6 +34,7 @@ const Offline = lazy(() => import('./pages/Offline'))
 
 function CatchAllRedirect() {
   const location = useLocation()
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return <Navigate to="/offline" replace />
   return <Navigate to={`/auth${location.search}`} replace />
 }
 
