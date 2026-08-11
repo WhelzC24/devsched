@@ -202,22 +202,22 @@ Labels should describe the academic action, not the database shape.
 
 ### Icon Rail (desktop)
 
-The icon rail is the most persistent brand anchor, replacing the old wide labeled sidebar.
+The icon rail is the most persistent brand anchor, replacing the old wide labeled sidebar. It expands in place on hover rather than opening a separate flyout.
 
-- `76px` wide, invariant `bg-ink` (`#151313`) in both light and dark theme — it does not flip with the app's own light/dark toggle
-- Icon-only buttons grouped by section (e.g. student: Main/Academic/Settings) with hairline dividers between groups
-- Each icon has an `aria-label` plus a CSS group-hover/group-focus-visible tooltip (no extra dependency) — required given DevSched has far more nav destinations per role than the reference's ~7 generic icons
-- Active route: solid rounded-lg pill in the role's accent color (coral/gold/emerald) behind the icon, invariant ink icon color for contrast
-- Bottom of rail: "Browse all navigation" button (opens the off-canvas panel) and Sign Out
-- Logo mark sits at the top of the rail
+- `fixed inset-y-0 left-0`, invariant `bg-ink` (`#151313`) in both light and dark theme — it does not flip with the app's own light/dark toggle. Positioned outside normal document flow so its hover-expand overlays the page instead of reflowing it; the main content area reserves a permanent `md:ml-[76px]` regardless of hover state.
+- Collapsed: `76px` wide, icon-only, grouped by section (e.g. student: Main/Academic/Settings) with hairline dividers between groups. Each icon has an `aria-label` plus a CSS group-hover/group-focus-visible tooltip (no extra dependency).
+- **Hover-to-expand** (`src/components/Layout.tsx`, `handleRailHoverEnter`/`handleRailHoverLeave`): hovering anywhere on the rail widens it to `240px` immediately, revealing each icon's label, the section title text above each group, and the "DevSched" wordmark + role pill next to the logo mark. Leaving the rail schedules a collapse after a 250ms grace period (cancelled if the cursor re-enters in time), so briefly crossing a gap or moving within the rail never causes a flicker. No dedicated click trigger — hover is the only way to expand it on desktop; mobile is unaffected (uses the separate hamburger/BottomNav "More" triggers into the off-canvas drawer below).
+- Active route: solid rounded-lg pill in the role's accent color (coral/gold/emerald), spanning the full row width when expanded, just the icon when collapsed; invariant ink icon color for contrast.
+- Bottom of rail: Sign Out (icon-only collapsed, icon+label expanded, same hover treatment as nav links).
+- Logo mark sits at the top of the rail; reveals the "DevSched" wordmark and role pill (STUDENT/INSTRUCTOR/ADMINISTRATOR) next to it when expanded.
 
-### Off-Canvas Panel
+### Off-Canvas Panel (mobile only)
 
-One `<aside>` (`src/components/Layout.tsx`) serves both roles:
+One `<aside id="nav-panel">` (`src/components/Layout.tsx`), `md:hidden` — full-screen drawer triggered by the header hamburger button or `BottomNav`'s "More" button. Full labeled nav + user card + Sign Out, dimmed backdrop, closes on backdrop click or Escape. No longer used by desktop, which expands the rail itself in place instead (see above).
 
-- **Mobile drawer**: `left-0` when open, full labeled nav + user card + Sign Out
-- **Desktop "browse all" flyout**: `left-[76px]` when open (positioned right after the rail), same content, triggered from the rail's browse-all button
-- Closed state (both breakpoints): `-translate-x-full`, fully clearing the viewport — a `md:left-[76px]` + percentage-based closed transform previously left the panel's right edge overlapping the rail; fixed to translate relative to a `left-0` base with the desktop offset applied only in the *open* state
+### Profile Menu (desktop header, top-right)
+
+Clicking the avatar chip in the top-right header opens a `Dropdown` (`src/components/base/dropdown/dropdown.tsx`, React Aria `MenuTrigger`/`Popover`/`Menu`) anchored bottom-right: a header block with the user's name and email, then Profile / Preferences / Help (each with an icon), a divider, then Sign Out. Replaces the old direct-navigate-on-click behavior and the off-canvas panel's user profile card, which was removed from the desktop rail's expanded state to keep it a lean nav-only surface — the user card still exists in the mobile drawer.
 
 ### Bottom Nav (mobile)
 

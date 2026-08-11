@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback, memo } from 'react'
+import { useState, useEffect, useCallback, useRef, memo } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { Button as AriaButton } from 'react-aria-components'
 import useAuth from '../hooks/useAuth'
 import useNotifications from '../hooks/useNotifications'
 import { supabase } from '../lib/supabase'
@@ -9,6 +10,7 @@ import AuthLoading from './AuthLoading'
 import DevSchedIcon from './DevSchedIcon'
 import AnimateHeight from './AnimateHeight'
 import BottomNav from './BottomNav'
+import { Dropdown } from './base/dropdown/dropdown'
 import { AlertTriangle, BellDot, Calendar, CalendarDays, LayoutDashboard, CheckSquare, Briefcase, BookOpen, BarChart3, Grid3X3, Settings, LogOut, Folder, HelpCircle, Menu, Megaphone, Users, Shield, Upload, User, X } from 'lucide-react'
 import { type Role, resolveNavTo, getCurrentTab, ROLE_ACCENT } from './navConfig'
 
@@ -196,9 +198,10 @@ interface RailLinkProps {
   onClick?: () => void;
   currentTab?: string | null;
   accent: { solidBg: string; solidFg: string };
+  expanded: boolean;
 }
 
-function RailLink_({ to, label, icon: Icon, badge, search, currentPathname, onClick, currentTab, accent }: RailLinkProps) {
+function RailLink_({ to, label, icon: Icon, badge, search, currentPathname, onClick, currentTab, accent, expanded }: RailLinkProps) {
   const navigate = useNavigate()
   const prefersReduced = useReducedMotion()
   const finalTo = resolveNavTo(to, currentPathname, search)
@@ -211,26 +214,42 @@ function RailLink_({ to, label, icon: Icon, badge, search, currentPathname, onCl
   }, [navigate, finalTo, onClick])
 
   return (
-    <NavLink to={finalTo} onClick={handleClick} aria-label={label} className="sidebar-link group relative flex shrink-0 outline-none">
+    <NavLink
+      to={finalTo}
+      onClick={handleClick}
+      aria-label={label}
+      className={`sidebar-link group relative flex h-11 shrink-0 overflow-hidden rounded-lg outline-none transition-[width] duration-200 ${
+        expanded ? 'w-full' : 'w-11'
+      }`}
+    >
       {({ isActive }) => {
         const displayActive = linkTab ? linkTab === currentTab : isActive
         return (
           <>
             <motion.span
-              className={`relative flex h-11 w-11 items-center justify-center rounded-lg transition-colors duration-150 ${
+              className={`relative flex h-11 w-full items-center gap-3 rounded-lg transition-colors duration-150 ${
                 displayActive ? `${accent.solidBg} ${accent.solidFg}` : 'text-white/55 hover:bg-white/10 hover:text-white'
               }`}
-              whileHover={prefersReduced ? undefined : { scale: 1.05 }}
-              whileTap={prefersReduced ? undefined : { scale: 0.95 }}
+              whileHover={prefersReduced ? undefined : { scale: expanded ? 1 : 1.05 }}
+              whileTap={prefersReduced ? undefined : { scale: 0.97 }}
             >
-              <Icon className="h-5 w-5" />
-              {badge !== undefined && badge > 0 && (
-                <span className="badge-pulse absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose px-1 text-[9px] font-bold leading-none text-white">
-                  {badge > 99 ? '99+' : badge}
-                </span>
-              )}
+              <span className="relative flex h-11 w-11 shrink-0 items-center justify-center">
+                <Icon className="h-5 w-5" />
+                {badge !== undefined && badge > 0 && (
+                  <span className="badge-pulse absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose px-1 text-[9px] font-bold leading-none text-white">
+                    {badge > 99 ? '99+' : badge}
+                  </span>
+                )}
+              </span>
+              <span
+                className={`overflow-hidden whitespace-nowrap text-sm font-medium transition-opacity duration-200 ${
+                  expanded ? 'opacity-100' : 'opacity-0'
+                }`}
+              >
+                {label}
+              </span>
             </motion.span>
-            <NavTooltip label={label} />
+            {!expanded && <NavTooltip label={label} />}
           </>
         )
       }}
@@ -241,6 +260,7 @@ function RailLink_({ to, label, icon: Icon, badge, search, currentPathname, onCl
 const RailLink = memo(RailLink_)
 
 interface RailGroupProps {
+  title?: string;
   links: { to: string; label: string; icon: React.ElementType; badge?: number }[];
   search: string;
   currentPathname: string;
@@ -248,32 +268,58 @@ interface RailGroupProps {
   currentTab?: string | null;
   accent: { solidBg: string; solidFg: string };
   divider?: boolean;
+  expanded: boolean;
 }
 
-function RailGroup_({ links, divider, ...rest }: RailGroupProps) {
+function RailGroup_({ title, links, divider, expanded, ...rest }: RailGroupProps) {
   return (
     <>
+      {title && (
+        <div
+          className={`w-full overflow-hidden px-3 transition-[max-height,opacity] duration-200 ${
+            expanded ? 'mt-1 mb-0.5 max-h-6 opacity-100' : 'max-h-0 opacity-0'
+          }`}
+        >
+          <span className="whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.12em] text-white/35">{title}</span>
+        </div>
+      )}
       {links.map((link) => (
-        <RailLink key={link.to} {...link} {...rest} />
+        <RailLink key={link.to} {...link} {...rest} expanded={expanded} />
       ))}
-      {divider && <div className="my-1.5 h-px w-7 shrink-0 bg-white/10" aria-hidden="true" />}
+      {divider && (
+        <div
+          className={`my-1.5 h-px shrink-0 bg-white/10 transition-all duration-200 ${expanded ? 'w-full' : 'w-7'}`}
+          aria-hidden="true"
+        />
+      )}
     </>
   )
 }
 
 const RailGroup = memo(RailGroup_)
 
-function RailIconButton({ icon: Icon, label, onClick, disabled }: { icon: React.ElementType; label: string; onClick: () => void; disabled?: boolean }) {
+function RailIconButton({ icon: Icon, label, onClick, disabled, expanded }: { icon: React.ElementType; label: string; onClick: () => void; disabled?: boolean; expanded: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className="group relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-white/55 transition-colors duration-150 hover:bg-white/10 hover:text-white disabled:opacity-50"
+      className={`group relative flex h-11 shrink-0 items-center gap-3 overflow-hidden rounded-lg text-white/55 transition-[width,background-color,color] duration-200 hover:bg-white/10 hover:text-white disabled:opacity-50 ${
+        expanded ? 'w-full' : 'w-11'
+      }`}
     >
-      <Icon className="h-5 w-5" />
-      <NavTooltip label={label} />
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center">
+        <Icon className="h-5 w-5" />
+      </span>
+      <span
+        className={`overflow-hidden whitespace-nowrap text-sm font-medium transition-opacity duration-200 ${
+          expanded ? 'opacity-100' : 'opacity-0'
+        }`}
+      >
+        {label}
+      </span>
+      {!expanded && <NavTooltip label={label} />}
     </button>
   )
 }
@@ -294,6 +340,7 @@ export default function Layout() {
   const navigate = useNavigate()
   const prefersReduced = useReducedMotion()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [railExpanded, setRailExpanded] = useState(false)
   const [taskCount, setTaskCount] = useState(0)
   const [signingOut, setSigningOut] = useState(false)
   const [studentSection, setStudentSection] = useState<CourseSection | null>(null)
@@ -434,57 +481,106 @@ export default function Layout() {
     await logout()
   }, [logout])
 
+  const hoverCloseTimeoutRef = useRef<number | null>(null)
+
+  const clearHoverCloseTimeout = useCallback(() => {
+    if (hoverCloseTimeoutRef.current !== null) {
+      window.clearTimeout(hoverCloseTimeoutRef.current)
+      hoverCloseTimeoutRef.current = null
+    }
+  }, [])
+
   const closePanel = useCallback(() => setSidebarOpen(false), [])
   const openPanel = useCallback(() => setSidebarOpen(true), [])
 
+  // Desktop-only hover-to-expand: hovering anywhere on the collapsed 76px icon
+  // rail widens it in place (to 240px, revealing icon labels/section titles) —
+  // the rail itself expands, not a separate flyout panel. It's `position: fixed`
+  // so the extra width overlays the page instead of reflowing it (main content
+  // keeps its `md:ml-[76px]` reservation regardless of hover state). Close is
+  // debounced (not instant) so briefly crossing a gap or moving diagonally
+  // within the rail never causes a flicker; open is immediate for a responsive
+  // feel. No-op on touch devices, which don't fire mouseenter/mouseleave the
+  // way desktop hover does — mobile uses the separate hamburger/BottomNav
+  // "More" triggers into the off-canvas drawer (openPanel/closePanel above).
+  const handleRailHoverEnter = useCallback(() => {
+    clearHoverCloseTimeout()
+    setRailExpanded(true)
+  }, [clearHoverCloseTimeout])
+
+  const handleRailHoverLeave = useCallback(() => {
+    clearHoverCloseTimeout()
+    hoverCloseTimeoutRef.current = window.setTimeout(() => {
+      setRailExpanded(false)
+      hoverCloseTimeoutRef.current = null
+    }, 250)
+  }, [clearHoverCloseTimeout])
+
+  useEffect(() => clearHoverCloseTimeout, [clearHoverCloseTimeout])
+
   return (
     <div className="flex h-screen overflow-hidden bg-canvas">
-      {/* Desktop icon rail — persistent, always dark ink */}
+      {/* Desktop icon rail — persistent, always dark ink. Fixed positioning so
+          the hover-driven expand (76px -> 240px) overlays the page instead of
+          reflowing it; the main content area below reserves a permanent
+          md:ml-[76px] regardless of hover state. */}
       <aside
         data-role={role}
         aria-label="Primary navigation"
-        className="hidden md:flex md:w-[76px] md:shrink-0 md:flex-col md:items-center md:gap-1 bg-ink py-4"
+        onMouseEnter={handleRailHoverEnter}
+        onMouseLeave={handleRailHoverLeave}
+        className={`fixed inset-y-0 left-0 z-30 hidden md:flex md:flex-col bg-ink py-4 transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] ${
+          railExpanded ? 'md:w-[240px]' : 'md:w-[76px]'
+        }`}
       >
         <button
           onClick={() => navigate('/dashboard' + search)}
           aria-label="DevSched home"
-          className="mb-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-white/10"
+          className="mb-2 flex h-11 shrink-0 items-center gap-3 overflow-hidden rounded-lg px-2 transition-colors hover:bg-white/10"
         >
-          <DevSchedIcon size={28} variant="white" />
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center">
+            <DevSchedIcon size={28} variant="white" />
+          </span>
+          <span className={`flex flex-col items-start overflow-hidden whitespace-nowrap transition-opacity duration-200 ${railExpanded ? 'opacity-100' : 'opacity-0'}`}>
+            <span className="font-display text-sm font-bold tracking-tight text-white">
+              Dev<span className="text-accent">Sched</span>
+            </span>
+            <span className="tag-pill bg-white/10 text-[9px] text-white/70">{roleSubtitle}</span>
+          </span>
         </button>
 
-        <nav className="flex flex-1 flex-col items-center gap-1 overflow-y-auto scrollbar-hide px-2 py-1">
+        <nav className="flex flex-1 flex-col items-center gap-1 overflow-y-auto overflow-x-hidden scrollbar-hide px-2 py-1">
           {role === 'student' && (
             <>
-              <RailGroup links={mainLinks} search={search} currentPathname={location.pathname} accent={accent} divider />
-              <RailGroup links={ACADEMIC_LINKS} search={search} currentPathname={location.pathname} accent={accent} divider />
-              <RailGroup links={SETTINGS_LINKS} search={search} currentPathname={location.pathname} accent={accent} />
+              <RailGroup title="Main" links={mainLinks} search={search} currentPathname={location.pathname} accent={accent} divider expanded={railExpanded} />
+              <RailGroup title="Academic" links={ACADEMIC_LINKS} search={search} currentPathname={location.pathname} accent={accent} divider expanded={railExpanded} />
+              <RailGroup title="Settings" links={SETTINGS_LINKS} search={search} currentPathname={location.pathname} accent={accent} expanded={railExpanded} />
             </>
           )}
           {role === 'instructor' && (
             <>
-              <RailGroup links={INSTRUCTOR_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} accent={accent} divider />
-              <RailGroup links={SETTINGS_LINKS} search={search} currentPathname={location.pathname} accent={accent} />
+              <RailGroup title="Instructor" links={INSTRUCTOR_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} accent={accent} divider expanded={railExpanded} />
+              <RailGroup title="Settings" links={SETTINGS_LINKS} search={search} currentPathname={location.pathname} accent={accent} expanded={railExpanded} />
             </>
           )}
           {role === 'admin' && (
             <>
-              <RailGroup links={ADMIN_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} accent={accent} divider />
-              <RailGroup links={SETTINGS_LINKS} search={search} currentPathname={location.pathname} accent={accent} />
+              <RailGroup title="Admin" links={ADMIN_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} accent={accent} divider expanded={railExpanded} />
+              <RailGroup title="Settings" links={SETTINGS_LINKS} search={search} currentPathname={location.pathname} accent={accent} expanded={railExpanded} />
             </>
           )}
         </nav>
 
         <div className="flex shrink-0 flex-col items-center gap-1 border-t border-white/10 pt-2">
-          <RailIconButton icon={Menu} label="Browse all navigation" onClick={openPanel} />
-          <RailIconButton icon={LogOut} label="Sign out" onClick={handleSignOut} disabled={signingOut} />
+          <RailIconButton icon={LogOut} label="Sign out" onClick={handleSignOut} disabled={signingOut} expanded={railExpanded} />
         </div>
       </aside>
 
-      {/* Off-canvas nav panel — mobile drawer AND desktop "browse all" flyout */}
+      {/* Backdrop: mobile drawer only — the desktop hover-flyout has no full-screen
+          takeover, it stays out of the way of the rest of the page. */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[1px]"
+          className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[1px] md:hidden"
           onClick={closePanel}
           aria-hidden="true"
         />
@@ -494,8 +590,8 @@ export default function Layout() {
         id="nav-panel"
         aria-label="All navigation destinations"
         aria-hidden={!sidebarOpen}
-        className={`fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col bg-ink shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.2,0,0,1)] ${
-          sidebarOpen ? 'translate-x-0 md:translate-x-[76px]' : '-translate-x-full'
+        className={`fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col bg-ink shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.2,0,0,1)] md:hidden ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         <div className="flex items-center justify-between gap-3 border-b border-white/10 px-5 pt-5 pb-4">
@@ -574,8 +670,10 @@ export default function Layout() {
         </div>
       </aside>
 
-      {/* Main area */}
-      <div className="flex flex-1 flex-col min-w-0">
+      {/* Main area — md:ml-[76px] reserves the space the fixed rail's
+          collapsed width occupies, so its hover-expand overlays rather than
+          reflows this content. */}
+      <div className="flex flex-1 flex-col min-w-0 md:ml-[76px]">
         {/* Top bar */}
         <header className="flex items-center justify-between gap-3 border-b border-border-cream bg-canvas/90 backdrop-blur-sm px-4 py-3 md:px-8">
           <div className="flex min-w-0 items-center gap-3">
@@ -607,19 +705,48 @@ export default function Layout() {
               )}
             </button>
 
-            <button
-              onClick={() => navigate('/profile')}
-              className="flex items-center gap-2.5 rounded-full border border-border-cream bg-surface py-1 pl-1 pr-3 transition-all hover:border-accent/30 hover:bg-surface-warm/60 active:scale-[0.98]"
-              aria-label={`Open profile — ${displayName}, ${roleSubtitle}`}
-            >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-white">
-                {initials}
-              </div>
-              <div className="hidden flex-col items-start leading-tight sm:flex">
-                <span className="text-xs font-semibold text-deep-100">{displayName}</span>
-                <span className="text-[10px] font-semibold uppercase tracking-wide text-deep-400">{roleSubtitle}</span>
-              </div>
-            </button>
+            <Dropdown.Root>
+              <AriaButton
+                className="flex items-center gap-2.5 rounded-full border border-border-cream bg-surface py-1 pl-1 pr-3 outline-hidden transition-all hover:border-accent/30 hover:bg-surface-warm/60 active:scale-[0.98]"
+                aria-label={`Open profile menu — ${displayName}, ${roleSubtitle}`}
+              >
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-white">
+                  {initials}
+                </div>
+                <div className="hidden flex-col items-start leading-tight sm:flex">
+                  <span className="text-xs font-semibold text-deep-100">{displayName}</span>
+                  <span className="text-[10px] font-semibold uppercase tracking-wide text-deep-400">{roleSubtitle}</span>
+                </div>
+              </AriaButton>
+              <Dropdown.Popover placement="bottom right" className="w-64">
+                <div className="border-b border-border-secondary px-3.5 py-3">
+                  <p className="truncate text-sm font-semibold text-primary">{displayName}</p>
+                  <p className="truncate text-xs text-tertiary">{user?.email}</p>
+                </div>
+                <Dropdown.Menu
+                  onAction={(key) => {
+                    if (key === 'profile') navigate('/profile')
+                    else if (key === 'preferences') navigate('/preferences')
+                    else if (key === 'help') navigate('/help')
+                    else if (key === 'signout') void handleSignOut()
+                  }}
+                >
+                  <Dropdown.Item id="profile" icon={User}>
+                    <span className="pr-4">Profile</span>
+                  </Dropdown.Item>
+                  <Dropdown.Item id="preferences" icon={Settings}>
+                    <span className="pr-4">Preferences</span>
+                  </Dropdown.Item>
+                  <Dropdown.Item id="help" icon={HelpCircle}>
+                    <span className="pr-4">Help</span>
+                  </Dropdown.Item>
+                  <Dropdown.Separator />
+                  <Dropdown.Item id="signout" icon={LogOut} isDisabled={signingOut}>
+                    <span className="pr-4">Sign out</span>
+                  </Dropdown.Item>
+                </Dropdown.Menu>
+              </Dropdown.Popover>
+            </Dropdown.Root>
           </div>
         </header>
 
