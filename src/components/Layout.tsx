@@ -331,6 +331,69 @@ function NotificationsButton({ unreadCount, onClick, dark }: { unreadCount: numb
   )
 }
 
+/** Profile avatar + dropdown account menu, rendered in both the desktop top
+ *  bar and the mobile-only per-page header — same content/actions, different
+ *  DOM spot and color treatment per breakpoint, mirroring NotificationsButton. */
+function ProfileMenu({ displayName, roleSubtitle, initials, email, dark, onNavigate, onSignOut, signingOut }: {
+  displayName: string;
+  roleSubtitle: string;
+  initials: string;
+  email?: string;
+  dark?: boolean;
+  onNavigate: (path: string) => void;
+  onSignOut: () => void;
+  signingOut: boolean;
+}) {
+  return (
+    <Dropdown.Root>
+      <AriaButton
+        className={`flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 outline-hidden transition-all active:scale-[0.98] ${
+          dark
+            ? 'hover:bg-white/10'
+            : 'border border-border-cream bg-surface hover:border-accent/30 hover:bg-surface-warm/60'
+        }`}
+        aria-label={`Open profile menu — ${displayName}, ${roleSubtitle}`}
+      >
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-white">
+          {initials}
+        </div>
+        <div className="hidden flex-col items-start leading-tight sm:flex">
+          <span className={`text-xs font-semibold ${dark ? 'text-white' : 'text-deep-100'}`}>{displayName}</span>
+          <span className={`text-[10px] font-semibold uppercase tracking-wide ${dark ? 'text-white/50' : 'text-deep-400'}`}>{roleSubtitle}</span>
+        </div>
+      </AriaButton>
+      <Dropdown.Popover placement="bottom right" className="w-64">
+        <div className="border-b border-border-secondary px-3.5 py-3">
+          <p className="truncate text-sm font-semibold text-primary">{displayName}</p>
+          <p className="truncate text-xs text-tertiary">{email}</p>
+        </div>
+        <Dropdown.Menu
+          onAction={(key) => {
+            if (key === 'profile') onNavigate('/profile')
+            else if (key === 'preferences') onNavigate('/preferences')
+            else if (key === 'help') onNavigate('/help')
+            else if (key === 'signout') onSignOut()
+          }}
+        >
+          <Dropdown.Item id="profile" icon={User}>
+            <span className="pr-4">Profile</span>
+          </Dropdown.Item>
+          <Dropdown.Item id="preferences" icon={Settings}>
+            <span className="pr-4">Preferences</span>
+          </Dropdown.Item>
+          <Dropdown.Item id="help" icon={HelpCircle}>
+            <span className="pr-4">Help</span>
+          </Dropdown.Item>
+          <Dropdown.Separator />
+          <Dropdown.Item id="signout" icon={LogOut} isDisabled={signingOut}>
+            <span className="pr-4">Sign out</span>
+          </Dropdown.Item>
+        </Dropdown.Menu>
+      </Dropdown.Popover>
+    </Dropdown.Root>
+  )
+}
+
 function getInitials(name: string) {
   return name
     ?.split(' ')
@@ -543,7 +606,19 @@ export default function Layout() {
             Dev<span className="text-accent">Sched</span>
           </span>
         </button>
-        <NotificationsButton unreadCount={unreadCount} onClick={() => navigate('/notifications' + search)} dark />
+        <div className="flex items-center gap-1">
+          <NotificationsButton unreadCount={unreadCount} onClick={() => navigate('/notifications' + search)} dark />
+          <ProfileMenu
+            displayName={displayName}
+            roleSubtitle={roleSubtitle}
+            initials={initials}
+            email={user?.email}
+            onNavigate={navigate}
+            onSignOut={() => void handleSignOut()}
+            signingOut={signingOut}
+            dark
+          />
+        </div>
       </div>
 
       {/* Desktop icon rail — persistent, always dark ink. Fixed positioning so
@@ -685,7 +760,7 @@ export default function Layout() {
           collapsed width occupies, so its hover-expand overlays rather than
           reflows this content. */}
       <div className="flex flex-1 flex-col min-w-0 md:ml-[76px] md:mt-14">
-        {/* Per-page header: title/subtitle + notifications (mobile only, desktop has it in the top bar) + profile menu */}
+        {/* Per-page header: title/subtitle + notifications/profile (mobile only, desktop has both in the top bar) */}
         <header className="flex items-center justify-between gap-3 border-b border-border-cream bg-canvas/90 backdrop-blur-sm px-4 py-3 md:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button
@@ -702,53 +777,17 @@ export default function Layout() {
               )}
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            <div className="md:hidden">
-              <NotificationsButton unreadCount={unreadCount} onClick={() => navigate('/notifications' + search)} />
-            </div>
-
-            <Dropdown.Root>
-              <AriaButton
-                className="flex items-center gap-2.5 rounded-full border border-border-cream bg-surface py-1 pl-1 pr-3 outline-hidden transition-all hover:border-accent/30 hover:bg-surface-warm/60 active:scale-[0.98]"
-                aria-label={`Open profile menu — ${displayName}, ${roleSubtitle}`}
-              >
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-white">
-                  {initials}
-                </div>
-                <div className="hidden flex-col items-start leading-tight sm:flex">
-                  <span className="text-xs font-semibold text-deep-100">{displayName}</span>
-                  <span className="text-[10px] font-semibold uppercase tracking-wide text-deep-400">{roleSubtitle}</span>
-                </div>
-              </AriaButton>
-              <Dropdown.Popover placement="bottom right" className="w-64">
-                <div className="border-b border-border-secondary px-3.5 py-3">
-                  <p className="truncate text-sm font-semibold text-primary">{displayName}</p>
-                  <p className="truncate text-xs text-tertiary">{user?.email}</p>
-                </div>
-                <Dropdown.Menu
-                  onAction={(key) => {
-                    if (key === 'profile') navigate('/profile')
-                    else if (key === 'preferences') navigate('/preferences')
-                    else if (key === 'help') navigate('/help')
-                    else if (key === 'signout') void handleSignOut()
-                  }}
-                >
-                  <Dropdown.Item id="profile" icon={User}>
-                    <span className="pr-4">Profile</span>
-                  </Dropdown.Item>
-                  <Dropdown.Item id="preferences" icon={Settings}>
-                    <span className="pr-4">Preferences</span>
-                  </Dropdown.Item>
-                  <Dropdown.Item id="help" icon={HelpCircle}>
-                    <span className="pr-4">Help</span>
-                  </Dropdown.Item>
-                  <Dropdown.Separator />
-                  <Dropdown.Item id="signout" icon={LogOut} isDisabled={signingOut}>
-                    <span className="pr-4">Sign out</span>
-                  </Dropdown.Item>
-                </Dropdown.Menu>
-              </Dropdown.Popover>
-            </Dropdown.Root>
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3 md:hidden">
+            <NotificationsButton unreadCount={unreadCount} onClick={() => navigate('/notifications' + search)} />
+            <ProfileMenu
+              displayName={displayName}
+              roleSubtitle={roleSubtitle}
+              initials={initials}
+              email={user?.email}
+              onNavigate={navigate}
+              onSignOut={() => void handleSignOut()}
+              signingOut={signingOut}
+            />
           </div>
         </header>
 
