@@ -40,7 +40,8 @@ function CatchAllRedirect() {
 
 /** Redirect index route based on user role */
 function IndexRedirect() {
-  const { user } = useAuth()
+  const { user, loading } = useAuth()
+  if (loading) return null
   const role = user?.role || 'student'
 
   if (role === 'admin') return <Navigate to="/admin-dashboard" replace />

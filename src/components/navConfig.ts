@@ -11,11 +11,16 @@ export function resolveNavTo(to: string, currentPathname: string, search: string
   return to.includes('?') ? to : (sameBase ? `${to}${search}` : to)
 }
 
-/** Resolves the active in-page tab for the tab-driven instructor/admin dashboards. */
+/** Resolves the active in-page tab for the tab-driven instructor/admin dashboards.
+ *  Each dashboard's own default (when no ?tab= is present) must match the page
+ *  component's own fallback: InstructorDashboard defaults to 'dashboard',
+ *  AdminDashboard defaults to 'calendar' (thesis-aligned: Administrative Module first). */
 export function getCurrentTab(pathname: string, search: string) {
   const rawTab = new URLSearchParams(search).get('tab')
-  const tabbedPaths = ['/admin-dashboard', '/instructor-dashboard']
-  return rawTab || (tabbedPaths.includes(pathname) ? 'dashboard' : null)
+  if (rawTab) return rawTab
+  if (pathname === '/instructor-dashboard') return 'dashboard'
+  if (pathname === '/admin-dashboard') return 'calendar'
+  return null
 }
 
 /**
