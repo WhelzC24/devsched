@@ -1,12 +1,12 @@
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { BellDot, BookOpen, Calendar, CalendarDays, CheckSquare, LayoutDashboard, Megaphone, MoreHorizontal, Users } from 'lucide-react'
+import { BookOpen, Calendar, CalendarDays, CheckSquare, LayoutDashboard, Megaphone, MoreHorizontal, Users } from 'lucide-react'
 import { getCurrentTab, resolveNavTo, ROLE_ACCENT, type Role } from './navConfig'
 
 interface PrimaryLink {
   to: string
   label: string
   icon: React.ElementType
-  badgeKey?: 'tasks' | 'notifications'
+  badgeKey?: 'tasks'
 }
 
 // 4-5 most-used destinations per role, tuned for one-thumb reach. Every role
@@ -18,28 +18,24 @@ const PRIMARY_LINKS: Record<Role, PrimaryLink[]> = {
     { to: '/tasks', label: 'Tasks', icon: CheckSquare, badgeKey: 'tasks' },
     { to: '/calendar', label: 'Calendar', icon: Calendar },
     { to: '/courses', label: 'Courses', icon: BookOpen },
-    { to: '/notifications', label: 'Alerts', icon: BellDot, badgeKey: 'notifications' },
   ],
   instructor: [
     { to: '/instructor-dashboard?tab=dashboard', label: 'Home', icon: LayoutDashboard },
     { to: '/courses', label: 'Courses', icon: BookOpen },
     { to: '/instructor-dashboard?tab=students', label: 'Students', icon: Users },
     { to: '/calendar', label: 'Calendar', icon: CalendarDays },
-    { to: '/notifications', label: 'Alerts', icon: BellDot, badgeKey: 'notifications' },
   ],
   admin: [
     { to: '/admin-dashboard?tab=overview', label: 'Home', icon: LayoutDashboard },
     { to: '/admin-dashboard?tab=calendar', label: 'Calendar', icon: CalendarDays },
     { to: '/admin-dashboard?tab=announcements', label: 'Alerts', icon: Megaphone },
     { to: '/admin-dashboard?tab=users', label: 'Users', icon: Users },
-    { to: '/notifications', label: 'Notices', icon: BellDot, badgeKey: 'notifications' },
   ],
 }
 
 interface BottomNavProps {
   role: Role
   taskCount: number
-  unreadCount: number
   onOpenMore: () => void
 }
 
@@ -50,7 +46,7 @@ interface BottomNavProps {
  * behind "More", which opens the same off-canvas nav panel as the desktop
  * rail's expand button and the header's hamburger trigger.
  */
-export default function BottomNav({ role, taskCount, unreadCount, onOpenMore }: BottomNavProps) {
+export default function BottomNav({ role, taskCount, onOpenMore }: BottomNavProps) {
   const location = useLocation()
   const navigate = useNavigate()
   const search = location.search
@@ -66,7 +62,7 @@ export default function BottomNav({ role, taskCount, unreadCount, onOpenMore }: 
       {PRIMARY_LINKS[role].map((item) => {
         const finalTo = resolveNavTo(item.to, location.pathname, search)
         const linkTab = item.to.includes('?') ? new URLSearchParams(item.to.split('?')[1]).get('tab') : null
-        const badge = item.badgeKey === 'tasks' ? taskCount : item.badgeKey === 'notifications' ? unreadCount : undefined
+        const badge = item.badgeKey === 'tasks' ? taskCount : undefined
         const Icon = item.icon
 
         return (

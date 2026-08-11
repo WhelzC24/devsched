@@ -88,21 +88,24 @@ Typography is compact and functional. Most app surfaces use `text-xs` and `text-
 
 | Region | Dimensions / Style |
 | --- | --- |
-| Icon rail | `76px`, fixed left on desktop, icon-only with hover/focus tooltips, invariant `bg-ink` (`#151313`) in both light and dark theme |
-| Off-canvas panel | `280px`, serves BOTH the mobile drawer (`left-0` when open) and the desktop "browse all navigation" flyout (`left-[76px]` when open, positioned right after the rail); `bg-ink`, closed state fully clears the viewport via `-translate-x-full` |
-| Bottom nav | Fixed bottom bar, `md:hidden`, 5 primary role-scoped destinations (icon+label+badge) plus a "More" button opening the off-canvas panel for the remaining destinations |
-| Top bar | `px-4 py-3 md:px-8`, `bg-canvas/90`, backdrop blur, rounded pill controls (hamburger, notification bell, avatar+name+role badge cluster) |
-| Main content | `px-4 py-5 md:px-8 md:py-6`, vertical scroll, `pb-24` on mobile to clear the fixed bottom nav |
+| Top bar (desktop) | `fixed inset-x-0 top-0 z-40`, `h-14`, `hidden md:flex`, invariant `bg-ink`; logo+wordmark (left), notification bell + profile avatar/dropdown (right) — spans the full viewport width above both the icon rail and the content |
+| Icon rail (desktop) | `fixed left-0 top-14 bottom-0`, hover-expands `76px → 240px`, invariant `bg-ink` (`#151313`) in both light and dark theme, icon-only with hover/focus tooltips while collapsed |
+| Off-canvas panel (mobile only) | `280px` full-screen drawer, `left-0` when open, `bg-ink`, closed state fully clears the viewport via `-translate-x-full`; triggered by the header hamburger or the bottom nav's "More" button |
+| Bottom nav (mobile only) | Fixed bottom bar, `md:hidden`, 4 primary role-scoped destinations (icon+label+badge) plus a "More" button opening the off-canvas panel for the remaining destinations — no dedicated notifications tab, since the header's notification bell is already always visible on mobile |
+| Per-page header (mobile) | `px-4 py-3`, `bg-canvas/90`, backdrop blur; hamburger + page title render at every breakpoint, but the notification bell and profile avatar are wrapped `md:hidden` — desktop gets both exclusively from the top bar instead, so neither is ever duplicated on screen |
+| Main content | `px-4 py-5 md:px-8 md:py-6`, vertical scroll, `md:ml-[76px] md:mt-14` reserves space for the fixed rail and top bar, `pb-24` on mobile to clear the fixed bottom nav |
 | Footer | Small bordered panel, centered thesis/campus line |
 
 Desktop composition:
 
 ```text
-┌────┬────────────────┬────────────────────────────────────────────┐
-│icon│ (off-canvas    │ Top bar: page title + bell + avatar          │
-│rail│  flyout, only  ├────────────────────────────────────────────┤
-│76px│  when opened)  │ Route content: cards, boards, tables         │
-└────┴────────────────┴────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────┐
+│ Top bar: logo · · · · · · · · · · · · · · · · bell + avatar       │
+├────┬─────────────────────────────────────────────────────────────┤
+│icon│ Route content: cards, boards, tables                         │
+│rail│ (hover-expands 76px → 240px, overlays content, doesn't       │
+│76px│  reflow it)                                                  │
+└────┴─────────────────────────────────────────────────────────────┘
 ```
 
 Mobile composition:
@@ -114,7 +117,7 @@ Mobile composition:
 │ Single-column content    │
 │ (drawer overlays on open)│
 ├──────────────────────────┤
-│ Bottom nav (5 + More)    │
+│ Bottom nav (4 + More)    │
 └──────────────────────────┘
 ```
 
@@ -226,7 +229,7 @@ One `<aside id="nav-panel">` (`src/components/Layout.tsx`), `md:hidden` — full
 
 ### Bottom Nav (mobile)
 
-`src/components/BottomNav.tsx`, `md:hidden`, fixed to the bottom of the viewport. 5 primary role-scoped destinations (icon + label + badge where applicable) chosen as the most-used per role, plus a trailing "More" button opening the off-canvas panel for the remaining destinations.
+`src/components/BottomNav.tsx`, `md:hidden`, fixed to the bottom of the viewport. 4 primary role-scoped destinations (icon + label + badge where applicable) chosen as the most-used per role, plus a trailing "More" button opening the off-canvas panel for the remaining destinations. Deliberately excludes a notifications tab: the per-page header's notification bell (`NotificationsButton`) is a permanent, always-visible fixture on every mobile screen, so a duplicate `/notifications` destination in the dock would be redundant — removed along with the now-dead `unreadCount` badge plumbing it required.
 
 ### Role-Specific Nav
 

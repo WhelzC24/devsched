@@ -31,12 +31,6 @@ const ACADEMIC_LINKS = [
   { to: '/resources', label: 'Resources', icon: Folder },
 ]
 
-const SETTINGS_LINKS = [
-  { to: '/profile', label: 'Profile', icon: User },
-  { to: '/preferences', label: 'Preferences', icon: Settings },
-  { to: '/help', label: 'Help', icon: HelpCircle },
-]
-
 const INSTRUCTOR_LINKS = [
   { to: '/instructor-dashboard?tab=dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/courses', label: 'Courses', icon: BookOpen },
@@ -289,24 +283,6 @@ function RailGroup_({ title, links, divider, expanded, ...rest }: RailGroupProps
 }
 
 const RailGroup = memo(RailGroup_)
-
-function RailIconButton({ icon: Icon, label, onClick, disabled, expanded }: { icon: React.ElementType; label: string; onClick: () => void; disabled?: boolean; expanded: boolean }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={label}
-      className="group relative flex h-11 w-56 shrink-0 items-center gap-3 rounded-lg text-white/55 transition-colors duration-150 hover:bg-white/10 hover:text-white disabled:opacity-50"
-    >
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center">
-        <Icon className="h-5 w-5" />
-      </span>
-      <span className={`overflow-hidden whitespace-nowrap text-sm font-medium ${expanded ? 'opacity-100' : 'opacity-0'}`}>{label}</span>
-      {!expanded && <NavTooltip label={label} />}
-    </button>
-  )
-}
 
 /** Notifications bell + unread badge, rendered in both the desktop top bar
  *  and the mobile-only per-page header — same content, different DOM spot
@@ -639,27 +615,20 @@ export default function Layout() {
           {role === 'student' && (
             <>
               <RailGroup title="Main" links={mainLinks} search={search} currentPathname={location.pathname} accent={accent} divider expanded={railExpanded} />
-              <RailGroup title="Academic" links={ACADEMIC_LINKS} search={search} currentPathname={location.pathname} accent={accent} divider expanded={railExpanded} />
-              <RailGroup title="Settings" links={SETTINGS_LINKS} search={search} currentPathname={location.pathname} accent={accent} expanded={railExpanded} />
+              <RailGroup title="Academic" links={ACADEMIC_LINKS} search={search} currentPathname={location.pathname} accent={accent} expanded={railExpanded} />
             </>
           )}
           {role === 'instructor' && (
             <>
-              <RailGroup title="Instructor" links={INSTRUCTOR_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} accent={accent} divider expanded={railExpanded} />
-              <RailGroup title="Settings" links={SETTINGS_LINKS} search={search} currentPathname={location.pathname} accent={accent} expanded={railExpanded} />
+              <RailGroup title="Instructor" links={INSTRUCTOR_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} accent={accent} expanded={railExpanded} />
             </>
           )}
           {role === 'admin' && (
             <>
-              <RailGroup title="Admin" links={ADMIN_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} accent={accent} divider expanded={railExpanded} />
-              <RailGroup title="Settings" links={SETTINGS_LINKS} search={search} currentPathname={location.pathname} accent={accent} expanded={railExpanded} />
+              <RailGroup title="Admin" links={ADMIN_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} accent={accent} expanded={railExpanded} />
             </>
           )}
         </nav>
-
-        <div className="flex shrink-0 flex-col items-start gap-1 border-t border-white/10 pt-2 px-2">
-          <RailIconButton icon={LogOut} label="Sign out" onClick={handleSignOut} disabled={signingOut} expanded={railExpanded} />
-        </div>
       </aside>
 
       {/* Backdrop: mobile drawer only — the desktop hover-flyout has no full-screen
@@ -704,19 +673,16 @@ export default function Layout() {
             <>
               <SidebarSection title="Main" links={mainLinks} search={search} currentPathname={location.pathname} onClick={closePanel} accent={accent} />
               <SidebarSection title="Academic" links={ACADEMIC_LINKS} search={search} currentPathname={location.pathname} onClick={closePanel} accent={accent} />
-              <SidebarSection title="Settings" links={SETTINGS_LINKS} search={search} currentPathname={location.pathname} onClick={closePanel} accent={accent} />
             </>
           )}
           {role === 'instructor' && (
             <>
               <SidebarSection title="Instructor" links={INSTRUCTOR_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} onClick={closePanel} accent={accent} />
-              <SidebarSection title="Settings" links={SETTINGS_LINKS} search={search} currentPathname={location.pathname} onClick={closePanel} accent={accent} />
             </>
           )}
           {role === 'admin' && (
             <>
               <SidebarSection title="Admin" links={ADMIN_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} onClick={closePanel} accent={accent} />
-              <SidebarSection title="Settings" links={SETTINGS_LINKS} search={search} currentPathname={location.pathname} onClick={closePanel} accent={accent} />
             </>
           )}
         </nav>
@@ -743,15 +709,6 @@ export default function Layout() {
                 </div>
               )}
             </div>
-          </button>
-          <button
-            onClick={handleSignOut}
-            disabled={signingOut}
-            aria-label="Sign out of DevSched"
-            className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-md px-3 py-2 text-xs font-medium text-white/50 transition-all hover:bg-rose/10 hover:text-rose disabled:opacity-50"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            Sign Out
           </button>
         </div>
       </aside>
@@ -837,7 +794,7 @@ export default function Layout() {
       </div>
 
       {/* Mobile bottom nav */}
-      <BottomNav role={role} taskCount={taskCount} unreadCount={unreadCount} onOpenMore={openPanel} />
+      <BottomNav role={role} taskCount={taskCount} onOpenMore={openPanel} />
 
       {/* Sign-out loading overlay */}
       {signingOut && (
