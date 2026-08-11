@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef, memo } from 'react'
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { Button as AriaButton } from 'react-aria-components'
 import useAuth from '../hooks/useAuth'
@@ -8,7 +8,6 @@ import { supabase } from '../lib/supabase'
 import { getCurrentProfile } from '../lib/profilePii'
 import AuthLoading from './AuthLoading'
 import DevSchedIcon from './DevSchedIcon'
-import AnimateHeight from './AnimateHeight'
 import BottomNav from './BottomNav'
 import { Dropdown } from './base/dropdown/dropdown'
 import { AlertTriangle, BellDot, Calendar, CalendarDays, LayoutDashboard, CheckSquare, Briefcase, BookOpen, BarChart3, Grid3X3, Settings, LogOut, Folder, HelpCircle, Menu, Megaphone, Users, Shield, Upload, User, X } from 'lucide-react'
@@ -384,7 +383,6 @@ export default function Layout() {
   const { unreadCount } = useNotifications()
   const location = useLocation()
   const navigate = useNavigate()
-  const prefersReduced = useReducedMotion()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [railExpanded, setRailExpanded] = useState(false)
   const [taskCount, setTaskCount] = useState(0)
@@ -771,19 +769,7 @@ export default function Layout() {
                 </button>
               </div>
             )}
-            <AnimateHeight>
-              <AnimatePresence mode="popLayout" initial={false}>
-                <motion.div
-                  key={location.pathname}
-                  initial={prefersReduced ? false : { opacity: 0, scale: 0.985 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={prefersReduced ? undefined : { opacity: 0, scale: 1.01 }}
-                  transition={{ duration: prefersReduced ? 0 : 0.28, ease: [0.2, 0, 0, 1] }}
-                >
-                  <Outlet />
-                </motion.div>
-              </AnimatePresence>
-            </AnimateHeight>
+            <Outlet />
             <footer className="mt-8 rounded-xl border border-border-cream bg-surface px-4 py-3">
               <p className="text-center text-[11px] font-medium text-deep-400">
                 BISU Calape Campus · BSCS Thesis 2025–2026 · Laniba & Magallen

@@ -252,8 +252,7 @@ Admin sections:
 ## Motion & Ambient Background
 
 - **Ambient background** (`src/components/AmbientBackground.tsx`, `.ambient-bg`/`.ambient-blob*` in `index.css`): three softly blurred gradient blobs (coral / gold / plum, recolored from the old maroon/gold/navy trio), mounted once at the app root (`App.tsx`, outside `<Routes>`) so they persist across navigation instead of restarting. Each blob drifts on its own independent `translate`+`scale` keyframe loop for ambient idle motion. Fixed, `z-index: -1`, `pointer-events: none`. Frozen under `prefers-reduced-motion: reduce`.
-- **Route transitions** (`src/components/Layout.tsx`, `src/components/PageTransition.tsx`): `framer-motion` `AnimatePresence mode="popLayout"` crossfade, 0.28s, `ease: [0.2, 0, 0, 1]`. Disabled under `prefers-reduced-motion: reduce`.
-- **Route-height animation** (`src/components/AnimateHeight.tsx`): ResizeObserver-driven height tween wrapping route content so navigation between differently-sized pages doesn't snap instantly; reduced-motion aware.
+- **Route transitions**: none — `<Outlet />` renders directly inside `Layout.tsx` with no crossfade or height-tween wrapper. Route swaps used to run through a `framer-motion` `AnimatePresence` scale/opacity crossfade (0.28s) plus a `ResizeObserver`-driven height tween (`AnimateHeight.tsx`, now deleted) so the page didn't "snap" between differently-sized routes; in practice this made every navigation visibly grow/shrink and settle instead of feeling instant, unlike Supabase's dashboard (the explicit reference for this app's nav chrome), where pages swap immediately with no animated resize. Removed both in favor of a plain instant DOM swap — the browser's own reflow is faster and reads as "instant load," matching the reference.
 - **Tab transitions** (`src/components/TabTransition.tsx`): same crossfade treatment for in-page tab/view switches that don't go through the router.
 
 ## PWA & Offline Support
