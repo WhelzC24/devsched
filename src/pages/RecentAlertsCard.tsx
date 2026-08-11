@@ -1,41 +1,8 @@
-import type { ElementType } from 'react'
 import { Link } from 'react-router-dom'
-import {
-  AlertTriangle, Bell, Calendar, CheckSquare, Info, Megaphone, ShieldAlert, UserPlus,
-} from 'lucide-react'
-import useNotifications, { type NotificationType } from '../hooks/useNotifications'
+import useNotifications from '../hooks/useNotifications'
 import { getRecentAlerts } from './dashboardAlerts'
+import { NOTIFICATION_TYPE_META, DEFAULT_NOTIFICATION_TYPE_META } from '../lib/notificationTypeMeta'
 import { Card } from '@/components/base/card/card'
-
-const ALERT_ICONS: Record<NotificationType, ElementType> = {
-  task_assigned: CheckSquare,
-  task_completed: CheckSquare,
-  task_due_soon: AlertTriangle,
-  project_update: Bell,
-  new_enrollment: UserPlus,
-  new_event: Calendar,
-  system_alert: ShieldAlert,
-  urgent_admin: ShieldAlert,
-  info: Info,
-  announcement: Megaphone,
-  emergency: ShieldAlert,
-  holiday: Calendar,
-}
-
-const ALERT_COLORS: Record<NotificationType, string> = {
-  task_assigned: 'text-accent-light bg-accent-light/8',
-  task_completed: 'text-emerald bg-emerald/8',
-  task_due_soon: 'text-rose bg-rose/8',
-  project_update: 'text-accent bg-accent/8',
-  new_enrollment: 'text-accent-dark bg-accent/6',
-  new_event: 'text-amber bg-amber/8',
-  system_alert: 'text-amber bg-amber/8',
-  urgent_admin: 'text-rose bg-rose/10',
-  info: 'text-deep-300 bg-surface-warm/50',
-  announcement: 'text-accent bg-accent/8',
-  emergency: 'text-rose bg-rose/10',
-  holiday: 'text-emerald bg-emerald/8',
-}
 
 function formatAlertTime(ts: string) {
   const d = new Date(ts)
@@ -69,11 +36,11 @@ export default function RecentAlertsCard({ search = '' }: RecentAlertsCardProps)
       </div>
       <div className="space-y-3">
         {alerts.map((alert) => {
-          const Icon = ALERT_ICONS[alert.type] || Bell
-          const colorClass = ALERT_COLORS[alert.type] || 'text-deep-300 bg-surface-warm/50'
+          const meta = NOTIFICATION_TYPE_META[alert.type] || DEFAULT_NOTIFICATION_TYPE_META
+          const Icon = meta.icon
           return (
             <div key={alert.id} className="flex items-start gap-3 px-2 py-2 rounded-lg bg-accent/3 transition-colors">
-              <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${colorClass}`}>
+              <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${meta.iconBg} ${meta.iconColor}`}>
                 <Icon className="h-4 w-4" />
               </div>
               <div className="flex-1 min-w-0">

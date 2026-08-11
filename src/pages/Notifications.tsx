@@ -1,30 +1,14 @@
 import useNotifications from '../hooks/useNotifications'
-import { Bell, Calendar, CheckSquare, AlertTriangle, UserPlus, Info, ShieldAlert, ExternalLink, CheckCheck, Megaphone } from 'lucide-react'
+import { Bell, ExternalLink, CheckCheck } from 'lucide-react'
 import { useState } from 'react'
 import { ListSkeleton } from '../components/Skeleton'
 import TabTransition from '../components/TabTransition'
+import { NOTIFICATION_TYPE_META, DEFAULT_NOTIFICATION_TYPE_META } from '../lib/notificationTypeMeta'
 import { Card } from '@/components/base/card/card'
-import { Pill, type PillColor } from '@/components/base/badges/pill'
+import { Pill } from '@/components/base/badges/pill'
 import { Button } from '@/components/base/buttons/button'
 import { SegmentedControl } from '@/components/application/tabs/segmented-control'
 import { cx } from '@/utils/cx'
-
-const TYPE_META: Record<string, { icon: React.ElementType; iconBg: string; iconColor: string; pill: PillColor }> = {
-  task_assigned: { icon: CheckSquare, iconBg: 'bg-accent/10', iconColor: 'text-accent-dark', pill: 'coral' },
-  task_completed: { icon: CheckSquare, iconBg: 'bg-emerald/10', iconColor: 'text-emerald-dark', pill: 'success' },
-  task_due_soon: { icon: AlertTriangle, iconBg: 'bg-rose/10', iconColor: 'text-rose-dark', pill: 'error' },
-  project_update: { icon: Bell, iconBg: 'bg-accent/10', iconColor: 'text-accent-dark', pill: 'coral' },
-  new_enrollment: { icon: UserPlus, iconBg: 'bg-purple/15', iconColor: 'text-purple-dark', pill: 'purple' },
-  new_event: { icon: Calendar, iconBg: 'bg-gold/15', iconColor: 'text-gold-dark', pill: 'gold' },
-  system_alert: { icon: ShieldAlert, iconBg: 'bg-amber/10', iconColor: 'text-amber-dark', pill: 'warning' },
-  urgent_admin: { icon: ShieldAlert, iconBg: 'bg-rose/10', iconColor: 'text-rose-dark', pill: 'error' },
-  info: { icon: Info, iconBg: 'bg-surface-warm', iconColor: 'text-deep-300', pill: 'neutral' },
-  announcement: { icon: Megaphone, iconBg: 'bg-cyan/10', iconColor: 'text-cyan', pill: 'info' },
-  emergency: { icon: ShieldAlert, iconBg: 'bg-rose/10', iconColor: 'text-rose-dark', pill: 'error' },
-  holiday: { icon: Calendar, iconBg: 'bg-emerald/10', iconColor: 'text-emerald-dark', pill: 'success' },
-}
-
-const DEFAULT_META = { icon: Bell, iconBg: 'bg-surface-warm', iconColor: 'text-deep-300', pill: 'neutral' as PillColor }
 
 const TABS = ['All', 'Deadlines', 'Collaborative', 'System', 'Institutional', 'Read'] as const
 type Tab = typeof TABS[number]
@@ -100,7 +84,7 @@ export default function Notifications() {
       ) : (
         <div className="space-y-2">
           {filtered.map((n) => {
-            const meta = TYPE_META[n.type] || DEFAULT_META
+            const meta = NOTIFICATION_TYPE_META[n.type] || DEFAULT_NOTIFICATION_TYPE_META
             const Icon = meta.icon
             return (
               <Card
@@ -125,7 +109,7 @@ export default function Notifications() {
                       <p className="text-xs text-deep-300 mt-0.5 line-clamp-2">{n.message}</p>
                     )}
                     <div className="flex items-center gap-2 mt-2">
-                      <Pill size="sm" color={meta.pill} uppercase>{n.type.replace(/_/g, ' ')}</Pill>
+                      <Pill size="sm" color={meta.pillColor} uppercase>{meta.label}</Pill>
                       {!n.read && (
                         <span className="w-1.5 h-1.5 rounded-full bg-accent" aria-hidden="true" />
                       )}

@@ -51,6 +51,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api/],
+        importScripts: ['push-sw.js'],
         runtimeCaching: [
           {
             urlPattern: /^https?:\/\/iklqdixtskocmvvqfxnb\.supabase\.co\/.*/i,

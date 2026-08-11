@@ -46,6 +46,7 @@ create policy "notification_settings_update_own"
 create or replace function public.touch_notification_settings_updated_at()
 returns trigger
 language plpgsql
+set search_path = pg_catalog, pg_temp
 as $$
 begin
   new.updated_at := now();

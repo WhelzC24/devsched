@@ -8,6 +8,7 @@ import PageTransition from './components/PageTransition'
 import InstallPrompt from './components/InstallPrompt'
 import UpdateToast from './components/UpdateToast'
 import OfflineIndicator from './components/OfflineIndicator'
+import NotificationPermissionPrompt from './components/NotificationPermissionPrompt'
 import useAuth from './hooks/useAuth'
 import { DashboardSkeleton, KanbanSkeleton, CalendarSkeleton } from './components/Skeleton'
 
@@ -70,6 +71,7 @@ export default function App() {
       <AmbientBackground />
       <OfflineIndicator />
       <InstallPrompt />
+      <NotificationPermissionPrompt />
       <UpdateToast />
       <Routes>
         <Route path="/offline" element={

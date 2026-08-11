@@ -1,6 +1,9 @@
 import { useState, useEffect } from 'react'
-import { Moon } from 'lucide-react'
+import { Moon, Bell } from 'lucide-react'
 import { Toggle } from '@/components/base/toggle/toggle'
+import usePushNotifications from '@/hooks/usePushNotifications'
+import { NOTIFICATION_TYPE_META } from '@/lib/notificationTypeMeta'
+import type { NotificationType } from '@/hooks/useNotifications'
 import { loadSettings, persistSettings, type Setting } from './preferencesStorage'
 
 const defaults: Setting[] = [
@@ -14,6 +17,7 @@ function applyDarkMode(isDark: boolean) {
 export default function Preferences() {
   const [settings, setSettings] = useState<Setting[]>(() => loadSettings(defaults))
   const [saved, setSaved] = useState(false)
+  const { permission, isSubscribed, settings: pushSettings, loading: pushLoading, subscribe, unsubscribe, updatePrefs } = usePushNotifications()
 
   useEffect(() => {
     persistSettings(settings)
@@ -64,6 +68,46 @@ export default function Preferences() {
       {saved && (
         <p className="text-xs text-accent font-medium text-right">Preferences saved</p>
       )}
+
+      <div>
+        <h2 className="text-sm font-bold text-deep-50 mb-2">Notifications</h2>
+        <div className="rounded-lg border border-border-cream bg-surface overflow-hidden">
+          <div className={`flex items-center justify-between gap-4 px-5 py-4 ${isSubscribed && pushSettings ? 'border-b border-border-cream' : ''}`}>
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="flex h-9 w-9 items-center justify-center rounded-md bg-accent/8 text-accent shrink-0">
+                <Bell className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-deep-100">Push notifications</p>
+                <p className="text-xs text-deep-400 mt-0.5">
+                  {permission === 'denied' ? 'Blocked in your browser settings.' : 'Get notified about due dates, assignments, and announcements.'}
+                </p>
+              </div>
+            </div>
+            <Toggle
+              aria-label="Push notifications"
+              isSelected={isSubscribed}
+              isDisabled={pushLoading || permission === 'denied'}
+              onChange={(selected) => void (selected ? subscribe() : unsubscribe())}
+            />
+          </div>
+          {isSubscribed && pushSettings && (
+            <div className="grid grid-cols-1 gap-x-6 gap-y-3 px-5 py-4 sm:grid-cols-2">
+              {(Object.keys(NOTIFICATION_TYPE_META) as NotificationType[]).map((type) => (
+                <div key={type} className="flex items-center justify-between gap-3">
+                  <span className="text-xs font-medium text-deep-200">{NOTIFICATION_TYPE_META[type].label}</span>
+                  <Toggle
+                    size="sm"
+                    aria-label={NOTIFICATION_TYPE_META[type].label}
+                    isSelected={pushSettings.prefs[type]}
+                    onChange={(selected) => void updatePrefs({ [type]: selected })}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   )
 }
