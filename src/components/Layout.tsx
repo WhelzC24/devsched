@@ -190,7 +190,7 @@ interface RailLinkProps {
   currentPathname: string;
   onClick?: () => void;
   currentTab?: string | null;
-  accent: { solidBg: string; solidFg: string };
+  accent: { solidBg: string; solidFg: string; softBg: string };
   expanded: boolean;
 }
 
@@ -211,7 +211,7 @@ function RailLink_({ to, label, icon: Icon, badge, search, currentPathname, onCl
       to={finalTo}
       onClick={handleClick}
       aria-label={label}
-      className="sidebar-link group relative flex h-8 w-52 shrink-0 rounded-lg outline-none"
+      className="sidebar-link group relative flex h-8 w-48 shrink-0 rounded-lg outline-none"
     >
       {({ isActive }) => {
         const displayActive = linkTab ? linkTab === currentTab : isActive
@@ -219,11 +219,17 @@ function RailLink_({ to, label, icon: Icon, badge, search, currentPathname, onCl
           <>
             <motion.span
               className={`relative flex h-8 w-full items-center gap-0.5 rounded-lg transition-colors duration-150 ${
-                displayActive ? `${accent.solidBg} ${accent.solidFg}` : 'text-white/55 hover:bg-white/10 hover:text-white'
+                displayActive ? `${accent.softBg} text-white` : 'text-white/55 hover:bg-white/10 hover:text-white'
               }`}
               whileHover={prefersReduced ? undefined : { scale: expanded ? 1 : 1.05 }}
               whileTap={prefersReduced ? undefined : { scale: 0.97 }}
             >
+              {displayActive && (
+                <span
+                  aria-hidden="true"
+                  className={`absolute left-[-8px] top-1.5 bottom-1.5 w-[3px] rounded-full ${accent.solidBg}`}
+                />
+              )}
               <span className="relative flex h-8 w-8 shrink-0 items-center justify-center">
                 <Icon className="h-5 w-5" />
                 {badge !== undefined && badge > 0 && (
@@ -251,7 +257,7 @@ interface RailGroupProps {
   currentPathname: string;
   onClick?: () => void;
   currentTab?: string | null;
-  accent: { solidBg: string; solidFg: string };
+  accent: { solidBg: string; solidFg: string; softBg: string };
   divider?: boolean;
   expanded: boolean;
 }

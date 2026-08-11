@@ -215,7 +215,7 @@ The icon rail is the most persistent brand anchor, replacing the old wide labele
 - Collapsed: `48px` (`w-12`) wide, icon-only, grouped by section (e.g. student: Main/Academic) with hairline dividers between groups. Each icon has an `aria-label` plus a CSS group-hover/group-focus-visible tooltip (no extra dependency). Row buttons are `32px` (`h-8 w-8`) with `20px` (`h-5 w-5`) icons — measured to match Supabase dashboard's own collapsed sidebar exactly (`w-12` shell, `32×32` buttons, `20×20` icons), which runs noticeably narrower than this rail's original `76px`/`44px` sizing.
 - Spacing: rail shell `py-2` (8px top/bottom), row list `px-2` (8px each side, matching Supabase's 8px inset around the same 32px buttons) with no extra vertical padding of its own; rows are spaced with a `gap-1` (4px) flex gap, and a group-boundary divider adds `my-1` (4px top/bottom margin) on top of that gap for a ~17px total break between groups — all measured off Supabase's own row/divider spacing rather than guessed. Previously the rail carried a much heavier `py-4` shell inset plus its own `py-1` row-list padding (~24px before the first icon vs. Supabase's ~8px equivalent), which read as visibly over-padded next to the reference. Expanded-state rows use `gap-0.5` (2px) between the fixed 32px icon column and the label — because the icon column is wider than the icon glyph itself (centered 20px icon in a 32px box, a deliberate leftover from the fixed-width-clipped-by-ancestor animation technique below), a naive `gap-3` (12px) stacked on top of that box slop produced an 18px visual gap between icon and label vs. Supabase's measured 8px; `gap-0.5` cancels the box slop back down to the same 8px.
 - **Hover-to-expand** (`src/components/Layout.tsx`, `handleRailHoverEnter`/`handleRailHoverLeave`): hovering anywhere on the rail widens it to `208px` (`w-52`) immediately, revealing each icon's label and the section title text above each group — also matched to Supabase's measured hover-expanded width (`--sidebar-width: 13rem`). Leaving the rail schedules a collapse after a 250ms grace period (cancelled if the cursor re-enters in time), so briefly crossing a gap or moving within the rail never causes a flicker. No dedicated click trigger — hover is the only way to expand it on desktop; mobile is unaffected (uses the separate hamburger/BottomNav "More" triggers into the off-canvas drawer below).
-- Active route: solid rounded-lg pill in the role's accent color (coral/gold/emerald), spanning the full row width when expanded, just the icon when collapsed; invariant ink icon color for contrast.
+- **Active route ("bookmark" style)**: no solid filled pill. A `3px` accent-colored bar (role accent — coral/gold/emerald) sits flush against the rail's true left edge (positioned via a `left:-8px` offset that cancels the row list's own `px-2` inset, landing exactly at the rail's border edge — verified it lands inside the row list's `overflow-x-hidden` boundary, not clipped), vertically inset (`top-1.5 bottom-1.5`) for a rounded nub/tab look. The row itself gets a subtle accent-tinted wash (`accent.softBg`, e.g. `bg-accent/12`) and the icon/label switch to full-opacity white — same treatment collapsed or expanded, so the active tab is visible even icon-only.
 - No logo mark and no Sign Out control inside the rail itself — the logo lives solely in the top bar above it, and Sign Out lives solely in the `ProfileMenu` dropdown (also in the top bar); duplicating either in the rail was removed as part of a nav-wide de-dup pass.
 - **Animation technique**: only the rail's own `width` is transitioned (`transition-[width] duration-200`) — every row inside (`RailLink`) is a fixed `w-52` (208px, matching the expanded rail width exactly) regardless of collapsed/expanded state, with the icon pinned in a static 32px-wide leading column; the rail's `overflow-hidden` is what visually reveals/hides the label as the rail's width animates. This avoids animating width on ~15-20 individual nav rows in sync with the rail (each recomputing its own internal flex layout every frame), which was visibly less smooth than a single-element width transition composited against static-size, clipped content — matching how Supabase's own dashboard sidebar animates (verified live). Each label's opacity is gated by `expanded` with no transition of its own, so the collapsed state never leaks a sliver of text past the icon column.
 
@@ -237,17 +237,14 @@ Student sections:
 
 - Main: Dashboard, My Tasks, Calendar, Projects
 - Academic: My Courses, Progress, Priority Matrix, Resources
-- Settings: Profile, Preferences, Help
 
 Instructor sections:
 
 - Instructor: Dashboard, Courses, My Students, Assignments, Group Projects, Calendar, Course Schedule
-- Settings: Profile, Preferences, Help
 
 Admin sections:
 
 - Admin: Institutional Calendar, Class Schedules, Announcements, Course Oversight, Project Oversight, Overview, Users, Audit Log
-- Settings: Profile, Preferences, Help
 
 ## Motion & Ambient Background
 
