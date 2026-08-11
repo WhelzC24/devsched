@@ -218,7 +218,7 @@ function RailLink_({ to, label, icon: Icon, badge, search, currentPathname, onCl
         return (
           <>
             <motion.span
-              className={`relative flex h-8 w-full items-center gap-3 rounded-lg transition-colors duration-150 ${
+              className={`relative flex h-8 w-full items-center gap-0.5 rounded-lg transition-colors duration-150 ${
                 displayActive ? `${accent.solidBg} ${accent.solidFg}` : 'text-white/55 hover:bg-white/10 hover:text-white'
               }`}
               whileHover={prefersReduced ? undefined : { scale: expanded ? 1 : 1.05 }}
