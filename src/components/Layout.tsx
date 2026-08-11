@@ -273,7 +273,7 @@ function RailGroup_({ title, links, divider, expanded, ...rest }: RailGroupProps
       ))}
       {divider && (
         <div
-          className={`my-1.5 h-px shrink-0 bg-white/10 transition-all duration-200 ${expanded ? 'w-full' : 'w-7'}`}
+          className={`my-1 h-px shrink-0 bg-white/10 transition-all duration-200 ${expanded ? 'w-full' : 'w-7'}`}
           aria-hidden="true"
         />
       )}
@@ -605,11 +605,11 @@ export default function Layout() {
         aria-label="Primary navigation"
         onMouseEnter={handleRailHoverEnter}
         onMouseLeave={handleRailHoverLeave}
-        className={`fixed top-14 bottom-0 left-0 z-30 hidden overflow-hidden md:flex md:flex-col bg-ink py-4 transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] will-change-[width] ${
+        className={`fixed top-14 bottom-0 left-0 z-30 hidden overflow-hidden md:flex md:flex-col bg-ink py-2 transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] will-change-[width] ${
           railExpanded ? 'md:w-52' : 'md:w-12'
         }`}
       >
-        <nav className="flex flex-1 flex-col items-start gap-1 overflow-y-auto overflow-x-hidden scrollbar-hide px-2 py-1">
+        <nav className="flex flex-1 flex-col items-start gap-1 overflow-y-auto overflow-x-hidden scrollbar-hide px-2">
           {role === 'student' && (
             <>
               <RailGroup title="Main" links={mainLinks} search={search} currentPathname={location.pathname} accent={accent} divider expanded={railExpanded} />
