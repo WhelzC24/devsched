@@ -89,11 +89,11 @@ Typography is compact and functional. Most app surfaces use `text-xs` and `text-
 | Region | Dimensions / Style |
 | --- | --- |
 | Top bar (desktop) | `fixed inset-x-0 top-0 z-40`, `h-14`, `hidden md:flex`, invariant `bg-ink`; logo+wordmark (left), notification bell + profile avatar/dropdown (right) — spans the full viewport width above both the icon rail and the content |
-| Icon rail (desktop) | `fixed left-0 top-14 bottom-0`, hover-expands `76px → 240px`, invariant `bg-ink` (`#151313`) in both light and dark theme, icon-only with hover/focus tooltips while collapsed |
+| Icon rail (desktop) | `fixed left-0 top-14 bottom-0`, hover-expands `48px → 208px` (matches Supabase dashboard's measured sidebar exactly), invariant `bg-ink` (`#151313`) in both light and dark theme, icon-only with hover/focus tooltips while collapsed |
 | Off-canvas panel (mobile only) | `280px` full-screen drawer, `left-0` when open, `bg-ink`, closed state fully clears the viewport via `-translate-x-full`; triggered by the header hamburger or the bottom nav's "More" button |
 | Bottom nav (mobile only) | Fixed bottom bar, `md:hidden`, 4 primary role-scoped destinations (icon+label+badge) plus a "More" button opening the off-canvas panel for the remaining destinations — no dedicated notifications tab, since the header's notification bell is already always visible on mobile |
 | Per-page header (mobile) | `px-4 py-3`, `bg-canvas/90`, backdrop blur; hamburger + page title render at every breakpoint, but the notification bell and profile avatar are wrapped `md:hidden` — desktop gets both exclusively from the top bar instead, so neither is ever duplicated on screen |
-| Main content | `px-4 py-5 md:px-8 md:py-6`, vertical scroll, `md:ml-[76px] md:mt-14` reserves space for the fixed rail and top bar, `pb-24` on mobile to clear the fixed bottom nav |
+| Main content | `px-4 py-5 md:px-8 md:py-6`, vertical scroll, `md:ml-12 md:mt-14` reserves space for the fixed rail and top bar, `pb-24` on mobile to clear the fixed bottom nav |
 | Footer | Small bordered panel, centered thesis/campus line |
 
 Desktop composition:
@@ -103,8 +103,8 @@ Desktop composition:
 │ Top bar: logo · · · · · · · · · · · · · · · · bell + avatar       │
 ├────┬─────────────────────────────────────────────────────────────┤
 │icon│ Route content: cards, boards, tables                         │
-│rail│ (hover-expands 76px → 240px, overlays content, doesn't       │
-│76px│  reflow it)                                                  │
+│rail│ (hover-expands 48px → 208px, overlays content, doesn't        │
+│48px│  reflow it)                                                  │
 └────┴─────────────────────────────────────────────────────────────┘
 ```
 
@@ -211,13 +211,12 @@ Labels should describe the academic action, not the database shape.
 
 The icon rail is the most persistent brand anchor, replacing the old wide labeled sidebar. It expands in place on hover rather than opening a separate flyout.
 
-- `fixed left-0`, spanning from below the top bar (`top-14`) to the bottom of the viewport, invariant `bg-ink` (`#151313`) in both light and dark theme — it does not flip with the app's own light/dark toggle. Positioned outside normal document flow so its hover-expand overlays the page instead of reflowing it; the main content area reserves a permanent `md:ml-[76px] md:mt-14` regardless of hover state (offset for both the rail's collapsed width and the top bar's height).
-- Collapsed: `76px` wide, icon-only, grouped by section (e.g. student: Main/Academic/Settings) with hairline dividers between groups. Each icon has an `aria-label` plus a CSS group-hover/group-focus-visible tooltip (no extra dependency).
-- **Hover-to-expand** (`src/components/Layout.tsx`, `handleRailHoverEnter`/`handleRailHoverLeave`): hovering anywhere on the rail widens it to `240px` immediately, revealing each icon's label and the section title text above each group. Leaving the rail schedules a collapse after a 250ms grace period (cancelled if the cursor re-enters in time), so briefly crossing a gap or moving within the rail never causes a flicker. No dedicated click trigger — hover is the only way to expand it on desktop; mobile is unaffected (uses the separate hamburger/BottomNav "More" triggers into the off-canvas drawer below).
+- `fixed left-0`, spanning from below the top bar (`top-14`) to the bottom of the viewport, invariant `bg-ink` (`#151313`) in both light and dark theme — it does not flip with the app's own light/dark toggle. Positioned outside normal document flow so its hover-expand overlays the page instead of reflowing it; the main content area reserves a permanent `md:ml-12 md:mt-14` regardless of hover state (offset for both the rail's collapsed width and the top bar's height).
+- Collapsed: `48px` (`w-12`) wide, icon-only, grouped by section (e.g. student: Main/Academic) with hairline dividers between groups. Each icon has an `aria-label` plus a CSS group-hover/group-focus-visible tooltip (no extra dependency). Row buttons are `32px` (`h-8 w-8`) with `20px` (`h-5 w-5`) icons — measured to match Supabase dashboard's own collapsed sidebar exactly (`w-12` shell, `32×32` buttons, `20×20` icons), which runs noticeably narrower than this rail's original `76px`/`44px` sizing.
+- **Hover-to-expand** (`src/components/Layout.tsx`, `handleRailHoverEnter`/`handleRailHoverLeave`): hovering anywhere on the rail widens it to `208px` (`w-52`) immediately, revealing each icon's label and the section title text above each group — also matched to Supabase's measured hover-expanded width (`--sidebar-width: 13rem`). Leaving the rail schedules a collapse after a 250ms grace period (cancelled if the cursor re-enters in time), so briefly crossing a gap or moving within the rail never causes a flicker. No dedicated click trigger — hover is the only way to expand it on desktop; mobile is unaffected (uses the separate hamburger/BottomNav "More" triggers into the off-canvas drawer below).
 - Active route: solid rounded-lg pill in the role's accent color (coral/gold/emerald), spanning the full row width when expanded, just the icon when collapsed; invariant ink icon color for contrast.
-- Bottom of rail: Sign Out (icon-only collapsed, icon+label expanded, same hover treatment as nav links).
-- No logo mark inside the rail itself — that lives solely in the top bar above it now (previously duplicated at the top of the rail; moved out to match the top-bar-owns-the-brand-mark reference pattern).
-- **Animation technique**: only the rail's own `width` is transitioned (`transition-[width] duration-200`) — every row inside (`RailLink`, `RailIconButton`) is a fixed `w-56` (224px) regardless of collapsed/expanded state, with the icon pinned in a static 44px-wide leading column; the rail's `overflow-hidden` is what visually reveals/hides the label as the rail's width animates. This avoids animating width on ~15-20 individual nav rows in sync with the rail (each recomputing its own internal flex layout every frame), which was visibly less smooth than a single-element width transition composited against static-size, clipped content — matching how Supabase's own dashboard sidebar animates (verified live). Each label's opacity is gated by `expanded` with no transition of its own, so the collapsed state never leaks a sliver of text past the icon column.
+- No logo mark and no Sign Out control inside the rail itself — the logo lives solely in the top bar above it, and Sign Out lives solely in the `ProfileMenu` dropdown (also in the top bar); duplicating either in the rail was removed as part of a nav-wide de-dup pass.
+- **Animation technique**: only the rail's own `width` is transitioned (`transition-[width] duration-200`) — every row inside (`RailLink`) is a fixed `w-52` (208px, matching the expanded rail width exactly) regardless of collapsed/expanded state, with the icon pinned in a static 32px-wide leading column; the rail's `overflow-hidden` is what visually reveals/hides the label as the rail's width animates. This avoids animating width on ~15-20 individual nav rows in sync with the rail (each recomputing its own internal flex layout every frame), which was visibly less smooth than a single-element width transition composited against static-size, clipped content — matching how Supabase's own dashboard sidebar animates (verified live). Each label's opacity is gated by `expanded` with no transition of its own, so the collapsed state never leaks a sliver of text past the icon column.
 
 ### Off-Canvas Panel (mobile only)
 

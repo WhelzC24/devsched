@@ -168,7 +168,7 @@ function SidebarSection_({ title, links, search, currentPathname, onClick, curre
 
 const SidebarSection = memo(SidebarSection_)
 
-// ── Icon rail (desktop, ~76px, always dark ink) ─────────────────────────────
+// ── Icon rail (desktop, ~48px collapsed / 208px expanded, always dark ink) ──
 
 function NavTooltip({ label }: { label: string }) {
   return (
@@ -211,20 +211,20 @@ function RailLink_({ to, label, icon: Icon, badge, search, currentPathname, onCl
       to={finalTo}
       onClick={handleClick}
       aria-label={label}
-      className="sidebar-link group relative flex h-11 w-56 shrink-0 rounded-lg outline-none"
+      className="sidebar-link group relative flex h-8 w-52 shrink-0 rounded-lg outline-none"
     >
       {({ isActive }) => {
         const displayActive = linkTab ? linkTab === currentTab : isActive
         return (
           <>
             <motion.span
-              className={`relative flex h-11 w-full items-center gap-3 rounded-lg transition-colors duration-150 ${
+              className={`relative flex h-8 w-full items-center gap-3 rounded-lg transition-colors duration-150 ${
                 displayActive ? `${accent.solidBg} ${accent.solidFg}` : 'text-white/55 hover:bg-white/10 hover:text-white'
               }`}
               whileHover={prefersReduced ? undefined : { scale: expanded ? 1 : 1.05 }}
               whileTap={prefersReduced ? undefined : { scale: 0.97 }}
             >
-              <span className="relative flex h-11 w-11 shrink-0 items-center justify-center">
+              <span className="relative flex h-8 w-8 shrink-0 items-center justify-center">
                 <Icon className="h-5 w-5" />
                 {badge !== undefined && badge > 0 && (
                   <span className="badge-pulse absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose px-1 text-[9px] font-bold leading-none text-white">
@@ -537,11 +537,11 @@ export default function Layout() {
   const closePanel = useCallback(() => setSidebarOpen(false), [])
   const openPanel = useCallback(() => setSidebarOpen(true), [])
 
-  // Desktop-only hover-to-expand: hovering anywhere on the collapsed 76px icon
-  // rail widens it in place (to 240px, revealing icon labels/section titles) —
+  // Desktop-only hover-to-expand: hovering anywhere on the collapsed 48px icon
+  // rail widens it in place (to 208px, revealing icon labels/section titles) —
   // the rail itself expands, not a separate flyout panel. It's `position: fixed`
   // so the extra width overlays the page instead of reflowing it (main content
-  // keeps its `md:ml-[76px]` reservation regardless of hover state). Close is
+  // keeps its `md:ml-12` reservation regardless of hover state). Close is
   // debounced (not instant) so briefly crossing a gap or moving diagonally
   // within the rail never causes a flicker; open is immediate for a responsive
   // feel. No-op on touch devices, which don't fire mouseenter/mouseleave the
@@ -596,9 +596,9 @@ export default function Layout() {
       </div>
 
       {/* Desktop icon rail — persistent, always dark ink. Fixed positioning so
-          the hover-driven expand (76px -> 240px) overlays the page instead of
+          the hover-driven expand (48px -> 208px) overlays the page instead of
           reflowing it; the main content area below reserves a permanent
-          md:ml-[76px] regardless of hover state. Starts below the top bar
+          md:ml-12 regardless of hover state. Starts below the top bar
           (md:top-14) rather than the very top of the viewport. */}
       <aside
         data-role={role}
@@ -606,7 +606,7 @@ export default function Layout() {
         onMouseEnter={handleRailHoverEnter}
         onMouseLeave={handleRailHoverLeave}
         className={`fixed top-14 bottom-0 left-0 z-30 hidden overflow-hidden md:flex md:flex-col bg-ink py-4 transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] will-change-[width] ${
-          railExpanded ? 'md:w-[240px]' : 'md:w-[76px]'
+          railExpanded ? 'md:w-52' : 'md:w-12'
         }`}
       >
         <nav className="flex flex-1 flex-col items-start gap-1 overflow-y-auto overflow-x-hidden scrollbar-hide px-2 py-1">
@@ -711,10 +711,10 @@ export default function Layout() {
         </div>
       </aside>
 
-      {/* Main area — md:ml-[76px] reserves the space the fixed rail's
+      {/* Main area — md:ml-12 reserves the space the fixed rail's
           collapsed width occupies, so its hover-expand overlays rather than
           reflows this content. */}
-      <div className="flex flex-1 flex-col min-w-0 md:ml-[76px] md:mt-14">
+      <div className="flex flex-1 flex-col min-w-0 md:ml-12 md:mt-14">
         {/* Per-page header: title/subtitle + notifications/profile (mobile only, desktop has both in the top bar) */}
         <header className="flex items-center justify-between gap-3 border-b border-border-cream bg-canvas/90 backdrop-blur-sm px-4 py-3 md:px-8">
           <div className="flex min-w-0 items-center gap-3">
