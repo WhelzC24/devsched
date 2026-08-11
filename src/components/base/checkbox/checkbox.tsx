@@ -103,7 +103,14 @@ export const Checkbox = ({ label, hint, size = "sm", className, ...ariaCheckboxP
                         <div className={cx("inline-flex flex-col", sizes[size].textWrapper)}>
                             {label && <p className={cx("text-secondary select-none", sizes[size].label)}>{label}</p>}
                             {hint && (
-                                <span className={cx("text-tertiary", sizes[size].hint)} onClick={(event) => event.stopPropagation()}>
+                                // Purely stops the hint text's click from bubbling to the AriaCheckbox
+                                // toggle handler — not an interactive affordance, so no keyboard
+                                // equivalent is needed here.
+                                // eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events
+                                <span
+                                    className={cx("text-tertiary", sizes[size].hint)}
+                                    onClick={(event) => event.stopPropagation()}
+                                >
                                     {hint}
                                 </span>
                             )}

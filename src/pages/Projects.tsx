@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { format, parseISO } from 'date-fns'
@@ -150,6 +150,11 @@ export default function Projects() {
   const [newProjectType, setNewProjectType] = useState<'individual' | 'group'>('group')
   const [creatingProject, setCreatingProject] = useState(false)
   const [courseOptions, setCourseOptions] = useState<CourseOption[]>([])
+  const newProjectNameRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (showNewProject) newProjectNameRef.current?.focus()
+  }, [showNewProject])
 
   useEffect(() => {
     async function fetchCourseOptions() {
@@ -358,7 +363,20 @@ export default function Projects() {
 
       {/* New Project Modal */}
       {showNewProject && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => setShowNewProject(false)}>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+          onClick={() => setShowNewProject(false)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              setShowNewProject(false)
+            }
+          }}
+          role="button"
+          tabIndex={0}
+          aria-label="Close new project dialog"
+        >
+          {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- purely stops the card's click from bubbling to the backdrop's close handler, not an interactive affordance */}
           <div className="w-full max-w-md rounded-xl border border-border-cream bg-surface p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
               <h2 className="text-lg font-semibold text-deep-50">New Project</h2>
@@ -373,7 +391,7 @@ export default function Projects() {
                 placeholder="e.g. Thesis Project"
                 value={newProjectName}
                 onChange={setNewProjectName}
-                autoFocus
+                ref={newProjectNameRef}
               />
               <Select
                 label="Course"

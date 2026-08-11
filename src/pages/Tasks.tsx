@@ -128,6 +128,7 @@ export default function Tasks() {
   })
   const [creating, setCreating] = useState(false)
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null)
+  const titleRef = useRef<HTMLInputElement>(null)
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -149,6 +150,10 @@ export default function Tasks() {
       window.history.replaceState({}, '', url.toString())
     }
   }, [location.search])
+
+  useEffect(() => {
+    if (showForm) titleRef.current?.focus()
+  }, [showForm])
 
   const taskContexts = Array.from(new Set(tasks.map(taskContextLabel))).sort()
   const contextFilterOptions = [
@@ -261,7 +266,20 @@ export default function Tasks() {
 
       {/* Create Task Modal */}
       {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm p-4" onClick={() => setShowForm(false)}>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm p-4"
+          onClick={() => setShowForm(false)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              setShowForm(false)
+            }
+          }}
+          role="button"
+          tabIndex={0}
+          aria-label="Close new task dialog"
+        >
+          {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- purely stops the card's click from bubbling to the backdrop's close handler, not an interactive affordance */}
           <div className="w-full max-w-lg rounded-xl border border-border-cream bg-surface p-6 shadow-xl" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
               <h2 className="text-lg font-bold text-deep-50">New Task</h2>
@@ -276,7 +294,7 @@ export default function Tasks() {
                 placeholder="What needs to be done?"
                 value={formData.title}
                 onChange={(value) => setFormData(f => ({ ...f, title: value }))}
-                autoFocus
+                ref={titleRef}
                 isRequired
               />
 

@@ -1,5 +1,5 @@
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import AuthLoading from '../components/AuthLoading'
@@ -40,6 +40,7 @@ export default function Auth() {
   const [signupStep, setSignupStep] = useState<'form' | 'student-id'>('form')
   const [studentId, setStudentId] = useState('')
   const [pendingUserId, setPendingUserId] = useState<string | null>(null)
+  const studentIdInputRef = useRef<HTMLInputElement>(null)
 
   // Detect OAuth onboarding redirect
   useEffect(() => {
@@ -53,6 +54,14 @@ export default function Auth() {
       })
     }
   }, [])
+
+  // Focus the Student ID field when this onboarding step first renders —
+  // equivalent to autoFocus but triggered post-mount (jsx-a11y/no-autofocus).
+  useEffect(() => {
+    if (signupStep === 'student-id') {
+      studentIdInputRef.current?.focus()
+    }
+  }, [signupStep])
 
   async function handleSignIn(e: React.FormEvent) {
     e.preventDefault()
@@ -226,10 +235,12 @@ export default function Auth() {
 
                 <div className="space-y-4">
                   <div>
-                    <label className="text-[11px] font-semibold uppercase tracking-wider text-deep-400 mb-1.5 block">
+                    <label htmlFor="student-id-input" className="text-[11px] font-semibold uppercase tracking-wider text-deep-400 mb-1.5 block">
                       Student ID Number
                     </label>
                     <InputBase
+                      ref={studentIdInputRef}
+                      id="student-id-input"
                       icon={Hash}
                       type="text"
                       inputMode="numeric"
@@ -237,7 +248,6 @@ export default function Auth() {
                       placeholder="e.g., 717224"
                       value={studentId}
                       onChange={(e) => setStudentId(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                      autoFocus
                     />
                     <p className="text-[10px] text-deep-400 mt-1.5">Your official 6-digit BISU student identification number</p>
                   </div>
@@ -385,10 +395,11 @@ export default function Auth() {
                     <form onSubmit={mode === 'signin' ? handleSignIn : handleSignUp} className="space-y-4">
                       {mode === 'signup' && (
                         <div>
-                          <label className="text-[11px] font-semibold uppercase tracking-wider text-deep-400 mb-1.5 block">
+                          <label htmlFor="signup-full-name-input" className="text-[11px] font-semibold uppercase tracking-wider text-deep-400 mb-1.5 block">
                             Full Name
                           </label>
                           <InputBase
+                            id="signup-full-name-input"
                             icon={UserCheck}
                             type="text"
                             placeholder="e.g., Juan Dela Cruz"
@@ -400,10 +411,11 @@ export default function Auth() {
                       )}
 
                       <div>
-                        <label className="text-[11px] font-semibold uppercase tracking-wider text-deep-400 mb-1.5 block">
+                        <label htmlFor="auth-email-input" className="text-[11px] font-semibold uppercase tracking-wider text-deep-400 mb-1.5 block">
                           Email
                         </label>
                         <InputBase
+                          id="auth-email-input"
                           icon={Mail}
                           type="email"
                           placeholder="you@bisu.edu.ph"
@@ -414,11 +426,12 @@ export default function Auth() {
                       </div>
 
                       <div>
-                        <label className="text-[11px] font-semibold uppercase tracking-wider text-deep-400 mb-1.5 block">
+                        <label htmlFor="auth-password-input" className="text-[11px] font-semibold uppercase tracking-wider text-deep-400 mb-1.5 block">
                           Password
                         </label>
                         <div className="relative">
                           <InputBase
+                            id="auth-password-input"
                             icon={Lock}
                             className="pr-10"
                             type={showPassword ? 'text' : 'password'}

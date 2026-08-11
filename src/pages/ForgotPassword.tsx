@@ -106,10 +106,11 @@ export default function ForgotPassword() {
 
                   <form onSubmit={handleResetPassword} className="space-y-4">
                     <div>
-                      <label className="text-[11px] font-semibold uppercase tracking-wider text-deep-400 mb-1.5 block">
+                      <label htmlFor="forgot-password-email-input" className="text-[11px] font-semibold uppercase tracking-wider text-deep-400 mb-1.5 block">
                         Email
                       </label>
                       <InputBase
+                        id="forgot-password-email-input"
                         icon={Mail}
                         type="email"
                         placeholder="you@bisu.edu.ph"

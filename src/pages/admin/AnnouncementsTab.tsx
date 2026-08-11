@@ -69,6 +69,7 @@ function Modal({ open, onClose, title, children }: { open: boolean; onClose: () 
   if (!open) return null
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- decorative backdrop; mouse-only convenience close, keyboard/AT users have the equivalent close button below */}
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       <div className="relative w-full max-w-lg rounded-2xl border border-border-cream bg-surface shadow-xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between border-b border-border-cream px-5 py-4 sticky top-0 bg-surface z-10">
@@ -224,7 +225,7 @@ export default function AnnouncementsTab() {
       <Modal open={showNewModal} onClose={() => setShowNewModal(false)} title="New Announcement">
         <div className="space-y-4">
           <div>
-            <label className="text-[11px] font-semibold text-deep-300 uppercase tracking-wider">Type</label>
+            <span className="text-[11px] font-semibold text-deep-300 uppercase tracking-wider">Type</span>
             <div className="grid grid-cols-2 gap-2 mt-1.5">
               {ANNOUNCEMENT_TYPES.map(({ type: key, label }) => {
                 const cfg = TYPE_CONFIG[key]

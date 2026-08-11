@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from 'react'
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   DndContext,
@@ -119,6 +119,13 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
   const [quickCreateDate, setQuickCreateDate] = useState<string | null>(null)
   const [quickTitle, setQuickTitle] = useState('')
   const [quickSaving, setQuickSaving] = useState(false)
+  const quickTitleRef = useRef<HTMLInputElement>(null)
+
+  // Focus the title field when this modal first opens — equivalent to
+  // autoFocus but triggered post-mount (jsx-a11y/no-autofocus).
+  useEffect(() => {
+    if (quickCreateDate) quickTitleRef.current?.focus()
+  }, [quickCreateDate])
 
   // Local task state layered on top of useTasks (which does not refetch itself):
   // tasks created here appear immediately, drag reschedules are optimistic.
@@ -374,6 +381,12 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
     navigate(ev.link)
   }
 
+  const handleChipKeyDown = (ev: CalendarEvent) => (e: React.KeyboardEvent) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return
+    e.preventDefault()
+    handleChipClick(ev)(e as unknown as React.MouseEvent)
+  }
+
   // Drag-to-reschedule (own tasks only)
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
   const [activeDragTitle, setActiveDragTitle] = useState<string | null>(null)
@@ -526,6 +539,9 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                               className={`${cls}${ev.link ? ' cursor-pointer' : ''}`}
                               title={ev.title}
                               onClick={handleChipClick(ev)}
+                              role={ev.link ? 'button' : undefined}
+                              tabIndex={ev.link ? 0 : undefined}
+                              onKeyDown={ev.link ? handleChipKeyDown(ev) : undefined}
                             >
                               {body}
                             </div>
@@ -599,7 +615,15 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                               {body}
                             </DraggableChip>
                           ) : (
-                            <div key={`${ev.id}-${i}`} className={`${cls}${ev.link ? ' cursor-pointer' : ''}`} title={ev.title} onClick={handleChipClick(ev)}>
+                            <div
+                              key={`${ev.id}-${i}`}
+                              className={`${cls}${ev.link ? ' cursor-pointer' : ''}`}
+                              title={ev.title}
+                              onClick={handleChipClick(ev)}
+                              role={ev.link ? 'button' : undefined}
+                              tabIndex={ev.link ? 0 : undefined}
+                              onKeyDown={ev.link ? handleChipKeyDown(ev) : undefined}
+                            >
                               {body}
                             </div>
                           )
@@ -646,6 +670,9 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                                 key={ev.id}
                                 className={`${c.bg} ${c.border} border rounded-lg px-3 py-2${ev.link ? ' cursor-pointer hover:brightness-95' : ''}`}
                                 onClick={handleChipClick(ev)}
+                                role={ev.link ? 'button' : undefined}
+                                tabIndex={ev.link ? 0 : undefined}
+                                onKeyDown={ev.link ? handleChipKeyDown(ev) : undefined}
                               >
                                 <div className="flex items-start justify-between gap-2">
                                   <div className="text-xs font-semibold text-ink">{ev.title}</div>
@@ -752,7 +779,9 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
 
       {/* Add Event Modal */}
       {showEventModal && (
+        // eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- decorative backdrop; mouse-only convenience close, keyboard/AT users have the equivalent close button below
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => setShowEventModal(false)}>
+          {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- stopPropagation guard only, no real interactive action */}
           <div className="w-full max-w-md rounded-xl border border-border-warm bg-surface p-6 shadow-xl" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold text-ink">{user?.role === 'instructor' ? 'New Class' : 'New Event'}</h2>
@@ -777,8 +806,8 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
               />
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1 block">Date *</label>
-                  <input className="input-field w-full" type="date" value={eventForm.event_date} onChange={e => setEventForm(f => ({ ...f, event_date: e.target.value }))} required />
+                  <label htmlFor="academic-calendar-event-date" className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1 block">Date *</label>
+                  <input id="academic-calendar-event-date" className="input-field w-full" type="date" value={eventForm.event_date} onChange={e => setEventForm(f => ({ ...f, event_date: e.target.value }))} required />
                 </div>
                 <Select
                   label="Type"
@@ -800,12 +829,12 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1 block">Start Time</label>
-                  <input className="input-field w-full" type="time" value={eventForm.start_time} onChange={e => setEventForm(f => ({ ...f, start_time: e.target.value }))} />
+                  <label htmlFor="academic-calendar-event-start-time" className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1 block">Start Time</label>
+                  <input id="academic-calendar-event-start-time" className="input-field w-full" type="time" value={eventForm.start_time} onChange={e => setEventForm(f => ({ ...f, start_time: e.target.value }))} />
                 </div>
                 <div>
-                  <label className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1 block">End Time</label>
-                  <input className="input-field w-full" type="time" value={eventForm.end_time} onChange={e => setEventForm(f => ({ ...f, end_time: e.target.value }))} />
+                  <label htmlFor="academic-calendar-event-end-time" className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1 block">End Time</label>
+                  <input id="academic-calendar-event-end-time" className="input-field w-full" type="time" value={eventForm.end_time} onChange={e => setEventForm(f => ({ ...f, end_time: e.target.value }))} />
                 </div>
               </div>
               <Input
@@ -830,7 +859,9 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
 
       {/* Quick-create personal task modal (students only) */}
       {quickCreateDate && user?.role === 'student' && (
+        // eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- decorative backdrop; mouse-only convenience close, keyboard/AT users have the equivalent close button below
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => setQuickCreateDate(null)}>
+          {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- stopPropagation guard only, no real interactive action */}
           <div className="w-full max-w-sm rounded-xl border border-border-warm bg-surface p-6 shadow-xl" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold text-ink">New Personal Task</h2>
@@ -842,14 +873,14 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
               <Input
                 label="Title"
                 isRequired
-                autoFocus
+                ref={quickTitleRef}
                 value={quickTitle}
                 onChange={value => setQuickTitle(value)}
                 placeholder="e.g. Review Chapter 4"
               />
               <div>
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1 block">Date</label>
-                <input className="input-field w-full" type="date" value={quickCreateDate} readOnly />
+                <label htmlFor="academic-calendar-quick-task-date" className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1 block">Date</label>
+                <input id="academic-calendar-quick-task-date" className="input-field w-full" type="date" value={quickCreateDate} readOnly />
               </div>
               <div className="flex gap-2 pt-1">
                 <Button type="button" color="secondary" size="sm" className="flex-1" onClick={() => setQuickCreateDate(null)}>Cancel</Button>
@@ -872,6 +903,9 @@ function DroppableDay({ id, className, onClick, children }: { id: string; classN
     <div
       ref={setNodeRef}
       onClick={onClick}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } } : undefined}
       className={`${className}${isOver ? ' bg-accent/10 ring-2 ring-inset ring-accent/40' : ''}`}
     >
       {children}
@@ -887,10 +921,18 @@ function DraggableChip({ id, className, title, onClick, children }: { id: string
       ref={setNodeRef}
       {...attributes}
       {...listeners}
+      role="button"
+      tabIndex={0}
       className={`${className} cursor-grab active:cursor-grabbing`}
       style={{ opacity: isDragging ? 0.4 : 1 }}
       title={title}
       onClick={onClick}
+      onKeyDown={(e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && onClick) {
+          e.preventDefault()
+          onClick(e as unknown as React.MouseEvent)
+        }
+      }}
     >
       {children}
     </div>

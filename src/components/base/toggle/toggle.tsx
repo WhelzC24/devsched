@@ -124,7 +124,14 @@ export const Toggle = ({ label, hint, className, size = "sm", slim, ...ariaSwitc
                         <div className={cx("flex flex-col", styles[size].textWrapper)}>
                             {label && <p className={cx("text-secondary select-none", styles[size].label)}>{label}</p>}
                             {hint && (
-                                <span className={cx("text-tertiary", styles[size].hint)} onClick={(event) => event.stopPropagation()}>
+                                // Purely stops the hint text's click from bubbling to the AriaSwitch
+                                // toggle handler — not an interactive affordance, so no keyboard
+                                // equivalent is needed here.
+                                // eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events
+                                <span
+                                    className={cx("text-tertiary", styles[size].hint)}
+                                    onClick={(event) => event.stopPropagation()}
+                                >
                                     {hint}
                                 </span>
                             )}
