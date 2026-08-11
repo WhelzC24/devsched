@@ -218,9 +218,7 @@ function RailLink_({ to, label, icon: Icon, badge, search, currentPathname, onCl
       to={finalTo}
       onClick={handleClick}
       aria-label={label}
-      className={`sidebar-link group relative flex h-11 shrink-0 overflow-hidden rounded-lg outline-none transition-[width] duration-200 ${
-        expanded ? 'w-full' : 'w-11'
-      }`}
+      className="sidebar-link group relative flex h-11 w-56 shrink-0 rounded-lg outline-none"
     >
       {({ isActive }) => {
         const displayActive = linkTab ? linkTab === currentTab : isActive
@@ -241,13 +239,7 @@ function RailLink_({ to, label, icon: Icon, badge, search, currentPathname, onCl
                   </span>
                 )}
               </span>
-              <span
-                className={`overflow-hidden whitespace-nowrap text-sm font-medium transition-opacity duration-200 ${
-                  expanded ? 'opacity-100' : 'opacity-0'
-                }`}
-              >
-                {label}
-              </span>
+              <span className={`overflow-hidden whitespace-nowrap text-sm font-medium ${expanded ? 'opacity-100' : 'opacity-0'}`}>{label}</span>
             </motion.span>
             {!expanded && <NavTooltip label={label} />}
           </>
@@ -305,20 +297,12 @@ function RailIconButton({ icon: Icon, label, onClick, disabled, expanded }: { ic
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className={`group relative flex h-11 shrink-0 items-center gap-3 overflow-hidden rounded-lg text-white/55 transition-[width,background-color,color] duration-200 hover:bg-white/10 hover:text-white disabled:opacity-50 ${
-        expanded ? 'w-full' : 'w-11'
-      }`}
+      className="group relative flex h-11 w-56 shrink-0 items-center gap-3 rounded-lg text-white/55 transition-colors duration-150 hover:bg-white/10 hover:text-white disabled:opacity-50"
     >
       <span className="flex h-11 w-11 shrink-0 items-center justify-center">
         <Icon className="h-5 w-5" />
       </span>
-      <span
-        className={`overflow-hidden whitespace-nowrap text-sm font-medium transition-opacity duration-200 ${
-          expanded ? 'opacity-100' : 'opacity-0'
-        }`}
-      >
-        {label}
-      </span>
+      <span className={`overflow-hidden whitespace-nowrap text-sm font-medium ${expanded ? 'opacity-100' : 'opacity-0'}`}>{label}</span>
       {!expanded && <NavTooltip label={label} />}
     </button>
   )
@@ -572,11 +556,11 @@ export default function Layout() {
         aria-label="Primary navigation"
         onMouseEnter={handleRailHoverEnter}
         onMouseLeave={handleRailHoverLeave}
-        className={`fixed top-14 bottom-0 left-0 z-30 hidden md:flex md:flex-col bg-ink py-4 transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] ${
+        className={`fixed top-14 bottom-0 left-0 z-30 hidden overflow-hidden md:flex md:flex-col bg-ink py-4 transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] will-change-[width] ${
           railExpanded ? 'md:w-[240px]' : 'md:w-[76px]'
         }`}
       >
-        <nav className="flex flex-1 flex-col items-center gap-1 overflow-y-auto overflow-x-hidden scrollbar-hide px-2 py-1">
+        <nav className="flex flex-1 flex-col items-start gap-1 overflow-y-auto overflow-x-hidden scrollbar-hide px-2 py-1">
           {role === 'student' && (
             <>
               <RailGroup title="Main" links={mainLinks} search={search} currentPathname={location.pathname} accent={accent} divider expanded={railExpanded} />
@@ -598,7 +582,7 @@ export default function Layout() {
           )}
         </nav>
 
-        <div className="flex shrink-0 flex-col items-center gap-1 border-t border-white/10 pt-2">
+        <div className="flex shrink-0 flex-col items-start gap-1 border-t border-white/10 pt-2 px-2">
           <RailIconButton icon={LogOut} label="Sign out" onClick={handleSignOut} disabled={signingOut} expanded={railExpanded} />
         </div>
       </aside>
