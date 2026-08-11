@@ -200,16 +200,20 @@ Labels should describe the academic action, not the database shape.
 
 ## Navigation
 
+### Top Bar (desktop)
+
+`fixed inset-x-0 top-0 z-40`, `hidden md:flex`, `h-14`, invariant `bg-ink`. Spans the full viewport width, sitting above both the icon rail and the main content — stays constant regardless of the rail's collapsed/expanded state (matching the reference: Supabase's own dashboard keeps one persistent top bar while its left rail collapses/expands independently beneath it). Contains the "DevSched" logo + wordmark (left, navigates home) and the Notifications bell (right, `NotificationsButton` with a `dark` variant for the ink background). Desktop-only; mobile keeps its existing per-page header with the notifications bell there instead (`NotificationsButton` without the `dark` variant), so the icon and its badge are never duplicated on screen at any one breakpoint.
+
 ### Icon Rail (desktop)
 
 The icon rail is the most persistent brand anchor, replacing the old wide labeled sidebar. It expands in place on hover rather than opening a separate flyout.
 
-- `fixed inset-y-0 left-0`, invariant `bg-ink` (`#151313`) in both light and dark theme — it does not flip with the app's own light/dark toggle. Positioned outside normal document flow so its hover-expand overlays the page instead of reflowing it; the main content area reserves a permanent `md:ml-[76px]` regardless of hover state.
+- `fixed left-0`, spanning from below the top bar (`top-14`) to the bottom of the viewport, invariant `bg-ink` (`#151313`) in both light and dark theme — it does not flip with the app's own light/dark toggle. Positioned outside normal document flow so its hover-expand overlays the page instead of reflowing it; the main content area reserves a permanent `md:ml-[76px] md:mt-14` regardless of hover state (offset for both the rail's collapsed width and the top bar's height).
 - Collapsed: `76px` wide, icon-only, grouped by section (e.g. student: Main/Academic/Settings) with hairline dividers between groups. Each icon has an `aria-label` plus a CSS group-hover/group-focus-visible tooltip (no extra dependency).
-- **Hover-to-expand** (`src/components/Layout.tsx`, `handleRailHoverEnter`/`handleRailHoverLeave`): hovering anywhere on the rail widens it to `240px` immediately, revealing each icon's label, the section title text above each group, and the "DevSched" wordmark + role pill next to the logo mark. Leaving the rail schedules a collapse after a 250ms grace period (cancelled if the cursor re-enters in time), so briefly crossing a gap or moving within the rail never causes a flicker. No dedicated click trigger — hover is the only way to expand it on desktop; mobile is unaffected (uses the separate hamburger/BottomNav "More" triggers into the off-canvas drawer below).
+- **Hover-to-expand** (`src/components/Layout.tsx`, `handleRailHoverEnter`/`handleRailHoverLeave`): hovering anywhere on the rail widens it to `240px` immediately, revealing each icon's label and the section title text above each group. Leaving the rail schedules a collapse after a 250ms grace period (cancelled if the cursor re-enters in time), so briefly crossing a gap or moving within the rail never causes a flicker. No dedicated click trigger — hover is the only way to expand it on desktop; mobile is unaffected (uses the separate hamburger/BottomNav "More" triggers into the off-canvas drawer below).
 - Active route: solid rounded-lg pill in the role's accent color (coral/gold/emerald), spanning the full row width when expanded, just the icon when collapsed; invariant ink icon color for contrast.
 - Bottom of rail: Sign Out (icon-only collapsed, icon+label expanded, same hover treatment as nav links).
-- Logo mark sits at the top of the rail; reveals the "DevSched" wordmark and role pill (STUDENT/INSTRUCTOR/ADMINISTRATOR) next to it when expanded.
+- No logo mark inside the rail itself — that lives solely in the top bar above it now (previously duplicated at the top of the rail; moved out to match the top-bar-owns-the-brand-mark reference pattern).
 
 ### Off-Canvas Panel (mobile only)
 

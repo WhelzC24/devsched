@@ -324,6 +324,29 @@ function RailIconButton({ icon: Icon, label, onClick, disabled, expanded }: { ic
   )
 }
 
+/** Notifications bell + unread badge, rendered in both the desktop top bar
+ *  and the mobile-only per-page header — same content, different DOM spot
+ *  per breakpoint, so it's a small shared component rather than duplicated
+ *  JSX in two places. */
+function NotificationsButton({ unreadCount, onClick, dark }: { unreadCount: number; onClick: () => void; dark?: boolean }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`relative flex h-10 w-10 items-center justify-center rounded-full transition-all active:scale-95 ${
+        dark ? 'text-white/55 hover:bg-white/10 hover:text-white' : 'text-deep-300 hover:bg-surface-warm/60 hover:text-deep-100'
+      }`}
+      aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
+    >
+      <BellDot className="h-[18px] w-[18px]" />
+      {unreadCount > 0 && (
+        <span className="badge-pulse absolute top-1 right-1 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-rose text-[10px] font-bold text-white leading-none px-1">
+          {unreadCount > 99 ? '99+' : unreadCount}
+        </span>
+      )}
+    </button>
+  )
+}
+
 function getInitials(name: string) {
   return name
     ?.split(' ')
@@ -520,35 +543,39 @@ export default function Layout() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-canvas">
+      {/* Top bar — full-width, fixed above everything (including the rail),
+          desktop-only. Stays constant regardless of the rail's collapsed/
+          expanded state, matching the reference: Supabase's own dashboard
+          keeps one persistent top bar while its left rail collapses/expands
+          independently beneath it. */}
+      <div className="fixed inset-x-0 top-0 z-40 hidden h-14 items-center justify-between border-b border-white/10 bg-ink px-4 md:flex">
+        <button
+          onClick={() => navigate('/dashboard' + search)}
+          aria-label="DevSched home"
+          className="flex h-10 shrink-0 items-center gap-2.5 rounded-lg px-2 transition-colors hover:bg-white/10"
+        >
+          <DevSchedIcon size={24} variant="white" />
+          <span className="font-display text-sm font-bold tracking-tight text-white">
+            Dev<span className="text-accent">Sched</span>
+          </span>
+        </button>
+        <NotificationsButton unreadCount={unreadCount} onClick={() => navigate('/notifications' + search)} dark />
+      </div>
+
       {/* Desktop icon rail — persistent, always dark ink. Fixed positioning so
           the hover-driven expand (76px -> 240px) overlays the page instead of
           reflowing it; the main content area below reserves a permanent
-          md:ml-[76px] regardless of hover state. */}
+          md:ml-[76px] regardless of hover state. Starts below the top bar
+          (md:top-14) rather than the very top of the viewport. */}
       <aside
         data-role={role}
         aria-label="Primary navigation"
         onMouseEnter={handleRailHoverEnter}
         onMouseLeave={handleRailHoverLeave}
-        className={`fixed inset-y-0 left-0 z-30 hidden md:flex md:flex-col bg-ink py-4 transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] ${
+        className={`fixed top-14 bottom-0 left-0 z-30 hidden md:flex md:flex-col bg-ink py-4 transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] ${
           railExpanded ? 'md:w-[240px]' : 'md:w-[76px]'
         }`}
       >
-        <button
-          onClick={() => navigate('/dashboard' + search)}
-          aria-label="DevSched home"
-          className="mb-2 flex h-11 shrink-0 items-center gap-3 overflow-hidden rounded-lg px-2 transition-colors hover:bg-white/10"
-        >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center">
-            <DevSchedIcon size={28} variant="white" />
-          </span>
-          <span className={`flex flex-col items-start overflow-hidden whitespace-nowrap transition-opacity duration-200 ${railExpanded ? 'opacity-100' : 'opacity-0'}`}>
-            <span className="font-display text-sm font-bold tracking-tight text-white">
-              Dev<span className="text-accent">Sched</span>
-            </span>
-            <span className="tag-pill bg-white/10 text-[9px] text-white/70">{roleSubtitle}</span>
-          </span>
-        </button>
-
         <nav className="flex flex-1 flex-col items-center gap-1 overflow-y-auto overflow-x-hidden scrollbar-hide px-2 py-1">
           {role === 'student' && (
             <>
@@ -673,8 +700,8 @@ export default function Layout() {
       {/* Main area — md:ml-[76px] reserves the space the fixed rail's
           collapsed width occupies, so its hover-expand overlays rather than
           reflows this content. */}
-      <div className="flex flex-1 flex-col min-w-0 md:ml-[76px]">
-        {/* Top bar */}
+      <div className="flex flex-1 flex-col min-w-0 md:ml-[76px] md:mt-14">
+        {/* Per-page header: title/subtitle + notifications (mobile only, desktop has it in the top bar) + profile menu */}
         <header className="flex items-center justify-between gap-3 border-b border-border-cream bg-canvas/90 backdrop-blur-sm px-4 py-3 md:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button
@@ -692,18 +719,9 @@ export default function Layout() {
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            <button
-              onClick={() => navigate('/notifications' + search)}
-              className="relative flex h-10 w-10 items-center justify-center rounded-full text-deep-300 transition-all hover:bg-surface-warm/60 hover:text-deep-100 active:scale-95"
-              aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
-            >
-              <BellDot className="h-[18px] w-[18px]" />
-              {unreadCount > 0 && (
-                <span className="badge-pulse absolute top-1 right-1 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-rose text-[10px] font-bold text-white leading-none px-1">
-                  {unreadCount > 99 ? '99+' : unreadCount}
-                </span>
-              )}
-            </button>
+            <div className="md:hidden">
+              <NotificationsButton unreadCount={unreadCount} onClick={() => navigate('/notifications' + search)} />
+            </div>
 
             <Dropdown.Root>
               <AriaButton
