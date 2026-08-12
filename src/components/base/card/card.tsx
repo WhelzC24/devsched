@@ -1,16 +1,19 @@
-import type { ComponentPropsWithRef } from "react";
-import { cx, sortCx } from "@/utils/cx";
+import type { ComponentPropsWithRef, CSSProperties } from "react";
+import { cx } from "@/utils/cx";
 
-const variants = sortCx({
+/** Background/border color per variant — driven by inline style since none of these have a
+ *  matching Bootstrap class (the deep-N, surface, and border tokens are CSS custom properties
+ *  only, and the coral/purple/gold tints use fixed rgba mixes, matching the app-wide convention). */
+const variantStyles: Record<string, CSSProperties> = {
     /** White/dark-surface panel — the default `.glass-card`-equivalent surface. */
-    default: "bg-surface border border-border-warm",
+    default: { backgroundColor: "var(--color-surface)", borderColor: "var(--color-border-warm)" },
     /** Coral-tinted surface for the primary brand accent (e.g. a highlighted/active course card). */
-    coral: "bg-accent/8 border border-accent/20",
+    coral: { backgroundColor: "rgba(255, 87, 52, 0.08)", borderColor: "rgba(255, 87, 52, 0.2)" },
     /** Purple-tinted surface for category tagging. */
-    purple: "bg-purple/12 border border-purple/25",
+    purple: { backgroundColor: "rgba(190, 148, 245, 0.12)", borderColor: "rgba(190, 148, 245, 0.25)" },
     /** Yellow-tinted surface for category tagging. */
-    gold: "bg-gold/12 border border-gold/25",
-});
+    gold: { backgroundColor: "rgba(252, 204, 66, 0.12)", borderColor: "rgba(252, 204, 66, 0.25)" },
+};
 
 export interface CardProps extends ComponentPropsWithRef<"div"> {
     /**
@@ -18,7 +21,7 @@ export interface CardProps extends ComponentPropsWithRef<"div"> {
      * are the decorative colored variants used for category/course cards.
      * @default "default"
      */
-    variant?: keyof typeof variants;
+    variant?: keyof typeof variantStyles;
     /** Adds hover lift + shadow, for cards that act as clickable entry points. */
     interactive?: boolean;
     /** Removes the built-in padding, for cards that manage their own internal layout (e.g. table/list cards). */
@@ -26,11 +29,11 @@ export interface CardProps extends ComponentPropsWithRef<"div"> {
 }
 
 /**
- * The shared elevated-surface primitive — rounded-lg (20px), soft shadow, optional colored
+ * The shared elevated-surface primitive — rounded-3 (20px), soft shadow, optional colored
  * tint. Equivalent to the legacy `.glass-card` utility class, but as a typed component so
  * variant/interactive states don't have to be hand-assembled with raw class strings.
  */
-export const Card = ({ variant = "default", interactive, noPadding, className, children, onClick, onKeyDown, ref, ...props }: CardProps) => {
+export const Card = ({ variant = "default", interactive, noPadding, className, style, children, onClick, onKeyDown, ref, ...props }: CardProps) => {
     // A card only becomes a real keyboard/focus target when it's both marked `interactive` and
     // actually wired to a click handler — otherwise it stays a plain, non-focusable container
     // (the common case: `interactive` alone is just the hover-lift affordance).
@@ -51,13 +54,13 @@ export const Card = ({ variant = "default", interactive, noPadding, className, c
                 }
             }}
             className={cx(
-                "rounded-3 shadow transition-[transform,box-shadow] duration-200",
-                !noPadding && "p-5",
-                variants[variant],
-                interactive && "cursor-pointer hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.99]",
-                isKeyboardActivatable && "outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                "rounded-3 shadow border",
+                !noPadding && "p-4",
+                interactive && "card-interactive",
+                interactive && Boolean(onClick) && "cursor-pointer",
                 className,
             )}
+            style={{ ...variantStyles[variant], ...style }}
         >
             {children}
         </div>
@@ -69,14 +72,18 @@ export interface CardHeaderProps extends ComponentPropsWithRef<"div"> {}
 
 /** Optional header row — title/description on the left, actions on the right. */
 export const CardHeader = ({ className, ...props }: CardHeaderProps) => (
-    <div {...props} className={cx("mb-4 flex items-start justify-between gap-3", className)} />
+    <div {...props} className={cx("mb-4 d-flex align-items-start justify-content-between gap-3", className)} />
 );
 CardHeader.displayName = "CardHeader";
 
 export interface CardFooterProps extends ComponentPropsWithRef<"div"> {}
 
 /** Optional footer row, separated from the body by a hairline border. */
-export const CardFooter = ({ className, ...props }: CardFooterProps) => (
-    <div {...props} className={cx("mt-4 flex items-center justify-between gap-3 border-t border-border-cream pt-4", className)} />
+export const CardFooter = ({ className, style, ...props }: CardFooterProps) => (
+    <div
+        {...props}
+        className={cx("mt-4 d-flex align-items-center justify-content-between gap-3 border-top pt-4", className)}
+        style={{ borderColor: "var(--color-border-cream)", ...style }}
+    />
 );
 CardFooter.displayName = "CardFooter";

@@ -113,6 +113,19 @@
 [data-bs-theme="dark"] .text-gold { color: var(--color-gold); }
 [data-bs-theme="dark"] .text-purple { color: var(--color-purple); }
 
+// ── Interactive card lift (Card's `interactive` prop — no Bootstrap
+//    hover/press utility exists for this, so it's one hand-written rule). ──
+.card-interactive {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--bs-box-shadow-lg);
+}
+.card-interactive:active {
+  transform: scale(0.99);
+}
+
 // ── Base ──────────────────────────────────────────────────────────────
 html {
   scroll-behavior: smooth;

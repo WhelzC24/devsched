@@ -123,7 +123,7 @@ function GroupProjectsOverview() {
       ) : (
         <div className="d-flex flex-column gap-3">
           {groupProjects.map((proj, i) => (
-            <div key={proj.id || i} className="rounded-1 border px-3 py-3 transition-colors" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+            <div key={proj.id || i} className="rounded-1 border px-3 py-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
               <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
                 <span className="fw-semibold text-truncate" style={{ fontSize: '0.75rem', color: 'var(--color-deep-100)' }}>{proj.name}</span>
                 <Pill color={proj.statusPill} size="sm" uppercase>{proj.status}</Pill>

@@ -1,4 +1,4 @@
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes, FC, ReactElement, ReactNode } from "react";
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, CSSProperties, FC, ReactElement, ReactNode } from "react";
 import { isValidElement } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { cx } from "@/utils/cx";
@@ -134,7 +134,7 @@ export const Button: {
     const content = (
         <>
             {isValidElement(IconLeading) && IconLeading}
-            {isReactComponent(IconLeading) && <IconLeading aria-hidden="true" className={cx("shrink-0", hideIcons && (showTextWhileLoading ? "d-none" : "invisible"))} />}
+            {isReactComponent(IconLeading) && <IconLeading aria-hidden="true" className={cx("flex-shrink-0", hideIcons && (showTextWhileLoading ? "d-none" : "invisible"))} />}
 
             {loading && (
                 <span
@@ -147,7 +147,7 @@ export const Button: {
             {children && <span className={cx(!noTextPadding && "px-1", hideText && "invisible")}>{children}</span>}
 
             {isValidElement(IconTrailing) && IconTrailing}
-            {isReactComponent(IconTrailing) && <IconTrailing aria-hidden="true" className={cx("shrink-0", hideIcons && (showTextWhileLoading ? "d-none" : "invisible"))} />}
+            {isReactComponent(IconTrailing) && <IconTrailing aria-hidden="true" className={cx("flex-shrink-0", hideIcons && (showTextWhileLoading ? "d-none" : "invisible"))} />}
         </>
     );
 
@@ -158,16 +158,16 @@ export const Button: {
         sizeClasses[size],
         noTextPadding && "p-0",
         isIconOnly && "px-2",
-        loading && "pointer-events-none",
         className,
     );
+    const pointerEventsStyle: CSSProperties | undefined = loading ? { pointerEvents: "none" } : undefined;
 
     if (href !== undefined) {
         const linkProps = props as Omit<LinkProps, "href" | keyof CommonProps>;
 
         if (disabled) {
             return (
-                <span role="link" aria-disabled="true" className={cx(rootClassName, "disabled")}>
+                <span role="link" aria-disabled="true" className={cx(rootClassName, "disabled")} style={{ ...linkProps.style, ...pointerEventsStyle }}>
                     {content}
                 </span>
             );
@@ -175,14 +175,14 @@ export const Button: {
 
         if (/^(https?:)?\/\//.test(href) || href.startsWith("mailto:") || href.startsWith("tel:")) {
             return (
-                <a {...linkProps} href={href} className={rootClassName}>
+                <a {...linkProps} href={href} className={rootClassName} style={{ ...linkProps.style, ...pointerEventsStyle }}>
                     {content}
                 </a>
             );
         }
 
         return (
-            <RouterLink {...linkProps} to={href} className={rootClassName}>
+            <RouterLink {...linkProps} to={href} className={rootClassName} style={{ ...linkProps.style, ...pointerEventsStyle }}>
                 {content}
             </RouterLink>
         );
@@ -191,7 +191,7 @@ export const Button: {
     const buttonProps = props as Omit<ButtonProps, "href" | keyof CommonProps>;
 
     return (
-        <button {...buttonProps} type={buttonProps.type || "button"} disabled={disabled || loading} aria-busy={loading || undefined} className={rootClassName}>
+        <button {...buttonProps} type={buttonProps.type || "button"} disabled={disabled || loading} aria-busy={loading || undefined} className={rootClassName} style={{ ...buttonProps.style, ...pointerEventsStyle }}>
             {content}
         </button>
     );

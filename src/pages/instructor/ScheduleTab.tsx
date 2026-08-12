@@ -196,14 +196,14 @@ export default function ScheduleTab() {
                         {scheduleData[day].map((item, i) => (
                           <div
                             key={i}
-                            className="d-flex align-items-center gap-3 rounded-1 border px-3 py-3 transition-colors"
+                            className="d-flex align-items-center gap-3 rounded-1 border px-3 py-3"
                             style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 40%, transparent)' }}
                           >
                             <div className="d-flex flex-shrink-0 align-items-center gap-1 fw-semibold" style={{ width: 112, fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>
                               <Clock size={12} className="flex-shrink-0" aria-hidden="true" />
                               {item.time}
                             </div>
-                            <div className="flex-grow-1 min-w-0">
+                            <div className="flex-grow-1" style={{ minWidth: 0 }}>
                               <div className="text-truncate fw-semibold" style={{ fontSize: '0.75rem', color: 'var(--color-deep-100)' }}>{item.course}</div>
                               <div className="mt-1 d-flex align-items-center gap-1" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>
                                 <MapPin size={10} className="flex-shrink-0" aria-hidden="true" />

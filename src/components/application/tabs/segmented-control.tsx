@@ -40,8 +40,9 @@ export const SegmentedControl = ({ options, value, onChange, variant = "pill", c
                         onClick={() => onChange(id)}
                         className={cx(
                             "btn btn-link text-decoration-none rounded-0 border-bottom border-2 px-2 py-2 d-flex align-items-center gap-1",
-                            value === id ? "border-primary text-primary fw-semibold" : "border-transparent text-secondary",
+                            value === id ? "border-primary text-primary fw-semibold" : "text-secondary",
                         )}
+                        style={value === id ? undefined : { borderBottomColor: "transparent" }}
                     >
                         {Icon && <Icon aria-hidden="true" size={16} />}
                         {label}
@@ -56,7 +57,7 @@ export const SegmentedControl = ({ options, value, onChange, variant = "pill", c
             {options.map(({ id, label, icon: Icon }) => {
                 const inputId = `${groupName}-${id}`;
                 return (
-                    <div key={id} className="d-contents">
+                    <div key={id} style={{ display: "contents" }}>
                         <input
                             type="radio"
                             className="btn-check"

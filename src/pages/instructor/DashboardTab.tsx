@@ -229,7 +229,7 @@ function DashboardTab({ stats }: { stats: DashboardStat[] }) {
             <div className="d-flex flex-shrink-0 align-items-center justify-content-center rounded-1" style={{ width: 36, height: 36, backgroundColor: 'color-mix(in srgb, var(--color-rose) 15%, transparent)' }}>
               <AlertTriangle size={18} className="text-danger" aria-hidden="true" />
             </div>
-            <div className="flex-grow-1 min-w-0">
+            <div className="flex-grow-1" style={{ minWidth: 0 }}>
               <h4 className="small fw-bold mb-0" style={{ color: 'var(--color-rose-dark)' }}>Deadline Bottleneck Detected — {bottleneck.dateLabel}</h4>
               <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-300)' }}>
                 {bottleneck.tasks.length} deliverables due on the same day (
@@ -293,7 +293,7 @@ function DashboardTab({ stats }: { stats: DashboardStat[] }) {
                     ? { backgroundColor: 'color-mix(in srgb, var(--color-accent) 8%, transparent)', borderColor: 'color-mix(in srgb, var(--color-accent) 20%, transparent)' }
                     : { backgroundColor: 'var(--color-surface-warm)', borderColor: 'var(--color-border-cream)' }}
                 >
-                  <div className="flex-grow-1 min-w-0">
+                  <div className="flex-grow-1" style={{ minWidth: 0 }}>
                     <div className="fw-semibold text-truncate" style={{ fontSize: '0.75rem', color: 'var(--color-deep-100)' }}>{task.title}</div>
                     <div className="mt-1" style={{ fontSize: '0.625rem', color: 'var(--color-deep-300)' }}>
                       {task.creator_name} · {task.context}

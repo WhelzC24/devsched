@@ -10,17 +10,23 @@ import { Card } from '@/components/base/card/card'
  */
 export default function Offline() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-canvas px-6 text-center">
-      <img src="/DevSchedIcon.png" alt="DevSched" className="h-12 w-12" />
-      <Card className="max-w-sm">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-amber/10 text-amber-dark">
-          <WifiOff className="h-6 w-6" />
+    <div
+      className="d-flex flex-column align-items-center justify-content-center px-4 text-center"
+      style={{ minHeight: '100vh', gap: 24, backgroundColor: 'var(--color-canvas)' }}
+    >
+      <img src="/DevSchedIcon.png" alt="DevSched" style={{ width: 48, height: 48 }} />
+      <Card style={{ maxWidth: 384 }}>
+        <div
+          className="mx-auto mb-4 d-flex align-items-center justify-content-center rounded-circle"
+          style={{ width: 48, height: 48, backgroundColor: 'color-mix(in srgb, var(--color-amber) 10%, transparent)', color: 'var(--color-amber-dark)' }}
+        >
+          <WifiOff size={24} />
         </div>
-        <h1 className="text-lg font-bold text-deep-50">You're offline</h1>
-        <p className="mt-2 text-sm text-deep-300">
-          This page hasn't been saved for offline use yet. Pages you've already visited stay available — reconnect to load anything new.
+        <h1 className="fs-5 fw-bold" style={{ color: 'var(--color-deep-50)' }}>You&rsquo;re offline</h1>
+        <p className="mt-2" style={{ fontSize: '0.875rem', color: 'var(--color-deep-300)' }}>
+          This page hasn&rsquo;t been saved for offline use yet. Pages you&rsquo;ve already visited stay available — reconnect to load anything new.
         </p>
-        <Button color="primary" size="sm" className="mt-5 w-full justify-center" onClick={() => window.location.reload()}>
+        <Button color="primary" size="sm" className="mt-5 w-100" onClick={() => window.location.reload()}>
           Try Again
         </Button>
       </Card>
