@@ -45,32 +45,34 @@ const shortcuts = [
 
 export default function Help() {
   return (
-    <div className="space-y-5">
-      <header className="flex items-end justify-between gap-4">
+    <div className="d-flex flex-column gap-4">
+      <header className="d-flex align-items-end justify-content-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-deep-50 tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>Help & FAQ</h1>
-          <p className="mt-1 text-sm text-deep-300">Common questions and how-to guides for DevSched</p>
+          <h1 className="fs-2 fw-bold" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)' }}>Help & FAQ</h1>
+          <p className="mt-1 small mb-0" style={{ color: 'var(--color-deep-300)' }}>Common questions and how-to guides for DevSched</p>
         </div>
       </header>
 
       <Accordion>
         {faqs.map((faq, i) => (
-          <Accordion.Item key={i} id={`faq-${i}`} title={faq.q}>
+          <Accordion.Item key={i} title={faq.q}>
             {faq.a}
           </Accordion.Item>
         ))}
       </Accordion>
 
-      <section className="rounded-lg border border-border-cream bg-surface px-5 py-5">
-        <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-deep-400 mb-3">Keyboard Shortcuts</h2>
-        <div className="grid gap-2 sm:grid-cols-2">
+      <section className="rounded-3 border px-4 py-4" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+        <h2 className="text-uppercase fw-semibold mb-3" style={{ fontSize: '0.6875rem', letterSpacing: '0.12em', color: 'var(--color-deep-400)' }}>Keyboard Shortcuts</h2>
+        <div className="row g-2">
           {shortcuts.map((shortcut) => (
-            <div
-              key={shortcut.action}
-              className="flex items-center justify-between rounded-md border border-border-cream bg-surface-warm/30 px-3 py-2"
-            >
-              <span className="text-xs text-deep-300">{shortcut.action}</span>
-              <Pill color="neutral" size="sm" className="font-mono">{shortcut.keys}</Pill>
+            <div key={shortcut.action} className="col-12 col-sm-6">
+              <div
+                className="d-flex align-items-center justify-content-between rounded-2 border px-3 py-2"
+                style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'rgba(var(--bs-body-color-rgb), 0.03)' }}
+              >
+                <span className="small" style={{ color: 'var(--color-deep-300)' }}>{shortcut.action}</span>
+                <Pill color="neutral" size="sm" className="font-monospace">{shortcut.keys}</Pill>
+              </div>
             </div>
           ))}
         </div>

@@ -1,20 +1,18 @@
-export function Skeleton({ className = '' }: { className?: string }) {
-  return (
-    <div
-      className={`skeleton-pulse rounded-lg bg-deep-600 ${className}`}
-    />
-  )
+import { Card } from '@/components/base/card/card'
+
+export function Skeleton({ className = '', style }: { className?: string; style?: React.CSSProperties }) {
+  return <div className={`skeleton-pulse rounded-2 bg-secondary-subtle ${className}`} style={style} />
 }
 
 export function CardSkeleton() {
   return (
-    <div className="rounded-xl border border-deep-600/40 bg-deep-800/50 p-5 space-y-3">
-      <Skeleton className="h-4 w-3/5" />
-      <Skeleton className="h-3 w-full" />
-      <Skeleton className="h-3 w-4/5" />
-      <div className="pt-2 flex gap-2">
-        <Skeleton className="h-6 w-16 rounded-full" />
-        <Skeleton className="h-6 w-12 rounded-full" />
+    <div className="rounded-3 border p-4 d-flex flex-column gap-2">
+      <Skeleton style={{ height: 16, width: '60%' }} />
+      <Skeleton style={{ height: 12, width: '100%' }} />
+      <Skeleton style={{ height: 12, width: '80%' }} />
+      <div className="pt-2 d-flex gap-2">
+        <Skeleton className="rounded-pill" style={{ height: 24, width: 64 }} />
+        <Skeleton className="rounded-pill" style={{ height: 24, width: 48 }} />
       </div>
     </div>
   )
@@ -22,25 +20,27 @@ export function CardSkeleton() {
 
 export function DashboardSkeleton() {
   return (
-    <div className="space-y-5">
-      {/* Quick actions */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div className="d-flex flex-column gap-4">
+      <div className="row g-3">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="rounded-xl border border-deep-600/40 bg-deep-800/50 p-4 space-y-2">
-            <Skeleton className="h-8 w-8 rounded-lg" />
-            <Skeleton className="h-4 w-2/3" />
-            <Skeleton className="h-3 w-1/2" />
+          <div key={i} className="col-6 col-lg-3">
+            <div className="rounded-3 border p-3 d-flex flex-column gap-2">
+              <Skeleton className="rounded-3" style={{ height: 32, width: 32 }} />
+              <Skeleton style={{ height: 16, width: '65%' }} />
+              <Skeleton style={{ height: 12, width: '50%' }} />
+            </div>
           </div>
         ))}
       </div>
-      {/* Main sections */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div className="row g-4">
         {Array.from({ length: 2 }).map((_, i) => (
-          <div key={i} className="rounded-xl border border-deep-600/40 bg-deep-800/50 p-5 space-y-3">
-            <Skeleton className="h-5 w-1/3" />
-            {Array.from({ length: 3 }).map((_, j) => (
-              <Skeleton key={j} className="h-12 w-full rounded-lg" />
-            ))}
+          <div key={i} className="col-12 col-lg-6">
+            <div className="rounded-3 border p-4 d-flex flex-column gap-3">
+              <Skeleton style={{ height: 20, width: '33%' }} />
+              {Array.from({ length: 3 }).map((_, j) => (
+                <Skeleton key={j} className="rounded-3" style={{ height: 48, width: '100%' }} />
+              ))}
+            </div>
           </div>
         ))}
       </div>
@@ -50,20 +50,22 @@ export function DashboardSkeleton() {
 
 export function KanbanSkeleton() {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="row g-3">
       {Array.from({ length: 4 }).map((_, i) => (
-        <div key={i} className="rounded-xl border border-deep-600/40 bg-deep-800/50 p-4 space-y-3 min-h-[200px]">
-          <Skeleton className="h-4 w-1/2" />
-          {Array.from({ length: 2 }).map((_, j) => (
-            <div key={j} className="space-y-2 p-3 rounded-lg bg-deep-700/50">
-              <Skeleton className="h-3 w-full" />
-              <Skeleton className="h-2 w-4/5" />
-              <div className="flex justify-between pt-1">
-                <Skeleton className="h-4 w-12 rounded-full" />
-                <Skeleton className="h-3 w-16" />
+        <div key={i} className="col-12 col-sm-6 col-lg-3">
+          <div className="rounded-3 border p-3 d-flex flex-column gap-3" style={{ minHeight: 200 }}>
+            <Skeleton style={{ height: 16, width: '50%' }} />
+            {Array.from({ length: 2 }).map((_, j) => (
+              <div key={j} className="rounded-3 bg-body-tertiary p-3 d-flex flex-column gap-2">
+                <Skeleton style={{ height: 12, width: '100%' }} />
+                <Skeleton style={{ height: 8, width: '80%' }} />
+                <div className="d-flex justify-content-between pt-1">
+                  <Skeleton className="rounded-pill" style={{ height: 16, width: 48 }} />
+                  <Skeleton style={{ height: 12, width: 64 }} />
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       ))}
     </div>
@@ -72,21 +74,25 @@ export function KanbanSkeleton() {
 
 export function CalendarSkeleton() {
   return (
-    <div className="space-y-5">
-      <div className="flex gap-2">
-        <Skeleton className="h-8 w-24 rounded-lg" />
-        <Skeleton className="h-8 w-24 rounded-lg" />
-        <Skeleton className="h-8 w-24 rounded-lg" />
+    <div className="d-flex flex-column gap-4">
+      <div className="d-flex gap-2">
+        <Skeleton className="rounded-3" style={{ height: 32, width: 96 }} />
+        <Skeleton className="rounded-3" style={{ height: 32, width: 96 }} />
+        <Skeleton className="rounded-3" style={{ height: 32, width: 96 }} />
       </div>
-      <div className="rounded-2xl border border-border-warm bg-card/70 overflow-hidden">
-        <div className="grid grid-cols-7 gap-0">
+      <div className="rounded-4 border overflow-hidden">
+        <div className="row g-0">
           {Array.from({ length: 7 }).map((_, i) => (
-            <Skeleton key={i} className="h-6 m-2 rounded" />
+            <div key={i} className="col">
+              <Skeleton className="rounded-1 m-2" style={{ height: 24 }} />
+            </div>
           ))}
         </div>
-        <div className="grid grid-cols-7 gap-0">
+        <div className="row g-0">
           {Array.from({ length: 35 }).map((_, i) => (
-            <Skeleton key={i} className="h-16 m-1 rounded" />
+            <div key={i} className="col-3 col-md-auto" style={{ flex: '0 0 14.28%' }}>
+              <Skeleton className="rounded-1 m-1" style={{ height: 64 }} />
+            </div>
           ))}
         </div>
       </div>
@@ -96,16 +102,16 @@ export function CalendarSkeleton() {
 
 export function ListSkeleton({ items = 4 }: { items?: number }) {
   return (
-    <div className="space-y-3">
+    <div className="d-flex flex-column gap-3">
       {Array.from({ length: items }).map((_, i) => (
-        <div key={i} className="glass-card p-4 space-y-2">
-          <Skeleton className="h-5 w-3/4" />
-          <Skeleton className="h-3 w-full" />
-          <div className="flex gap-2 pt-1">
-            <Skeleton className="h-6 w-16 rounded-full" />
-            <Skeleton className="h-6 w-20 rounded-full" />
+        <Card key={i} noPadding className="p-3 d-flex flex-column gap-2">
+          <Skeleton style={{ height: 20, width: '75%' }} />
+          <Skeleton style={{ height: 12, width: '100%' }} />
+          <div className="d-flex gap-2 pt-1">
+            <Skeleton className="rounded-pill" style={{ height: 24, width: 64 }} />
+            <Skeleton className="rounded-pill" style={{ height: 24, width: 80 }} />
           </div>
-        </div>
+        </Card>
       ))}
     </div>
   )

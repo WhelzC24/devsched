@@ -114,46 +114,47 @@ export default function Resources() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="d-flex flex-column gap-4">
       {/* Header */}
       <div>
-        <h2 className="text-lg font-bold text-deep-50">Resources</h2>
-        <p className="text-xs text-deep-300 mt-0.5">Upload and manage your private academic files</p>
+        <h2 className="fw-bold mb-0" style={{ fontSize: '18px', color: 'var(--color-deep-50)' }}>Resources</h2>
+        <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-300)' }}>Upload and manage your private academic files</p>
       </div>
 
       {/* Upload area */}
-      <Card className="border-2 border-dashed border-border-warm text-center transition-colors hover:border-accent/40">
+      <Card className="border-2 border-dashed text-center" style={{ borderColor: 'var(--color-border-warm)' }}>
         <input
           ref={fileInputRef}
           type="file"
           accept=".pdf,.doc,.docx,.txt,.zip,.csv,.json,.png,.jpg,.svg"
-          className="hidden"
+          className="d-none"
           onChange={handleUpload}
         />
         <button
           onClick={() => fileInputRef.current?.click()}
           disabled={uploading}
           aria-label="Upload a resource file"
-          className="flex flex-col items-center gap-2 mx-auto text-deep-400 hover:text-deep-100 transition-colors disabled:cursor-not-allowed"
+          className="d-flex flex-column align-items-center gap-2 mx-auto btn btn-link text-decoration-none"
+          style={{ color: 'var(--color-deep-400)' }}
         >
           {uploading ? (
-            <Loader2 className="h-8 w-8 animate-spin text-accent" />
+            <Loader2 size={32} className="text-primary" style={{ animation: 'spinner-border 0.75s linear infinite' }} />
           ) : (
-            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-accent/10">
-              <Upload className="h-6 w-6 text-accent-dark" />
+            <div className="d-flex align-items-center justify-content-center rounded-circle bg-primary-subtle" style={{ width: 56, height: 56 }}>
+              <Upload size={24} className="text-primary" />
             </div>
           )}
-          <span className="text-sm font-semibold text-deep-100">{uploading ? 'Uploading...' : 'Upload a file'}</span>
-          <span className="text-[11px] text-deep-400">PDF, Docs, ZIP, CSV, JSON, or images</span>
-          <span className="text-[11px] text-deep-400">Files are stored privately in your own space — only you can open them.</span>
+          <span className="fw-semibold" style={{ fontSize: '14px', color: 'var(--color-deep-100)' }}>{uploading ? 'Uploading...' : 'Upload a file'}</span>
+          <span style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>PDF, Docs, ZIP, CSV, JSON, or images</span>
+          <span style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>Files are stored privately in your own space — only you can open them.</span>
         </button>
       </Card>
 
       {/* Uploaded files */}
       <div>
-        <div className="flex items-center gap-2 mb-3">
-          <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-deep-400">
-            <FileText className="h-3.5 w-3.5" />
+        <div className="d-flex align-items-center gap-2 mb-3">
+          <h3 className="d-flex align-items-center gap-2 fw-bold text-uppercase mb-0" style={{ fontSize: '11px', letterSpacing: '0.06em', color: 'var(--color-deep-400)' }}>
+            <FileText size={14} />
             Uploaded Files
           </h3>
           <Pill size="sm" color="neutral">{files.length}</Pill>
@@ -161,36 +162,38 @@ export default function Resources() {
         {loading ? (
           <ListSkeleton items={3} />
         ) : files.length === 0 ? (
-          <Card className="border-2 border-dashed border-border-warm text-center py-8">
-            <p className="text-xs font-semibold text-deep-100">No files uploaded yet</p>
-            <p className="text-[11px] text-deep-400 mt-1">Upload PDFs, documents, and other academic resources above.</p>
+          <Card className="border-2 border-dashed text-center py-4" style={{ borderColor: 'var(--color-border-warm)' }}>
+            <p className="fw-semibold mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>No files uploaded yet</p>
+            <p className="mt-1 mb-0" style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>Upload PDFs, documents, and other academic resources above.</p>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3">
             {files.map((f) => {
               const category = categorize(f.type)
               const CategoryIcon = category.icon
               return (
-                <Card key={f.id} noPadding interactive className="p-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <CategoryIcon className="h-4 w-4 shrink-0 text-accent-dark" />
-                      <span className="text-xs font-medium text-deep-100 truncate">{f.name}</span>
+                <div className="col" key={f.id}>
+                  <Card noPadding interactive className="p-3">
+                    <div className="d-flex align-items-start justify-content-between gap-2">
+                      <div className="d-flex align-items-center gap-2 text-truncate" style={{ minWidth: 0 }}>
+                        <CategoryIcon size={16} className="flex-shrink-0 text-primary" />
+                        <span className="fw-medium text-truncate" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>{f.name}</span>
+                      </div>
+                      <div className="d-flex align-items-center gap-1 flex-shrink-0">
+                        <button onClick={() => handleOpen(f.name)} className="btn btn-link p-1 rounded-2" style={{ color: 'var(--color-deep-400)' }} aria-label={`Open ${f.name}`}>
+                          <ExternalLink size={14} />
+                        </button>
+                        <button onClick={() => handleDelete(f.name)} className="btn btn-link p-1 rounded-2 text-danger" aria-label={`Delete ${f.name}`}>
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button onClick={() => handleOpen(f.name)} className="p-1 rounded-md text-deep-400 hover:text-deep-100 hover:bg-surface-warm transition-colors" aria-label={`Open ${f.name}`}>
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </button>
-                      <button onClick={() => handleDelete(f.name)} className="p-1 rounded-md text-deep-400 hover:text-rose hover:bg-rose/8 transition-colors" aria-label={`Delete ${f.name}`}>
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                    <div className="mt-2 d-flex align-items-center gap-2">
+                      <Pill size="sm" color={category.color}>{category.label}</Pill>
+                      <span style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{formatSize(f.size)}</span>
                     </div>
-                  </div>
-                  <div className="mt-2 flex items-center gap-2">
-                    <Pill size="sm" color={category.color}>{category.label}</Pill>
-                    <span className="text-[10px] text-deep-400">{formatSize(f.size)}</span>
-                  </div>
-                </Card>
+                  </Card>
+                </div>
               )
             })}
           </div>

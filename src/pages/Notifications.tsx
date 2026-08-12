@@ -44,17 +44,17 @@ export default function Notifications() {
   const unread = notifications.filter(n => !n.read)
 
   return (
-    <div className="space-y-5">
+    <div className="d-flex flex-column gap-4">
       {/* Header with actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <h2 className="text-lg font-bold text-deep-50">Notifications</h2>
+      <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div className="d-flex align-items-center gap-2">
+          <h2 className="fs-4 fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Notifications</h2>
           {unread.length > 0 && (
             <Pill color="coral" size="sm">{unread.length} unread</Pill>
           )}
         </div>
         {unread.length > 0 && (
-          <Button size="sm" color="tertiary" iconLeading={CheckCheck} onPress={markAllRead} aria-label="Mark all notifications as read">
+          <Button size="sm" color="tertiary" iconLeading={CheckCheck} onClick={markAllRead} aria-label="Mark all notifications as read">
             Mark All Read
           </Button>
         )}
@@ -64,11 +64,8 @@ export default function Notifications() {
       <SegmentedControl
         variant="pill"
         options={TABS.map(t => ({ id: t, label: t }))}
-        selectedKeys={[tab]}
-        onSelectionChange={(keys) => {
-          const next = [...keys][0]
-          if (typeof next === 'string') setTab(next as Tab)
-        }}
+        value={tab}
+        onChange={(id) => setTab(id as Tab)}
       />
 
       {/* Notification list */}
@@ -76,13 +73,13 @@ export default function Notifications() {
       {loading ? (
         <ListSkeleton items={5} />
       ) : filtered.length === 0 ? (
-        <Card className="border-2 border-dashed border-border-warm text-center py-12">
-          <Bell className="h-10 w-10 mx-auto mb-3 text-deep-400/50" />
-          <p className="text-sm font-semibold text-deep-100">No notifications{tab !== 'All' ? ` in ${tab}` : ''}</p>
-          <p className="text-xs text-deep-300 mt-1">New ones will appear here in real-time.</p>
+        <Card className="border-2 border-dashed text-center py-5" style={{ borderColor: 'var(--color-border-warm)' }}>
+          <Bell size={40} className="mx-auto mb-3" style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} />
+          <p className="small fw-semibold mb-0" style={{ color: 'var(--color-deep-100)' }}>No notifications{tab !== 'All' ? ` in ${tab}` : ''}</p>
+          <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-300)' }}>New ones will appear here in real-time.</p>
         </Card>
       ) : (
-        <div className="space-y-2">
+        <div className="d-flex flex-column gap-2">
           {filtered.map((n) => {
             const meta = NOTIFICATION_TYPE_META[n.type] || DEFAULT_NOTIFICATION_TYPE_META
             const Icon = meta.icon
@@ -92,33 +89,40 @@ export default function Notifications() {
                 noPadding
                 interactive={!n.read}
                 onClick={!n.read ? () => markRead(n.id) : undefined}
-                className={cx('p-4', !n.read ? 'ring-1 ring-accent/20' : 'opacity-60')}
+                className="p-4"
+                style={!n.read ? { boxShadow: 'inset 0 0 0 1px rgba(var(--bs-primary-rgb), 0.2)' } : { opacity: 0.6 }}
               >
-                <div className="flex items-start gap-3">
-                  <div className={cx('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', meta.iconBg)}>
-                    <Icon className={cx('h-[18px] w-[18px]', meta.iconColor)} />
+                <div className="d-flex align-items-start gap-3">
+                  <div className={cx('d-flex flex-shrink-0 align-items-center justify-content-center rounded-3', meta.iconBg)} style={{ width: '2.25rem', height: '2.25rem' }}>
+                    <Icon className={meta.iconColor} size={18} />
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-2">
-                      <h4 className={cx('text-sm font-semibold', !n.read ? 'text-deep-50' : 'text-deep-300')}>
+                  <div style={{ flex: '1 1 0%', minWidth: 0 }}>
+                    <div className="d-flex align-items-start justify-content-between gap-2">
+                      <h4 className="small fw-semibold mb-0" style={{ color: !n.read ? 'var(--color-deep-50)' : 'var(--color-deep-300)' }}>
                         {n.title}
                       </h4>
-                      <span className="text-[10px] text-deep-400 shrink-0">{formatTime(n.created_at)}</span>
+                      <span className="flex-shrink-0" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>{formatTime(n.created_at)}</span>
                     </div>
                     {n.message && (
-                      <p className="text-xs text-deep-300 mt-0.5 line-clamp-2">{n.message}</p>
+                      <p
+                        className="mt-1 mb-0"
+                        style={{ fontSize: '0.75rem', color: 'var(--color-deep-300)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
+                      >
+                        {n.message}
+                      </p>
                     )}
-                    <div className="flex items-center gap-2 mt-2">
+                    <div className="d-flex align-items-center gap-2 mt-2">
                       <Pill size="sm" color={meta.pillColor} uppercase>{meta.label}</Pill>
                       {!n.read && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-accent" aria-hidden="true" />
+                        <span className="rounded-circle bg-primary" aria-hidden="true" style={{ width: '0.375rem', height: '0.375rem' }} />
                       )}
                       {n.link && (
                         <a
                           href={n.link}
-                          className="ml-auto text-[10px] font-medium text-accent-dark hover:text-accent flex items-center gap-0.5"
+                          className="ms-auto link-primary text-decoration-none d-flex align-items-center gap-1"
+                          style={{ fontSize: '0.625rem', fontWeight: 500 }}
                         >
-                          <ExternalLink className="h-3 w-3" />
+                          <ExternalLink size={12} />
                           Open
                         </a>
                       )}

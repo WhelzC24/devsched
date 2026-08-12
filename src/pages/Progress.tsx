@@ -75,98 +75,106 @@ export default function Progress() {
   const pendingRate = counts.total > 0 ? Math.round((counts.todo / counts.total) * 100) : 0
 
   return (
-    <div className="space-y-5">
+    <div className="d-flex flex-column gap-4">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="d-flex align-items-center justify-content-between">
         <div>
-          <h2 className="text-lg font-bold text-deep-50">Progress</h2>
-          <p className="text-xs text-deep-300 mt-0.5">Track your task completion and workload progress</p>
+          <h2 className="fs-5 fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Progress</h2>
+          <p className="mb-0 mt-1" style={{ fontSize: '12px', color: 'var(--color-deep-300)' }}>Track your task completion and workload progress</p>
         </div>
       </div>
 
       {loading ? (
         <DashboardSkeleton />
       ) : counts.total === 0 ? (
-        <Card className="border-2 border-dashed border-border-warm text-center py-12">
-          <BarChart3 className="h-10 w-10 mx-auto mb-3 text-deep-400/50" />
-          <p className="text-sm font-semibold text-deep-100">No tasks yet</p>
-          <p className="text-xs text-deep-300 mt-1 max-w-xs mx-auto">
+        <Card className="border-2 border-dashed text-center py-5" style={{ borderColor: 'var(--color-border-warm)' }}>
+          <BarChart3 size={40} className="mx-auto mb-3" style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} />
+          <p className="mb-0" style={{ fontSize: '14px', fontWeight: 600, color: 'var(--color-deep-100)' }}>No tasks yet</p>
+          <p className="mt-1 mx-auto mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-300)', maxWidth: '20rem' }}>
             Create a task from My Tasks, a course assignment, or a project to start tracking your completion rate and workload here.
           </p>
         </Card>
       ) : (
         <>
           {/* Overview stats */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="stat-card">
-              <div className="flex items-start justify-between mb-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald/8">
-                  <CheckCircle2 className="h-4 w-4 text-emerald" />
+          <div className="row row-cols-2 row-cols-lg-4 g-3">
+            <div className="col">
+              <Card>
+                <div className="d-flex align-items-start justify-content-between mb-2">
+                  <div className="d-flex align-items-center justify-content-center rounded-3 bg-success-subtle" style={{ width: 32, height: 32 }}>
+                    <CheckCircle2 size={16} className="text-success" />
+                  </div>
+                  <span className="fw-bold text-success-emphasis" style={{ fontSize: '1.5rem' }}>{completionRate}%</span>
                 </div>
-                <span className="text-2xl font-bold text-emerald-dark">{completionRate}%</span>
-              </div>
-              <div className="text-[11px] text-deep-200">Completion Rate</div>
-              <div className="text-[10px] text-deep-400 mt-0.5">{counts.completed} of {counts.total} tasks done</div>
+                <div style={{ fontSize: '11px', color: 'var(--color-deep-200)' }}>Completion Rate</div>
+                <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{counts.completed} of {counts.total} tasks done</div>
+              </Card>
             </div>
-            <div className="stat-card">
-              <div className="flex items-start justify-between mb-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-light/8">
-                  <TrendingUp className="h-4 w-4 text-accent-light" />
+            <div className="col">
+              <Card>
+                <div className="d-flex align-items-start justify-content-between mb-2">
+                  <div className="d-flex align-items-center justify-content-center rounded-3 bg-primary-subtle" style={{ width: 32, height: 32 }}>
+                    <TrendingUp size={16} className="text-primary" />
+                  </div>
+                  <span className="fw-bold text-primary" style={{ fontSize: '1.5rem' }}>{inProgressRate}%</span>
                 </div>
-                <span className="text-2xl font-bold text-accent-light">{inProgressRate}%</span>
-              </div>
-              <div className="text-[11px] text-deep-200">In Progress</div>
-              <div className="text-[10px] text-deep-400 mt-0.5">{counts.in_progress + counts.under_review} tasks active</div>
+                <div style={{ fontSize: '11px', color: 'var(--color-deep-200)' }}>In Progress</div>
+                <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{counts.in_progress + counts.under_review} tasks active</div>
+              </Card>
             </div>
-            <div className="stat-card">
-              <div className="flex items-start justify-between mb-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber/8">
-                  <Clock className="h-4 w-4 text-amber" />
+            <div className="col">
+              <Card>
+                <div className="d-flex align-items-start justify-content-between mb-2">
+                  <div className="d-flex align-items-center justify-content-center rounded-3 bg-warning-subtle" style={{ width: 32, height: 32 }}>
+                    <Clock size={16} className="text-warning" />
+                  </div>
+                  <span className="fw-bold text-warning-emphasis" style={{ fontSize: '1.5rem' }}>{pendingRate}%</span>
                 </div>
-                <span className="text-2xl font-bold text-amber-dark">{pendingRate}%</span>
-              </div>
-              <div className="text-[11px] text-deep-200">Pending</div>
-              <div className="text-[10px] text-deep-400 mt-0.5">{counts.todo} tasks not started</div>
+                <div style={{ fontSize: '11px', color: 'var(--color-deep-200)' }}>Pending</div>
+                <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{counts.todo} tasks not started</div>
+              </Card>
             </div>
-            <div className="stat-card">
-              <div className="flex items-start justify-between mb-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/8">
-                  <Calendar className="h-4 w-4 text-accent" />
+            <div className="col">
+              <Card>
+                <div className="d-flex align-items-start justify-content-between mb-2">
+                  <div className="d-flex align-items-center justify-content-center rounded-3 bg-primary-subtle" style={{ width: 32, height: 32 }}>
+                    <Calendar size={16} className="text-primary" />
+                  </div>
+                  <span className="fw-bold text-primary-emphasis" style={{ fontSize: '1.5rem' }}>{eventCount}</span>
                 </div>
-                <span className="text-2xl font-bold text-accent-dark">{eventCount}</span>
-              </div>
-              <div className="text-[11px] text-deep-200">Events</div>
-              <div className="text-[10px] text-deep-400 mt-0.5">Institutional events this month</div>
+                <div style={{ fontSize: '11px', color: 'var(--color-deep-200)' }}>Events</div>
+                <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>Institutional events this month</div>
+              </Card>
             </div>
           </div>
 
           {/* Status breakdown bar */}
           <Card>
-            <h3 className="text-sm font-bold text-deep-50 mb-4">Task Status Overview</h3>
-            <div className="flex h-8 rounded-lg overflow-hidden">
+            <h3 className="fw-bold mb-4" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Task Status Overview</h3>
+            <div className="d-flex rounded-3 overflow-hidden" style={{ height: 32 }}>
               <div
-                className="flex items-center justify-center text-[10px] font-semibold text-white transition-all"
-                style={{ width: `${pendingRate}%`, backgroundColor: 'var(--color-amber)' }}
+                className="d-flex align-items-center justify-content-center fw-semibold text-white"
+                style={{ width: `${pendingRate}%`, backgroundColor: 'var(--color-amber)', fontSize: '10px', transition: 'width 0.2s ease' }}
                 title={`To Do: ${counts.todo}`}
               >
                 {pendingRate > 8 && `Todo ${counts.todo}`}
               </div>
               <div
-                className="flex items-center justify-center text-[10px] font-semibold text-white transition-all"
-                style={{ width: `${inProgressRate}%`, backgroundColor: 'var(--color-accent)' }}
+                className="d-flex align-items-center justify-content-center fw-semibold text-white"
+                style={{ width: `${inProgressRate}%`, backgroundColor: 'var(--color-accent)', fontSize: '10px', transition: 'width 0.2s ease' }}
                 title={`In Progress: ${counts.in_progress + counts.under_review}`}
               >
                 {inProgressRate > 8 && `Active ${counts.in_progress + counts.under_review}`}
               </div>
               <div
-                className="flex items-center justify-center text-[10px] font-semibold text-white transition-all"
-                style={{ width: `${completionRate}%`, backgroundColor: 'var(--color-emerald)' }}
+                className="d-flex align-items-center justify-content-center fw-semibold text-white"
+                style={{ width: `${completionRate}%`, backgroundColor: 'var(--color-emerald)', fontSize: '10px', transition: 'width 0.2s ease' }}
                 title={`Completed: ${counts.completed}`}
               >
                 {completionRate > 8 && `Done ${counts.completed}`}
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2 mt-3">
+            <div className="d-flex flex-wrap align-items-center gap-2 mt-3">
               <Pill color="warning" size="sm" dot>To Do ({counts.todo})</Pill>
               <Pill color="coral" size="sm" dot>In Progress ({counts.in_progress}) / Under Review ({counts.under_review})</Pill>
               <Pill color="success" size="sm" dot>Completed ({counts.completed})</Pill>
@@ -176,15 +184,15 @@ export default function Progress() {
           {/* Workload breakdown */}
           {workloadStats.length > 0 && (
             <Card>
-              <h3 className="text-sm font-bold text-deep-50 mb-4">Workload Breakdown</h3>
-              <div className="space-y-3">
+              <h3 className="fw-bold mb-4" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Workload Breakdown</h3>
+              <div className="d-flex flex-column gap-3">
                 {workloadStats.map((cs) => {
                   const rate = cs.total > 0 ? Math.round((cs.completed / cs.total) * 100) : 0
                   return (
                     <div key={cs.context}>
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs font-medium text-deep-100">{cs.context}</span>
-                        <span className="text-[10px] text-deep-400">{cs.completed}/{cs.total} tasks</span>
+                      <div className="d-flex align-items-center justify-content-between mb-1">
+                        <span className="fw-medium" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>{cs.context}</span>
+                        <span style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{cs.completed}/{cs.total} tasks</span>
                       </div>
                       <ProgressBar
                         value={rate}

@@ -24,21 +24,13 @@ export function getCurrentTab(pathname: string, search: string) {
 }
 
 /**
- * Role-scoped accent used for active-route highlighting across the rail, the
- * off-canvas nav panel, and the bottom nav.
- *
- * The rail/panel dark surface itself uses `bg-ink` (Layout.tsx), the
- * genuinely mode-invariant #151313 brand token. `solidFg` below uses
- * `text-primary-foreground` — also invariant at #151313 in both light and
- * dark theme blocks (src/index.css) — as icon/text color ON TOP of the
- * bright solid accent pill (verified ≥5.3:1 contrast against coral/gold/
- * emerald in both themes; beats plain white, which fails as low as 1.68:1
- * against dark-mode emerald).
- * `soft*` is for the light (bg-surface) bottom nav, where accent tint +
- * accent-dark text follows the existing tag-pill convention.
+ * Role-scoped accent used for active-route highlighting in the bottom nav
+ * (student=coral/primary, instructor=gold/warning, admin=emerald/success —
+ * Bootstrap's own generated theme-color utilities, reading off the coral/
+ * gold/emerald overrides in src/styles/_bootstrap-overrides.scss).
  */
 export const ROLE_ACCENT: Record<Role, { solidBg: string; solidFg: string; softBg: string; softFg: string }> = {
-  student: { solidBg: 'bg-accent', solidFg: 'text-primary-foreground', softBg: 'bg-accent/12', softFg: 'text-accent-dark' },
-  instructor: { solidBg: 'bg-gold', solidFg: 'text-primary-foreground', softBg: 'bg-gold/15', softFg: 'text-gold-dark' },
-  admin: { solidBg: 'bg-emerald', solidFg: 'text-primary-foreground', softBg: 'bg-emerald/12', softFg: 'text-emerald-dark' },
+  student: { solidBg: 'bg-primary', solidFg: 'text-white', softBg: 'bg-primary bg-opacity-10', softFg: 'text-primary' },
+  instructor: { solidBg: 'bg-warning', solidFg: 'text-dark', softBg: 'bg-warning bg-opacity-10', softFg: 'text-warning' },
+  admin: { solidBg: 'bg-success', solidFg: 'text-white', softBg: 'bg-success bg-opacity-10', softFg: 'text-success' },
 }

@@ -3,7 +3,7 @@ import { cx, sortCx } from "@/utils/cx";
 
 const variants = sortCx({
     /** White/dark-surface panel — the default `.glass-card`-equivalent surface. */
-    default: "bg-surface border border-border-cream",
+    default: "bg-surface border border-border-warm",
     /** Coral-tinted surface for the primary brand accent (e.g. a highlighted/active course card). */
     coral: "bg-accent/8 border border-accent/20",
     /** Purple-tinted surface for category tagging. */
@@ -51,10 +51,10 @@ export const Card = ({ variant = "default", interactive, noPadding, className, c
                 }
             }}
             className={cx(
-                "rounded-lg shadow-sm transition-all duration-200",
+                "rounded-3 shadow transition-[transform,box-shadow] duration-200",
                 !noPadding && "p-5",
                 variants[variant],
-                interactive && "cursor-pointer hover:-translate-y-0.5 hover:shadow-md",
+                interactive && "cursor-pointer hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.99]",
                 isKeyboardActivatable && "outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                 className,
             )}

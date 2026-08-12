@@ -1,0 +1,270 @@
+// ═══════════════════════════════════════════════════════════════════
+// DevSched — global stylesheet (Bootstrap 5)
+//
+// Warm off-white canvas, near-black ink, and a playful coral / purple /
+// gold brand trio on a single rounded geometric sans (Kodchasan) for
+// both display and body copy, with mono reserved for course codes/IDs
+// (Source Code Pro). Built on plain Bootstrap 5 — no Tailwind, no
+// react-aria-components — so every class here is either a stock
+// Bootstrap utility/component class or a small hand-written rule for
+// something Bootstrap doesn't ship (brand accents beyond its 8 theme
+// colors, the deep-* text/surface scale, the ambient background).
+// ═══════════════════════════════════════════════════════════════════
+
+@import "./styles/bootstrap-overrides";
+@import "bootstrap/scss/bootstrap";
+
+// ── Brand & surface tokens (things Bootstrap's own variables don't
+//    model) — plain CSS custom properties, swapped per data-bs-theme
+//    the same way Bootstrap swaps its own --bs-* variables. ──────────
+:root,
+[data-bs-theme="light"] {
+  --color-canvas: #f7f7f5;
+  --color-surface: #ffffff;
+  --color-surface-warm: #efeee9;
+
+  // deep-* — light-to-dark text/surface scale (post-v2 compat naming:
+  // deep-900 = lightest/background, deep-50 = darkest/ink)
+  --color-deep-900: #f7f7f5;
+  --color-deep-800: #ffffff;
+  --color-deep-700: #efeee9;
+  --color-deep-600: #ded9d0;
+  --color-deep-500: #c7c0b3;
+  --color-deep-400: #766c5f;
+  --color-deep-300: #5c554b;
+  --color-deep-200: #362f28;
+  --color-deep-100: #221f1a;
+  --color-deep-50: #151313;
+
+  --color-ink: #151313; // always-dark surface (icon rail, sidebar), independent of theme
+
+  --color-accent: #ff5734;
+  --color-accent-light: #ff8f73;
+  --color-accent-dark: #c23417;
+
+  --color-purple: #be94f5;
+  --color-purple-dark: #7c3fd9;
+
+  --color-gold: #fccc42;
+  --color-gold-dark: #8a6608;
+
+  --color-rose: #e5484d;
+  --color-rose-dark: #c22a3e;
+  --color-cyan: #3b7cf6;
+  --color-emerald: #1f9d55;
+  --color-emerald-dark: #15803d;
+  --color-amber: #e8920a;
+  --color-amber-dark: #96590a;
+
+  --color-border-cream: #e9e4da;
+  --color-border-warm: #d8cfbd;
+
+  --ease-devsched: cubic-bezier(0.2, 0, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-bs-theme="dark"] {
+  color-scheme: dark;
+
+  --color-canvas: #151313;
+  --color-surface: #221f1a;
+  --color-surface-warm: #2a2724;
+
+  --color-deep-900: #151313;
+  --color-deep-800: #221f1a;
+  --color-deep-700: #2a2724;
+  --color-deep-600: #3a352e;
+  --color-deep-500: #4d4740;
+  --color-deep-400: #a89d8c;
+  --color-deep-300: #cbc2b3;
+  --color-deep-200: #e5e0d5;
+  --color-deep-100: #f0ece3;
+  --color-deep-50: #f7f7f5;
+
+  --color-accent: #ff7a5c;
+  --color-accent-light: #ffab94;
+  --color-accent-dark: #c23417;
+
+  --color-purple: #cdb0f8;
+  --color-purple-dark: #9b6ef0;
+
+  --color-gold: #fdd873;
+  --color-gold-dark: #a3790a;
+
+  --color-rose: #ff8992;
+  --color-rose-dark: #ff8992;
+  --color-cyan: #8fb4ff;
+  --color-emerald: #5ee08a;
+  --color-emerald-dark: #5ee08a;
+  --color-amber: #ffc94d;
+  --color-amber-dark: #ffc94d;
+
+  --color-border-cream: #2a2724;
+  --color-border-warm: #3a352e;
+}
+
+// ── Brand-color utility classes (gold/purple sit outside Bootstrap's
+//    8 default theme colors, so they get plain utility classes instead
+//    of the full .btn-gold/.text-gold auto-generated family). ────────
+.text-gold { color: var(--color-gold-dark); }
+.bg-gold { background-color: var(--color-gold); }
+.text-purple { color: var(--color-purple-dark); }
+.bg-purple { background-color: var(--color-purple); }
+[data-bs-theme="dark"] .text-gold { color: var(--color-gold); }
+[data-bs-theme="dark"] .text-purple { color: var(--color-purple); }
+
+// ── Base ──────────────────────────────────────────────────────────────
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-canvas);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent-dark);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+// ── Scrollbar ─────────────────────────────────────────────────────────
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-warm);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-deep-500);
+}
+
+// ── Kanban column (Tasks board / Project board — no Bootstrap equivalent) ──
+.kanban-column {
+  background: var(--color-surface-warm);
+  border: 1px solid var(--color-border-cream);
+  border-radius: 1.25rem;
+  padding: 12px;
+  min-height: 400px;
+}
+
+// ── Auth page — soft coral grid background ─────────────────────────────
+.auth-bg {
+  background:
+    radial-gradient(ellipse 80% 60% at 50% -20%, rgba(255, 87, 52, 0.06), transparent),
+    linear-gradient(rgba(255, 87, 52, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 87, 52, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 48px 48px, 48px 48px;
+}
+
+// ── Ambient background — idle-drifting gradient blobs ──────────────────
+// Fixed, full-viewport, mounted once at the App root (persists across
+// route changes). z-index -1 so it paints above <body> but below every
+// app surface; opaque surfaces simply occlude it.
+.ambient-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ambient-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  opacity: 0.16;
+  will-change: transform;
+}
+
+.ambient-blob-maroon {
+  top: -12%;
+  left: -8%;
+  width: 44vw;
+  height: 44vw;
+  background: #ff5734;
+  animation: ambientDriftA 46s ease-in-out infinite alternate;
+}
+
+.ambient-blob-gold {
+  bottom: -14%;
+  right: -6%;
+  width: 38vw;
+  height: 38vw;
+  background: #fccc42;
+  animation: ambientDriftB 54s ease-in-out infinite alternate;
+}
+
+.ambient-blob-navy {
+  top: 38%;
+  right: 18%;
+  width: 30vw;
+  height: 30vw;
+  background: #6b4fa0;
+  opacity: 0.12;
+  animation: ambientDriftC 62s ease-in-out infinite alternate;
+}
+
+[data-bs-theme="dark"] .ambient-blob {
+  opacity: 0.22;
+}
+[data-bs-theme="dark"] .ambient-blob-navy {
+  opacity: 0.16;
+}
+
+// ── Reduced motion ───────────────────────────────────────────────────
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin,
+  .animate-ping,
+  .animate-pulse,
+  .badge-pulse,
+  .skeleton-pulse {
+    animation: none;
+    opacity: 1;
+  }
+  .ambient-blob {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+// ── Animations (keyframes) ──────────────────────────────────────────
+@keyframes ambientDriftA {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(6vw, 8vh) scale(1.15); }
+}
+
+@keyframes ambientDriftB {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(-7vw, -6vh) scale(1.1); }
+}
+
+@keyframes ambientDriftC {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(-5vw, 7vh) scale(1.2); }
+}
+
+@keyframes badge-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0.45); }
+  50% { box-shadow: 0 0 0 5px rgba(229, 72, 77, 0); }
+}
+.badge-pulse {
+  animation: badge-glow 2.2s ease-in-out infinite;
+}
+
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+.skeleton-pulse {
+  animation: skeleton-pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}

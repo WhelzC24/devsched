@@ -40,14 +40,15 @@ export default function NotificationPermissionPrompt() {
   return (
     <Card
       role="status"
-      className="fixed inset-x-4 bottom-40 z-40 mx-auto flex max-w-sm items-center gap-3 shadow-xl md:inset-x-auto md:right-6 md:bottom-24"
+      className="position-fixed d-flex align-items-center gap-3 shadow-lg"
+      style={{ zIndex: 1040, maxWidth: 384, right: 24, bottom: 96 }}
     >
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
-        <Bell className="h-5 w-5" />
+      <div className="d-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary flex-shrink-0" style={{ width: 40, height: 40 }}>
+        <Bell size={20} />
       </div>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-deep-50">Enable Notifications</p>
-        <p className="text-[11px] text-deep-400">Get notified about due dates, assignments, and announcements.</p>
+      <div className="flex-grow-1" style={{ minWidth: 0 }}>
+        <p className="small fw-semibold mb-0">Enable Notifications</p>
+        <p className="text-secondary mb-0" style={{ fontSize: '0.7rem' }}>Get notified about due dates, assignments, and announcements.</p>
       </div>
       <Button color="primary" size="sm" onClick={enable} isDisabled={enabling}>
         {enabling ? 'Enabling…' : 'Enable'}
@@ -56,9 +57,9 @@ export default function NotificationPermissionPrompt() {
         type="button"
         onClick={dismiss}
         aria-label="Dismiss notification prompt"
-        className="shrink-0 rounded-md p-1 text-deep-400 hover:bg-surface-warm hover:text-deep-100 transition-colors"
+        className="btn btn-link flex-shrink-0 text-secondary p-1"
       >
-        <X className="h-4 w-4" />
+        <X size={16} />
       </button>
     </Card>
   )

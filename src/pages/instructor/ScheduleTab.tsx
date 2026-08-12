@@ -150,10 +150,10 @@ export default function ScheduleTab() {
   const weekLabel = week.label
 
   return (
-    <div className="space-y-5">
+    <div className="d-flex flex-column gap-4">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+      <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div className="d-flex align-items-center gap-2">
           <Button
             size="sm"
             color="tertiary"
@@ -169,92 +169,95 @@ export default function ScheduleTab() {
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div className="row g-4">
         {/* Weekly schedule */}
-        <Card className="lg:col-span-2">
-          <h3 className="text-sm font-bold text-deep-50 mb-4">Weekly Class Schedule</h3>
-          {loading ? (
-            <div className="space-y-4">
-              {WEEKDAY_ORDER.map((day) => (
-                <div key={day}>
-                  <Skeleton className="h-3 w-24 mb-2" />
-                  <div className="space-y-2">
-                    <Skeleton className="h-12 w-full" />
-                    <Skeleton className="h-12 w-full" />
+        <div className="col-12 col-lg-8">
+          <Card>
+            <h3 className="small fw-bold mb-4" style={{ color: 'var(--color-deep-50)' }}>Weekly Class Schedule</h3>
+            {loading ? (
+              <div className="d-flex flex-column gap-3">
+                {WEEKDAY_ORDER.map((day) => (
+                  <div key={day}>
+                    <Skeleton className="mb-2" style={{ height: 12, width: 96 }} />
+                    <div className="d-flex flex-column gap-2">
+                      <Skeleton style={{ height: 48, width: '100%' }} />
+                      <Skeleton style={{ height: 48, width: '100%' }} />
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="space-y-5">
-              {WEEKDAY_ORDER.map((day) => (
-                <div key={day}>
-                  <h4 className="text-[11px] font-semibold text-gold-dark uppercase tracking-[0.12em] mb-2">{day}</h4>
-                  {scheduleData[day]?.length > 0 ? (
-                    <div className="space-y-2">
-                      {scheduleData[day].map((item, i) => (
-                        <div
-                          key={i}
-                          className="flex items-center gap-4 rounded-lg border border-border-cream bg-surface-warm/40 px-3 py-3 transition-colors hover:border-gold/40 hover:bg-surface-warm"
-                        >
-                          <div className="flex w-28 shrink-0 items-center gap-1.5 text-[10px] font-semibold text-deep-400">
-                            <Clock className="h-3 w-3 shrink-0" />
-                            {item.time}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="truncate text-xs font-semibold text-deep-100">{item.course}</div>
-                            <div className="mt-0.5 flex items-center gap-1 text-[10px] text-deep-400">
-                              <MapPin className="h-2.5 w-2.5 shrink-0" />
-                              {item.room}
+                ))}
+              </div>
+            ) : (
+              <div className="d-flex flex-column gap-4">
+                {WEEKDAY_ORDER.map((day) => (
+                  <div key={day}>
+                    <h4 className="fw-semibold text-uppercase mb-2" style={{ fontSize: '0.6875rem', letterSpacing: '0.12em', color: 'var(--color-gold-dark)' }}>{day}</h4>
+                    {scheduleData[day]?.length > 0 ? (
+                      <div className="d-flex flex-column gap-2">
+                        {scheduleData[day].map((item, i) => (
+                          <div
+                            key={i}
+                            className="d-flex align-items-center gap-3 rounded-1 border px-3 py-3 transition-colors"
+                            style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 40%, transparent)' }}
+                          >
+                            <div className="d-flex flex-shrink-0 align-items-center gap-1 fw-semibold" style={{ width: 112, fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>
+                              <Clock size={12} className="flex-shrink-0" aria-hidden="true" />
+                              {item.time}
                             </div>
+                            <div className="flex-grow-1 min-w-0">
+                              <div className="text-truncate fw-semibold" style={{ fontSize: '0.75rem', color: 'var(--color-deep-100)' }}>{item.course}</div>
+                              <div className="mt-1 d-flex align-items-center gap-1" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>
+                                <MapPin size={10} className="flex-shrink-0" aria-hidden="true" />
+                                {item.room}
+                              </div>
+                            </div>
+                            <Pill color="gold" size="sm">{item.section}</Pill>
                           </div>
-                          <Pill color="gold" size="sm">{item.section}</Pill>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="rounded-lg border border-dashed border-border-warm px-3 py-3 text-[11px] text-deep-400">
-                      No classes scheduled
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="rounded-1 border border-dashed px-3 py-3" style={{ fontSize: '0.6875rem', borderColor: 'var(--color-border-warm)', color: 'var(--color-deep-400)' }}>
+                        No classes scheduled
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        </div>
 
         {/* Sidebar: Upcoming deadlines + quick actions */}
-        <div className="space-y-4">
+        <div className="col-12 col-lg-4 d-flex flex-column gap-3">
           {/* Upcoming deadlines */}
           <Card>
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-bold text-deep-50">Upcoming Deadlines</h3>
+            <div className="d-flex align-items-center justify-content-between mb-3">
+              <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Upcoming Deadlines</h3>
               {deadlines.length > 0 && (
                 <Pill color="warning" size="sm">{deadlines.length} upcoming</Pill>
               )}
             </div>
             {loading ? (
-              <div className="space-y-2">
-                <Skeleton className="h-16 w-full" />
-                <Skeleton className="h-16 w-full" />
-                <Skeleton className="h-16 w-full" />
+              <div className="d-flex flex-column gap-2">
+                <Skeleton style={{ height: 64, width: '100%' }} />
+                <Skeleton style={{ height: 64, width: '100%' }} />
+                <Skeleton style={{ height: 64, width: '100%' }} />
               </div>
             ) : deadlines.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-border-warm px-4 py-6 text-center text-xs text-deep-400">
+              <div className="rounded-1 border border-dashed px-4 py-4 text-center small" style={{ borderColor: 'var(--color-border-warm)', color: 'var(--color-deep-400)' }}>
                 No upcoming deadlines.
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="d-flex flex-column gap-3">
                 {deadlines.map((d, i) => (
-                  <div key={i} className="rounded-lg border border-border-cream bg-surface-warm/40 px-3 py-3">
-                    <div className="flex items-center justify-between gap-2 mb-0.5">
-                      <span className="truncate text-xs font-semibold text-deep-100">{d.title}</span>
-                      <span className="shrink-0 text-[10px] font-semibold text-amber-dark">{d.date}</span>
+                  <div key={i} className="rounded-1 border px-3 py-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 40%, transparent)' }}>
+                    <div className="d-flex align-items-center justify-content-between gap-2 mb-1">
+                      <span className="text-truncate fw-semibold" style={{ fontSize: '0.75rem', color: 'var(--color-deep-100)' }}>{d.title}</span>
+                      <span className="flex-shrink-0 fw-semibold" style={{ fontSize: '0.625rem', color: 'var(--color-amber-dark)' }}>{d.date}</span>
                     </div>
-                    <p className="text-[10px] text-deep-400">{d.course}</p>
-                    <div className="flex items-center justify-between mt-1.5">
-                      <span className="text-[9px] text-deep-400">{d.submissions} submitted</span>
-                      <button onClick={() => navigate(`/calendar${search}`)} className="text-[9px] font-semibold text-accent hover:text-accent-dark">
+                    <p className="mb-0" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>{d.course}</p>
+                    <div className="d-flex align-items-center justify-content-between mt-2">
+                      <span style={{ fontSize: '0.5625rem', color: 'var(--color-deep-400)' }}>{d.submissions} submitted</span>
+                      <button onClick={() => navigate(`/calendar${search}`)} className="btn btn-link p-0 fw-semibold text-decoration-none" style={{ fontSize: '0.5625rem', color: 'var(--color-accent)' }}>
                         View
                       </button>
                     </div>
@@ -266,8 +269,8 @@ export default function ScheduleTab() {
 
           {/* Quick actions */}
           <Card>
-            <h3 className="text-sm font-bold text-deep-50 mb-3">Quick Actions</h3>
-            <div className="space-y-1">
+            <h3 className="small fw-bold mb-3" style={{ color: 'var(--color-deep-50)' }}>Quick Actions</h3>
+            <div className="d-flex flex-column gap-1">
               {[
                 { icon: Plus, label: 'Schedule Make-up Class', action: () => navigate(`/calendar${search}`) },
                 { icon: Calendar, label: 'View Full Calendar', action: () => navigate(`/calendar${search}`) },
@@ -279,7 +282,7 @@ export default function ScheduleTab() {
                   color="tertiary"
                   iconLeading={action.icon}
                   onClick={action.action}
-                  className="w-full justify-start px-2.5"
+                  className="w-100 justify-content-start px-2"
                 >
                   {action.label}
                 </Button>

@@ -1,18 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
-import { Search, Users, AlertTriangle, BookOpen } from 'lucide-react'
+import { Search, Users, AlertTriangle, BookOpen, ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react'
 import { toast } from 'sonner'
 import useAuth from '../../hooks/useAuth'
 import { getProfiles } from '../../lib/profilePii'
-import {
-  useLegacyTable as useReactTable,
-  getCoreRowModel,
-  getSortedRowModel,
-  type LegacyColumnDef as ColumnDef,
-} from '@tanstack/react-table/legacy'
-import { flexRender, type SortingState } from '@tanstack/react-table'
 import { Table } from '../../components/application/table/table'
-import type { SortDescriptor } from 'react-aria-components'
 import { Skeleton } from '../../components/Skeleton'
 import { Card } from '../../components/base/card/card'
 import { Pill } from '../../components/base/badges/pill'
@@ -40,6 +32,27 @@ type EnrollmentRow = {
 
 type TaskRow = {
   assigned_to: string | null
+}
+
+type SortColumn = 'full_name' | 'email' | 'section' | 'overdue'
+
+function SortIcon({ column, sort }: { column: SortColumn; sort: { column: SortColumn; direction: 'asc' | 'desc' } }) {
+  if (sort.column !== column) return <ChevronsUpDown size={12} className="ms-1 opacity-50" aria-hidden="true" />
+  return sort.direction === 'asc' ? <ChevronUp size={12} className="ms-1" aria-hidden="true" /> : <ChevronDown size={12} className="ms-1" aria-hidden="true" />
+}
+
+function SortButton({ column, label, sort, onToggle }: { column: SortColumn; label: string; sort: { column: SortColumn; direction: 'asc' | 'desc' }; onToggle: (column: SortColumn) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onToggle(column)}
+      className="btn btn-link p-0 d-inline-flex align-items-center text-decoration-none text-uppercase small fw-semibold"
+      style={{ color: 'var(--color-deep-400)' }}
+    >
+      {label}
+      <SortIcon column={column} sort={sort} />
+    </button>
+  )
 }
 
 export default function StudentsTab() {
@@ -130,110 +143,86 @@ export default function StudentsTab() {
   const sections = ['All Sections', ...Array.from(new Set(students.map(student => student.section).filter(section => section !== '—')))]
   const needsAttention = students.filter(s => s.overdue > 0).length
 
-  const columns = useMemo<ColumnDef<Student>[]>(() => [
-    {
-      accessorKey: 'full_name',
-      header: 'Student',
-      cell: ({ getValue }) => <span className="font-medium text-deep-50">{getValue<string | null>() || '—'}</span>,
-    },
-    {
-      accessorKey: 'email',
-      header: 'Email',
-      cell: ({ getValue }) => <span className="text-deep-400 text-[11px]">{getValue<string | null>()}</span>,
-    },
-    {
-      accessorKey: 'section',
-      header: 'Section',
-      cell: ({ getValue }) => <span className="text-deep-400 text-[11px]">{getValue<string>()}</span>,
-    },
-    {
-      accessorKey: 'overdue',
-      header: 'Status',
-      cell: ({ row }) => (
-        row.original.overdue > 0 ? (
-          <Pill color="warning" size="sm" uppercase>{row.original.overdue} overdue</Pill>
-        ) : (
-          <Pill color="success" size="sm" uppercase>Active</Pill>
-        )
-      ),
-    },
-  ], [])
 
-  const [sorting, setSorting] = useState<SortingState>([])
+  const [sort, setSort] = useState<{ column: SortColumn; direction: 'asc' | 'desc' }>({ column: 'full_name', direction: 'asc' })
 
-  const table = useReactTable({
-    data: filtered,
-    columns,
-    state: { sorting },
-    onSortingChange: setSorting,
-    getRowId: (row) => row.id,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-  })
-
-  const sortDescriptor = sorting[0]
-    ? { column: sorting[0].id, direction: sorting[0].desc ? 'descending' as const : 'ascending' as const }
-    : undefined
-
-  function handleSortChange(descriptor: SortDescriptor) {
-    setSorting(descriptor.column ? [{ id: String(descriptor.column), desc: descriptor.direction === 'descending' }] : [])
+  function toggleSort(column: SortColumn) {
+    setSort(prev => (prev.column === column ? { column, direction: prev.direction === 'asc' ? 'desc' : 'asc' } : { column, direction: 'asc' }))
   }
 
+  const sortedStudents = useMemo(() => {
+    const copy = [...filtered]
+    copy.sort((a, b) => {
+      let cmp: number
+      if (sort.column === 'overdue') {
+        cmp = a.overdue - b.overdue
+      } else {
+        cmp = (a[sort.column] || '').localeCompare(b[sort.column] || '')
+      }
+      return sort.direction === 'asc' ? cmp : -cmp
+    })
+    return copy
+  }, [filtered, sort])
+
+
   return (
-    <div className="space-y-5">
+    <div className="d-flex flex-column gap-4">
       {/* Header actions */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-          <Input
-            icon={Search}
-            placeholder="Search students..."
-            aria-label="Search students"
-            value={searchQuery}
-            onChange={setSearchQuery}
-            className="w-full sm:w-64"
-          />
+      <div className="d-flex flex-column flex-lg-row gap-3 align-items-lg-center justify-content-lg-between">
+        <div className="d-flex flex-column flex-sm-row flex-wrap gap-2 align-items-sm-center">
+          <div style={{ width: '100%', maxWidth: 256 }}>
+            <Input
+              icon={Search}
+              placeholder="Search students..."
+              aria-label="Search students"
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+            />
+          </div>
           <SegmentedControl
-            aria-label="Filter students by section"
             options={sections.map((s) => ({ id: s, label: s }))}
-            selectedKeys={[activeSection]}
-            onSelectionChange={(keys) => {
-              const [key] = Array.from(keys)
-              if (key) setActiveSection(String(key))
-            }}
+            value={activeSection}
+            onChange={id => setActiveSection(String(id))}
           />
         </div>
-        <p className="text-[11px] text-deep-400 lg:text-right">Admins manage official enrollments</p>
+        <p className="mb-0 text-lg-end" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-400)' }}>Admins manage official enrollments</p>
       </div>
 
       {/* Stats row */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Card className="p-4">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/10">
-            <Users className="h-[18px] w-[18px] text-accent" />
-          </div>
-          <div className="mt-3 text-2xl font-bold text-deep-50">{filtered.length}</div>
-          <div className="text-[11px] text-deep-300">Total Students</div>
-        </Card>
-        <Card className="p-4">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber/10">
-            <AlertTriangle className="h-[18px] w-[18px] text-amber" />
-          </div>
-          <div className="mt-3 text-2xl font-bold text-amber">{needsAttention}</div>
-          <div className="text-[11px] text-deep-300">Needs Attention</div>
-        </Card>
-        <Card className="p-4">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gold/12">
-            <BookOpen className="h-[18px] w-[18px] text-gold-dark" />
-          </div>
-          <div className="mt-3 text-2xl font-bold text-deep-50">{sectionCount}</div>
-          <div className="text-[11px] text-deep-300">Handled Sections</div>
-        </Card>
+      <div className="row g-3">
+        <div className="col-12 col-sm-4">
+          <Card className="p-4">
+            <div className="d-flex align-items-center justify-content-center rounded-1 bg-primary-subtle" style={{ width: 36, height: 36 }}>
+              <Users size={18} className="text-primary" aria-hidden="true" />
+            </div>
+            <div className="mt-3 fs-4 fw-bold" style={{ color: 'var(--color-deep-50)' }}>{filtered.length}</div>
+            <div style={{ fontSize: '0.6875rem', color: 'var(--color-deep-300)' }}>Total Students</div>
+          </Card>
+        </div>
+        <div className="col-12 col-sm-4">
+          <Card className="p-4">
+            <div className="d-flex align-items-center justify-content-center rounded-1 bg-warning-subtle" style={{ width: 36, height: 36 }}>
+              <AlertTriangle size={18} className="text-warning" aria-hidden="true" />
+            </div>
+            <div className="mt-3 fs-4 fw-bold text-warning">{needsAttention}</div>
+            <div style={{ fontSize: '0.6875rem', color: 'var(--color-deep-300)' }}>Needs Attention</div>
+          </Card>
+        </div>
+        <div className="col-12 col-sm-4">
+          <Card className="p-4">
+            <div className="d-flex align-items-center justify-content-center rounded-1" style={{ width: 36, height: 36, backgroundColor: 'color-mix(in srgb, var(--color-gold) 12%, transparent)' }}>
+              <BookOpen size={18} className="text-gold" aria-hidden="true" />
+            </div>
+            <div className="mt-3 fs-4 fw-bold" style={{ color: 'var(--color-deep-50)' }}>{sectionCount}</div>
+            <div style={{ fontSize: '0.6875rem', color: 'var(--color-deep-300)' }}>Handled Sections</div>
+          </Card>
+        </div>
       </div>
 
       {/* Student table */}
       <Card>
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-bold text-deep-50">Handled Students</h3>
+        <div className="d-flex align-items-center justify-content-between mb-4">
+          <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Handled Students</h3>
           <button
             onClick={() => {
               const rows = [['Name', 'Email', 'Section', 'Overdue Tasks']]
@@ -250,38 +239,55 @@ export default function StudentsTab() {
               URL.revokeObjectURL(url)
               toast.success('CSV exported', { description: 'student_list.csv' })
             }}
-            className="text-xs text-accent-light hover:text-accent font-medium"
+            className="btn btn-link p-0 fw-medium text-decoration-none"
+            style={{ fontSize: '0.75rem', color: 'var(--color-accent-light)' }}
           >
             Export CSV
           </button>
         </div>
         {loading ? (
-          <div className="space-y-2">
-            <Skeleton className="h-10 w-full rounded-lg" />
-            <Skeleton className="h-10 w-full rounded-lg" />
-            <Skeleton className="h-10 w-full rounded-lg" />
-            <Skeleton className="h-10 w-full rounded-lg" />
+          <div className="d-flex flex-column gap-2">
+            <Skeleton className="rounded-1" style={{ height: 40, width: '100%' }} />
+            <Skeleton className="rounded-1" style={{ height: 40, width: '100%' }} />
+            <Skeleton className="rounded-1" style={{ height: 40, width: '100%' }} />
+            <Skeleton className="rounded-1" style={{ height: 40, width: '100%' }} />
           </div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-xl border-2 border-dashed border-border-warm px-4 py-10 text-center">
-            <Users className="mx-auto mb-3 h-8 w-8 text-deep-400/50" />
-            <p className="text-sm font-semibold text-deep-100">No students found</p>
-            <p className="mt-1 text-xs text-deep-300">Try a different search term or section filter.</p>
+          <div className="rounded-3 border border-2 border-dashed px-4 py-5 text-center" style={{ borderColor: 'var(--color-border-warm)' }}>
+            <Users className="mx-auto mb-3" size={32} style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
+            <p className="small fw-semibold mb-0" style={{ color: 'var(--color-deep-100)' }}>No students found</p>
+            <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-300)' }}>Try a different search term or section filter.</p>
           </div>
         ) : (
-          <div className="max-h-[420px] overflow-y-auto rounded-lg border border-border-cream">
-            <Table aria-label="Handled students" sortDescriptor={sortDescriptor} onSortChange={handleSortChange}>
-              <Table.Header columns={table.getHeaderGroups()[0].headers} className="sticky top-0 z-10">
-                {(header) => (
-                  <Table.Head id={header.id} allowsSorting={header.column.getCanSort()} label={header.column.columnDef.header as string} />
-                )}
+          <div className="overflow-y-auto rounded-1 border" style={{ maxHeight: 420, borderColor: 'var(--color-border-cream)' }}>
+            <Table aria-label="Handled students">
+              <Table.Header style={{ position: 'sticky', top: 0, zIndex: 10, backgroundColor: 'var(--color-surface)' }}>
+                <Table.Head><SortButton column="full_name" label="Student" sort={sort} onToggle={toggleSort} /></Table.Head>
+                <Table.Head><SortButton column="email" label="Email" sort={sort} onToggle={toggleSort} /></Table.Head>
+                <Table.Head><SortButton column="section" label="Section" sort={sort} onToggle={toggleSort} /></Table.Head>
+                <Table.Head><SortButton column="overdue" label="Status" sort={sort} onToggle={toggleSort} /></Table.Head>
               </Table.Header>
-              <Table.Body items={table.getRowModel().rows}>
-                {(row) => (
-                  <Table.Row id={row.id} columns={row.getVisibleCells()}>
-                    {(cell) => <Table.Cell>{flexRender(cell.column.columnDef.cell, cell.getContext())}</Table.Cell>}
+              <Table.Body>
+                {sortedStudents.map(student => (
+                  <Table.Row key={student.id}>
+                    <Table.Cell>
+                      <span className="fw-medium" style={{ color: 'var(--color-deep-50)' }}>{student.full_name || '—'}</span>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <span style={{ fontSize: '0.6875rem', color: 'var(--color-deep-400)' }}>{student.email}</span>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <span style={{ fontSize: '0.6875rem', color: 'var(--color-deep-400)' }}>{student.section}</span>
+                    </Table.Cell>
+                    <Table.Cell>
+                      {student.overdue > 0 ? (
+                        <Pill color="warning" size="sm" uppercase>{student.overdue} overdue</Pill>
+                      ) : (
+                        <Pill color="success" size="sm" uppercase>Active</Pill>
+                      )}
+                    </Table.Cell>
                   </Table.Row>
-                )}
+                ))}
               </Table.Body>
             </Table>
           </div>

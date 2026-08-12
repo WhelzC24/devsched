@@ -176,53 +176,60 @@ export default function Courses() {
   const averageClassSize = courses.length > 0 ? Math.round(totalEnrollments / courses.length) : 0
 
   return (
-    <div className="space-y-5">
-      <header className="flex items-end justify-between gap-4">
+    <div className="d-flex flex-column gap-4">
+      <header className="d-flex align-items-end justify-content-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-deep-50 tracking-tight">My Courses</h1>
-          <p className="mt-1 text-sm text-deep-300">
+          <h1 className="fw-bold mb-0" style={{ fontSize: '1.5rem', color: 'var(--color-deep-50)' }}>My Courses</h1>
+          <p className="mt-1 mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-300)' }}>
             {loading ? 'Loading course sections...' : `${courses.length} course section${courses.length === 1 ? '' : 's'} · ${totalEnrollments} enrolled student${totalEnrollments === 1 ? '' : 's'}`}
           </p>
         </div>
       </header>
 
       {!loading && courses.length > 0 && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <div className="stat-card">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/10">
-              <BookOpen className="h-[18px] w-[18px] text-accent" />
-            </div>
-            <div className="mt-3 text-2xl font-bold text-deep-50">{courses.length}</div>
-            <div className="text-[11px] text-deep-300">Course Sections</div>
+        <div className="row row-cols-2 row-cols-sm-3 g-3">
+          <div className="col">
+            <Card>
+              <div className="d-flex align-items-center justify-content-center rounded-3 bg-primary-subtle" style={{ width: 36, height: 36 }}>
+                <BookOpen size={18} className="text-primary" />
+              </div>
+              <div className="mt-3 fw-bold" style={{ fontSize: '1.5rem', color: 'var(--color-deep-50)' }}>{courses.length}</div>
+              <div style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>Course Sections</div>
+            </Card>
           </div>
-          <div className="stat-card">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-purple/12">
-              <Users className="h-[18px] w-[18px] text-purple-dark" />
-            </div>
-            <div className="mt-3 text-2xl font-bold text-deep-50">{totalEnrollments}</div>
-            <div className="text-[11px] text-deep-300">Enrolled Students</div>
+          <div className="col">
+            <Card>
+              <div className="d-flex align-items-center justify-content-center rounded-3" style={{ width: 36, height: 36, backgroundColor: 'color-mix(in srgb, var(--color-purple) 12%, transparent)' }}>
+                <Users size={18} className="text-purple" />
+              </div>
+              <div className="mt-3 fw-bold" style={{ fontSize: '1.5rem', color: 'var(--color-deep-50)' }}>{totalEnrollments}</div>
+              <div style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>Enrolled Students</div>
+            </Card>
           </div>
-          <div className="stat-card">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gold/15">
-              <GraduationCap className="h-[18px] w-[18px] text-gold-dark" />
-            </div>
-            <div className="mt-3 text-2xl font-bold text-deep-50">{averageClassSize}</div>
-            <div className="text-[11px] text-deep-300">Avg. Class Size</div>
+          <div className="col">
+            <Card>
+              <div className="d-flex align-items-center justify-content-center rounded-3" style={{ width: 36, height: 36, backgroundColor: 'color-mix(in srgb, var(--color-gold) 15%, transparent)' }}>
+                <GraduationCap size={18} className="text-gold" />
+              </div>
+              <div className="mt-3 fw-bold" style={{ fontSize: '1.5rem', color: 'var(--color-deep-50)' }}>{averageClassSize}</div>
+              <div style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>Avg. Class Size</div>
+            </Card>
           </div>
         </div>
       )}
 
       {user?.role === 'student' && (
         <Card>
-          <form onSubmit={joinCourse} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <div className="flex-1">
+          <form onSubmit={joinCourse} className="d-flex flex-column flex-sm-row align-items-sm-end gap-3">
+            <div className="flex-grow-1">
               <Input
                 label="Join Course"
                 hint="Enter the class code shared by your instructor or administrator."
                 placeholder="Class code"
                 value={classCode}
-                onChange={value => setClassCode(value.toUpperCase())}
-                inputClassName="uppercase tracking-wider"
+                onChange={e => setClassCode(e.target.value.toUpperCase())}
+                inputClassName="text-uppercase"
+                style={{ letterSpacing: '0.05em' }}
               />
             </div>
             <Button type="submit" color="primary" iconLeading={UserPlus} isDisabled={joining || !classCode.trim()} isLoading={joining}>
@@ -234,36 +241,41 @@ export default function Courses() {
 
       {user?.role === 'instructor' && (
         <Card>
-          <form onSubmit={createWorkspace} className="space-y-3">
+          <form onSubmit={createWorkspace} className="d-flex flex-column gap-3">
             <div>
-              <h2 className="text-sm font-bold text-deep-50">Create Course Workspace</h2>
-              <p className="mt-1 text-[11px] text-deep-400">Create a handled classroom. DevSched generates the course code and class code automatically.</p>
+              <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Create Course Workspace</h2>
+              <p className="mt-1 mb-0" style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>Create a handled classroom. DevSched generates the course code and class code automatically.</p>
             </div>
-            <div className="grid gap-3 lg:grid-cols-4">
-              <Input
-                className="lg:col-span-2"
-                placeholder="Course name"
-                value={workspaceForm.name}
-                onChange={value => setWorkspaceForm(form => ({ ...form, name: value }))}
-              />
-              <Input
-                placeholder="Year level"
-                value={workspaceForm.yearLevel}
-                onChange={value => setWorkspaceForm(form => ({ ...form, yearLevel: value }))}
-              />
-              <Select
-                aria-label="Section"
-                placeholder="Select section"
-                selectedKey={workspaceForm.section || null}
-                onSelectionChange={key => setWorkspaceForm(form => ({ ...form, section: key ? String(key) : '' }))}
-              >
-                {SECTION_OPTIONS.map(section => <SelectItem key={section} id={section} label={section} />)}
-              </Select>
+            <div className="row g-3">
+              <div className="col-12 col-lg-6">
+                <Input
+                  placeholder="Course name"
+                  value={workspaceForm.name}
+                  onChange={e => setWorkspaceForm(form => ({ ...form, name: e.target.value }))}
+                />
+              </div>
+              <div className="col-12 col-lg-3">
+                <Input
+                  placeholder="Year level"
+                  value={workspaceForm.yearLevel}
+                  onChange={e => setWorkspaceForm(form => ({ ...form, yearLevel: e.target.value }))}
+                />
+              </div>
+              <div className="col-12 col-lg-3">
+                <Select
+                  aria-label="Section"
+                  value={workspaceForm.section}
+                  onChange={e => setWorkspaceForm(form => ({ ...form, section: e.target.value }))}
+                >
+                  <option value="">Select section</option>
+                  {SECTION_OPTIONS.map(section => <SelectItem key={section} id={section} label={section} />)}
+                </Select>
+              </div>
             </div>
             <Button
               type="submit"
               color="primary"
-              className="w-full justify-center"
+              className="w-100 justify-content-center"
               iconLeading={Plus}
               isDisabled={creatingWorkspace || !workspaceForm.name.trim() || !workspaceForm.section}
               isLoading={creatingWorkspace}
@@ -275,47 +287,49 @@ export default function Courses() {
       )}
 
       {loading ? (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
           {Array.from({ length: 3 }).map((_, i) => (
-            <CardSkeleton key={i} />
+            <div className="col" key={i}><CardSkeleton /></div>
           ))}
         </div>
       ) : courses.length === 0 ? (
-        <Card className="border-2 border-dashed border-border-warm text-center py-8">
-          <p className="text-sm font-medium text-deep-200">No courses yet</p>
-          <p className="mt-1 text-xs text-deep-400">Your enrolled or handled course sections will appear here after joining, admin assignment, or instructor setup.</p>
+        <Card className="border-2 border-dashed text-center py-4" style={{ borderColor: 'var(--color-border-warm)' }}>
+          <p className="fw-medium mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-200)' }}>No courses yet</p>
+          <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>Your enrolled or handled course sections will appear here after joining, admin assignment, or instructor setup.</p>
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
           {courses.map(course => (
-            <Card key={course.id} variant={course.color} className="flex h-full flex-col">
-              <div className="flex items-center justify-between gap-2">
-                <Pill color={course.color} size="sm">{course.code || 'COURSE'}</Pill>
-                <Pill color="neutral" size="sm">{course.enrollmentCount} enrolled</Pill>
-              </div>
+            <div className="col d-flex" key={course.id}>
+              <Card variant={course.color} className="d-flex h-100 w-100 flex-column">
+                <div className="d-flex align-items-center justify-content-between gap-2">
+                  <Pill color={course.color} size="sm">{course.code || 'COURSE'}</Pill>
+                  <Pill color="neutral" size="sm">{course.enrollmentCount} enrolled</Pill>
+                </div>
 
-              <h3 className="mt-3 text-base leading-snug font-bold text-deep-50">{course.name}</h3>
+                <h3 className="mt-3 fw-bold mb-0" style={{ fontSize: '16px', lineHeight: 1.3, color: 'var(--color-deep-50)' }}>{course.name}</h3>
 
-              <div className="mt-3 flex items-center gap-2">
-                <Avatar size="xs" initials={initials(course.instructorName || 'NA')} />
-                <span className="truncate text-xs text-deep-300">{course.instructorName || 'Instructor not assigned'}</span>
-              </div>
+                <div className="mt-3 d-flex align-items-center gap-2">
+                  <Avatar size="xs" initials={initials(course.instructorName || 'NA')} />
+                  <span className="text-truncate" style={{ fontSize: '12px', color: 'var(--color-deep-300)' }}>{course.instructorName || 'Instructor not assigned'}</span>
+                </div>
 
-              <div className="mt-3 flex flex-1 flex-wrap items-start gap-1.5">
-                <Pill color="neutral" size="sm">{course.yearLevel || 'No year level'}</Pill>
-                <Pill color="neutral" size="sm">{course.section || 'No section'}</Pill>
-                {course.source === 'instructor' && <Pill color={course.color} size="sm">Instructor-created</Pill>}
-              </div>
+                <div className="mt-3 d-flex flex-grow-1 flex-wrap align-items-start gap-2">
+                  <Pill color="neutral" size="sm">{course.yearLevel || 'No year level'}</Pill>
+                  <Pill color="neutral" size="sm">{course.section || 'No section'}</Pill>
+                  {course.source === 'instructor' && <Pill color={course.color} size="sm">Instructor-created</Pill>}
+                </div>
 
-              <Button
-                color="primary"
-                size="sm"
-                className="mt-4 w-full justify-center"
-                onClick={() => navigate(`/courses/${course.id}`)}
-              >
-                Open Workspace
-              </Button>
-            </Card>
+                <Button
+                  color="primary"
+                  size="sm"
+                  className="mt-4 w-100 justify-content-center"
+                  onClick={() => navigate(`/courses/${course.id}`)}
+                >
+                  Open Workspace
+                </Button>
+              </Card>
+            </div>
           ))}
         </div>
       )}

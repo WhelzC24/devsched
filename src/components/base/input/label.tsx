@@ -1,60 +1,31 @@
-import type { ReactNode, Ref } from "react";
-import { HelpCircle } from "@untitledui/icons";
-import type { LabelProps as AriaLabelProps } from "react-aria-components";
-import { Label as AriaLabel } from "react-aria-components";
+import type { LabelHTMLAttributes, ReactNode } from "react";
+import { HelpCircle } from "lucide-react";
 import { Tooltip, TooltipTrigger } from "@/components/base/tooltip/tooltip";
 import { cx } from "@/utils/cx";
 
-interface LabelProps extends AriaLabelProps {
+interface LabelProps extends LabelHTMLAttributes<HTMLLabelElement> {
     children: ReactNode;
     isInvalid?: boolean;
     isRequired?: boolean;
     tooltip?: string;
     tooltipDescription?: string;
-    ref?: Ref<HTMLLabelElement>;
 }
 
-export const Label = ({ isInvalid, isRequired, tooltip, tooltipDescription, className, ...props }: LabelProps) => {
+/** Field label — Bootstrap `.form-label`, optional required asterisk and help tooltip. */
+export const Label = ({ isInvalid, isRequired, tooltip, tooltipDescription, className, children, ...props }: LabelProps) => {
     return (
-        <AriaLabel
-            // Used for conditionally hiding/showing the label element via CSS:
-            // <Input label="Visible only on mobile" className="lg:**:data-label:hidden" />
-            // or
-            // <Input label="Visible only on mobile" className="lg:label:hidden" />
-            data-label="true"
-            {...props}
-            className={cx("flex cursor-default items-center gap-0.5 text-sm font-medium text-secondary", className)}
-        >
-            {props.children}
-
-            <span
-                className={cx(
-                    "hidden text-brand-tertiary",
-                    isRequired && "block",
-                    typeof isRequired === "undefined" && "group-required:block",
-
-                    isInvalid && "text-error-primary",
-                    typeof isInvalid === "undefined" && "group-invalid:text-error-primary",
-                )}
-            >
-                *
-            </span>
-
+        <label {...props} className={cx("form-label d-flex align-items-center gap-1 mb-1", isInvalid && "text-danger", className)}>
+            {children}
+            {isRequired && <span className={cx("text-primary", isInvalid && "text-danger")}>*</span>}
             {tooltip && (
-                <Tooltip title={tooltip} description={tooltipDescription} placement="top">
-                    <TooltipTrigger
-                        // `TooltipTrigger` inherits the disabled state from the parent form field
-                        // but we don't that. We want the tooltip be enabled even if the parent
-                        // field is disabled.
-                        isDisabled={false}
-                        className="cursor-pointer text-fg-quaternary transition duration-200 hover:text-fg-quaternary_hover focus:text-fg-quaternary_hover"
-                    >
-                        <HelpCircle className="size-4" />
-                    </TooltipTrigger>
-                </Tooltip>
+                <TooltipTrigger>
+                    <button type="button" className="btn btn-link p-0 text-secondary" aria-label={tooltip}>
+                        <HelpCircle size={14} />
+                    </button>
+                    <Tooltip title={tooltip} description={tooltipDescription} placement="top" />
+                </TooltipTrigger>
             )}
-        </AriaLabel>
+        </label>
     );
 };
-
 Label.displayName = "Label";

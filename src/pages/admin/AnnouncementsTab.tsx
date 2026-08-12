@@ -23,10 +23,10 @@ interface Announcement {
 }
 
 const TYPE_CONFIG: Record<AnnouncementType, { icon: LucideIcon; color: string; pillColor: PillColor }> = {
-  emergency: { icon: AlertTriangle, color: 'text-rose bg-rose/10 border-rose/20', pillColor: 'error' },
-  schedule_change: { icon: CalendarDays, color: 'text-amber bg-amber/10 border-amber/20', pillColor: 'warning' },
-  announcement: { icon: Megaphone, color: 'text-accent-light bg-accent-light/10 border-accent-light/20', pillColor: 'info' },
-  holiday: { icon: Info, color: 'text-emerald bg-emerald/10 border-emerald/20', pillColor: 'success' },
+  emergency: { icon: AlertTriangle, color: 'text-danger bg-danger-subtle border-danger-subtle', pillColor: 'error' },
+  schedule_change: { icon: CalendarDays, color: 'text-warning bg-warning-subtle border-warning-subtle', pillColor: 'warning' },
+  announcement: { icon: Megaphone, color: 'text-primary bg-primary-subtle border-primary-subtle', pillColor: 'info' },
+  holiday: { icon: Info, color: 'text-success bg-success-subtle border-success-subtle', pillColor: 'success' },
 }
 
 const ANNOUNCEMENT_TYPES: Array<{ type: AnnouncementType; label: string; icon: LucideIcon }> = [
@@ -68,17 +68,17 @@ function mapAnnouncementRecord(r: Awaited<ReturnType<typeof announcementsService
 function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+    <div className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3" style={{ zIndex: 1060 }}>
       {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- decorative backdrop; mouse-only convenience close, keyboard/AT users have the equivalent close button below */}
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-lg rounded-2xl border border-border-cream bg-surface shadow-xl max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between border-b border-border-cream px-5 py-4 sticky top-0 bg-surface z-10">
-          <h3 className="text-sm font-bold text-deep-50">{title}</h3>
-          <button onClick={onClose} className="p-1 rounded-lg text-deep-400 hover:text-deep-100 hover:bg-surface-warm transition-colors">
-            <X className="h-4 w-4" />
+      <div className="position-fixed top-0 start-0 w-100 h-100" style={{ backgroundColor: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }} onClick={onClose} />
+      <div className="position-relative w-100 rounded-4 border shadow-lg" style={{ maxWidth: '32rem', maxHeight: '90vh', overflowY: 'auto', borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+        <div className="d-flex align-items-center justify-content-between border-bottom px-4 py-3 position-sticky top-0" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)', zIndex: 10 }}>
+          <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>{title}</h3>
+          <button onClick={onClose} className="btn btn-sm p-1 rounded-2" style={{ color: 'var(--color-deep-400)' }}>
+            <X size={16} />
           </button>
         </div>
-        <div className="px-5 py-4">{children}</div>
+        <div className="px-4 py-3">{children}</div>
       </div>
     </div>
   )
@@ -149,10 +149,10 @@ export default function AnnouncementsTab() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="d-flex flex-column gap-4">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <p className="text-xs text-deep-400">
+      <div className="d-flex align-items-center justify-content-between">
+        <p className="small mb-0" style={{ color: 'var(--color-deep-400)' }}>
           Push notifications, alerts, and holiday announcements to users
         </p>
         <Button color="primary" size="sm" iconLeading={Megaphone} onClick={() => setShowNewModal(true)}>
@@ -161,56 +161,57 @@ export default function AnnouncementsTab() {
       </div>
 
       {/* Quick compose cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="row row-cols-2 row-cols-lg-4 g-3">
         {ANNOUNCEMENT_TYPES.map((btn) => (
-          <Card
-            key={btn.type}
-            interactive
-            onClick={() => { setType(btn.type); setShowNewModal(true) }}
-            className={`flex flex-col items-center gap-2 py-5 ${TYPE_CONFIG[btn.type].color}`}
-          >
-            <btn.icon className="h-5 w-5" />
-            <span className="text-xs font-medium">{btn.label}</span>
-          </Card>
+          <div key={btn.type} className="col">
+            <Card
+              interactive
+              onClick={() => { setType(btn.type); setShowNewModal(true) }}
+              className={`d-flex flex-column align-items-center gap-2 py-4 ${TYPE_CONFIG[btn.type].color}`}
+            >
+              <btn.icon size={20} />
+              <span className="small fw-medium">{btn.label}</span>
+            </Card>
+          </div>
         ))}
       </div>
 
       {/* Announcement history */}
       <Card>
-        <h3 className="text-sm font-bold text-deep-50 mb-4 flex items-center gap-2">
-          <Bell className="h-4 w-4 text-deep-400" />
+        <h3 className="small fw-bold mb-4 d-flex align-items-center gap-2" style={{ color: 'var(--color-deep-50)' }}>
+          <Bell size={16} style={{ color: 'var(--color-deep-400)' }} />
           Broadcast History
         </h3>
 
         {loading ? (
-          <p className="text-xs text-deep-400 py-8 text-center">Loading broadcast history...</p>
+          <p className="small py-5 text-center mb-0" style={{ color: 'var(--color-deep-400)' }}>Loading broadcast history...</p>
         ) : announcements.length === 0 ? (
-          <div className="rounded-lg border-2 border-dashed border-border-warm px-4 py-8 text-center">
-            <Bell className="mx-auto mb-2 h-6 w-6 text-deep-400/50" />
-            <p className="text-xs text-deep-400">No broadcasts sent yet.</p>
+          <div className="rounded-3 border border-2 border-dashed px-4 py-5 text-center" style={{ borderColor: 'var(--color-border-warm)' }}>
+            <Bell size={24} className="mx-auto mb-2" style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} />
+            <p className="small mb-0" style={{ color: 'var(--color-deep-400)' }}>No broadcasts sent yet.</p>
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="d-flex flex-column gap-2">
             {announcements.map((a) => {
               const cfg = TYPE_CONFIG[a.type]
               const Icon = cfg.icon
               return (
-                <div key={a.id} className="flex items-start gap-4 p-4 rounded-lg bg-surface-warm/30 hover:bg-surface-warm/50 transition-colors">
-                  <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${cfg.color}`}>
-                    <Icon className="h-5 w-5" />
+                <div key={a.id} className="d-flex align-items-start gap-3 p-3 rounded-3" style={{ backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
+                  <div className={`d-flex flex-shrink-0 align-items-center justify-content-center rounded-3 ${cfg.color}`} style={{ width: 40, height: 40 }}>
+                    <Icon size={20} />
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-0.5">
-                       <span className="text-sm font-semibold text-deep-100">{a.title}</span>
+                  <div className="flex-grow-1" style={{ minWidth: 0 }}>
+                    <div className="d-flex align-items-center gap-2 mb-1">
+                      <span className="small fw-semibold" style={{ color: 'var(--color-deep-100)' }}>{a.title}</span>
                       <Pill color={cfg.pillColor} size="sm" uppercase>{typeLabels[a.type]}</Pill>
                     </div>
-                    <p className="text-[11px] text-deep-300 line-clamp-2">{a.message}</p>
-                    <div className="flex items-center gap-3 mt-1.5">
-                      <span className="text-[9px] text-deep-400">
-                        <Users className="h-3 w-3 inline mr-0.5" />
+                    <p className="mb-0" style={{ fontSize: '11px', color: 'var(--color-deep-300)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{a.message}</p>
+                    <div className="d-flex align-items-center gap-3 mt-1">
+                      <span className="d-flex align-items-center gap-1" style={{ fontSize: '9px', color: 'var(--color-deep-400)' }}>
+                        <Users size={12} />
                         {audienceLabels[a.audience]}
                       </span>
-                      <span className="text-[9px] text-deep-400">{a.sentAt}</span>
+                      <span style={{ fontSize: '9px', color: 'var(--color-deep-400)' }}>{a.sentAt}</span>
                       <Pill color="success" size="sm" uppercase>Sent</Pill>
                     </div>
                   </div>
@@ -223,26 +224,28 @@ export default function AnnouncementsTab() {
 
       {/* New Announcement Modal */}
       <Modal open={showNewModal} onClose={() => setShowNewModal(false)} title="New Announcement">
-        <div className="space-y-4">
+        <div className="d-flex flex-column gap-3">
           <div>
-            <span className="text-[11px] font-semibold text-deep-300 uppercase tracking-wider">Type</span>
-            <div className="grid grid-cols-2 gap-2 mt-1.5">
+            <span className="fw-semibold text-uppercase" style={{ fontSize: '11px', color: 'var(--color-deep-300)', letterSpacing: '0.05em' }}>Type</span>
+            <div className="row row-cols-2 g-2 mt-1">
               {ANNOUNCEMENT_TYPES.map(({ type: key, label }) => {
                 const cfg = TYPE_CONFIG[key]
                 const Ico = cfg.icon
                 return (
-                  <button
-                    key={key}
-                    onClick={() => setType(key)}
-                    className={`flex items-center gap-2 rounded-lg px-3 py-2.5 text-xs font-medium transition-all border ${
-                      type === key
-                        ? cfg.color + ' ring-1 ring-inset ring-white/10'
-                        : 'bg-deep-400/15 border-deep-500/40 text-deep-300 hover:border-deep-400'
-                    }`}
-                  >
-                    <Ico className="h-4 w-4" />
-                    {label}
-                  </button>
+                  <div key={key} className="col">
+                    <button
+                      onClick={() => setType(key)}
+                      className={`d-flex align-items-center gap-2 rounded-2 px-3 py-2 small fw-medium border w-100 ${
+                        type === key
+                          ? cfg.color
+                          : ''
+                      }`}
+                      style={type === key ? undefined : { backgroundColor: 'color-mix(in srgb, var(--color-deep-400) 15%, transparent)', borderColor: 'color-mix(in srgb, var(--color-deep-500) 40%, transparent)', color: 'var(--color-deep-300)' }}
+                    >
+                      <Ico size={16} />
+                      {label}
+                    </button>
+                  </div>
                 )
               })}
             </div>
@@ -252,28 +255,28 @@ export default function AnnouncementsTab() {
             label="Title"
             placeholder="e.g., Schedule Update for Midterm Week"
             value={title}
-            onChange={setTitle}
+            onChange={(e) => setTitle(e.target.value)}
           />
 
           <Textarea
             label="Message"
             placeholder="Type your announcement..."
             value={message}
-            onChange={setMessage}
+            onChange={(e) => setMessage(e.target.value)}
             rows={3}
           />
 
           <Select
             label="Audience"
-            selectedKey={audience}
-            onSelectionChange={(key) => setAudience(toAudience(key ? String(key) : 'all'))}
+            value={audience}
+            onChange={(e) => setAudience(toAudience(e.target.value))}
           >
             <SelectItem id="all" label="All Users" />
             <SelectItem id="students" label="Students Only" />
             <SelectItem id="instructors" label="Instructors Only" />
           </Select>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="d-flex justify-content-end gap-2 pt-2">
             <Button color="tertiary" size="sm" onClick={() => setShowNewModal(false)}>Cancel</Button>
             <Button color="primary" size="sm" iconLeading={Send} onClick={handleSend} isDisabled={sending}>
               Send Now
@@ -284,15 +287,15 @@ export default function AnnouncementsTab() {
 
       {/* Confirm modal */}
       <Modal open={showConfirm} onClose={() => setShowConfirm(false)} title="Confirm Broadcast">
-        <div className="space-y-4">
-          <p className="text-xs text-deep-200">
-            Send <span className="text-deep-100 font-medium">"{title}"</span> to{' '}
+        <div className="d-flex flex-column gap-3">
+          <p className="small mb-0" style={{ color: 'var(--color-deep-200)' }}>
+            Send <span className="fw-medium" style={{ color: 'var(--color-deep-100)' }}>"{title}"</span> to{' '}
             {audience === 'all' ? 'all users' : audience}?
             {type === 'emergency' && (
-              <span className="block mt-2 text-rose font-medium">⚠ This is marked as an emergency alert.</span>
+              <span className="d-block mt-2 fw-medium text-danger">⚠ This is marked as an emergency alert.</span>
             )}
           </p>
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="d-flex justify-content-end gap-2 pt-2">
             <Button color="tertiary" size="sm" onClick={() => setShowConfirm(false)}>Cancel</Button>
             <Button color="primary" size="sm" iconLeading={Send} onClick={confirmSend} isDisabled={sending} isLoading={sending}>
               {sending ? 'Sending...' : 'Send Broadcast'}

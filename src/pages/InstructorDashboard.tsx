@@ -15,13 +15,13 @@ function CourseScopedWorkNotice() {
   const navigate = useNavigate()
   return (
     <Card>
-      <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gold/10 text-gold-dark">
-          <BookOpen className="h-5 w-5" />
+      <div className="d-flex align-items-start gap-3">
+        <div className="d-flex flex-shrink-0 align-items-center justify-content-center rounded-1" style={{ width: 40, height: 40, backgroundColor: 'color-mix(in srgb, var(--color-gold) 10%, transparent)', color: 'var(--color-gold-dark)' }}>
+          <BookOpen size={20} aria-hidden="true" />
         </div>
         <div>
-          <h2 className="text-base font-bold text-deep-50">Open a Course Workspace</h2>
-          <p className="mt-1 max-w-xl text-sm text-deep-300">
+          <h2 className="fs-6 fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Open a Course Workspace</h2>
+          <p className="mt-1 small mb-0" style={{ maxWidth: '36rem', color: 'var(--color-deep-300)' }}>
             Assignments and group projects are now managed inside each handled course so coursework, roster, submissions, and collaboration stay together.
           </p>
           <Button size="sm" color="primary" className="mt-4" onClick={() => navigate('/courses')}>
@@ -71,14 +71,14 @@ export default function InstructorDashboard() {
   }, [user])
 
   const statCards = [
-    { icon: Users, label: 'Total Students', value: String(stats.students), sub: `${stats.sections} sections enrolled`, color: 'text-gold-dark', bg: 'bg-gold/10' },
-    { icon: ClipboardList, label: 'Active Tasks', value: String(stats.tasks), sub: 'Across all courses', color: 'text-accent', bg: 'bg-accent/8' },
-    { icon: Calendar, label: 'Institutional Events', value: String(stats.events), sub: 'This month', color: 'text-emerald', bg: 'bg-emerald/8' },
-    { icon: BarChart3, label: 'Sections', value: String(stats.sections), sub: 'Course sections', color: 'text-purple-dark', bg: 'bg-purple/10' },
+    { icon: Users, label: 'Total Students', value: String(stats.students), sub: `${stats.sections} sections enrolled`, iconColor: 'var(--color-gold-dark)', iconBg: 'color-mix(in srgb, var(--color-gold) 10%, transparent)' },
+    { icon: ClipboardList, label: 'Active Tasks', value: String(stats.tasks), sub: 'Across all courses', iconColor: 'var(--color-accent)', iconBg: 'color-mix(in srgb, var(--color-accent) 8%, transparent)' },
+    { icon: Calendar, label: 'Institutional Events', value: String(stats.events), sub: 'This month', iconColor: 'var(--color-emerald)', iconBg: 'color-mix(in srgb, var(--color-emerald) 8%, transparent)' },
+    { icon: BarChart3, label: 'Sections', value: String(stats.sections), sub: 'Course sections', iconColor: 'var(--color-purple-dark)', iconBg: 'color-mix(in srgb, var(--color-purple) 10%, transparent)' },
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="d-flex flex-column gap-4">
       <TabTransition tabKey={tab}>
         {tab === 'dashboard' && <DashboardTab stats={statCards} />}
         {tab === 'students' && <StudentsTab />}

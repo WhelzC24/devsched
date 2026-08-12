@@ -11,7 +11,7 @@ const defaults: Setting[] = [
 ]
 
 function applyDarkMode(isDark: boolean) {
-  document.documentElement.classList.toggle('dark', isDark)
+  document.documentElement.setAttribute('data-bs-theme', isDark ? 'dark' : 'light')
 }
 
 export default function Preferences() {
@@ -32,80 +32,86 @@ export default function Preferences() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-deep-50 tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>Preferences</h1>
-        <p className="text-sm text-deep-300">Customize your DevSched experience.</p>
-      </div>
+    <div className="mx-auto" style={{ maxWidth: '48rem' }}>
+      <div className="d-flex flex-column gap-4">
+        <div>
+          <h1 className="fs-2 fw-bold" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)' }}>Preferences</h1>
+          <p className="small mb-0" style={{ color: 'var(--color-deep-300)' }}>Customize your DevSched experience.</p>
+        </div>
 
-      <div className="rounded-lg border border-border-cream bg-surface overflow-hidden">
-        {settings.map((setting, i) => {
-          const Icon = setting.icon
-          return (
-            <div
-              key={setting.id}
-              className={`flex items-center justify-between gap-4 px-5 py-4 ${i < settings.length - 1 ? 'border-b border-border-cream' : ''}`}
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="flex h-9 w-9 items-center justify-center rounded-md bg-accent/8 text-accent shrink-0">
-                  <Icon className="h-4 w-4" />
+        <div className="rounded-3 border overflow-hidden" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+          {settings.map((setting, i) => {
+            const Icon = setting.icon
+            return (
+              <div
+                key={setting.id}
+                className={`d-flex align-items-center justify-content-between gap-4 px-4 py-3 ${i < settings.length - 1 ? 'border-bottom' : ''}`}
+                style={{ borderColor: 'var(--color-border-cream)' }}
+              >
+                <div className="d-flex align-items-center gap-3" style={{ minWidth: 0 }}>
+                  <div className="d-flex flex-shrink-0 align-items-center justify-content-center rounded-2 bg-primary-subtle text-primary" style={{ width: '2.25rem', height: '2.25rem' }}>
+                    <Icon size={16} />
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <p className="small fw-medium mb-0" style={{ color: 'var(--color-deep-100)' }}>{setting.label}</p>
+                    <p className="mb-0 mt-1" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>{setting.description}</p>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-deep-100">{setting.label}</p>
-                  <p className="text-xs text-deep-400 mt-0.5">{setting.description}</p>
+                <Toggle
+                  aria-label={setting.label}
+                  checked={setting.value}
+                  onChange={() => toggle(setting.id)}
+                />
+              </div>
+            )
+          })}
+        </div>
+
+        {saved && (
+          <p className="text-end mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-accent)', fontWeight: 500 }}>Preferences saved</p>
+        )}
+
+        <div>
+          <h2 className="small fw-bold mb-2" style={{ color: 'var(--color-deep-50)' }}>Notifications</h2>
+          <div className="rounded-3 border overflow-hidden" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+            <div
+              className={`d-flex align-items-center justify-content-between gap-4 px-4 py-3 ${isSubscribed && pushSettings ? 'border-bottom' : ''}`}
+              style={{ borderColor: 'var(--color-border-cream)' }}
+            >
+              <div className="d-flex align-items-center gap-3" style={{ minWidth: 0 }}>
+                <div className="d-flex flex-shrink-0 align-items-center justify-content-center rounded-2 bg-primary-subtle text-primary" style={{ width: '2.25rem', height: '2.25rem' }}>
+                  <Bell size={16} />
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <p className="small fw-medium mb-0" style={{ color: 'var(--color-deep-100)' }}>Push notifications</p>
+                  <p className="mb-0 mt-1" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>
+                    {permission === 'denied' ? 'Blocked in your browser settings.' : 'Get notified about due dates, assignments, and announcements.'}
+                  </p>
                 </div>
               </div>
               <Toggle
-                aria-label={setting.label}
-                isSelected={setting.value}
-                onChange={() => toggle(setting.id)}
+                aria-label="Push notifications"
+                checked={isSubscribed}
+                disabled={pushLoading || permission === 'denied'}
+                onChange={(e) => void (e.target.checked ? subscribe() : unsubscribe())}
               />
             </div>
-          )
-        })}
-      </div>
-
-      {saved && (
-        <p className="text-xs text-accent font-medium text-right">Preferences saved</p>
-      )}
-
-      <div>
-        <h2 className="text-sm font-bold text-deep-50 mb-2">Notifications</h2>
-        <div className="rounded-lg border border-border-cream bg-surface overflow-hidden">
-          <div className={`flex items-center justify-between gap-4 px-5 py-4 ${isSubscribed && pushSettings ? 'border-b border-border-cream' : ''}`}>
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="flex h-9 w-9 items-center justify-center rounded-md bg-accent/8 text-accent shrink-0">
-                <Bell className="h-4 w-4" />
+            {isSubscribed && pushSettings && (
+              <div className="row gy-3 gx-4 px-4 py-3">
+                {(Object.keys(NOTIFICATION_TYPE_META) as NotificationType[]).map((type) => (
+                  <div key={type} className="col-12 col-sm-6 d-flex align-items-center justify-content-between gap-3">
+                    <span className="fw-medium" style={{ fontSize: '0.75rem', color: 'var(--color-deep-200)' }}>{NOTIFICATION_TYPE_META[type].label}</span>
+                    <Toggle
+                      size="sm"
+                      aria-label={NOTIFICATION_TYPE_META[type].label}
+                      checked={pushSettings.prefs[type]}
+                      onChange={(e) => void updatePrefs({ [type]: e.target.checked })}
+                    />
+                  </div>
+                ))}
               </div>
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-deep-100">Push notifications</p>
-                <p className="text-xs text-deep-400 mt-0.5">
-                  {permission === 'denied' ? 'Blocked in your browser settings.' : 'Get notified about due dates, assignments, and announcements.'}
-                </p>
-              </div>
-            </div>
-            <Toggle
-              aria-label="Push notifications"
-              isSelected={isSubscribed}
-              isDisabled={pushLoading || permission === 'denied'}
-              onChange={(selected) => void (selected ? subscribe() : unsubscribe())}
-            />
+            )}
           </div>
-          {isSubscribed && pushSettings && (
-            <div className="grid grid-cols-1 gap-x-6 gap-y-3 px-5 py-4 sm:grid-cols-2">
-              {(Object.keys(NOTIFICATION_TYPE_META) as NotificationType[]).map((type) => (
-                <div key={type} className="flex items-center justify-between gap-3">
-                  <span className="text-xs font-medium text-deep-200">{NOTIFICATION_TYPE_META[type].label}</span>
-                  <Toggle
-                    size="sm"
-                    aria-label={NOTIFICATION_TYPE_META[type].label}
-                    isSelected={pushSettings.prefs[type]}
-                    onChange={(selected) => void updatePrefs({ [type]: selected })}
-                  />
-                </div>
-              ))}
-            </div>
-          )}
         </div>
       </div>
     </div>

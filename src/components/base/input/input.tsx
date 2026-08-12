@@ -1,115 +1,83 @@
-import type { FC, ReactNode, Ref } from "react";
-import { AlertCircle } from "@untitledui/icons";
-import type { InputProps as AriaInputProps, TextFieldProps as AriaTextFieldProps } from "react-aria-components";
-import { Input as AriaInput, TextField as AriaTextField } from "react-aria-components";
-import { cx, sortCx } from "@/utils/cx";
+import { useId, type CSSProperties, type FC, type InputHTMLAttributes, type ReactNode, type Ref } from "react";
+import { AlertCircle } from "lucide-react";
+import { cx } from "@/utils/cx";
 import { HintText } from "./hint-text";
 import { Label } from "./label";
 
-const sizes = sortCx({
-    sm: {
-        input: cx("px-3 py-2 text-sm"),
-        iconLeading: "left-3 size-4",
-        iconTrailing: "right-3",
-    },
-    md: {
-        input: cx("px-3.5 py-2.5 text-md"),
-        iconLeading: "left-3.5 size-5",
-        iconTrailing: "right-3.5",
-    },
-});
-
-export interface InputBaseProps extends Omit<AriaInputProps, "size" | "className"> {
-    size?: keyof typeof sizes;
+export interface InputBaseProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "size" | "className"> {
+    size?: "sm" | "md";
     isInvalid?: boolean;
-    isDisabled?: boolean;
     /** Icon rendered inside the field, left-aligned. */
-    icon?: FC<{ className?: string }>;
+    icon?: FC<{ className?: string; size?: number; style?: CSSProperties }>;
     className?: string;
     wrapperClassName?: string;
     ref?: Ref<HTMLInputElement>;
 }
 
 /**
- * The bare input field + wrapper — use directly inside a custom `TextField`,
+ * The bare input field + wrapper — use directly inside a custom form field,
  * or reach for `Input` below for the common label/hint-wired case.
  */
-export const InputBase = ({ size = "md", isInvalid, isDisabled, icon: Icon, className, wrapperClassName, ref, ...props }: InputBaseProps) => {
+export const InputBase = ({ size = "md", isInvalid, icon: Icon, className, wrapperClassName, ref, ...props }: InputBaseProps) => {
     return (
-        <div
-            data-invalid={isInvalid || undefined}
-            data-disabled={isDisabled || undefined}
-            className={cx(
-                "group/input relative flex w-full flex-row items-center rounded-md border border-border-warm bg-surface shadow-xs transition-shadow duration-100 ease-linear",
-                "has-[input:focus]:border-accent has-[input:focus]:ring-2 has-[input:focus]:ring-accent/30",
-                isInvalid && "border-rose/60 has-[input:focus]:border-rose has-[input:focus]:ring-rose/30",
-                isDisabled && "cursor-not-allowed bg-surface-warm opacity-50",
-                wrapperClassName,
+        <div className={cx("position-relative d-flex align-items-center", wrapperClassName)}>
+            {Icon && (
+                <Icon
+                    aria-hidden="true"
+                    size={size === "sm" ? 16 : 18}
+                    className="position-absolute text-body-secondary"
+                    style={{ left: 12, pointerEvents: "none" }}
+                />
             )}
-        >
-            {Icon && <Icon aria-hidden="true" className={cx("pointer-events-none absolute text-deep-400", sizes[size].iconLeading)} />}
-
-            <AriaInput
+            <input
                 {...props}
                 ref={ref}
-                disabled={isDisabled}
-                className={cx("w-full min-w-0 bg-transparent text-deep-100 placeholder:text-deep-400 outline-hidden", sizes[size].input, Icon && "pl-10", className)}
+                className={cx(
+                    "form-control",
+                    size === "sm" && "form-control-sm",
+                    isInvalid && "is-invalid",
+                    Icon && "ps-5",
+                    className,
+                )}
             />
-
-            {isInvalid && <AlertCircle aria-hidden="true" className={cx("pointer-events-none absolute size-4 text-rose", sizes[size].iconTrailing)} />}
+            {isInvalid && <AlertCircle aria-hidden="true" size={16} className="position-absolute text-danger" style={{ right: 12, pointerEvents: "none" }} />}
         </div>
     );
 };
 InputBase.displayName = "InputBase";
 
-export interface InputProps extends Omit<AriaTextFieldProps, "className">, Pick<InputBaseProps, "size" | "icon" | "ref"> {
+export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "size" | "className">, Pick<InputBaseProps, "size" | "icon" | "ref"> {
     /** Label text shown above the field. */
     label?: string;
-    /** Placeholder text shown inside the field when empty. */
-    placeholder?: string;
     /** Helper or error text shown below the field. */
     hint?: ReactNode;
-    hideRequiredIndicator?: boolean;
+    isInvalid?: boolean;
+    isRequired?: boolean;
     className?: string;
     inputClassName?: string;
 }
 
 /**
  * Single-line text input with an optional label, leading icon, and hint/error text.
- * Rounded to `radius-md`, coral focus ring — matches `Button`/`Card` surface tokens.
+ * Bootstrap `.form-control`, coral focus ring via the app's global `:focus-visible` rule.
  */
-export const Input = ({
-    size = "md",
-    label,
-    placeholder,
-    hint,
-    icon,
-    hideRequiredIndicator,
-    className,
-    inputClassName,
-    ref,
-    ...props
-}: InputProps) => {
+export const Input = ({ size = "md", label, hint, icon, isInvalid, isRequired, className, inputClassName, ref, id, required, ...props }: InputProps) => {
+    const generatedId = useId();
+    const fieldId = id ?? generatedId;
     return (
-        <AriaTextField {...props} className={cx("group flex w-full flex-col gap-1.5", className)}>
-            {({ isInvalid, isRequired }) => (
-                <>
-                    {label && (
-                        <Label isRequired={hideRequiredIndicator ? !hideRequiredIndicator : isRequired} isInvalid={isInvalid}>
-                            {label}
-                        </Label>
-                    )}
-
-                    <InputBase ref={ref} size={size} icon={icon} placeholder={placeholder} isInvalid={isInvalid} className={inputClassName} />
-
-                    {hint && (
-                        <HintText isInvalid={isInvalid} className={cx(size === "sm" && "text-xs")}>
-                            {hint}
-                        </HintText>
-                    )}
-                </>
+        <div className={cx("d-flex flex-column gap-1 w-100", className)}>
+            {label && (
+                <Label htmlFor={fieldId} isRequired={isRequired ?? required} isInvalid={isInvalid}>
+                    {label}
+                </Label>
             )}
-        </AriaTextField>
+            <InputBase {...props} id={fieldId} ref={ref} size={size} icon={icon} isInvalid={isInvalid} required={isRequired ?? required} className={inputClassName} />
+            {hint && (
+                <HintText isInvalid={isInvalid} size={size}>
+                    {hint}
+                </HintText>
+            )}
+        </div>
     );
 };
 Input.displayName = "Input";

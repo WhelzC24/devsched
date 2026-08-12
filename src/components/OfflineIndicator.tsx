@@ -28,9 +28,10 @@ export default function OfflineIndicator() {
   return (
     <div
       role="status"
-      className="fixed top-3 left-1/2 z-50 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-amber/30 bg-amber/10 px-3 py-1.5 text-[11px] font-semibold text-amber-dark shadow-md md:top-4"
+      className="position-fixed top-0 start-50 translate-middle-x mt-2 d-flex align-items-center gap-2 rounded-pill border border-warning-subtle bg-warning-subtle text-warning-emphasis px-3 py-2 fw-semibold shadow"
+      style={{ zIndex: 1050, fontSize: '0.7rem' }}
     >
-      <WifiOff className="h-3.5 w-3.5" />
+      <WifiOff size={14} />
       Offline
     </div>
   )

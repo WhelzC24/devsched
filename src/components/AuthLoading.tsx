@@ -30,98 +30,54 @@ export default function AuthLoading({ messages = DEFAULT_MESSAGES }: AuthLoading
 
   return (
     <div
-      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-canvas/98 backdrop-blur-xl transition-opacity duration-500 ${
-        visible ? 'opacity-100' : 'opacity-0'
-      }`}
+      className="position-fixed top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center"
+      style={{
+        zIndex: 1090,
+        background: 'var(--color-canvas)',
+        opacity: visible ? 0.97 : 0,
+        backdropFilter: 'blur(24px)',
+        transition: 'opacity 0.5s',
+      }}
     >
-      {/* Warm ambient glow */}
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="auth-motion absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full bg-accent/6 blur-[100px] animate-pulse" />
-        <div className="auth-motion absolute top-1/3 left-1/4 w-[300px] h-[300px] rounded-full bg-accent-light/5 blur-[80px] animate-pulse" style={{ animationDelay: '0.5s' }} />
-        <div className="auth-motion absolute bottom-1/3 right-1/4 w-[350px] h-[350px] rounded-full bg-amber/5 blur-[90px] animate-pulse" style={{ animationDelay: '1s' }} />
-      </div>
-
-      {/* Orbiting ring system */}
-      <div className="relative mb-10">
-        {/* Outer ring */}
+      <div className="position-relative mb-4 d-flex align-items-center justify-content-center" style={{ width: 96, height: 96 }}>
+        <div className="auth-motion position-absolute rounded-circle border border-primary border-opacity-25" style={{ width: 96, height: 96, animation: 'spin 8s linear infinite' }} />
+        <div className="auth-motion position-absolute rounded-circle border border-primary border-opacity-10" style={{ width: 72, height: 72, animation: 'spin 6s linear infinite reverse' }} />
         <div
-          className="auth-motion absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-48 rounded-full border border-accent/12"
-          style={{ animation: 'spin 8s linear infinite' }}
+          className="auth-motion position-relative rounded-4 bg-primary shadow d-flex align-items-center justify-content-center"
+          style={{ width: 64, height: 64, zIndex: 1, animation: 'logoPulse 2s ease-in-out infinite' }}
         >
-          <div className="auth-motion absolute -top-2 left-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-accent shadow-lg shadow-accent/20 animate-pulse" />
-        </div>
-
-        {/* Middle ring */}
-        <div
-          className="auth-motion absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-36 h-36 rounded-full border border-accent-light/10"
-          style={{ animation: 'spin 6s linear infinite reverse' }}
-        >
-          <div
-            className="auth-motion absolute bottom-0 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-accent-light shadow-lg shadow-accent-light/20 animate-pulse"
-            style={{ animationDelay: '0.3s' }}
-          />
-        </div>
-
-        {/* Inner ring */}
-        <div
-          className="auth-motion absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 rounded-full border border-amber/10"
-          style={{ animation: 'spin 4s linear infinite' }}
-        >
-          <div
-            className="auth-motion absolute top-0 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-amber shadow-lg shadow-amber/20 animate-pulse"
-            style={{ animationDelay: '0.6s' }}
-          />
-        </div>
-
-        {/* Center logo */}
-        <div
-          className="auth-motion relative z-10 flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-accent via-accent to-accent-dark shadow-2xl shadow-accent/30"
-          style={{ animation: 'logoPulse 2s ease-in-out infinite' }}
-        >
-          <DevSchedIcon size={56} variant="white" />
+          <DevSchedIcon size={40} variant="white" />
         </div>
       </div>
 
-      {/* Brand text */}
-      <div className="relative z-10 mb-3">
-        <h2 className="text-2xl font-bold text-deep-50 tracking-tight text-center">
-          Dev<span className="text-accent">Sched</span>
-        </h2>
-      </div>
+      <h2 className="fw-bold text-center mb-2">
+        Dev<span className="text-primary">Sched</span>
+      </h2>
 
-      {/* Animated message */}
-      <div className="relative z-10 mb-8 h-6 flex items-center">
-        <span
-          key={msgIdx}
-          className="text-sm text-deep-300 animate-in fade-in slide-in-from-bottom-2 duration-500"
-        >
+      <div className="mb-4" style={{ height: 24 }}>
+        <span key={msgIdx} className="small text-secondary">
           {messages[msgIdx]}
         </span>
       </div>
 
-      {/* Progress dots */}
-      <div className="relative z-10 flex items-center gap-3">
+      <div className="d-flex align-items-center gap-2">
         {[0, 1, 2, 3, 4].map(i => (
           <div
             key={i}
-            className="auth-motion size-2 rounded-full bg-accent/50"
-            style={{
-              animation: 'dotBounce 1.2s ease-in-out infinite',
-              animationDelay: `${i * 0.15}s`,
-            }}
+            className="auth-motion rounded-circle bg-primary bg-opacity-50"
+            style={{ width: 8, height: 8, animation: 'dotBounce 1.2s ease-in-out infinite', animationDelay: `${i * 0.15}s` }}
           />
         ))}
       </div>
 
-      {/* Inline keyframes */}
       <style>{`
         @keyframes spin {
-          from { transform: translate(-50%, -50%) rotate(0deg); }
-          to { transform: translate(-50%, -50%) rotate(360deg); }
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
         }
         @keyframes logoPulse {
-          0%, 100% { transform: scale(1); box-shadow: 0 0 40px rgba(201, 100, 66, 0.25); }
-          50% { transform: scale(1.05); box-shadow: 0 0 60px rgba(201, 100, 66, 0.4); }
+          0%, 100% { transform: scale(1); }
+          50% { transform: scale(1.05); }
         }
         @keyframes dotBounce {
           0%, 100% { transform: translateY(0); opacity: 0.4; }

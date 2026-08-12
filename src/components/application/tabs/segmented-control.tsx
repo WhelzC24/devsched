@@ -1,64 +1,80 @@
-import type { FC, ReactNode } from "react";
-import { ToggleButton, ToggleButtonGroup, type ToggleButtonGroupProps } from "react-aria-components";
+import { useId, type FC, type ReactNode } from "react";
 import { cx } from "@/utils/cx";
 
 export interface SegmentedControlOption {
     id: string | number;
     label: ReactNode;
-    icon?: FC<{ className?: string }>;
+    icon?: FC<{ className?: string; size?: number }>;
 }
 
-export interface SegmentedControlProps extends Omit<ToggleButtonGroupProps, "children" | "className" | "disallowEmptySelection" | "selectionMode"> {
+export interface SegmentedControlProps {
     options: SegmentedControlOption[];
+    /** Currently-selected option id. */
+    value: string | number;
+    onChange: (id: string | number) => void;
     /** @default "pill" */
     variant?: "pill" | "underline";
     className?: string;
+    isDisabled?: boolean;
+    "aria-label"?: string;
 }
 
 /**
- * Controlled single-select button group — no `TabPanel` wiring, so it fits DevSched's existing
- * simple pattern of driving page sections from a `?tab=` search param (admin/instructor
- * dashboards) as well as filter-chip rows (reference's "All courses / Marketing / …"). For
- * genuine content-panel switching within one view, use `Tabs` instead.
+ * Controlled single-select button group — Bootstrap's `.btn-group`/`.btn-check` radio pattern
+ * for the pill variant, plain underlined buttons for the underline variant. Drives page sections
+ * from a `?tab=` search param (admin/instructor dashboards) as well as filter-chip rows.
  */
-export const SegmentedControl = ({ options, variant = "pill", className, ...props }: SegmentedControlProps) => (
-    <ToggleButtonGroup
-        {...props}
-        disallowEmptySelection
-        selectionMode="single"
-        className={cx(
-            "flex items-center gap-1",
-            variant === "pill" && "w-max flex-wrap rounded-full border border-border-cream bg-surface p-1",
-            variant === "underline" && "flex-wrap gap-5 border-b border-border-cream",
-            className,
-        )}
-    >
-        {options.map(({ id, label, icon: Icon }) => (
-            <ToggleButton
-                key={id}
-                id={id}
-                className={(state) =>
-                    cx(
-                        "flex cursor-pointer items-center gap-1.5 font-semibold whitespace-nowrap outline-hidden transition-all duration-150",
-                        state.isDisabled && "cursor-not-allowed opacity-50",
-                        state.isFocusVisible && "outline-2 outline-offset-2 outline-accent",
+export const SegmentedControl = ({ options, value, onChange, variant = "pill", className, isDisabled, "aria-label": ariaLabel }: SegmentedControlProps) => {
+    const groupName = useId();
 
-                        variant === "pill" && [
-                            "rounded-full px-4 py-1.5 text-sm text-deep-300",
-                            state.isSelected ? "bg-accent text-white shadow-xs" : "hover:bg-surface-warm hover:text-deep-100",
-                        ],
+    if (variant === "underline") {
+        return (
+            <div className={cx("d-flex flex-wrap border-bottom", className)} role="tablist" aria-label={ariaLabel}>
+                {options.map(({ id, label, icon: Icon }) => (
+                    <button
+                        key={id}
+                        type="button"
+                        role="tab"
+                        aria-selected={value === id}
+                        disabled={isDisabled}
+                        onClick={() => onChange(id)}
+                        className={cx(
+                            "btn btn-link text-decoration-none rounded-0 border-bottom border-2 px-2 py-2 d-flex align-items-center gap-1",
+                            value === id ? "border-primary text-primary fw-semibold" : "border-transparent text-secondary",
+                        )}
+                    >
+                        {Icon && <Icon aria-hidden="true" size={16} />}
+                        {label}
+                    </button>
+                ))}
+            </div>
+        );
+    }
 
-                        variant === "underline" && [
-                            "-mb-px border-b-2 px-0.5 py-2.5 text-sm",
-                            state.isSelected ? "border-accent text-accent-dark" : "border-transparent text-deep-300 hover:text-deep-100",
-                        ],
-                    )
-                }
-            >
-                {Icon && <Icon aria-hidden="true" className="size-4 shrink-0" />}
-                {label}
-            </ToggleButton>
-        ))}
-    </ToggleButtonGroup>
-);
+    return (
+        <div className={cx("btn-group flex-wrap", className)} role="group" aria-label={ariaLabel}>
+            {options.map(({ id, label, icon: Icon }) => {
+                const inputId = `${groupName}-${id}`;
+                return (
+                    <div key={id} className="d-contents">
+                        <input
+                            type="radio"
+                            className="btn-check"
+                            name={groupName}
+                            id={inputId}
+                            autoComplete="off"
+                            disabled={isDisabled}
+                            checked={value === id}
+                            onChange={() => onChange(id)}
+                        />
+                        <label className="btn btn-outline-primary d-flex align-items-center gap-1" htmlFor={inputId}>
+                            {Icon && <Icon aria-hidden="true" size={16} />}
+                            {label}
+                        </label>
+                    </div>
+                );
+            })}
+        </div>
+    );
+};
 SegmentedControl.displayName = "SegmentedControl";

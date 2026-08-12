@@ -1,6 +1,5 @@
 import type { ComponentPropsWithRef, MouseEventHandler } from "react";
-import { X as CloseX } from "@untitledui/icons";
-import { cx, sortCx } from "@/utils/cx";
+import { cx } from "@/utils/cx";
 
 /**
  * `success`/`warning`/`error`/`info` are the semantic status colors (enrollment, deadlines,
@@ -10,27 +9,40 @@ import { cx, sortCx } from "@/utils/cx";
  */
 export type PillColor = "neutral" | "coral" | "purple" | "gold" | "success" | "warning" | "error" | "info";
 
-const colors = sortCx({
-    neutral: { fill: "bg-surface-warm text-deep-300", dot: "bg-deep-400" },
-    coral: { fill: "bg-accent/10 text-accent-dark", dot: "bg-accent" },
-    purple: { fill: "bg-purple/15 text-purple-dark", dot: "bg-purple" },
-    gold: { fill: "bg-gold/15 text-gold-dark", dot: "bg-gold" },
-    success: { fill: "bg-emerald/10 text-emerald-dark", dot: "bg-emerald" },
-    warning: { fill: "bg-amber/10 text-amber-dark", dot: "bg-amber" },
-    error: { fill: "bg-rose/10 text-rose-dark", dot: "bg-rose" },
-    info: { fill: "bg-cyan/10 text-cyan", dot: "bg-cyan" },
-});
+/** Bootstrap `text-bg-*`/custom utility class per color, applied to the pill (or just its dot when `dot` is set). */
+const colorClasses: Record<PillColor, string> = {
+    neutral: "text-bg-light",
+    coral: "text-bg-primary",
+    purple: "bg-purple text-dark",
+    gold: "bg-gold text-dark",
+    success: "text-bg-success",
+    warning: "text-bg-warning",
+    error: "text-bg-danger",
+    info: "text-bg-info",
+};
 
-const sizes = sortCx({
-    sm: "gap-1 px-2 py-0.5 text-[10px]",
-    md: "gap-1.5 px-2.5 py-1 text-xs",
-});
+/** Solid background color for the `dot` variant's indicator circle (dot is always colored even though the pill body stays neutral). */
+const dotClasses: Record<PillColor, string> = {
+    neutral: "bg-secondary",
+    coral: "bg-primary",
+    purple: "bg-purple",
+    gold: "bg-gold",
+    success: "bg-success",
+    warning: "bg-warning",
+    error: "bg-danger",
+    info: "bg-info",
+};
+
+const sizeClasses = {
+    sm: "gap-1 px-2 py-1",
+    md: "gap-1 px-2 py-1 fs-6",
+};
 
 export interface PillProps extends Omit<ComponentPropsWithRef<"span">, "color"> {
     /** @default "neutral" */
     color?: PillColor;
     /** @default "md" */
-    size?: keyof typeof sizes;
+    size?: keyof typeof sizeClasses;
     /** Uppercase, letter-spaced label (status pills) vs. normal-case (category/name chips). @default false */
     uppercase?: boolean;
     /** Shows a small solid-color dot before the label instead of tinting the whole pill. */
@@ -50,23 +62,24 @@ export const Pill = ({ color = "neutral", size = "md", uppercase, dot, onRemove,
             ref={ref}
             {...props}
             className={cx(
-                "inline-flex w-max shrink-0 items-center rounded-full font-semibold whitespace-nowrap",
-                uppercase ? "tracking-wider uppercase" : "tracking-normal",
-                sizes[size],
-                dot ? "bg-surface-warm text-deep-200" : colors[color].fill,
+                "badge rounded-pill d-inline-flex align-items-center fw-semibold text-nowrap",
+                uppercase ? "text-uppercase" : undefined,
+                sizeClasses[size],
+                dot ? "text-bg-light" : colorClasses[color],
                 className,
             )}
         >
-            {dot && <span aria-hidden="true" className={cx("size-1.5 shrink-0 rounded-full", colors[color].dot)} />}
+            {dot && <span aria-hidden="true" className={cx("rounded-circle flex-shrink-0", dotClasses[color])} style={{ width: "0.375rem", height: "0.375rem" }} />}
             {children}
             {onRemove && (
                 <button
                     type="button"
                     onClick={onRemove}
                     aria-label={removeLabel}
-                    className="-mr-0.5 ml-0.5 shrink-0 rounded-full p-0.5 outline-hidden transition-colors hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-current"
+                    className="btn-close btn-close-white flex-shrink-0"
+                    style={{ fontSize: "0.5rem" }}
                 >
-                    <CloseX aria-hidden="true" className="size-3" />
+                    <span className="visually-hidden">{removeLabel}</span>
                 </button>
             )}
         </span>

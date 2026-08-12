@@ -138,6 +138,9 @@ function buildProjectSummary(
   }
 }
 
+/** Clamp long text to two lines — no Bootstrap utility for this, so it's a small shared inline style. */
+const clamp2: React.CSSProperties = { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }
+
 export default function Projects() {
   const { user } = useAuth()
   const [projectView, setProjectView] = useState<'active' | 'archived'>('active')
@@ -255,24 +258,21 @@ export default function Projects() {
   return (
     <div>
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-5">
-        <div className="flex items-center gap-3">
-          <div className={`flex h-10 w-10 items-center justify-center rounded-lg shadow-sm ${roleAccent.solidBg} ${roleAccent.solidFg}`}>
-            <Briefcase className="h-5 w-5" />
+      <div className="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3 mb-4">
+        <div className="d-flex align-items-center gap-3">
+          <div className={`d-flex align-items-center justify-content-center rounded-3 shadow-sm ${roleAccent.solidBg} ${roleAccent.solidFg}`} style={{ width: 40, height: 40 }}>
+            <Briefcase style={{ width: 20, height: 20 }} />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-deep-50">Collaborative Projects</h2>
-            <p className="text-[11px] text-deep-300">Real-time team task tracking & milestone management</p>
+            <h2 className="fs-5 fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Collaborative Projects</h2>
+            <p className="mb-0" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-300)' }}>Real-time team task tracking & milestone management</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="d-flex align-items-center gap-2">
           <SegmentedControl
             options={[{ id: 'active', label: 'Active' }, { id: 'archived', label: 'Archived' }]}
-            selectedKeys={new Set([projectView])}
-            onSelectionChange={(keys) => {
-              const [next] = Array.from(keys)
-              if (next) setProjectView(next as 'active' | 'archived')
-            }}
+            value={projectView}
+            onChange={(id) => setProjectView(id as 'active' | 'archived')}
           />
           <Button color="primary" size="sm" iconLeading={Plus} onClick={() => setShowNewProject(true)}>
             New Project
@@ -283,31 +283,31 @@ export default function Projects() {
       {/* Project grid */}
       <TabTransition tabKey={projectView}>
         {loading ? (
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-            {[0, 1, 2].map(i => <div key={i} className="h-64 animate-pulse rounded-lg bg-surface-warm/60" />)}
+          <div className="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+            {[0, 1, 2].map(i => <div key={i} className="rounded-3 placeholder-glow"><span className="placeholder col-12 rounded-3" style={{ height: 256, display: 'block', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 60%, transparent)' }} /></div>)}
           </div>
         ) : visibleProjects.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border-warm bg-surface px-8 py-12 text-center">
-            <p className="text-sm font-semibold text-deep-200">No {projectView} projects</p>
-            <p className="mt-1 text-xs text-deep-400">
+          <div className="rounded-3 border border-dashed px-4 py-5 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
+            <p className="mb-0 small fw-semibold" style={{ color: 'var(--color-deep-200)' }}>No {projectView} projects</p>
+            <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>
               {projectView === 'active' ? 'Start a new project to track tasks and milestones with your team.' : 'Archived projects will show up here.'}
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+          <div className="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
             {visibleProjects.map((project) => {
               const statusInfo = deriveProjectStatus(project.status, project.progress, project.taskCount)
               return (
-                <Card key={project.id} className="flex flex-col">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <h3 className="truncate text-base font-bold text-deep-50">{project.name}</h3>
-                      {project.description && <p className="mt-1 line-clamp-2 text-xs text-deep-300">{project.description}</p>}
+                <Card key={project.id} className="d-flex flex-column">
+                  <div className="d-flex align-items-start justify-content-between gap-3">
+                    <div style={{ minWidth: 0 }}>
+                      <h3 className="text-truncate fw-bold mb-0" style={{ fontSize: '1rem', color: 'var(--color-deep-50)' }}>{project.name}</h3>
+                      {project.description && <p className="mt-1 mb-0" style={{ ...clamp2, fontSize: '0.75rem', color: 'var(--color-deep-300)' }}>{project.description}</p>}
                     </div>
                     <Pill color={statusInfo.color} size="sm" uppercase dot>{statusInfo.label}</Pill>
                   </div>
 
-                  <div className="mt-3 flex flex-wrap gap-1.5">
+                  <div className="mt-3 d-flex flex-wrap gap-2">
                     <Pill color={project.projectType === 'individual' ? 'purple' : 'coral'} size="sm">
                       {project.projectType === 'individual' ? 'Individual' : 'Group'}
                     </Pill>
@@ -315,34 +315,34 @@ export default function Projects() {
                     {project.archivedAt && <Pill color="neutral" size="sm">Archived</Pill>}
                   </div>
 
-                  <div className="mt-4">
+                  <div className="mt-3">
                     <ProgressBar value={project.progress} color={statusInfo.color} showValue label="Completion" />
                   </div>
 
-                  <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+                  <div className="mt-3 row row-cols-3 g-2 text-center">
                     <div>
-                      <div className="text-sm font-bold text-deep-50">{project.taskCount}</div>
-                      <div className="text-[10px] uppercase tracking-wide text-deep-400">Tasks</div>
+                      <div className="small fw-bold" style={{ color: 'var(--color-deep-50)' }}>{project.taskCount}</div>
+                      <div className="text-uppercase" style={{ fontSize: '0.625rem', letterSpacing: '0.025em', color: 'var(--color-deep-400)' }}>Tasks</div>
                     </div>
                     <div>
-                      <div className="text-sm font-bold text-deep-50">{project.completedCount}</div>
-                      <div className="text-[10px] uppercase tracking-wide text-deep-400">Done</div>
+                      <div className="small fw-bold" style={{ color: 'var(--color-deep-50)' }}>{project.completedCount}</div>
+                      <div className="text-uppercase" style={{ fontSize: '0.625rem', letterSpacing: '0.025em', color: 'var(--color-deep-400)' }}>Done</div>
                     </div>
                     <div>
-                      <div className="text-sm font-bold text-deep-50">{project.members.length}</div>
-                      <div className="text-[10px] uppercase tracking-wide text-deep-400">{project.projectType === 'individual' ? 'Owner' : 'Members'}</div>
+                      <div className="small fw-bold" style={{ color: 'var(--color-deep-50)' }}>{project.members.length}</div>
+                      <div className="text-uppercase" style={{ fontSize: '0.625rem', letterSpacing: '0.025em', color: 'var(--color-deep-400)' }}>{project.projectType === 'individual' ? 'Owner' : 'Members'}</div>
                     </div>
                   </div>
 
-                  <div className="mt-4 flex flex-1 items-end justify-between gap-3">
+                  <div className="mt-3 d-flex flex-grow-1 align-items-end justify-content-between gap-3">
                     {project.members.length > 0 ? (
                       <AvatarStack members={project.members.map(member => ({ initials: member.initials, alt: member.name }))} size="sm" max={4} />
                     ) : (
-                      <span className="text-[11px] text-deep-400">No members yet</span>
+                      <span style={{ fontSize: '0.6875rem', color: 'var(--color-deep-400)' }}>No members yet</span>
                     )}
                     {project.nextDueDate && (
-                      <span className="flex items-center gap-1 text-[11px] text-deep-400">
-                        <Calendar className="h-3 w-3" />
+                      <span className="d-flex align-items-center gap-1" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-400)' }}>
+                        <Calendar style={{ width: 12, height: 12 }} />
                         Due {format(parseISO(project.nextDueDate), 'MMM d')}
                       </span>
                     )}
@@ -350,7 +350,8 @@ export default function Projects() {
 
                   <Link
                     to={`/projects/${project.id}`}
-                    className="mt-4 inline-flex w-full items-center justify-center gap-1 rounded-md border border-accent/30 bg-accent/8 px-3.5 py-2.5 text-sm font-semibold text-accent-dark transition-colors hover:bg-accent/15"
+                    className="mt-3 d-inline-flex w-100 align-items-center justify-content-center gap-1 rounded-2 border px-3 py-2 text-decoration-none fw-semibold"
+                    style={{ borderColor: 'color-mix(in srgb, var(--color-accent) 30%, transparent)', backgroundColor: 'color-mix(in srgb, var(--color-accent) 8%, transparent)', color: 'var(--color-accent-dark)', fontSize: '0.875rem' }}
                   >
                     Open Workspace
                   </Link>
@@ -364,7 +365,8 @@ export default function Projects() {
       {/* New Project Modal */}
       {showNewProject && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+          className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
+          style={{ zIndex: 1050, backgroundColor: 'rgba(0, 0, 0, 0.6)', backdropFilter: 'blur(4px)' }}
           onClick={() => setShowNewProject(false)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
@@ -377,43 +379,43 @@ export default function Projects() {
           aria-label="Close new project dialog"
         >
           {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- purely stops the card's click from bubbling to the backdrop's close handler, not an interactive affordance */}
-          <div className="w-full max-w-md rounded-xl border border-border-cream bg-surface p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-semibold text-deep-50">New Project</h2>
-              <button onClick={() => setShowNewProject(false)} className="rounded-lg p-1.5 text-deep-400 hover:bg-surface-warm hover:text-deep-200 transition-colors">
-                <X className="h-5 w-5" />
+          <div className="w-100 rounded-4 border p-4 shadow-lg" style={{ maxWidth: 448, borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }} onClick={e => e.stopPropagation()}>
+            <div className="d-flex align-items-center justify-content-between mb-4">
+              <h2 className="fs-5 fw-semibold mb-0" style={{ color: 'var(--color-deep-50)' }}>New Project</h2>
+              <button onClick={() => setShowNewProject(false)} className="btn btn-link rounded-3 p-2" style={{ color: 'var(--color-deep-400)' }}>
+                <X style={{ width: 20, height: 20 }} />
               </button>
             </div>
-            <div className="space-y-4">
+            <div className="d-flex flex-column gap-3">
               <Input
                 label="Project Name"
                 isRequired
                 placeholder="e.g. Thesis Project"
                 value={newProjectName}
-                onChange={setNewProjectName}
+                onChange={(e) => setNewProjectName(e.target.value)}
                 ref={newProjectNameRef}
               />
               <Select
                 label="Course"
                 isRequired
-                placeholder="Select course section"
-                selectedKey={newProjectSectionId || null}
-                onSelectionChange={(key) => setNewProjectSectionId(key ? String(key) : '')}
+                value={newProjectSectionId}
+                onChange={(e) => setNewProjectSectionId(e.target.value)}
                 hint={courseOptions.length === 0 ? 'Admin must assign you to a course section before creating a course project.' : undefined}
               >
+                <option value="">Select course section</option>
                 {courseOptions.map(course => <SelectItem key={course.id} id={course.id} label={course.label} />)}
               </Select>
               <Select
                 label="Project Type"
                 isRequired
-                selectedKey={newProjectType}
-                onSelectionChange={(key) => setNewProjectType(key as 'individual' | 'group')}
+                value={newProjectType}
+                onChange={(e) => setNewProjectType(e.target.value as 'individual' | 'group')}
                 hint="Individual projects show you as Owner. Group projects use Group Leader and members."
               >
                 <SelectItem id="individual" label="Individual Project" />
                 <SelectItem id="group" label="Group Project" />
               </Select>
-              <div className="flex items-center justify-end gap-2 pt-2">
+              <div className="d-flex align-items-center justify-content-end gap-2 pt-2">
                 <Button color="secondary" size="sm" onClick={() => setShowNewProject(false)}>Cancel</Button>
                 <Button
                   color="primary"

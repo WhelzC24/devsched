@@ -70,23 +70,24 @@ export default function InstallPrompt() {
   return (
     <Card
       role="status"
-      className="fixed inset-x-4 bottom-24 z-40 mx-auto flex max-w-sm items-center gap-3 shadow-xl md:inset-x-auto md:right-6 md:bottom-6"
+      className="position-fixed bottom-0 end-0 m-3 d-flex align-items-center gap-3 shadow-lg"
+      style={{ zIndex: 1040, maxWidth: 384 }}
     >
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
-        <Download className="h-5 w-5" />
+      <div className="d-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary flex-shrink-0" style={{ width: 40, height: 40 }}>
+        <Download size={20} />
       </div>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-deep-50">Install DevSched</p>
+      <div className="flex-grow-1" style={{ minWidth: 0 }}>
+        <p className="small fw-semibold mb-0">Install DevSched</p>
         {deferredEvent ? (
-          <p className="text-[11px] text-deep-400">Add it to your home screen for quick, offline-ready access.</p>
+          <p className="text-secondary mb-0" style={{ fontSize: '0.7rem' }}>Add it to your home screen for quick, offline-ready access.</p>
         ) : (
-          <p className="text-[11px] text-deep-400 inline-flex flex-wrap items-center gap-1">
-            Tap <Share className="inline h-3 w-3" /> then <SquarePlus className="inline h-3 w-3" /> "Add to Home Screen".
+          <p className="text-secondary mb-0 d-flex flex-wrap align-items-center gap-1" style={{ fontSize: '0.7rem' }}>
+            Tap <Share className="d-inline" size={12} /> then <SquarePlus className="d-inline" size={12} /> "Add to Home Screen".
           </p>
         )}
       </div>
       {deferredEvent && (
-        <Button color="primary" size="sm" onClick={install}>
+        <Button color="primary" size="sm" onClick={() => void install()} className="flex-shrink-0">
           Install
         </Button>
       )}
@@ -94,9 +95,9 @@ export default function InstallPrompt() {
         type="button"
         onClick={dismiss}
         aria-label="Dismiss install prompt"
-        className="shrink-0 rounded-md p-1 text-deep-400 hover:bg-surface-warm hover:text-deep-100 transition-colors"
+        className="btn btn-link flex-shrink-0 text-secondary p-1"
       >
-        <X className="h-4 w-4" />
+        <X size={16} />
       </button>
     </Card>
   )

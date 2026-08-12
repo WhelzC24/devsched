@@ -20,25 +20,25 @@ export type NotificationTypeMeta = {
  * so their visuals can never drift apart again.
  */
 export const NOTIFICATION_TYPE_META: Record<NotificationType, NotificationTypeMeta> = {
-  task_assigned: { label: 'Task Assigned', icon: CheckSquare, iconBg: 'bg-accent/10', iconColor: 'text-accent-dark', pillColor: 'coral' },
-  task_completed: { label: 'Task Completed', icon: CheckSquare, iconBg: 'bg-emerald/10', iconColor: 'text-emerald-dark', pillColor: 'success' },
-  task_due_soon: { label: 'Task Due Soon', icon: AlertTriangle, iconBg: 'bg-rose/10', iconColor: 'text-rose-dark', pillColor: 'error' },
-  project_update: { label: 'Project Update', icon: Bell, iconBg: 'bg-accent/10', iconColor: 'text-accent-dark', pillColor: 'coral' },
-  new_enrollment: { label: 'New Enrollment', icon: UserPlus, iconBg: 'bg-purple/15', iconColor: 'text-purple-dark', pillColor: 'purple' },
-  new_event: { label: 'New Event', icon: Calendar, iconBg: 'bg-gold/15', iconColor: 'text-gold-dark', pillColor: 'gold' },
-  system_alert: { label: 'System Alert', icon: ShieldAlert, iconBg: 'bg-amber/10', iconColor: 'text-amber-dark', pillColor: 'warning' },
-  urgent_admin: { label: 'Urgent Admin', icon: ShieldAlert, iconBg: 'bg-rose/10', iconColor: 'text-rose-dark', pillColor: 'error' },
-  info: { label: 'Info', icon: Info, iconBg: 'bg-surface-warm', iconColor: 'text-deep-300', pillColor: 'neutral' },
-  announcement: { label: 'Announcement', icon: Megaphone, iconBg: 'bg-cyan/10', iconColor: 'text-cyan', pillColor: 'info' },
-  emergency: { label: 'Emergency', icon: ShieldAlert, iconBg: 'bg-rose/10', iconColor: 'text-rose-dark', pillColor: 'error' },
-  holiday: { label: 'Holiday', icon: Calendar, iconBg: 'bg-emerald/10', iconColor: 'text-emerald-dark', pillColor: 'success' },
+  task_assigned: { label: 'Task Assigned', icon: CheckSquare, iconBg: 'bg-primary-subtle', iconColor: 'text-primary-emphasis', pillColor: 'coral' },
+  task_completed: { label: 'Task Completed', icon: CheckSquare, iconBg: 'bg-success-subtle', iconColor: 'text-success-emphasis', pillColor: 'success' },
+  task_due_soon: { label: 'Task Due Soon', icon: AlertTriangle, iconBg: 'bg-danger-subtle', iconColor: 'text-danger-emphasis', pillColor: 'error' },
+  project_update: { label: 'Project Update', icon: Bell, iconBg: 'bg-primary-subtle', iconColor: 'text-primary-emphasis', pillColor: 'coral' },
+  new_enrollment: { label: 'New Enrollment', icon: UserPlus, iconBg: 'bg-purple', iconColor: 'text-dark', pillColor: 'purple' },
+  new_event: { label: 'New Event', icon: Calendar, iconBg: 'bg-gold', iconColor: 'text-dark', pillColor: 'gold' },
+  system_alert: { label: 'System Alert', icon: ShieldAlert, iconBg: 'bg-warning-subtle', iconColor: 'text-warning-emphasis', pillColor: 'warning' },
+  urgent_admin: { label: 'Urgent Admin', icon: ShieldAlert, iconBg: 'bg-danger-subtle', iconColor: 'text-danger-emphasis', pillColor: 'error' },
+  info: { label: 'Info', icon: Info, iconBg: 'bg-secondary-subtle', iconColor: 'text-secondary-emphasis', pillColor: 'neutral' },
+  announcement: { label: 'Announcement', icon: Megaphone, iconBg: 'bg-info-subtle', iconColor: 'text-info-emphasis', pillColor: 'info' },
+  emergency: { label: 'Emergency', icon: ShieldAlert, iconBg: 'bg-danger-subtle', iconColor: 'text-danger-emphasis', pillColor: 'error' },
+  holiday: { label: 'Holiday', icon: Calendar, iconBg: 'bg-success-subtle', iconColor: 'text-success-emphasis', pillColor: 'success' },
 }
 
 /** Fallback for any type not (yet) present in the map above. */
 export const DEFAULT_NOTIFICATION_TYPE_META: NotificationTypeMeta = {
   label: 'Notification',
   icon: Bell,
-  iconBg: 'bg-surface-warm',
-  iconColor: 'text-deep-300',
+  iconBg: 'bg-secondary-subtle',
+  iconColor: 'text-secondary-emphasis',
   pillColor: 'neutral',
 }

@@ -1,7 +1,5 @@
-import { useState, useEffect, useCallback, useRef, memo } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
+import { useState, useEffect, useCallback, memo } from 'react'
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { Button as AriaButton } from 'react-aria-components'
 import useAuth from '../hooks/useAuth'
 import useNotifications from '../hooks/useNotifications'
 import { supabase } from '../lib/supabase'
@@ -10,12 +8,11 @@ import AuthLoading from './AuthLoading'
 import DevSchedIcon from './DevSchedIcon'
 import BottomNav from './BottomNav'
 import { Dropdown } from './base/dropdown/dropdown'
-import { AlertTriangle, BellDot, Calendar, CalendarDays, LayoutDashboard, CheckSquare, Briefcase, BookOpen, BarChart3, Grid3X3, Settings, LogOut, Folder, HelpCircle, Menu, Megaphone, Users, Shield, Upload, User, X } from 'lucide-react'
-import { type Role, resolveNavTo, getCurrentTab, ROLE_ACCENT } from './navConfig'
+import { Button } from './base/buttons/button'
+import { AlertTriangle, BellDot, Calendar, CalendarDays, LayoutDashboard, CheckSquare, Briefcase, BookOpen, BarChart3, Grid3X3, Settings, LogOut, Folder, HelpCircle, Menu, Megaphone, Users, Shield, Upload, User } from 'lucide-react'
+import { type Role, resolveNavTo, getCurrentTab } from './navConfig'
 
-const MotionNavLink = motion(NavLink)
-
-// Navigation config matching mockup sidebar exactly
+// Navigation config, per role.
 const MAIN_LINKS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/tasks', label: 'My Tasks', icon: CheckSquare },
@@ -68,7 +65,7 @@ function courseName(section: CourseSection) {
   return section.code ? `${section.code} - ${section.name}` : section.name
 }
 
-// ── Off-canvas panel link (labeled row, dark ink surface) ──────────────────
+// ── Sidebar nav link (shared by the desktop sidebar and the mobile offcanvas) ──
 
 interface SidebarLinkProps {
   to: string;
@@ -79,124 +76,10 @@ interface SidebarLinkProps {
   currentPathname: string;
   onClick?: () => void;
   currentTab?: string | null;
-  accent: { solidBg: string; solidFg: string };
 }
 
-function SidebarLink_({ to, label, icon: Icon, badge, search, currentPathname, onClick, currentTab, accent }: SidebarLinkProps) {
+function SidebarLink_({ to, label, icon: Icon, badge, search, currentPathname, onClick, currentTab }: SidebarLinkProps) {
   const navigate = useNavigate()
-  const prefersReduced = useReducedMotion()
-  const finalTo = resolveNavTo(to, currentPathname, search)
-
-  const handleClick = useCallback((e: React.MouseEvent<HTMLAnchorElement>) => {
-    e.preventDefault()
-    navigate(finalTo)
-    onClick?.()
-  }, [navigate, finalTo, onClick])
-
-  const LinkComponent = prefersReduced ? NavLink : MotionNavLink
-  const motionProps = !prefersReduced ? { whileHover: { x: 2 }, transition: { duration: 0.12, ease: [0.2, 0, 0, 1] as const } } : {}
-
-  return (
-    <LinkComponent
-      to={finalTo}
-      onClick={handleClick}
-      {...motionProps}
-      className={({ isActive }) => {
-        const linkTab = to.includes('?') ? new URLSearchParams(to.split('?')[1]).get('tab') : null
-        const displayActive = linkTab ? linkTab === currentTab : isActive
-        return `sidebar-link group relative flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-md transition-all duration-200 ${
-          displayActive
-            ? `${accent.solidBg} ${accent.solidFg}`
-            : 'text-white/60 hover:text-white hover:bg-white/8'
-        }`
-      }}
-    >
-      {({ isActive }) => {
-        const linkTab = to.includes('?') ? new URLSearchParams(to.split('?')[1]).get('tab') : null
-        const displayActive = linkTab ? linkTab === currentTab : isActive
-        return (
-          <>
-            <motion.span
-              className="h-[18px] w-[18px] shrink-0 flex items-center justify-center"
-              animate={{ scale: displayActive && !prefersReduced ? 1.08 : 1 }}
-              transition={{ duration: 0.15 }}
-            >
-              <Icon className="h-full w-full" />
-            </motion.span>
-            <span className="flex-1">{label}</span>
-            {badge !== undefined && badge > 0 && (
-              <span className={`flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold leading-none ${
-                displayActive ? 'bg-black/10' : 'bg-white/10 text-white/70'
-              }`}>
-                {badge}
-              </span>
-            )}
-          </>
-        )
-      }}
-    </LinkComponent>
-  )
-}
-
-const SidebarLink = memo(SidebarLink_)
-
-interface SidebarSectionProps {
-  title: string;
-  links: { to: string; label: string; icon: React.ElementType; badge?: number }[];
-  search: string;
-  currentPathname: string;
-  onClick?: () => void;
-  currentTab?: string | null;
-  accent: { solidBg: string; solidFg: string };
-}
-
-function SidebarSection_({ title, links, search, currentPathname, onClick, currentTab, accent }: SidebarSectionProps) {
-  return (
-    <div>
-      <div className="flex items-center gap-2 px-3 py-2">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-white/35">{title}</span>
-        <div className="flex-1 h-px bg-white/10" />
-      </div>
-      <div className="mt-0.5 space-y-0.5 px-1">
-        {links.map((link) => (
-          <SidebarLink key={link.to} {...link} search={search} currentPathname={currentPathname} currentTab={currentTab} onClick={onClick} accent={accent} />
-        ))}
-      </div>
-    </div>
-  )
-}
-
-const SidebarSection = memo(SidebarSection_)
-
-// ── Icon rail (desktop, ~48px collapsed / 208px expanded, always dark ink) ──
-
-function NavTooltip({ label }: { label: string }) {
-  return (
-    <span
-      role="tooltip"
-      className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 scale-95 whitespace-nowrap rounded-md bg-ink px-2.5 py-1.5 text-xs font-semibold text-white opacity-0 shadow-lg ring-1 ring-white/10 transition-all duration-150 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100"
-    >
-      {label}
-    </span>
-  )
-}
-
-interface RailLinkProps {
-  to: string;
-  label: string;
-  icon: React.ElementType;
-  badge?: number;
-  search: string;
-  currentPathname: string;
-  onClick?: () => void;
-  currentTab?: string | null;
-  accent: { solidBg: string; solidFg: string; softBg: string };
-  expanded: boolean;
-}
-
-function RailLink_({ to, label, icon: Icon, badge, search, currentPathname, onClick, currentTab, accent, expanded }: RailLinkProps) {
-  const navigate = useNavigate()
-  const prefersReduced = useReducedMotion()
   const finalTo = resolveNavTo(to, currentPathname, search)
   const linkTab = to.includes('?') ? new URLSearchParams(to.split('?')[1]).get('tab') : null
 
@@ -210,101 +93,56 @@ function RailLink_({ to, label, icon: Icon, badge, search, currentPathname, onCl
     <NavLink
       to={finalTo}
       onClick={handleClick}
-      aria-label={label}
-      className="sidebar-link group relative flex h-8 w-48 shrink-0 rounded-lg outline-none"
-    >
-      {({ isActive }) => {
+      className={({ isActive }) => {
         const displayActive = linkTab ? linkTab === currentTab : isActive
-        return (
-          <>
-            <motion.span
-              className={`relative flex h-8 w-full items-center gap-0.5 rounded-lg transition-colors duration-150 ${
-                displayActive ? `${accent.softBg} text-white` : 'text-white/55 hover:bg-white/10 hover:text-white'
-              }`}
-              whileHover={prefersReduced ? undefined : { scale: expanded ? 1 : 1.05 }}
-              whileTap={prefersReduced ? undefined : { scale: 0.97 }}
-            >
-              {displayActive && (
-                <span
-                  aria-hidden="true"
-                  className={`absolute left-[-8px] top-1.5 bottom-1.5 w-[3px] rounded-full ${accent.solidBg}`}
-                />
-              )}
-              <span className="relative flex h-8 w-8 shrink-0 items-center justify-center">
-                <Icon className="h-5 w-5" />
-                {badge !== undefined && badge > 0 && (
-                  <span className="badge-pulse absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose px-1 text-[9px] font-bold leading-none text-white">
-                    {badge > 99 ? '99+' : badge}
-                  </span>
-                )}
-              </span>
-              <span className={`overflow-hidden whitespace-nowrap text-sm font-medium ${expanded ? 'opacity-100' : 'opacity-0'}`}>{label}</span>
-            </motion.span>
-            {!expanded && <NavTooltip label={label} />}
-          </>
-        )
+        return `nav-link d-flex align-items-center gap-2 px-3 py-2 rounded-2 mb-1 ${displayActive ? 'active bg-primary text-white' : 'text-white-50'}`
       }}
+    >
+      <Icon size={18} className="flex-shrink-0" />
+      <span className="flex-grow-1 text-truncate">{label}</span>
+      {badge !== undefined && badge > 0 && (
+        <span className="badge rounded-pill bg-white bg-opacity-25 text-white">{badge}</span>
+      )}
     </NavLink>
   )
 }
 
-const RailLink = memo(RailLink_)
+const SidebarLink = memo(SidebarLink_)
 
-interface RailGroupProps {
-  title?: string;
+interface SidebarSectionProps {
+  title: string;
   links: { to: string; label: string; icon: React.ElementType; badge?: number }[];
   search: string;
   currentPathname: string;
   onClick?: () => void;
   currentTab?: string | null;
-  accent: { solidBg: string; solidFg: string; softBg: string };
-  divider?: boolean;
-  expanded: boolean;
 }
 
-function RailGroup_({ title, links, divider, expanded, ...rest }: RailGroupProps) {
+function SidebarSection_({ title, links, search, currentPathname, onClick, currentTab }: SidebarSectionProps) {
   return (
-    <>
-      {title && (
-        <div
-          className={`w-full overflow-hidden px-3 transition-[max-height,opacity] duration-200 ${
-            expanded ? 'mt-1 mb-0.5 max-h-6 opacity-100' : 'max-h-0 opacity-0'
-          }`}
-        >
-          <span className="whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.12em] text-white/35">{title}</span>
-        </div>
-      )}
+    <div className="mb-3">
+      <div className="text-uppercase text-white-50 small fw-semibold px-3 mb-1" style={{ fontSize: '0.7rem', letterSpacing: '0.06em' }}>{title}</div>
       {links.map((link) => (
-        <RailLink key={link.to} {...link} {...rest} expanded={expanded} />
+        <SidebarLink key={link.to} {...link} search={search} currentPathname={currentPathname} currentTab={currentTab} onClick={onClick} />
       ))}
-      {divider && (
-        <div
-          className={`my-1 h-px shrink-0 bg-white/10 transition-all duration-200 ${expanded ? 'w-full' : 'w-7'}`}
-          aria-hidden="true"
-        />
-      )}
-    </>
+    </div>
   )
 }
 
-const RailGroup = memo(RailGroup_)
+const SidebarSection = memo(SidebarSection_)
 
-/** Notifications bell + unread badge, rendered in both the desktop top bar
- *  and the mobile-only per-page header — same content, different DOM spot
- *  per breakpoint, so it's a small shared component rather than duplicated
- *  JSX in two places. */
-function NotificationsButton({ unreadCount, onClick, dark }: { unreadCount: number; onClick: () => void; dark?: boolean }) {
+/** Notifications bell + unread badge — rendered once in the top navbar. */
+function NotificationsButton({ unreadCount, onClick }: { unreadCount: number; onClick: () => void }) {
   return (
     <button
       onClick={onClick}
-      className={`relative flex h-10 w-10 items-center justify-center rounded-full transition-all active:scale-95 ${
-        dark ? 'text-white/55 hover:bg-white/10 hover:text-white' : 'text-deep-300 hover:bg-surface-warm/60 hover:text-deep-100'
-      }`}
+      type="button"
+      className="btn btn-link position-relative text-white p-2"
       aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
     >
-      <BellDot className="h-[18px] w-[18px]" />
+      <BellDot size={18} />
       {unreadCount > 0 && (
-        <span className="badge-pulse absolute top-1 right-1 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-rose text-[10px] font-bold text-white leading-none px-1">
+        <span className="badge-pulse position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style={{ fontSize: '0.6rem' }}>
           {unreadCount > 99 ? '99+' : unreadCount}
         </span>
       )}
@@ -312,41 +150,31 @@ function NotificationsButton({ unreadCount, onClick, dark }: { unreadCount: numb
   )
 }
 
-/** Profile avatar + dropdown account menu, rendered in both the desktop top
- *  bar and the mobile-only per-page header — same content/actions, different
- *  DOM spot and color treatment per breakpoint, mirroring NotificationsButton. */
-function ProfileMenu({ displayName, roleSubtitle, initials, email, dark, onNavigate, onSignOut, signingOut }: {
+/** Profile avatar + dropdown account menu — rendered once in the top navbar. */
+function ProfileMenu({ displayName, roleSubtitle, initials, email, onNavigate, onSignOut, signingOut }: {
   displayName: string;
   roleSubtitle: string;
   initials: string;
   email?: string;
-  dark?: boolean;
   onNavigate: (path: string) => void;
   onSignOut: () => void;
   signingOut: boolean;
 }) {
   return (
     <Dropdown.Root>
-      <AriaButton
-        className={`flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 outline-hidden transition-all active:scale-[0.98] ${
-          dark
-            ? 'hover:bg-white/10'
-            : 'border border-border-cream bg-surface hover:border-accent/30 hover:bg-surface-warm/60'
-        }`}
-        aria-label={`Open profile menu — ${displayName}, ${roleSubtitle}`}
-      >
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-white">
+      <Dropdown.Trigger className="btn btn-link d-flex align-items-center gap-2 text-white text-decoration-none" aria-label={`Open profile menu — ${displayName}, ${roleSubtitle}`}>
+        <span className="rounded-circle bg-primary text-white fw-bold d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 32, height: 32, fontSize: '0.75rem' }}>
           {initials}
-        </div>
-        <div className="hidden flex-col items-start leading-tight sm:flex">
-          <span className={`text-xs font-semibold ${dark ? 'text-white' : 'text-deep-100'}`}>{displayName}</span>
-          <span className={`text-[10px] font-semibold uppercase tracking-wide ${dark ? 'text-white/50' : 'text-deep-400'}`}>{roleSubtitle}</span>
-        </div>
-      </AriaButton>
-      <Dropdown.Popover placement="bottom right" className="w-64">
-        <div className="border-b border-border-secondary px-3.5 py-3">
-          <p className="truncate text-sm font-semibold text-primary">{displayName}</p>
-          <p className="truncate text-xs text-tertiary">{email}</p>
+        </span>
+        <span className="d-none d-sm-flex flex-column align-items-start lh-sm">
+          <span className="small fw-semibold">{displayName}</span>
+          <span className="text-white-50 text-uppercase" style={{ fontSize: '0.65rem' }}>{roleSubtitle}</span>
+        </span>
+      </Dropdown.Trigger>
+      <Dropdown.Popover placement="bottom right">
+        <div className="px-3 py-2 border-bottom">
+          <p className="mb-0 small fw-semibold text-truncate">{displayName}</p>
+          <p className="mb-0 text-secondary small text-truncate">{email}</p>
         </div>
         <Dropdown.Menu
           onAction={(key) => {
@@ -356,19 +184,11 @@ function ProfileMenu({ displayName, roleSubtitle, initials, email, dark, onNavig
             else if (key === 'signout') onSignOut()
           }}
         >
-          <Dropdown.Item id="profile" icon={User}>
-            <span className="pr-4">Profile</span>
-          </Dropdown.Item>
-          <Dropdown.Item id="preferences" icon={Settings}>
-            <span className="pr-4">Preferences</span>
-          </Dropdown.Item>
-          <Dropdown.Item id="help" icon={HelpCircle}>
-            <span className="pr-4">Help</span>
-          </Dropdown.Item>
+          <Dropdown.Item id="profile" icon={User}>Profile</Dropdown.Item>
+          <Dropdown.Item id="preferences" icon={Settings}>Preferences</Dropdown.Item>
+          <Dropdown.Item id="help" icon={HelpCircle}>Help</Dropdown.Item>
           <Dropdown.Separator />
-          <Dropdown.Item id="signout" icon={LogOut} isDisabled={signingOut}>
-            <span className="pr-4">Sign out</span>
-          </Dropdown.Item>
+          <Dropdown.Item id="signout" icon={LogOut} isDisabled={signingOut}>Sign out</Dropdown.Item>
         </Dropdown.Menu>
       </Dropdown.Popover>
     </Dropdown.Root>
@@ -390,7 +210,6 @@ export default function Layout() {
   const location = useLocation()
   const navigate = useNavigate()
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [railExpanded, setRailExpanded] = useState(false)
   const [taskCount, setTaskCount] = useState(0)
   const [signingOut, setSigningOut] = useState(false)
   const [studentSection, setStudentSection] = useState<CourseSection | null>(null)
@@ -487,18 +306,12 @@ export default function Layout() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [navigate, search])
 
-  // Close the off-canvas nav panel on Escape (it's now reachable from the desktop rail too)
+  // Close the mobile offcanvas nav on route change
   useEffect(() => {
-    if (!sidebarOpen) return
-    function handleEscape(e: KeyboardEvent) {
-      if (e.key === 'Escape') setSidebarOpen(false)
-    }
-    window.addEventListener('keydown', handleEscape)
-    return () => window.removeEventListener('keydown', handleEscape)
-  }, [sidebarOpen])
+    queueMicrotask(() => setSidebarOpen(false))
+  }, [location.pathname, location.search])
 
   const role: Role = (user?.role as Role) || 'student'
-  const accent = ROLE_ACCENT[role]
   const currentTab = getCurrentTab(location.pathname, location.search)
 
   const displayName = user?.full_name || user?.email?.split('@')[0] || 'User'
@@ -515,9 +328,9 @@ export default function Layout() {
     '/priority-matrix': { title: 'Priority Matrix', subtitle: 'Eisenhower method sorting' },
     '/instructor-dashboard': { title: 'Instructor Dashboard' },
     '/admin-dashboard': { title: 'Admin Panel', subtitle: 'BISU Calape Campus' },
-    '/resources': { title: 'Resources'},
-    '/courses': { title: 'My Courses'},
-    '/progress': { title: 'Progress'},
+    '/resources': { title: 'Resources' },
+    '/courses': { title: 'My Courses' },
+    '/progress': { title: 'Progress' },
     '/profile': { title: 'Profile', subtitle: 'Account settings' },
     '/preferences': { title: 'Preferences', subtitle: 'Customize your DevSched experience' },
     '/help': { title: 'Help & FAQ', subtitle: 'Common questions and how-to guides' },
@@ -531,63 +344,47 @@ export default function Layout() {
     await logout()
   }, [logout])
 
-  const hoverCloseTimeoutRef = useRef<number | null>(null)
-
-  const clearHoverCloseTimeout = useCallback(() => {
-    if (hoverCloseTimeoutRef.current !== null) {
-      window.clearTimeout(hoverCloseTimeoutRef.current)
-      hoverCloseTimeoutRef.current = null
-    }
-  }, [])
-
-  const closePanel = useCallback(() => setSidebarOpen(false), [])
-  const openPanel = useCallback(() => setSidebarOpen(true), [])
-
-  // Desktop-only hover-to-expand: hovering anywhere on the collapsed 48px icon
-  // rail widens it in place (to 208px, revealing icon labels/section titles) —
-  // the rail itself expands, not a separate flyout panel. It's `position: fixed`
-  // so the extra width overlays the page instead of reflowing it (main content
-  // keeps its `md:ml-12` reservation regardless of hover state). Close is
-  // debounced (not instant) so briefly crossing a gap or moving diagonally
-  // within the rail never causes a flicker; open is immediate for a responsive
-  // feel. No-op on touch devices, which don't fire mouseenter/mouseleave the
-  // way desktop hover does — mobile uses the separate hamburger/BottomNav
-  // "More" triggers into the off-canvas drawer (openPanel/closePanel above).
-  const handleRailHoverEnter = useCallback(() => {
-    clearHoverCloseTimeout()
-    setRailExpanded(true)
-  }, [clearHoverCloseTimeout])
-
-  const handleRailHoverLeave = useCallback(() => {
-    clearHoverCloseTimeout()
-    hoverCloseTimeoutRef.current = window.setTimeout(() => {
-      setRailExpanded(false)
-      hoverCloseTimeoutRef.current = null
-    }, 250)
-  }, [clearHoverCloseTimeout])
-
-  useEffect(() => clearHoverCloseTimeout, [clearHoverCloseTimeout])
+  const navSections = (onLinkClick?: () => void) => (
+    <>
+      {role === 'student' && (
+        <>
+          <SidebarSection title="Main" links={mainLinks} search={search} currentPathname={location.pathname} onClick={onLinkClick} />
+          <SidebarSection title="Academic" links={ACADEMIC_LINKS} search={search} currentPathname={location.pathname} onClick={onLinkClick} />
+        </>
+      )}
+      {role === 'instructor' && (
+        <SidebarSection title="Instructor" links={INSTRUCTOR_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} onClick={onLinkClick} />
+      )}
+      {role === 'admin' && (
+        <SidebarSection title="Admin" links={ADMIN_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} onClick={onLinkClick} />
+      )}
+    </>
+  )
 
   return (
-    <div className="flex h-screen overflow-hidden bg-canvas">
-      {/* Top bar — full-width, fixed above everything (including the rail),
-          desktop-only. Stays constant regardless of the rail's collapsed/
-          expanded state, matching the reference: Supabase's own dashboard
-          keeps one persistent top bar while its left rail collapses/expands
-          independently beneath it. */}
-      <div className="fixed inset-x-0 top-0 z-40 hidden h-14 items-center justify-between border-b border-white/10 bg-ink px-4 md:flex">
+    <div className="d-flex flex-column vh-100 bg-body">
+      {/* Top navbar — full-width, fixed, always visible */}
+      <nav className="navbar navbar-dark bg-dark fixed-top px-3" style={{ height: 56, zIndex: 1040 }}>
+        <button
+          className="btn btn-link text-white d-md-none p-2"
+          onClick={() => setSidebarOpen(true)}
+          aria-label="Open navigation menu"
+          type="button"
+        >
+          <Menu size={20} />
+        </button>
         <button
           onClick={() => navigate('/dashboard' + search)}
           aria-label="DevSched home"
-          className="flex h-10 shrink-0 items-center gap-2.5 rounded-lg px-2 transition-colors hover:bg-white/10"
+          className="btn btn-link text-decoration-none d-flex align-items-center gap-2"
         >
           <DevSchedIcon size={24} variant="white" />
-          <span className="font-display text-sm font-bold tracking-tight text-white">
-            Dev<span className="text-accent">Sched</span>
+          <span className="fw-bold text-white d-none d-sm-inline">
+            Dev<span className="text-primary">Sched</span>
           </span>
         </button>
-        <div className="flex items-center gap-1">
-          <NotificationsButton unreadCount={unreadCount} onClick={() => navigate('/notifications' + search)} dark />
+        <div className="ms-auto d-flex align-items-center gap-1">
+          <NotificationsButton unreadCount={unreadCount} onClick={() => navigate('/notifications' + search)} />
           <ProfileMenu
             displayName={displayName}
             roleSubtitle={roleSubtitle}
@@ -596,203 +393,99 @@ export default function Layout() {
             onNavigate={navigate}
             onSignOut={() => void handleSignOut()}
             signingOut={signingOut}
-            dark
           />
         </div>
-      </div>
+      </nav>
 
-      {/* Desktop icon rail — persistent, always dark ink. Fixed positioning so
-          the hover-driven expand (48px -> 208px) overlays the page instead of
-          reflowing it; the main content area below reserves a permanent
-          md:ml-12 regardless of hover state. Starts below the top bar
-          (md:top-14) rather than the very top of the viewport. */}
-      <aside
-        data-role={role}
-        aria-label="Primary navigation"
-        onMouseEnter={handleRailHoverEnter}
-        onMouseLeave={handleRailHoverLeave}
-        className={`fixed top-14 bottom-0 left-0 z-30 hidden overflow-hidden md:flex md:flex-col bg-ink py-2 transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] will-change-[width] ${
-          railExpanded ? 'md:w-52' : 'md:w-12'
-        }`}
-      >
-        <nav className="flex flex-1 flex-col items-start gap-1 overflow-y-auto overflow-x-hidden scrollbar-hide px-2">
-          {role === 'student' && (
-            <>
-              <RailGroup title="Main" links={mainLinks} search={search} currentPathname={location.pathname} accent={accent} divider expanded={railExpanded} />
-              <RailGroup title="Academic" links={ACADEMIC_LINKS} search={search} currentPathname={location.pathname} accent={accent} expanded={railExpanded} />
-            </>
-          )}
-          {role === 'instructor' && (
-            <>
-              <RailGroup title="Instructor" links={INSTRUCTOR_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} accent={accent} expanded={railExpanded} />
-            </>
-          )}
-          {role === 'admin' && (
-            <>
-              <RailGroup title="Admin" links={ADMIN_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} accent={accent} expanded={railExpanded} />
-            </>
-          )}
-        </nav>
-      </aside>
+      <div className="d-flex flex-grow-1 overflow-hidden" style={{ marginTop: 56 }}>
+        {/* Desktop sidebar — fixed width, always shows icon+label (no hover/collapse complexity) */}
+        <aside data-role={role} aria-label="Primary navigation" className="d-none d-md-flex flex-column bg-dark overflow-y-auto flex-shrink-0 p-2" style={{ width: 240 }}>
+          {navSections()}
+        </aside>
 
-      {/* Backdrop: mobile drawer only — the desktop hover-flyout has no full-screen
-          takeover, it stays out of the way of the rest of the page. */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[1px] md:hidden"
-          onClick={closePanel}
-          aria-hidden="true"
-        />
-      )}
-
-      <aside
-        id="nav-panel"
-        aria-label="All navigation destinations"
-        aria-hidden={!sidebarOpen}
-        className={`fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col bg-ink shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.2,0,0,1)] md:hidden ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
-      >
-        <div className="flex items-center justify-between gap-3 border-b border-white/10 px-5 pt-5 pb-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <DevSchedIcon size={36} variant="white" />
-            <div className="min-w-0">
-              <div className="font-display text-base font-bold tracking-tight text-white">
-                Dev<span className="text-accent">Sched</span>
+        {/* Mobile offcanvas nav */}
+        {sidebarOpen && (
+          <>
+            {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- decorative backdrop; mouse-only convenience close, keyboard/AT users have the equivalent close button in the offcanvas panel */}
+            <div className="offcanvas-backdrop show d-md-none" onClick={() => setSidebarOpen(false)} style={{ zIndex: 1045 }} />
+            <div className="offcanvas offcanvas-start show d-md-none bg-dark text-white" tabIndex={-1} style={{ visibility: 'visible', zIndex: 1046, width: 280 }}>
+              <div className="offcanvas-header border-bottom border-secondary">
+                <div className="d-flex align-items-center gap-2">
+                  <DevSchedIcon size={28} variant="white" />
+                  <div>
+                    <div className="fw-bold">Dev<span className="text-primary">Sched</span></div>
+                    <span className="badge bg-white bg-opacity-25">{roleSubtitle}</span>
+                  </div>
+                </div>
+                <button type="button" className="btn-close btn-close-white" aria-label="Close navigation menu" onClick={() => setSidebarOpen(false)} />
               </div>
-              <span className="tag-pill mt-0.5 bg-white/10 text-[10px] text-white/70">{roleSubtitle}</span>
-            </div>
-          </div>
-          <button
-            onClick={closePanel}
-            aria-label="Close navigation menu"
-            className="shrink-0 rounded-lg p-2 text-white/50 transition-colors hover:bg-white/10 hover:text-white"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        <nav className="flex-1 overflow-y-auto space-y-2 px-2 py-4">
-          {role === 'student' && (
-            <>
-              <SidebarSection title="Main" links={mainLinks} search={search} currentPathname={location.pathname} onClick={closePanel} accent={accent} />
-              <SidebarSection title="Academic" links={ACADEMIC_LINKS} search={search} currentPathname={location.pathname} onClick={closePanel} accent={accent} />
-            </>
-          )}
-          {role === 'instructor' && (
-            <>
-              <SidebarSection title="Instructor" links={INSTRUCTOR_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} onClick={closePanel} accent={accent} />
-            </>
-          )}
-          {role === 'admin' && (
-            <>
-              <SidebarSection title="Admin" links={ADMIN_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} onClick={closePanel} accent={accent} />
-            </>
-          )}
-        </nav>
-
-        {/* User card */}
-        <div className="mx-3 mb-3 rounded-lg border border-white/10 bg-white/5 p-3">
-          <button
-            onClick={() => { navigate('/profile'); closePanel() }}
-            className="group flex w-full items-center gap-3 text-left"
-          >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-white transition-all group-hover:ring-2 group-hover:ring-accent/40">
-              {initials}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-semibold text-white transition-colors group-hover:text-accent">{displayName}</div>
-              <div className="truncate text-[11px] text-white/50">{roleSubtitle}</div>
-              {role === 'student' && studentSection && (
-                <div className="mt-1 space-y-0.5 text-[10px] text-white/40">
-                  <div className="truncate">Course: {courseName(studentSection)}</div>
-                  <div className="flex gap-1">
-                    <span>Year: {studentSection.year_level || 'No year'}</span>
-                    <span>Section: {studentSection.section || 'No section'}</span>
-                  </div>
-                </div>
-              )}
-            </div>
-          </button>
-        </div>
-      </aside>
-
-      {/* Main area — md:ml-12 reserves the space the fixed rail's
-          collapsed width occupies, so its hover-expand overlays rather than
-          reflows this content. */}
-      <div className="flex flex-1 flex-col min-w-0 md:ml-12 md:mt-14">
-        {/* Per-page header: title/subtitle + notifications/profile (mobile only, desktop has both in the top bar) */}
-        <header className="flex items-center justify-between gap-3 border-b border-border-cream bg-canvas/90 backdrop-blur-sm px-4 py-3 md:px-8">
-          <div className="flex min-w-0 items-center gap-3">
-            <button
-              className="md:hidden flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-deep-300 transition-all hover:bg-surface-warm/60 hover:text-deep-100 active:scale-95"
-              onClick={openPanel}
-              aria-label="Open navigation menu"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-            <div className="min-w-0">
-              <h1 className="font-display truncate text-base font-bold tracking-tight text-deep-50">{currentPage.title}</h1>
-              {currentPage.subtitle && (
-                <p className="truncate text-xs text-deep-300 mt-0.5">{currentPage.subtitle}</p>
-              )}
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3 md:hidden">
-            <NotificationsButton unreadCount={unreadCount} onClick={() => navigate('/notifications' + search)} />
-            <ProfileMenu
-              displayName={displayName}
-              roleSubtitle={roleSubtitle}
-              initials={initials}
-              email={user?.email}
-              onNavigate={navigate}
-              onSignOut={() => void handleSignOut()}
-              signingOut={signingOut}
-            />
-          </div>
-        </header>
-
-        {/* Page content */}
-        <main className="flex-1 overflow-y-auto">
-          <div className="min-h-full px-4 py-5 pb-24 md:px-8 md:py-6 md:pb-10">
-            {role === 'student' && missingStudentId && (
-              <div className="mb-5 flex flex-col gap-3 rounded-xl border border-amber/30 bg-amber/8 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-start gap-3">
-                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber" />
-                  <div className="space-y-1">
-                    <p className="text-sm font-semibold text-amber">Set up your Student ID</p>
-                    <p className="text-xs leading-relaxed text-amber/80">
-                      Add your official 6-digit Student ID in Profile so your account is ready for course and data-gathering workflows.
-                    </p>
-                  </div>
-                </div>
+              <div className="offcanvas-body d-flex flex-column">
+                <nav className="flex-grow-1">{navSections(() => setSidebarOpen(false))}</nav>
                 <button
-                  type="button"
-                  onClick={() => navigate('/profile')}
-                  className="btn btn-secondary shrink-0 justify-center text-xs"
+                  onClick={() => { navigate('/profile'); setSidebarOpen(false) }}
+                  className="btn btn-outline-light d-flex align-items-center gap-2 text-start mt-2"
                 >
-                  Open Profile
+                  <span className="rounded-circle bg-primary text-white fw-bold d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 36, height: 36 }}>
+                    {initials}
+                  </span>
+                  <span className="text-truncate">
+                    <span className="d-block small fw-semibold">{displayName}</span>
+                    <span className="d-block text-white-50" style={{ fontSize: '0.7rem' }}>{roleSubtitle}</span>
+                    {role === 'student' && studentSection && (
+                      <>
+                        <span className="d-block text-white-50" style={{ fontSize: '0.65rem' }}>Course: {courseName(studentSection)}</span>
+                        <span className="d-block text-white-50" style={{ fontSize: '0.65rem' }}>Year: {studentSection.year_level || 'No year'}</span>
+                        <span className="d-block text-white-50" style={{ fontSize: '0.65rem' }}>Section: {studentSection.section || 'No section'}</span>
+                      </>
+                    )}
+                  </span>
                 </button>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* Main content */}
+        <div className="d-flex flex-column flex-grow-1 overflow-auto">
+          {/* Per-page header: title/subtitle (desktop only, mobile shows it in the top navbar's page context via this same header) */}
+          <header className="border-bottom bg-body px-3 px-md-4 py-3">
+            <h1 className="h5 mb-0 text-truncate">{currentPage.title}</h1>
+            {currentPage.subtitle && <p className="text-secondary small mb-0 mt-1">{currentPage.subtitle}</p>}
+          </header>
+
+          <main className="flex-grow-1 px-3 px-md-4 py-4" style={{ paddingBottom: '5rem' }}>
+            {role === 'student' && missingStudentId && (
+              <div className="alert alert-warning d-flex flex-column flex-sm-row gap-3 align-items-sm-center justify-content-sm-between mb-4">
+                <div className="d-flex align-items-start gap-2">
+                  <AlertTriangle size={20} className="flex-shrink-0 mt-1" />
+                  <div>
+                    <p className="fw-semibold mb-1">Set up your Student ID</p>
+                    <p className="small mb-0">Add your official 6-digit Student ID in Profile so your account is ready for course and data-gathering workflows.</p>
+                  </div>
+                </div>
+                <Button color="secondary" size="sm" onClick={() => navigate('/profile')} className="flex-shrink-0">
+                  Open Profile
+                </Button>
               </div>
             )}
             <Outlet />
-            <footer className="mt-8 rounded-xl border border-border-cream bg-surface px-4 py-3">
-              <p className="text-center text-[11px] font-medium text-deep-400">
+            <footer className="mt-5 border rounded-3 bg-body-tertiary px-3 py-3">
+              <p className="text-center text-secondary small mb-0">
                 BISU Calape Campus · BSCS Thesis 2025–2026 · Laniba & Magallen
               </p>
             </footer>
-          </div>
-        </main>
+          </main>
+        </div>
       </div>
 
       {/* Mobile bottom nav */}
-      <BottomNav role={role} taskCount={taskCount} onOpenMore={openPanel} />
+      <BottomNav role={role} taskCount={taskCount} onOpenMore={() => setSidebarOpen(true)} />
 
       {/* Sign-out loading overlay */}
       {signingOut && (
         <AuthLoading messages={[
-          'Signing you out\u2026',
-          'Clearing your session\u2026',
+          'Signing you out…',
+          'Clearing your session…',
         ]} />
       )}
     </div>

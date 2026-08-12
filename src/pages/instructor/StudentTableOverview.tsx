@@ -1,17 +1,13 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
+import { ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { toast } from 'sonner'
 import useAuth from '../../hooks/useAuth'
 import { getProfiles } from '../../lib/profilePii'
-import {
-  useLegacyTable as useReactTable,
-  getCoreRowModel,
-  getSortedRowModel,
-  type LegacyColumnDef as ColumnDef,
-} from '@tanstack/react-table/legacy'
-import { flexRender, type SortingState } from '@tanstack/react-table'
 import { Table } from '../../components/application/table/table'
-import type { SortDescriptor } from 'react-aria-components'
+import { Card } from '../../components/base/card/card'
+import { Pill, type PillColor } from '../../components/base/badges/pill'
+import { ProgressBar, type ProgressBarColor } from '../../components/base/progress-bar/progress-bar'
 import { Skeleton } from '../../components/Skeleton'
 
 type SectionRow = {
@@ -36,11 +32,31 @@ type OverviewRow = {
   section: string
   tasksDue7: string
   workload: number
-  workloadColor: string
+  workloadColor: ProgressBarColor
   completion: number
   status: string
-  statusColor: string
-  statusBg: string
+  statusPill: PillColor
+}
+
+type SortColumn = 'name' | 'section' | 'tasksDue7' | 'workload' | 'completion' | 'status'
+
+function SortIcon({ column, sort }: { column: SortColumn; sort: { column: SortColumn; direction: 'asc' | 'desc' } }) {
+  if (sort.column !== column) return <ChevronsUpDown size={12} className="ms-1 opacity-50" aria-hidden="true" />
+  return sort.direction === 'asc' ? <ChevronUp size={12} className="ms-1" aria-hidden="true" /> : <ChevronDown size={12} className="ms-1" aria-hidden="true" />
+}
+
+function SortButton({ column, label, sort, onToggle }: { column: SortColumn; label: string; sort: { column: SortColumn; direction: 'asc' | 'desc' }; onToggle: (column: SortColumn) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onToggle(column)}
+      className="btn btn-link p-0 d-inline-flex align-items-center text-decoration-none text-uppercase small fw-semibold"
+      style={{ color: 'var(--color-deep-400)' }}
+    >
+      {label}
+      <SortIcon column={column} sort={sort} />
+    </button>
+  )
 }
 
 export default function StudentTableOverview() {
@@ -133,20 +149,17 @@ export default function StudentTableOverview() {
         const completion = taskStats.total > 0 ? Math.round((taskStats.completed / taskStats.total) * 100) : 0
 
         let status = 'On Track'
-        let statusColor = 'text-emerald'
-        let statusBg = 'bg-emerald/15'
-        let workloadColor = 'bg-accent'
+        let statusPill: PillColor = 'success'
+        let workloadColor: ProgressBarColor = 'coral'
         if (workload > 80) {
           status = 'Heavy Week'
-          statusColor = 'text-amber-dark'
-          statusBg = 'bg-amber/15'
-          workloadColor = 'bg-amber'
+          statusPill = 'warning'
+          workloadColor = 'warning'
         } else if (workload > 60) {
           status = 'Busy'
-          statusColor = 'text-accent-dark'
-          statusBg = 'bg-accent/15'
+          statusPill = 'coral'
         } else if (workload < 30) {
-          workloadColor = 'bg-emerald'
+          workloadColor = 'success'
         }
 
         return {
@@ -158,8 +171,7 @@ export default function StudentTableOverview() {
           workloadColor,
           completion,
           status,
-          statusColor,
-          statusBg,
+          statusPill,
         }
       })
 
@@ -178,118 +190,96 @@ export default function StudentTableOverview() {
     })
   }, [loadData, userId])
 
-  const columns = useMemo<ColumnDef<OverviewRow>[]>(() => [
-    {
-      accessorKey: 'name',
-      header: 'Student',
-      cell: ({ getValue }) => <span className="font-medium text-deep-100">{getValue<string>()}</span>,
-    },
-    {
-      accessorKey: 'section',
-      header: 'Section',
-      cell: ({ getValue }) => <span className="text-deep-300">{getValue<string>()}</span>,
-    },
-    {
-      accessorKey: 'tasksDue7',
-      header: 'Tasks Due (7D)',
-      cell: ({ getValue }) => <span className="block text-center">{getValue<string>()}</span>,
-    },
-    {
-      accessorKey: 'workload',
-      header: 'Workload',
-      cell: ({ row }) => (
-        <div className="flex items-center gap-2">
-          <div className="w-16 progress-bar">
-            <div className={`progress-bar-fill ${row.original.workloadColor}`} style={{ width: `${row.original.workload}%` }} />
-          </div>
-          <span className="text-[10px] text-deep-300">{row.original.workload}%</span>
-        </div>
-      ),
-    },
-    {
-      accessorKey: 'completion',
-      header: 'Completion',
-      cell: ({ row }) => (
-        <div className="flex items-center gap-2">
-          <div className="w-12 progress-bar">
-            <div className="progress-bar-fill bg-emerald" style={{ width: `${row.original.completion}%` }} />
-          </div>
-          <span className="text-[10px] text-deep-300">{row.original.completion}%</span>
-        </div>
-      ),
-    },
-    {
-      accessorKey: 'status',
-      header: 'Status',
-      cell: ({ row }) => (
-        <span className={`tag-pill text-[9px] ${row.original.statusColor} ${row.original.statusBg}`}>
-          {row.original.status}
-        </span>
-      ),
-    },
-  ], [])
+  const [sort, setSort] = useState<{ column: SortColumn; direction: 'asc' | 'desc' }>({ column: 'name', direction: 'asc' })
 
-  const [sorting, setSorting] = useState<SortingState>([])
-
-  const table = useReactTable({
-    data: rows,
-    columns,
-    state: { sorting },
-    onSortingChange: setSorting,
-    getRowId: (row) => row.id,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-  })
-
-  const sortDescriptor = sorting[0]
-    ? { column: sorting[0].id, direction: sorting[0].desc ? 'descending' as const : 'ascending' as const }
-    : undefined
-
-  function handleSortChange(descriptor: SortDescriptor) {
-    setSorting(descriptor.column ? [{ id: String(descriptor.column), desc: descriptor.direction === 'descending' }] : [])
+  function toggleSort(column: SortColumn) {
+    setSort(prev => (prev.column === column ? { column, direction: prev.direction === 'asc' ? 'desc' : 'asc' } : { column, direction: 'asc' }))
   }
 
+  const sortedRows = useMemo(() => {
+    const copy = [...rows]
+    copy.sort((a, b) => {
+      let cmp: number
+      switch (sort.column) {
+        case 'tasksDue7':
+          cmp = Number(a.tasksDue7) - Number(b.tasksDue7)
+          break
+        case 'workload':
+          cmp = a.workload - b.workload
+          break
+        case 'completion':
+          cmp = a.completion - b.completion
+          break
+        default:
+          cmp = a[sort.column].localeCompare(b[sort.column])
+      }
+      return sort.direction === 'asc' ? cmp : -cmp
+    })
+    return copy
+  }, [rows, sort])
+
+
   return (
-    <div id="student-workload-overview" className="glass-card p-5">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-bold text-deep-50">Student Workload Overview</h3>
-        <button onClick={handleExportCSV} className="text-xs text-accent-light hover:text-accent font-medium">Export CSV</button>
+    <Card id="student-workload-overview">
+      <div className="d-flex align-items-center justify-content-between mb-4">
+        <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Student Workload Overview</h3>
+        <button onClick={handleExportCSV} className="btn btn-link p-0 fw-medium text-decoration-none" style={{ fontSize: '0.75rem', color: 'var(--color-accent-light)' }}>Export CSV</button>
       </div>
       {loading ? (
-        <div className="space-y-2">
-          <Skeleton className="h-10 w-full rounded-lg" />
-          <Skeleton className="h-10 w-full rounded-lg" />
-          <Skeleton className="h-10 w-full rounded-lg" />
-          <Skeleton className="h-10 w-full rounded-lg" />
+        <div className="d-flex flex-column gap-2">
+          <Skeleton className="rounded-1" style={{ height: 40, width: '100%' }} />
+          <Skeleton className="rounded-1" style={{ height: 40, width: '100%' }} />
+          <Skeleton className="rounded-1" style={{ height: 40, width: '100%' }} />
+          <Skeleton className="rounded-1" style={{ height: 40, width: '100%' }} />
         </div>
       ) : rows.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-8 text-center text-sm text-deep-400">No students found in your handled sections.</div>
+        <div className="rounded-3 border border-dashed px-4 py-5 text-center small" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-400)' }}>No students found in your handled sections.</div>
       ) : (
-        <div className="max-h-[420px] overflow-y-auto rounded-lg border border-border-cream">
-          <Table aria-label="Student workload overview" sortDescriptor={sortDescriptor} onSortChange={handleSortChange}>
-            <Table.Header columns={table.getHeaderGroups()[0].headers} className="sticky top-0 z-10">
-              {(header) => (
-                <Table.Head
-                  id={header.id}
-                  allowsSorting={header.column.getCanSort()}
-                  label={header.column.id === 'tasksDue7' ? undefined : (header.column.columnDef.header as string)}
-                >
-                  {header.column.id === 'tasksDue7' && (
-                    <span className="w-full text-center text-xs font-semibold whitespace-nowrap text-deep-400">Tasks Due (7D)</span>
-                  )}
-                </Table.Head>
-              )}
+        <div className="overflow-y-auto rounded-1 border" style={{ maxHeight: 420, borderColor: 'var(--color-border-cream)' }}>
+          <Table aria-label="Student workload overview">
+            <Table.Header style={{ position: 'sticky', top: 0, zIndex: 10, backgroundColor: 'var(--color-surface)' }}>
+              <Table.Head><SortButton column="name" label="Student" sort={sort} onToggle={toggleSort} /></Table.Head>
+              <Table.Head><SortButton column="section" label="Section" sort={sort} onToggle={toggleSort} /></Table.Head>
+              <Table.Head className="text-center"><SortButton column="tasksDue7" label="Tasks Due (7D)" sort={sort} onToggle={toggleSort} /></Table.Head>
+              <Table.Head><SortButton column="workload" label="Workload" sort={sort} onToggle={toggleSort} /></Table.Head>
+              <Table.Head><SortButton column="completion" label="Completion" sort={sort} onToggle={toggleSort} /></Table.Head>
+              <Table.Head><SortButton column="status" label="Status" sort={sort} onToggle={toggleSort} /></Table.Head>
             </Table.Header>
-            <Table.Body items={table.getRowModel().rows}>
-              {(row) => (
-                <Table.Row id={row.id} columns={row.getVisibleCells()}>
-                  {(cell) => <Table.Cell>{flexRender(cell.column.columnDef.cell, cell.getContext())}</Table.Cell>}
+            <Table.Body>
+              {sortedRows.map(row => (
+                <Table.Row key={row.id}>
+                  <Table.Cell>
+                    <span className="fw-medium" style={{ color: 'var(--color-deep-100)' }}>{row.name}</span>
+                  </Table.Cell>
+                  <Table.Cell>
+                    <span style={{ color: 'var(--color-deep-300)' }}>{row.section}</span>
+                  </Table.Cell>
+                  <Table.Cell className="text-center">{row.tasksDue7}</Table.Cell>
+                  <Table.Cell>
+                    <div className="d-flex align-items-center gap-2">
+                      <div style={{ width: 64 }}>
+                        <ProgressBar value={row.workload} size="sm" color={row.workloadColor} />
+                      </div>
+                      <span style={{ fontSize: '0.625rem', color: 'var(--color-deep-300)' }}>{row.workload}%</span>
+                    </div>
+                  </Table.Cell>
+                  <Table.Cell>
+                    <div className="d-flex align-items-center gap-2">
+                      <div style={{ width: 48 }}>
+                        <ProgressBar value={row.completion} size="sm" color="success" />
+                      </div>
+                      <span style={{ fontSize: '0.625rem', color: 'var(--color-deep-300)' }}>{row.completion}%</span>
+                    </div>
+                  </Table.Cell>
+                  <Table.Cell>
+                    <Pill color={row.statusPill} size="sm" uppercase>{row.status}</Pill>
+                  </Table.Cell>
                 </Table.Row>
-              )}
+              ))}
             </Table.Body>
           </Table>
         </div>
       )}
-    </div>
+    </Card>
   )
 }

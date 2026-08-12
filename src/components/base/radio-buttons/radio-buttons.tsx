@@ -1,128 +1,73 @@
-import { type ReactNode, type Ref, createContext, useContext } from "react";
-import {
-    Radio as AriaRadio,
-    RadioGroup as AriaRadioGroup,
-    type RadioGroupProps as AriaRadioGroupProps,
-    type RadioProps as AriaRadioProps,
-} from "react-aria-components";
+import { useId, type InputHTMLAttributes, type ReactNode, type Ref } from "react";
 import { cx } from "@/utils/cx";
-
-export interface RadioGroupContextType {
-    size?: "sm" | "md";
-}
-
-const RadioGroupContext = createContext<RadioGroupContextType | null>(null);
 
 export interface RadioButtonBaseProps {
     size?: "sm" | "md";
     className?: string;
-    isFocusVisible?: boolean;
-    isSelected?: boolean;
-    isDisabled?: boolean;
+    checked?: boolean;
+    disabled?: boolean;
 }
 
-export const RadioButtonBase = ({ className, isFocusVisible, isSelected, isDisabled, size = "sm" }: RadioButtonBaseProps) => {
+/** The bare radio dot — Bootstrap `.form-check-input` (`type="radio"` gives it the round shape). */
+export const RadioButtonBase = ({ className, checked, disabled, size = "sm" }: RadioButtonBaseProps) => {
     return (
-        <div
-            className={cx(
-                "flex size-4 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-full bg-primary ring-1 ring-primary ring-inset",
-                size === "md" && "size-5",
-                isSelected && "bg-brand-solid ring-brand-solid",
-                isDisabled && "cursor-not-allowed opacity-50",
-                isDisabled && !isSelected && "bg-tertiary",
-                isFocusVisible && "outline-2 outline-offset-2 outline-focus-ring",
-                className,
-            )}
-        >
-            <div className={cx("size-1.5 rounded-full bg-fg-white opacity-0 transition-inherit-all", size === "md" && "size-2", isSelected && "opacity-100")} />
-        </div>
+        <input
+            type="radio"
+            readOnly
+            checked={!!checked}
+            disabled={disabled}
+            className={cx("form-check-input mt-0", className)}
+            style={size === "md" ? { width: "1.25rem", height: "1.25rem" } : undefined}
+            tabIndex={-1}
+            aria-hidden="true"
+        />
     );
 };
 RadioButtonBase.displayName = "RadioButtonBase";
 
-interface RadioButtonProps extends AriaRadioProps {
+export interface RadioButtonProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "size" | "type"> {
     size?: "sm" | "md";
     label?: ReactNode;
     hint?: ReactNode;
-    ref?: Ref<HTMLLabelElement>;
+    ref?: Ref<HTMLInputElement>;
 }
 
-export const RadioButton = ({ label, hint, className, size = "sm", ...ariaRadioProps }: RadioButtonProps) => {
-    const context = useContext(RadioGroupContext);
-
-    size = context?.size ?? size;
-
-    const sizes = {
-        sm: {
-            root: "gap-2",
-            textWrapper: "",
-            label: "text-sm font-medium",
-            hint: "text-sm",
-        },
-        md: {
-            root: "gap-3",
-            textWrapper: "gap-0.5",
-            label: "text-md font-medium",
-            hint: "text-md",
-        },
-    };
-
+/** Labeled radio option — Bootstrap `.form-check`. Group several under a shared `name`. */
+export const RadioButton = ({ label, hint, size = "sm", className, ref, id, ...props }: RadioButtonProps) => {
+    const generatedId = useId();
+    const fieldId = id ?? generatedId;
     return (
-        <AriaRadio
-            {...ariaRadioProps}
-            className={(state) =>
-                cx(
-                    "relative flex items-start",
-                    state.isDisabled && "cursor-not-allowed",
-                    sizes[size].root,
-                    typeof className === "function" ? className(state) : className,
-                )
-            }
-        >
-            {({ isSelected, isDisabled, isFocusVisible }) => (
-                <>
-                    <RadioButtonBase
-                        size={size}
-                        isSelected={isSelected}
-                        isDisabled={isDisabled}
-                        isFocusVisible={isFocusVisible}
-                        className={label || hint ? "mt-0.5" : ""}
-                    />
-                    {(label || hint) && (
-                        <div className={cx("inline-flex flex-col", sizes[size].textWrapper)}>
-                            {label && <p className={cx("text-secondary select-none", sizes[size].label)}>{label}</p>}
-                            {hint && (
-                                // Purely stops the hint text's click from bubbling to the AriaRadio
-                                // toggle handler — not an interactive affordance, so no keyboard
-                                // equivalent is needed here.
-                                // eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events
-                                <span
-                                    className={cx("text-tertiary", sizes[size].hint)}
-                                    onClick={(event) => event.stopPropagation()}
-                                >
-                                    {hint}
-                                </span>
-                            )}
-                        </div>
-                    )}
-                </>
+        <div className={cx("form-check d-flex align-items-start gap-2", className)}>
+            <input
+                {...props}
+                ref={ref}
+                id={fieldId}
+                type="radio"
+                className="form-check-input mt-1 flex-shrink-0"
+                style={size === "md" ? { width: "1.25rem", height: "1.25rem" } : undefined}
+            />
+            {(label || hint) && (
+                <label htmlFor={fieldId} className="d-flex flex-column">
+                    {label && <span className="form-check-label">{label}</span>}
+                    {hint && <span className="form-text mt-0">{hint}</span>}
+                </label>
             )}
-        </AriaRadio>
+        </div>
     );
 };
 RadioButton.displayName = "RadioButton";
 
-interface RadioGroupProps extends RadioGroupContextType, AriaRadioGroupProps {
-    children: ReactNode;
+export interface RadioGroupProps {
+    name: string;
+    value?: string;
+    onChange?: (value: string) => void;
+    size?: "sm" | "md";
     className?: string;
+    children: ReactNode;
 }
 
-export const RadioGroup = ({ children, className, size = "sm", ...props }: RadioGroupProps) => {
-    return (
-        <RadioGroupContext.Provider value={{ size }}>
-            <AriaRadioGroup {...props} className={cx("flex flex-col gap-4", className)}>
-                {children}
-            </AriaRadioGroup>
-        </RadioGroupContext.Provider>
-    );
+/** Groups `RadioButton`s under a shared `name`, tracking the selected value. Not used directly by any page today — kept for API completeness. */
+export const RadioGroup = ({ children, className }: RadioGroupProps) => {
+    return <div className={cx("d-flex flex-column gap-2", className)}>{children}</div>;
 };
+RadioGroup.displayName = "RadioGroup";

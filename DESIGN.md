@@ -4,22 +4,25 @@ Target design specification for the running Vite app. Supersedes the v3 "CampusK
 
 Captured surfaces: `/auth`, student routes, native course/project workspaces, instructor dashboard tabs, admin dashboard tabs, admin oversight tabs, and a 390px mobile viewport.
 
-> **Migration status**: the foundation (tokens, typography, base components, app shell/navigation, PWA hardening) is rebuilt. Individual route sections below are being rewritten screen-by-screen as each one migrates off the old CampusKit component markup onto the new base primitives; a route not yet migrated still automatically inherits the new colors/type/radius via shared tokens, but its layout/component structure reflects its most recent rebuild pass.
+> **Migration status**: the foundation (tokens, typography, base components, app shell/navigation, PWA hardening) is rebuilt. The entire frontend was subsequently rebuilt a second time from Tailwind CSS v4 + react-aria-components + a vendored Untitled UI component library onto **plain Bootstrap 5** — hand-built wrapper components on Bootstrap CSS classes and Sass variable overrides, no `react-bootstrap`. This was a deliberate, author-requested simplification: the BSCS thesis curriculum never covered Tailwind or react-aria, and every technology used in the implementation must be defensible in the thesis defense. Individual route sections below are being rewritten screen-by-screen as each one migrates onto the new base primitives; a route not yet migrated still automatically inherits the new colors/type/radius via shared CSS custom properties, but its layout/component structure reflects its most recent rebuild pass.
 
 ## Visual Identity
 
-DevSched uses a **Learnify**-inspired interface, adapted from Ronas IT's "Education Website Courses" concept (Dribbble): a warm, playful, high-energy system built for an approachable academic scheduling product rather than a formal institutional portal. An off-white canvas, a near-black icon rail, and a coral/purple/yellow brand trio replace the previous maroon-and-gold CampusKit identity; heavily rounded cards, pills, and avatar clusters replace CampusKit's crisp bordered panels.
+DevSched uses a **Learnify**-inspired interface, adapted from Ronas IT's "Education Website Courses" concept (Dribbble): a warm, playful, high-energy system built for an approachable academic scheduling product rather than a formal institutional portal. An off-white canvas, a near-black sidebar, and a coral/purple/yellow brand trio replace the previous maroon-and-gold CampusKit identity; heavily rounded cards, pills, and avatar clusters replace CampusKit's crisp bordered panels.
 
 The signature look is the combination of a warm off-white canvas (`#f7f7f5`), coral (`#ff5734`) as the primary action color, purple (`#be94f5`) and yellow (`#fccc42`) as secondary/tertiary decorative accents, a single rounded geometric sans (Kodchasan) for both display and body copy, and heavily rounded geometry throughout (20–28px card radii, fully pill-shaped chips/avatars/buttons).
 
 ### Component sourcing
 
-Per project policy, new UI is sourced from prebuilt libraries before hand-coding:
+Per project policy (revised for the Bootstrap rebuild), UI is **hand-built directly on Bootstrap 5 CSS classes** — no prebuilt component library:
 
-1. **Untitled UI** (`src/components/{base,application,foundations,shared-assets}`, installed via `npx untitledui@latest add <component>`) — the sole component library. Sidebar/nav, forms (Input/Textarea/Select/date-picker), tables (driven by `@tanstack/react-table`'s headless row model), badges/pills, avatars, empty states, buttons, tabs, accordion. Free-tier components only unless a PRO license is added. **MUI (Material UI + MUI X) has been removed entirely** — its Material Design chrome could not be reskinned to the new heavily-rounded, playful geometry without fighting the library; `DataGrid` and `DatePicker` usages were migrated to TanStack Table and Untitled UI's own date-picker respectively.
-2. **Hand-coded** — only where no library component fits: academic calendar drag-to-reschedule (`@dnd-kit/core`), kanban board, priority matrix quadrants, and the Learnify-specific card/button/badge utility classes below (`glass-card`, `stat-card`, `.btn-*`, `.tag-pill`) that are the connective tissue between Untitled UI and Tailwind.
+1. **Bootstrap 5** (`bootstrap` npm package, `^5.3.8`) — the CSS/utility foundation for every surface: `.btn-*`, `.form-control`/`.form-select`/`.form-check`, `.card`, `.badge`, `.table`, `.accordion`, `.offcanvas`, `.navbar`, `.btn-group`/`.btn-check`, grid utilities (`d-flex`, `row`/`col-*`, `g-*`), and the full `rounded-0`–`rounded-5`/`rounded-pill` radius scale. Bootstrap's own JS bundle (`bootstrap.bundle.js`, Popper-backed) is **not** used for interactive behavior — every stateful widget (dropdown, accordion, tooltip, mobile offcanvas) is a small hand-written React component that renders Bootstrap's markup/classes but manages open/expanded state itself. `@popperjs/core` ships as a Bootstrap peer dependency but nothing in this codebase imports it directly.
+2. **Hand-coded wrapper components** (`src/components/{base,application}`) — thin, typed React wrappers around native form elements and Bootstrap markup: `Button`, `Input`/`InputBase`, `Textarea`, `Select`/`SelectItem` (native `<select>`), `Checkbox`, `RadioButton`, `Toggle`, `Card`, `Pill`, `Avatar`/`AvatarStack`, `ProgressBar`, `Accordion`, `Dropdown`, `Tooltip`, `Table`/`TableCard`, `SegmentedControl`. These exist so call sites get a typed, consistent API (variant/size props, label/hint wiring, ids) instead of hand-assembling raw Bootstrap class strings everywhere — they are not a swappable design-system package, just this app's own component layer.
+3. **Hand-coded, no Bootstrap equivalent** — academic calendar drag-to-reschedule (`@dnd-kit/core`), kanban board (`ProjectBoard.tsx`/`Tasks.tsx`), priority matrix quadrants, the ambient background blobs, and native `<input type="date">`/`<input type="time">` in place of any custom date/time picker (the old `InputDate`/`DatePicker`/`Calendar` components were deleted outright — no exceptions, every due-date/event-date field in the app is a plain native date/time input styled with `.form-control`).
 
-Untitled UI's `--color-brand-*` scale in `src/styles/theme.css` is remapped to the coral brand color so its components match this palette without per-component overrides. `--color-primary`/`--color-secondary` (DevSched's own shadcn-compat tokens in `src/index.css`, unused by any hand-authored page) are tuned to neutral surface/text values rather than brand colors specifically because dozens of Untitled UI's copy-pasted files consume the bare `bg-primary`/`text-secondary` Tailwind utilities expecting a neutral white surface and a legible mid-gray text tone — not the brand accent color a shadcn convention would normally assign there. Do not repurpose these two tokens for brand-color use without re-auditing that collision.
+Untitled UI and MUI (Material UI + MUI X) are both **fully gone** — no trace of either in `package.json`, `node_modules`, or any import. `DataGrid` usages were long since migrated to `@tanstack/react-table`'s headless row model driving the hand-built `Table`/`TableCard` wrapper; there is no visual-library "reskinning" step anymore since Bootstrap's own theme variables are overridden directly.
+
+Bootstrap's Sass variables (`$primary`, `$danger`, `$info`, `$success`, `$warning`, `$border-radius-*`, `$body-bg`, `$border-color`, fonts, etc.) are overridden in `src/styles/_bootstrap-overrides.scss`, imported **before** `bootstrap/scss/bootstrap` in `src/index.scss` — so every Bootstrap-generated utility and component class (`.btn-primary`, `.text-success`, `.rounded-3`, `.form-control:focus`, …) already carries the brand palette instead of Bootstrap's stock blue/gray defaults. Two decorative brand colors (purple, gold) have no slot in Bootstrap's 8 default theme colors, so they get small hand-written utility classes (`.text-gold`/`.bg-gold`/`.text-purple`/`.bg-purple`) in `src/index.scss` instead of a full auto-generated `.btn-gold`/`.text-bg-gold` family.
 
 ## Core Tokens
 
@@ -28,9 +31,9 @@ Untitled UI's `--color-brand-*` scale in `src/styles/theme.css` is remapped to t
 | Token | Hex | Use |
 | --- | --- | --- |
 | Canvas | `#f7f7f5` | App background |
-| Surface | `#ffffff` | Cards, sidebar off-canvas panel, modal panels |
+| Surface | `#ffffff` | Cards, offcanvas panel, modal panels |
 | Surface warm | `#efeee9` | Tabs, hover fills, muted controls |
-| Ink (invariant) | `#151313` | Icon rail / sidebar background in BOTH light and dark theme — always dark, never flips |
+| Ink (invariant) | `#151313` | Navbar / sidebar / offcanvas background in BOTH light and dark theme — always dark, never flips |
 | Border cream | `#e9e4da` | Primary dividers and panel borders |
 | Border warm | `#d8cfbd` | Stronger input/table borders |
 | Deep 50 | `#151313` | Headings, strong labels |
@@ -38,33 +41,32 @@ Untitled UI's `--color-brand-*` scale in `src/styles/theme.css` is remapped to t
 | Deep 200 | `#362f28` | Primary body text |
 | Deep 300 | `#5c554b` | Secondary text, nav links |
 | Deep 400 | `#766c5f` | Muted text, section labels |
-| Accent (Coral) | `#ff5734` | Primary actions, nav highlights, focus rings |
+| Accent (Coral) | `#ff5734` | Primary actions, nav highlights, focus rings — Bootstrap's `$primary` |
 | Accent light | `#ff8f73` | Soft icon tint, hover |
 | Accent dark | `#c23417` | Readable text-on-light, pressed/active state |
 | Purple | `#be94f5` | Secondary accent — decorative category color, icon tints |
 | Purple dark | `#7c3fd9` | Purple text on light surfaces |
 | Gold (tertiary yellow) | `#fccc42` | Tertiary accent — highlights, callouts, decorative category color |
 | Gold dark | `#8a6608` | Gold text on light surfaces |
-| Navy (decorative plum) | `#6b4fa0` | Third ambient-background tint only |
-| Rose | `#e5484d` | Errors, critical alerts, destructive actions, failed/withdrawn |
+| Rose | `#e5484d` | Errors, critical alerts, destructive actions, failed/withdrawn — Bootstrap's `$danger` |
 | Rose dark | `#c22a3e` | Error text on light surfaces |
-| Amber | `#e8920a` | Warnings, deadline approaching |
+| Amber | `#e8920a` | Warnings, deadline approaching — Bootstrap's `$warning` |
 | Amber dark | `#96590a` | Warning/deadline text on light surfaces |
-| Emerald | `#1f9d55` | Success, pass, enrollment confirmed, published/live states |
+| Emerald | `#1f9d55` | Success, pass, enrollment confirmed, published/live states — Bootstrap's `$success` |
 | Emerald dark | `#15803d` | Success text on light surfaces |
-| Cyan (Info) | `#3b7cf6` | Announcements, updates, informational links |
+| Cyan (Info) | `#3b7cf6` | Announcements, updates, informational links — Bootstrap's `$info` |
 
 ### Dark Palette
 
-Dark mode exists through `.dark` overrides — "Ink Night". The icon rail's `--color-ink` background stays fixed at `#151313` in both modes (it's already the darkest tone), while the rest of the app shifts from off-white to a dark, warm-neutral scheme.
+Dark mode is driven by Bootstrap's own `data-bs-theme="dark"` attribute on `<html>` (set/removed by `src/pages/Preferences.tsx`'s dark-mode toggle via `document.documentElement.setAttribute('data-bs-theme', …)`) — not a `.dark` class. The navbar/sidebar/offcanvas `--color-ink` background stays fixed at `#151313` in both modes (it's already the darkest tone), while the rest of the app shifts from off-white to a dark, warm-neutral scheme via `[data-bs-theme="dark"]` custom-property overrides in `src/index.scss` layered on top of Bootstrap's own dark-mode variable swap.
 
 | Token | Hex | Use |
 | --- | --- | --- |
 | Canvas | `#151313` | Dark page background |
-| Surface | `#221f1a` | Dark cards/off-canvas panel |
+| Surface | `#221f1a` | Dark cards/offcanvas panel |
 | Surface warm | `#2a2724` | Dark controls and hover fills |
 | Border | `#2a2724` / `#3a352e` | Dark primary/stronger borders |
-| Foreground | `#cbc2b3` | Dark body text |
+| Deep 300 (body text) | `#cbc2b3` | Dark body text |
 | Accent | `#ff7a5c` | Dark primary action (lightened coral for contrast) |
 | Purple | `#cdb0f8` | Dark purple accent |
 | Gold | `#fdd873` | Dark tertiary accent |
@@ -76,46 +78,49 @@ Dark mode exists through `.dark` overrides — "Ink Night". The icon rail's `--c
 
 | Role | Typeface | Treatment |
 | --- | --- | --- |
-| Display | `"Kodchasan", ui-sans-serif, system-ui, -apple-system, sans-serif` | Auth headlines, page titles, editorial emphasis — rounded geometric sans, bold weight |
-| Body | `"Kodchasan", ui-sans-serif, system-ui, -apple-system, sans-serif` | Shell, tables, forms, cards — same face as Display, regular/medium weight |
-| Mono | `"Source Code Pro", ui-monospace, "JetBrains Mono", Menlo, monospace` | Course codes, IDs, demo credentials, technical values |
+| Display | `"Kodchasan", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif` | Auth headlines, page titles, editorial emphasis — rounded geometric sans, bold weight |
+| Body | `"Kodchasan", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif` | Shell, tables, forms, cards — same face as Display, regular/medium weight |
+| Mono | `"Source Code Pro", ui-monospace, "JetBrains Mono", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace` | Course codes, IDs, demo credentials, technical values |
 
-Kodchasan is self-hosted via `@fontsource/kodchasan` (weights 400/500/600/700 imported in `src/main.tsx`, immediately after `./index.css`) rather than loaded from the Google Fonts CDN — a live external font request breaks the app-shell-first / offline-first PWA guarantee, and Workbox precaches the woff2 files alongside the app shell so cached PWA access keeps the typeface offline. Use at most two weights per screen (regular + semibold), Kodchasan bold for display text.
+Kodchasan is self-hosted via `@fontsource/kodchasan` (weights 400/500/600/700 imported in `src/main.tsx`) rather than loaded from the Google Fonts CDN — a live external font request breaks the app-shell-first / offline-first PWA guarantee, and Workbox precaches the woff2 files alongside the app shell so cached PWA access keeps the typeface offline. Both `$font-family-sans-serif` and `$font-family-monospace` are set in `src/styles/_bootstrap-overrides.scss`, so Bootstrap's own `$headings-font-family` (and every element that inherits body font) already renders in Kodchasan without per-component overrides. Use at most two weights per screen (regular + semibold), Kodchasan bold for display text.
 
-Typography is compact and functional. Most app surfaces use `text-xs` and `text-sm`, with larger numbers in stat cards. Section labels are uppercase with generous tracking: `text-[11px] font-semibold uppercase tracking-[0.12em]`.
+Typography is compact and functional. Most app surfaces use Bootstrap's `small`/base body size, with larger numbers in stat cards. Section labels are uppercase with generous letter-spacing, set inline (e.g. `style={{ fontSize: '0.7rem', letterSpacing: '0.06em' }}`) since Bootstrap ships no `text-xs`-style micro-size utility.
 
 ## Layout
 
 | Region | Dimensions / Style |
 | --- | --- |
-| Top bar (desktop) | `fixed inset-x-0 top-0 z-40`, `h-14`, `hidden md:flex`, invariant `bg-ink`; logo+wordmark (left), notification bell + profile avatar/dropdown (right) — spans the full viewport width above both the icon rail and the content |
-| Icon rail (desktop) | `fixed left-0 top-14 bottom-0`, hover-expands `48px → 208px` (matches Supabase dashboard's measured sidebar exactly), invariant `bg-ink` (`#151313`) in both light and dark theme, icon-only with hover/focus tooltips while collapsed |
-| Off-canvas panel (mobile only) | `280px` full-screen drawer, `left-0` when open, `bg-ink`, closed state fully clears the viewport via `-translate-x-full`; triggered by the header hamburger or the bottom nav's "More" button |
-| Bottom nav (mobile only) | Fixed bottom bar, `md:hidden`, 4 primary role-scoped destinations (icon+label+badge) plus a "More" button opening the off-canvas panel for the remaining destinations — no dedicated notifications tab, since the header's notification bell is already always visible on mobile |
-| Per-page header (mobile) | `px-4 py-3`, `bg-canvas/90`, backdrop blur; hamburger + page title render at every breakpoint, but the notification bell and profile avatar are wrapped `md:hidden` — desktop gets both exclusively from the top bar instead, so neither is ever duplicated on screen |
-| Main content | `px-4 py-5 md:px-8 md:py-6`, vertical scroll, `md:ml-12 md:mt-14` reserves space for the fixed rail and top bar, `pb-24` on mobile to clear the fixed bottom nav |
-| Footer | Small bordered panel, centered thesis/campus line |
+| Top navbar (all breakpoints) | `<nav className="navbar navbar-dark bg-dark fixed-top px-3">`, fixed `height: 56px`, `z-index: 1040`, invariant ink background (Bootstrap's `bg-dark`, overridden to `--color-ink`); mobile hamburger (`d-md-none`) + logo/wordmark on the left, notification bell + profile avatar/dropdown on the right — spans the full viewport width above both the sidebar and the content, and is the **only** place the bell and profile menu render (no duplicate mobile-only instances) |
+| Desktop sidebar | `<aside className="d-none d-md-flex flex-column bg-dark overflow-y-auto flex-shrink-0 p-2" style={{ width: 240 }}>` — a **fixed 240px width, always showing icon + label together**. There is no collapsed/expanded state and no hover-to-expand animation; that entire mechanic (and its `48px → 208px` hover-rail behavior) was deleted in the Bootstrap rebuild in favor of a simpler always-expanded sidebar |
+| Mobile offcanvas panel | `.offcanvas.offcanvas-start.show`, `280px` wide, `bg-dark`, rendered/removed by a manual `sidebarOpen` React boolean (not Bootstrap's own JS offcanvas plugin) alongside a hand-rendered `.offcanvas-backdrop.show`; opened by the navbar hamburger or `BottomNav`'s "More" button, closed by backdrop click, its own close button, or automatically on route change (`queueMicrotask(() => setSidebarOpen(false))` in a `pathname`/`search`-keyed effect) |
+| Bottom nav (mobile only) | `<nav className="d-md-none fixed-bottom d-flex bg-body border-top px-1 pt-1">`, 4 primary role-scoped destinations (icon+label+badge) plus a "More" button opening the same offcanvas panel — no dedicated notifications tab, since the navbar's notification bell is already always visible |
+| Per-page header | `<header className="border-bottom bg-body px-3 px-md-4 py-3">` inside the main content column — renders the current route's title/subtitle at **every** breakpoint (not mobile-only); it never duplicates the bell/avatar, which live solely in the top navbar |
+| Main content | `<main className="flex-grow-1 px-3 px-md-4 py-4" style={{ paddingBottom: '5rem' }}>`, vertical scroll inside a flex column that fills the space below the fixed 56px navbar (`marginTop: 56` on the row wrapper); bottom padding clears the fixed mobile bottom nav |
+| Footer | `<footer className="mt-5 border rounded-3 bg-body-tertiary px-3 py-3">`, centered thesis/campus line |
 
 Desktop composition:
 
 ```text
 ┌──────────────────────────────────────────────────────────────────┐
-│ Top bar: logo · · · · · · · · · · · · · · · · bell + avatar       │
-├────┬─────────────────────────────────────────────────────────────┤
-│icon│ Route content: cards, boards, tables                         │
-│rail│ (hover-expands 48px → 208px, overlays content, doesn't        │
-│48px│  reflow it)                                                  │
-└────┴─────────────────────────────────────────────────────────────┘
+│ Top navbar: logo · · · · · · · · · · · · · · · · bell + avatar    │
+├────────┬────────────────────────────────────────────────────────┤
+│sidebar │ Page header (title/subtitle)                             │
+│240px,  │ Route content: cards, boards, tables                     │
+│always  │                                                          │
+│expanded│                                                          │
+└────────┴────────────────────────────────────────────────────────┘
 ```
 
 Mobile composition:
 
 ```text
 ┌──────────────────────────┐
-│ Top bar + hamburger      │
+│ Top navbar + hamburger   │
 ├──────────────────────────┤
+│ Page header (title)      │
 │ Single-column content    │
-│ (drawer overlays on open)│
+│ (offcanvas overlays on   │
+│  open)                   │
 ├──────────────────────────┤
 │ Bottom nav (4 + More)    │
 └──────────────────────────┘
@@ -125,61 +130,78 @@ Mobile composition:
 
 ### Cards
 
-`Card` (`src/components/base/card/card.tsx`) is the dominant panel primitive, replacing the old `glass-card` class as the primary pattern for new work (`glass-card` itself is kept, restyled to the new radius/color scale, for markup that hasn't migrated yet).
+`Card` (`src/components/base/card/card.tsx`) is the dominant panel primitive across the app.
 
-- Background: `bg-surface` (white / dark-surface), or a tinted variant (`bg-accent/8`, `bg-purple/8`, `bg-gold/8` with matching border) for category/course-color cards matching the reference's colored course cards
-- Border: `border-border-cream`
-- Radius: `rounded-lg` (20px)
-- `interactive` prop adds hover lift/shadow and, when paired with `onClick`, becomes a real keyboard target (role=button, focus-visible ring, Enter/Space triggers)
-
-`stat-card` is used for dashboard metrics — padding `16px 20px`, hover lift, `text-2xl font-bold` number in `text-deep-50`, small muted label with optional sublabel.
+- `variant` prop: `default` (neutral white/dark-surface panel, `bg-surface`/`border-border-warm`), or a tinted `coral`/`purple`/`gold` variant for category/course-color cards matching the reference's colored course cards.
+- Radius: Bootstrap's `rounded-3` utility class — which, per this app's radius-scale override (see Border Radius below), resolves to 20px.
+- `interactive` prop adds a hover lift/shadow affordance and, when also paired with an `onClick` handler, makes the card a real keyboard target (`role="button"`, `tabIndex={0}`, focus-visible outline, Enter/Space triggers the click) — `interactive` alone with no `onClick` is just the hover styling, not a focusable control.
+- `noPadding` removes the component's built-in padding for cards that manage their own internal layout (tables/lists).
+- `CardHeader`/`CardFooter` sub-components provide an optional title/actions row and a hairline-divided footer row.
+- The dashboard-metric `stat-card` pattern used throughout (padding, hover lift, large bold number, small muted label) is composed ad hoc from `Card` plus page-local markup rather than a separate named component.
 
 ### Elevation
 
-- Cards rest with a flat `1px` border and a soft shadow; hover promotes to a stronger shadow
-- Active/selected surfaces use a coral or role-accent (gold for instructor, emerald for admin) rounded pill/indicator, not a left-border accent bar
-- Primary buttons emit a coral glow on hover (`hover:shadow-[...var(--color-bg-brand-solid)]`)
-- Modals use a strong shadow with backdrop blur
-- Focus rings: coral ring at low opacity around interactive elements
+- Cards rest with a soft Bootstrap `.shadow` and a `border-border-warm`/`border-border-cream` hairline; `interactive` cards promote to a stronger shadow + slight lift on hover.
+- Active/selected nav links use a solid `bg-primary` (coral) fill with white text — Bootstrap's native `.nav-link.active` idiom — not a left-border accent bar or a soft-tint "bookmark" edge tab.
+- Role-accent chrome (stat numbers, icon roundels) uses `ROLE_ACCENT` from `src/components/navConfig.ts`: student → Bootstrap `bg-primary`/`text-primary` (coral), instructor → Bootstrap `bg-warning`/`text-warning` (amber) for the shared bottom-nav/avatar-ring helper, admin → Bootstrap `bg-success`/`text-success` (emerald). Instructor-identity chrome elsewhere in the app (page icons, Pills, stat cards) more often uses the dedicated `.text-gold`/`.bg-gold` decorative classes directly rather than the amber-based `ROLE_ACCENT` helper — the two are visually close but not literally the same color token, since Bootstrap's `$warning` was tuned to the app's Amber semantic color, not its Gold brand color.
+- Focus rings: the app's global `:focus-visible` rule plus Bootstrap's own `.form-control:focus`/`.btn:focus-visible` styling, tinted to the coral brand color via the `$primary` override.
 
 ### Border Radius
 
-Heavily rounded, playful geometry — never mix tiers:
+Heavily rounded, playful geometry, driven by Bootstrap's own radius Sass variables (overridden in `src/styles/_bootstrap-overrides.scss`) and consumed via Bootstrap's generated `.rounded-0`–`.rounded-5`/`.rounded-pill` utility classes — never mix tiers:
 
-- `8px` (`radius-sm`): inline code, small badges, tags
-- `12px` (`radius-md`): buttons, inputs, selects, dropdowns, small controls
-- `20px` (`radius-lg`): cards, panels, kanban columns
-- `28px` (`radius-xl`): modals, feature panels, hero cards
-- `9999px` (`radius-pill`/`radius-full`): avatars, chips, pills, progress bars, toggles, status badges — used far more liberally than the old CampusKit scale; err toward more rounded
+| Sass variable | Value | Bootstrap utility class | Use |
+| --- | --- | --- | --- |
+| `$border-radius-sm` | 8px | `.rounded-1` | inline code, small badges, tags |
+| `$border-radius` (default) | 12px | `.rounded-2` (or bare `.rounded`) | buttons, inputs, selects, small controls |
+| `$border-radius-lg` | 20px | `.rounded-3` | cards, panels, kanban columns |
+| `$border-radius-xl` / `$border-radius-xxl` | 28px | `.rounded-4` / `.rounded-5` | modals, feature panels, hero cards — `xxl` is deliberately kept equal to `xl` since the app never needed a 5th tier |
+| `$border-radius-pill` | 9999px | `.rounded-pill` | avatars, chips, pills, progress bars, toggles, status badges — used far more liberally than the old CampusKit scale; err toward more rounded |
 
-## Buttons
+### Buttons
 
-- Base: inline-flex, radius `12px` (`rounded-md`), `font-semibold`, active `scale(0.97)`
-- Primary: coral fill (`bg-accent`) with `text-primary-foreground` (invariant `#151313` ink — verified ≥5.3:1 contrast against coral/gold/emerald in both themes, beats plain white which fails as low as 1.68:1); hover adds a coral glow shadow
-- Secondary: white/dark-surface fill, coral text, coral border
-- Ghost/tertiary: transparent fill, coral text; hover fills `bg-accent/8`
-- Role accent pills (nav active-state, badges) follow `ROLE_ACCENT` in `src/components/navConfig.ts`: student=coral, instructor=gold, admin=emerald, all paired with the same invariant `text-primary-foreground` ink text
+`Button` (`src/components/base/buttons/button.tsx`) renders a native `<button>`, or — when an `href` prop is passed — a react-router `Link` (internal paths) or plain `<a>` (external/absolute URLs), always styled through Bootstrap's `.btn` classes so the two are visually interchangeable. Its `color`/`size` prop names deliberately mirror the pre-migration Untitled-UI naming so call sites didn't need renaming during the rebuild, but every value now maps straight onto a Bootstrap class:
+
+| `color` prop | Bootstrap class |
+| --- | --- |
+| `primary` | `btn-primary` (coral fill) |
+| `secondary` | `btn-outline-secondary` |
+| `tertiary` / `ghost` | `btn-link text-decoration-none text-body-secondary` (aliases of each other) |
+| `link-color` | `btn-link p-0 align-baseline` (coral text, no chrome) |
+| `link-gray` | `btn-link p-0 align-baseline text-body-secondary` |
+| `primary-destructive` | `btn-danger` |
+| `secondary-destructive` | `btn-outline-danger` |
+| `tertiary-destructive` / `link-destructive` | `btn-link` variants tinted `text-danger` |
+
+`size` accepts `xs`/`sm`/`md`/`lg`/`xl`; Bootstrap only ships `sm`/default/`lg`, so `xs` collapses onto `btn-sm` and `xl` collapses onto `btn-lg`. `isLoading`/`isDisabled`/`iconLeading`/`iconTrailing` are the component's own props layered on top for a consistent loading-spinner/disabled/icon API across the app.
 
 ### Inputs
 
-- Background: `bg-surface` in light mode, dark surface in dark mode (Untitled UI `Input`/`Textarea`/`Select` in `src/components/base/{input,textarea,select}`)
-- Border: `border-border-warm` default, coral border + ring on focus (`border-accent`, `ring-accent/30`)
-- Radius: `12px` (`rounded-md`)
-- Error: rose border with rose-tinted fill
+- `Input`/`InputBase` (`src/components/base/input/input.tsx`): Bootstrap `.form-control` (`.form-control-sm` for the compact size), with an optional leading `lucide-react` icon absolutely positioned inside the field and `AlertCircle` shown on `isInvalid`. `Input` adds a wired label (`Label` sub-component) and hint/error text (`HintText`) above/below the bare field.
+- `Textarea` (`src/components/base/textarea/textarea.tsx`) mirrors the same pattern on Bootstrap's `.form-control` applied to a `<textarea>`.
+- `Select`/`SelectItem` (`src/components/base/select/select.tsx`): a **native** `<select>` styled with Bootstrap's `.form-select`/`.form-select-sm` — no custom listbox, popover, or keyboard-nav layer. `SelectItem` renders a plain `<option>`; its `icon`/`supportingText` props exist only for prior-API compatibility and are silently ignored (not renderable inside a native `<option>`).
+- Radius/border/focus styling all comes from Bootstrap's own `.form-control`/`.form-select` rules, which inherit the coral `$primary` focus ring and the brand radius scale from the Sass overrides — no bespoke `border-accent`/`ring-accent` classes exist anymore.
+- Error state: `isInvalid` adds Bootstrap's `.is-invalid` class, which drives the red border/focus-ring and the leading `AlertCircle` icon.
+
+### Checkboxes, Radios, Toggles
+
+All three (`src/components/base/{checkbox,radio-buttons,toggle}`) are labeled wrappers around Bootstrap's native form-check pattern: `Checkbox`/`RadioButton` render `.form-check` + `.form-check-input`/`.form-check-label`; `Toggle` renders the same with `.form-switch` and `role="switch"` for the on/off track+thumb look. Each also exports a bare, unlabeled `*Base` variant (`CheckboxBase`/`RadioButtonBase`/`ToggleBase`, `readOnly`+`tabIndex={-1}`+`aria-hidden`) for decorative/preview contexts that don't need a real interactive control — none of these use Bootstrap's own JS.
 
 ### Tags, Badges, Pills
 
-- Pill shape (fully rounded), uppercase labels for status chips, sentence case for decorative tags
-- `Pill` (`src/components/base/badges/pill.tsx`): decorative coral/purple/gold category variants plus semantic success/warning/error/info variants, optional leading dot indicator, optional dismissible chip
-- Role badges use accent/gold/emerald translucent backgrounds matching `ROLE_ACCENT`
-- Status chips follow: Enrolled (emerald), Pending (amber), Dropped (rose), Waitlisted (cyan)
+- `Pill` (`src/components/base/badges/pill.tsx`): Bootstrap `.badge.rounded-pill`, colored via `text-bg-*` utilities for the semantic variants (`success`/`warning`/`error`/`info` → `text-bg-success`/`text-bg-warning`/`text-bg-danger`/`text-bg-info`) and `coral` (→ `text-bg-primary`) for the brand accent. `purple`/`gold` — outside Bootstrap's default theme colors — use the hand-written `.bg-purple`/`.bg-gold` utility classes with `text-dark`. `neutral` falls back to `text-bg-light`.
+- `uppercase` prop for status-chip labels vs. normal case for decorative/category tags.
+- `dot` prop swaps the tinted-pill-body look for a neutral `text-bg-light` pill with a small solid-color leading dot instead (so the pill body itself stays neutral while a colored dot still communicates the category/status).
+- `onRemove` turns the pill into a dismissible chip with a trailing close (×) button.
+- Status chips follow: Enrolled (`success`), Pending (`warning`), Dropped (`error`), Waitlisted (`info`).
 
 ### Tables
 
-- Dense admin/instructor grids (audit log, user directory, roster overviews) use `@tanstack/react-table`'s headless row model (sorting, pagination) driving the restyled Untitled UI `src/components/application/table/table.tsx` markup — MUI X `DataGrid` has been fully removed
-- Header cells: uppercase, muted, sortable via chevron indicator
-- Body cells: secondary text, `bg-surface` rows
-- Loading state: skeleton bars; empty state: dashed-border panel with calm, specific copy (e.g. "No students found")
+`Table`/`TableCard` (`src/components/application/table/table.tsx`) are Bootstrap `.table`/`.card` wrappers around `@tanstack/react-table`'s headless row model — the component only renders the markup it's handed; sorting/pagination state is owned by each consuming page (`useState` + `.localeCompare()`/numeric comparators, driven by clicking a `TableHead`'s chevron), not a shared `SortDescriptor` API. `TableRowActionsDropdown` composes the shared `Dropdown` compound component with a kebab (`MoreVertical`) trigger for per-row actions.
+
+- Header cells (`TableHead`): uppercase, muted (`text-secondary small text-uppercase`), sortable via a chevron indicator wired up by the consuming page.
+- Body cells: secondary text, `bg-surface` rows.
+- Loading state: skeleton bars (`Skeleton.tsx`); empty state: dashed-border panel with calm, specific copy (e.g. "No students found").
 
 ### Empty States
 
@@ -203,33 +225,36 @@ Labels should describe the academic action, not the database shape.
 
 ## Navigation
 
-### Top Bar (desktop)
+### Top Navbar (all breakpoints)
 
-`fixed inset-x-0 top-0 z-40`, `hidden md:flex`, `h-14`, invariant `bg-ink`. Spans the full viewport width, sitting above both the icon rail and the main content — stays constant regardless of the rail's collapsed/expanded state (matching the reference: Supabase's own dashboard keeps one persistent top bar while its left rail collapses/expands independently beneath it). Contains the "DevSched" logo + wordmark (left, navigates home) and, on the right, the Notifications bell (`NotificationsButton` with a `dark` variant) plus the profile avatar/dropdown (`ProfileMenu` with a `dark` variant) — mirroring Supabase's own top-right cluster. Desktop-only; mobile keeps its existing per-page header with light-themed instances of both (`NotificationsButton`/`ProfileMenu` without the `dark` variant), so neither is ever duplicated on screen at any one breakpoint.
+`<nav className="navbar navbar-dark bg-dark fixed-top px-3">` (`src/components/Layout.tsx`), fixed `height: 56px`, `z-index: 1040`, invariant ink background. Renders at every breakpoint (not desktop-only): a mobile-only hamburger button (`d-md-none`, opens the offcanvas panel) on the far left, the "DevSched" logo + wordmark next to it (navigates home), and on the right a `NotificationsButton` (bell icon + pulsing unread badge) plus `ProfileMenu` (avatar chip + name/role, `d-none d-sm-flex` on the text portion). This is the single, only place either control renders — there is no separate mobile-only per-page header instance of the bell/avatar anymore, eliminating the old duplicate-rendering concern entirely rather than gating it with responsive classes.
 
-### Icon Rail (desktop)
+### Desktop Sidebar
 
-The icon rail is the most persistent brand anchor, replacing the old wide labeled sidebar. It expands in place on hover rather than opening a separate flyout.
+`<aside data-role={role} className="d-none d-md-flex flex-column bg-dark overflow-y-auto flex-shrink-0 p-2" style={{ width: 240 }}>` (`src/components/Layout.tsx`), visible from the `md` breakpoint up.
 
-- `fixed left-0`, spanning from below the top bar (`top-14`) to the bottom of the viewport, invariant `bg-ink` (`#151313`) in both light and dark theme — it does not flip with the app's own light/dark toggle. Positioned outside normal document flow so its hover-expand overlays the page instead of reflowing it; the main content area reserves a permanent `md:ml-12 md:mt-14` regardless of hover state (offset for both the rail's collapsed width and the top bar's height).
-- Collapsed: `48px` (`w-12`) wide, icon-only, grouped by section (e.g. student: Main/Academic) with hairline dividers between groups. Each icon has an `aria-label` plus a CSS group-hover/group-focus-visible tooltip (no extra dependency). Row buttons are `32px` (`h-8 w-8`) with `20px` (`h-5 w-5`) icons — measured to match Supabase dashboard's own collapsed sidebar exactly (`w-12` shell, `32×32` buttons, `20×20` icons), which runs noticeably narrower than this rail's original `76px`/`44px` sizing.
-- Spacing: rail shell `py-2` (8px top/bottom), row list `px-2` (8px each side, matching Supabase's 8px inset around the same 32px buttons) with no extra vertical padding of its own; rows are spaced with a `gap-1` (4px) flex gap, and a group-boundary divider adds `my-1` (4px top/bottom margin) on top of that gap for a ~17px total break between groups — all measured off Supabase's own row/divider spacing rather than guessed. Previously the rail carried a much heavier `py-4` shell inset plus its own `py-1` row-list padding (~24px before the first icon vs. Supabase's ~8px equivalent), which read as visibly over-padded next to the reference. Expanded-state rows use `gap-0.5` (2px) between the fixed 32px icon column and the label — because the icon column is wider than the icon glyph itself (centered 20px icon in a 32px box, a deliberate leftover from the fixed-width-clipped-by-ancestor animation technique below), a naive `gap-3` (12px) stacked on top of that box slop produced an 18px visual gap between icon and label vs. Supabase's measured 8px; `gap-0.5` cancels the box slop back down to the same 8px.
-- **Hover-to-expand** (`src/components/Layout.tsx`, `handleRailHoverEnter`/`handleRailHoverLeave`): hovering anywhere on the rail widens it to `208px` (`w-52`) immediately, revealing each icon's label and the section title text above each group — also matched to Supabase's measured hover-expanded width (`--sidebar-width: 13rem`). Leaving the rail schedules a collapse after a 250ms grace period (cancelled if the cursor re-enters in time), so briefly crossing a gap or moving within the rail never causes a flicker. No dedicated click trigger — hover is the only way to expand it on desktop; mobile is unaffected (uses the separate hamburger/BottomNav "More" triggers into the off-canvas drawer below).
-- **Active route ("bookmark" style)**: no solid filled pill. A `3px` accent-colored bar (role accent — coral/gold/emerald) sits flush against the rail's true left edge (positioned via a `left:-8px` offset that cancels the row list's own `px-2` inset, landing exactly at the rail's border edge — verified it lands inside the row list's `overflow-x-hidden` boundary, not clipped), vertically inset (`top-1.5 bottom-1.5`) for a rounded nub/tab look. The row itself gets a subtle accent-tinted wash (`accent.softBg`, e.g. `bg-accent/12`) and the icon/label switch to full-opacity white — same treatment collapsed or expanded, so the active tab is visible even icon-only.
-- No logo mark and no Sign Out control inside the rail itself — the logo lives solely in the top bar above it, and Sign Out lives solely in the `ProfileMenu` dropdown (also in the top bar); duplicating either in the rail was removed as part of a nav-wide de-dup pass.
-- **Animation technique**: only the rail's own `width` is transitioned (`transition-[width] duration-200`) — every row inside (`RailLink`) is a fixed `w-52` (208px, matching the expanded rail width exactly) regardless of collapsed/expanded state, with the icon pinned in a static 32px-wide leading column; the rail's `overflow-hidden` is what visually reveals/hides the label as the rail's width animates. This avoids animating width on ~15-20 individual nav rows in sync with the rail (each recomputing its own internal flex layout every frame), which was visibly less smooth than a single-element width transition composited against static-size, clipped content — matching how Supabase's own dashboard sidebar animates (verified live). Each label's opacity is gated by `expanded` with no transition of its own, so the collapsed state never leaks a sliver of text past the icon column.
+- **Fixed width, always expanded** — 240px, icon + label shown together at all times. The old hover-to-expand rail (48px collapsed → 208px on hover, with a 250ms leave-grace-period and a "bookmark"-style left accent tab for the active route) was removed entirely as part of the Bootstrap rebuild; the coordinator's stated rationale was that a fixed always-expanded sidebar is simpler to build and defend than a hover-driven animated rail, "per the ground-up Bootstrap rebuild."
+- Composed from `SidebarSection` (an uppercase, letter-spaced group title plus its `SidebarLink` rows) — the direct replacement for the old `RailGroup`/`RailLink` pair. Each `SidebarLink` renders inside `NavLink`, resolving its query-string-aware destination via `resolveNavTo()`/`getCurrentTab()` (`src/components/navConfig.ts`).
+- **Active route styling**: `nav-link d-flex align-items-center gap-2 px-3 py-2 rounded-2 mb-1`, and when active, `active bg-primary text-white` — a solid coral pill fill matching Bootstrap's own `.nav-link.active` convention, not the old soft-tint "bookmark" edge-tab treatment.
+- Each row shows a leading `lucide-react` icon (`size={18}`), the label (`text-truncate`), and — for the `/tasks` link only — a task-count badge (`badge rounded-pill bg-white bg-opacity-25`).
+- No logo mark and no Sign Out control inside the sidebar itself — the logo lives solely in the top navbar above it, and Sign Out lives solely in the `ProfileMenu` dropdown (also in the top navbar).
+- No collapsed state exists to animate, so there is no width transition, no clipped-label leak-guard, and no per-row layout-thrash concern to manage — the entire animation-performance mechanic documented for the old hover-rail no longer applies.
 
-### Off-Canvas Panel (mobile only)
+### Mobile Offcanvas Panel
 
-One `<aside id="nav-panel">` (`src/components/Layout.tsx`), `md:hidden` — full-screen drawer triggered by the header hamburger button or `BottomNav`'s "More" button. Full labeled nav + user card + Sign Out, dimmed backdrop, closes on backdrop click or Escape. No longer used by desktop, which expands the rail itself in place instead (see above).
+`.offcanvas.offcanvas-start.show` + a hand-rendered `.offcanvas-backdrop.show` (`src/components/Layout.tsx`), `280px` wide, `bg-dark text-white`, `md:hidden`. Rendered conditionally from a plain `sidebarOpen` React boolean — **not** Bootstrap's own JS offcanvas plugin — triggered by the navbar hamburger or `BottomNav`'s "More" button.
+
+- Header: DevSched icon + wordmark, a role badge (`badge bg-white bg-opacity-25`, e.g. "Instructor"), and a close button (`.btn-close.btn-close-white`).
+- Body: the same `SidebarSection`/`SidebarLink` nav rows as the desktop sidebar (rendered via the shared `navSections()` closure so the two never drift), followed by a bottom "profile" button showing the user's avatar-initials circle, display name, role subtitle, and — for students only — their enrolled course/year/section.
+- Closes on backdrop click, the panel's own close button, or automatically on route change (`queueMicrotask(() => setSidebarOpen(false))` inside a `useEffect` keyed on `location.pathname`/`location.search`).
 
 ### Profile Menu
 
-`ProfileMenu` (`src/components/Layout.tsx`) — an avatar chip that opens a `Dropdown` (`src/components/base/dropdown/dropdown.tsx`, React Aria `MenuTrigger`/`Popover`/`Menu`) anchored bottom-right: a header block with the user's name and email, then Profile / Preferences / Help (each with an icon), a divider, then Sign Out. Rendered twice — once in the desktop top bar (`dark` variant, white text/transparent hover matching the ink bar) and once in the mobile-only per-page header (light variant, unchanged from before) — same shared component, never duplicated at any one breakpoint. Replaces the old direct-navigate-on-click behavior and the off-canvas panel's user profile card, which was removed from the desktop rail's expanded state to keep it a lean nav-only surface — the user card still exists in the mobile drawer.
+`ProfileMenu` (defined inline in `src/components/Layout.tsx`) — an avatar-chip trigger that opens `Dropdown` (`src/components/base/dropdown/dropdown.tsx`), a **hand-built compound component** (`Dropdown.Root`/`.Trigger`/`.Popover`/`.Menu`/`.Item`/`.Separator`/`.DotsButton`) that manages its own open state, outside-pointerdown-to-close, and Escape-to-close via plain `useState`/`useEffect` — it is neither React Aria's `MenuTrigger`/`Popover`/`Menu` (fully removed) nor Bootstrap's own JS dropdown plugin (deliberately simpler to reason about than coordinating `data-bs-*` attributes across a multi-piece React tree, per the component's own doc comment). The popover shows a header block with the user's name and email, then Profile / Preferences / Help (each with a `lucide-react` icon) via `Dropdown.Item`, a `Dropdown.Separator`, then Sign Out. Rendered exactly once, in the top navbar, for every breakpoint — no separate desktop/mobile variant.
 
 ### Bottom Nav (mobile)
 
-`src/components/BottomNav.tsx`, `md:hidden`, fixed to the bottom of the viewport. 4 primary role-scoped destinations (icon + label + badge where applicable) chosen as the most-used per role, plus a trailing "More" button opening the off-canvas panel for the remaining destinations. Deliberately excludes a notifications tab: the per-page header's notification bell (`NotificationsButton`) is a permanent, always-visible fixture on every mobile screen, so a duplicate `/notifications` destination in the dock would be redundant — removed along with the now-dead `unreadCount` badge plumbing it required.
+`src/components/BottomNav.tsx`, `d-md-none fixed-bottom`, `z-index: 1040`. 4 primary role-scoped destinations (icon + label + badge where applicable, e.g. task count) chosen as the most-used per role, plus a trailing "More" button that opens the same offcanvas panel as the navbar hamburger for the remaining destinations. Active-state styling uses the `ROLE_ACCENT` helper's `softBg`/`softFg` classes (Bootstrap `bg-*`/`text-*` pairs). Deliberately excludes a notifications tab: the navbar's notification bell is a permanent, always-visible fixture at every breakpoint, so a duplicate `/notifications` destination in the dock would be redundant.
 
 ### Role-Specific Nav
 
@@ -240,7 +265,7 @@ Student sections:
 
 Instructor sections:
 
-- Instructor: Dashboard, Courses, My Students, Assignments, Group Projects, Calendar, Course Schedule
+- Instructor: Dashboard, Courses, My Students, Calendar, Course Schedule
 
 Admin sections:
 
@@ -248,66 +273,67 @@ Admin sections:
 
 ## Motion & Ambient Background
 
-- **Ambient background** (`src/components/AmbientBackground.tsx`, `.ambient-bg`/`.ambient-blob*` in `index.css`): three softly blurred gradient blobs (coral / gold / plum, recolored from the old maroon/gold/navy trio), mounted once at the app root (`App.tsx`, outside `<Routes>`) so they persist across navigation instead of restarting. Each blob drifts on its own independent `translate`+`scale` keyframe loop for ambient idle motion. Fixed, `z-index: -1`, `pointer-events: none`. Frozen under `prefers-reduced-motion: reduce`.
-- **Route transitions**: none — `<Outlet />` renders directly inside `Layout.tsx` with no crossfade or height-tween wrapper. Route swaps used to run through a `framer-motion` `AnimatePresence` scale/opacity crossfade (0.28s) plus a `ResizeObserver`-driven height tween (`AnimateHeight.tsx`, now deleted) so the page didn't "snap" between differently-sized routes; in practice this made every navigation visibly grow/shrink and settle instead of feeling instant, unlike Supabase's dashboard (the explicit reference for this app's nav chrome), where pages swap immediately with no animated resize. Removed both in favor of a plain instant DOM swap — the browser's own reflow is faster and reads as "instant load," matching the reference.
-- **Tab transitions** (`src/components/TabTransition.tsx`): same crossfade treatment for in-page tab/view switches that don't go through the router.
+- **Ambient background** (`src/components/AmbientBackground.tsx`, `.ambient-bg`/`.ambient-blob*` in `src/index.scss`): three softly blurred gradient blobs (coral / gold / plum), mounted once at the app root (`App.tsx`, outside `<Routes>`) so they persist across navigation instead of restarting. Each blob drifts on its own independent `translate`+`scale` keyframe loop for ambient idle motion. Fixed, `z-index: -1`, `pointer-events: none`. Pure CSS animation (no framer-motion) — cheap, and frozen under `prefers-reduced-motion: reduce`. Ported 1:1 across the Bootstrap rebuild; unchanged in mechanism and markup from the pre-migration version.
+- **Route transitions**: none — `<Outlet />` renders directly inside `Layout.tsx` with no crossfade or height-tween wrapper. Pages swap immediately with no animated resize, matching the reference (Supabase's dashboard) this app's nav chrome was originally benchmarked against — this was already true before the Bootstrap rebuild and remains true.
+- **Tab transitions** (`src/components/TabTransition.tsx`): `framer-motion`'s `AnimatePresence`/`motion.div` crossfade+scale (0.28s, `ease: [0.2, 0, 0, 1]`) for in-page tab/view switches that don't go through the router (query-param tabs on the instructor/admin dashboards). Gated behind `useReducedMotion()`. `framer-motion` is a JS animation library orthogonal to the CSS-framework swap, so this component was untouched by the Bootstrap migration.
 
 ## PWA & Offline Support
 
-DevSched is a true installable PWA (`vite-plugin-pwa`, Workbox `generateSW` strategy), rebuilt in Phase 4 to replace the prior silent-autoUpdate/no-offline-UX setup with explicit, brand-consistent install/update/offline surfaces.
+DevSched is a true installable PWA (`vite-plugin-pwa`, Workbox `generateSW` strategy). This infrastructure layer is CSS-framework-independent and was not materially affected by the Bootstrap rebuild — surfaces that render UI (banners, toasts) were re-skinned onto the new `Card`/`Button` wrappers but keep the same behavior.
 
-- **Service worker registration** (`src/components/UpdateToast.tsx`): `registerType: 'prompt'` (was `autoUpdate`) — the SW never swaps itself in without the user's consent. Registered via the React-idiomatic `useRegisterSW` from `virtual:pwa-register/react`; this import-based registration means `vite-plugin-pwa` does **not** emit a standalone `dist/registerSW.js` (confirmed in plugin source) — only `manifest.webmanifest` and `sw.js` are the expected build artifacts. `onRegisteredSW` polls `registration.update()` hourly so long-lived tabs still learn about new deploys.
+- **Service worker registration** (`src/components/UpdateToast.tsx`): `registerType: 'prompt'` — the SW never swaps itself in without the user's consent. Registered via the React-idiomatic `useRegisterSW` from `virtual:pwa-register/react`; this import-based registration means `vite-plugin-pwa` does **not** emit a standalone `dist/registerSW.js` — only `manifest.webmanifest` and `sw.js` are the expected build artifacts. `onRegisteredSW` polls `registration.update()` hourly so long-lived tabs still learn about new deploys.
 - **Update-available toast** (`UpdateToast.tsx`): sonner toast with a "Reload" action calling `updateServiceWorker(true)`; stays open (`duration: Infinity`) until the user acts or dismisses. A separate one-shot "ready to work offline" success toast fires the first time precaching completes.
-- **Install prompt** (`src/components/InstallPrompt.tsx`): custom `Card`-based "Add to Home Screen" banner, fixed bottom (`bottom-24` mobile to clear `BottomNav`, `bottom-6 right-6` desktop). Intercepts `beforeinstallprompt` on Chrome/Edge/Android and replays it from the in-brand `Install` button so the OS mini-infobar never appears unprompted. iOS Safari never fires that event, so `isIos()` (UA sniff) shows a static "Tap Share, then Add to Home Screen" instruction instead. Suppressed entirely in standalone/installed mode (`display-mode: standalone` or `navigator.standalone`); dismissal persists via `localStorage['devsched-install-dismissed']` and is also set permanently on `appinstalled`.
-- **Offline indicator** (`src/components/OfflineIndicator.tsx`, `src/hooks/useOnlineStatus.ts`): `useSyncExternalStore` hook tracking `navigator.onLine` plus `online`/`offline` window events. Renders a persistent pill (`top-3` centered, amber, `WifiOff` icon) for the entire duration the browser is offline, plus a one-shot sonner toast on each online↔offline transition. Standalone component (not wired into `Layout.tsx`) so it renders identically across every role shell.
-- **Offline fallback route** (`src/pages/Offline.tsx` at `/offline`): Workbox `navigateFallback: '/index.html'` (with `navigateFallbackDenylist: [/^\/api/]` so Supabase calls never get swallowed) serves the precached SPA shell for any offline navigation the SW can't resolve from cache — Workbox's `createHandlerBoundToURL` requires an exact precache key, and `/offline` itself is only a client-side route, not a literal cached file, so the fallback target must be the real precached `index.html`. `CatchAllRedirect` (`src/App.tsx`) then routes any unmatched path to `/offline` (instead of `/auth`) whenever `navigator.onLine` is false, restoring the friendly branded page for genuinely uncached destinations. Pages already visited stay reachable via the Supabase `NetworkFirst` runtime cache and static precache regardless.
-- **Manifest** (`vite.config.ts`): `theme_color: '#ff5734'` (coral), `background_color: '#f7f7f5'` (canvas), `id: '/'`, `categories: ['education', 'productivity']`. Icons include a dedicated 512×512 `maskable` entry (`public/DevSchedIcon-maskable.png` — `DevSchedIcon.png` centered at 55% scale on a white safe-zone background) alongside the existing `any`-purpose set. `shortcuts` (My Tasks → `/tasks`, Calendar → `/calendar`, Notifications → `/notifications`) and `screenshots` (desktop `1280x800` wide, mobile `390x844` narrow) populate the native install UI.
-- **iOS meta tags & splash screens** (`index.html`): `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style: black-translucent`, `apple-mobile-web-app-title`, plus dynamic `theme-color` split by `prefers-color-scheme`. Six `apple-touch-startup-image` links (`public/splash/*.png`, generated from `DevSchedIcon.png` centered on the canvas color) cover the common iPhone SE/standard/Pro/Pro Max and iPad 11"/12.9" portrait dimensions via precise `device-width`/`device-height`/`-webkit-device-pixel-ratio` media queries.
-- **Precaching** (`vite.config.ts` Workbox `globPatterns`): extended to `woff,woff2` so the self-hosted Kodchasan font files (`@fontsource/kodchasan`) are precached alongside JS/CSS/HTML/images — text stays in-brand even on the first offline load, not swapped to a fallback system font.
+- **Install prompt** (`src/components/InstallPrompt.tsx`): `Card`-based "Add to Home Screen" banner, fixed bottom (clears `BottomNav` on mobile, bottom-right on desktop). Intercepts `beforeinstallprompt` on Chrome/Edge/Android and replays it from the in-brand Install button so the OS mini-infobar never appears unprompted. iOS Safari never fires that event, so a UA sniff shows a static "Tap Share, then Add to Home Screen" instruction instead. Suppressed entirely in standalone/installed mode; dismissal persists via `localStorage['devsched-install-dismissed']` and is also set permanently on `appinstalled`.
+- **Offline indicator** (`src/components/OfflineIndicator.tsx`, `src/hooks/useOnlineStatus.ts`): `useSyncExternalStore` hook tracking `navigator.onLine` plus `online`/`offline` window events. Renders a persistent pill (amber, `WifiOff` icon) for the entire duration the browser is offline, plus a one-shot sonner toast on each online↔offline transition. Standalone component (not wired into `Layout.tsx`) so it renders identically across every role shell.
+- **Offline fallback route** (`src/pages/Offline.tsx` at `/offline`): rendered outside `Layout`/`ProtectedRoute` — no sidebar, offcanvas panel, or navbar. Workbox `navigateFallback: '/index.html'` (with `navigateFallbackDenylist: [/^\/api/]` so Supabase calls never get swallowed) serves the precached SPA shell for any offline navigation the SW can't resolve from cache. `CatchAllRedirect` (`src/App.tsx`) routes any unmatched path to `/offline` (instead of `/auth`) whenever `navigator.onLine` is false. Pages already visited stay reachable via runtime-cached routes.
+- **Manifest** (`vite.config.ts`): `theme_color: '#ff5734'` (coral), `background_color: '#f7f7f5'` (canvas), `id: '/'`, `categories: ['education', 'productivity']`. Icons include a dedicated 512×512 `maskable` entry alongside the existing `any`-purpose set. `shortcuts` (My Tasks → `/tasks`, Calendar → `/calendar`, Notifications → `/notifications`) and `screenshots` (desktop `1280x800` wide, mobile `390x844` narrow) populate the native install UI.
+- **iOS meta tags & splash screens** (`index.html`): `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style: black-translucent`, `apple-mobile-web-app-title`, plus dynamic `theme-color` split by `prefers-color-scheme`. Six `apple-touch-startup-image` links cover the common iPhone SE/standard/Pro/Pro Max and iPad 11"/12.9" portrait dimensions.
+- **Precaching** (`vite.config.ts` Workbox `globPatterns`): extended to `woff,woff2` so the self-hosted Kodchasan font files are precached alongside JS/CSS/HTML/images — text stays in-brand even on the first offline load, not swapped to a fallback system font.
 
 ## Push Notifications
 
-DevSched supports true Web Push (VAPID-based), delivered even when the app/tab is fully closed — not just an in-app inbox. This is a named thesis requirement (Personalized Task Management Module: "receive timely push and email notifications"; Objective 3: "automated notifications"); only the push channel is implemented so far — **email is not yet built** and should not be claimed as complete until a follow-up adds it.
+DevSched supports true Web Push (VAPID-based), delivered even when the app/tab is fully closed — not just an in-app inbox. This is a named thesis requirement (Personalized Task Management Module: "receive timely push and email notifications"; Objective 3: "automated notifications"); only the push channel is implemented so far — **email is not yet built** and should not be claimed as complete until a follow-up adds it. This is a Supabase/Edge-Function/Postgres feature area and is unaffected by the frontend CSS-framework migration.
 
-- **Opt-in UX**: a dismissible `Card` banner (`src/components/NotificationPermissionPrompt.tsx`, mirrors `InstallPrompt.tsx`'s exact structural pattern) prompts once per browser, suppressed once permission is `granted`/`denied`, unsupported, or previously dismissed (`localStorage['devsched-notif-prompt-dismissed']`, UI-chrome dismissal only — separate from the real subscription state). A permanent "Push notifications" master toggle plus a per-type preference grid live in `/preferences` (`src/pages/Preferences.tsx`), sourced from `src/lib/notificationTypeMeta.ts`'s `NOTIFICATION_TYPE_META` (shared with `Notifications.tsx`/`RecentAlertsCard.tsx`, deduped from two previously-drifted local copies).
-- **Subscribe flow** (`src/hooks/usePushNotifications.ts`): `Notification.requestPermission()` → `registration.pushManager.subscribe()` with the VAPID public key (`VITE_VAPID_PUBLIC_KEY`) → writes the subscription to `push_subscriptions` (RLS: owner-only select/insert/delete — no update policy, so re-subscribing is a check-then-insert, not a literal upsert) and sets `notification_settings.push_enabled = true`. Gracefully no-ops on unsupported browsers (e.g. iOS Safari outside a home-screen install) instead of throwing.
-- **Delivery pipeline**: any `notifications` row insert (existing Postgres triggers, admin broadcasts, or the due-date reminder job below) fires a tracked `pg_net` trigger (`private.notify_push_webhook`, `supabase/migrations/20260810_004_push_webhook.sql`) that POSTs to the `send-push` Edge Function (`supabase/functions/send-push`) with a Vault-stored shared secret header (constant-time compared, `verify_jwt: false` since this function authenticates via that header, not a JWT — the standard pattern for webhook-triggered functions). The function resolves target user(s) (direct `user_id`, or broadcast `audience` matched against `profiles.role`), gates each on `notification_settings.push_enabled` and the per-type `prefs[type]`, then sends via `npm:web-push` using VAPID keys read from Vault through a locked-down `service_role`-only RPC (`public.get_push_vault_secret`, since `vault`/`private` schemas aren't PostgREST-exposed). Expired subscriptions (404/410 from the push service) are pruned automatically.
-- **Service worker** (`public/push-sw.js`): added via Workbox's `workbox.importScripts` (NOT a strategy switch to `injectManifest` — that would have required hand-reimplementing the already-verified precaching/offline-fallback/runtime-caching routing for a two-listener addition; `importScripts` is Workbox's own documented mechanism for exactly this case). `push` → `self.registration.showNotification()`; `notificationclick` → focuses an existing tab at the notification's URL or opens a new one.
-- **Due-date reminders** (`private.check_due_date_reminders()`, `supabase/migrations/20260810_003_due_date_reminders.sql`): deterministic (time-window, not predictive) — fires `task_due_soon` notifications 24h and 1h before a task's `due_date`, deduped per task+stage via `private.task_reminder_log` so each fires at most once. Scheduled via `pg_cron` every 15 minutes. This was a real gap: `task_due_soon` existed as a `NotificationType` since the original notifications migration but nothing had ever created one until this feature.
-- **Security**: `notification_settings` (per-type prefs, push-enabled flag) is its own table with owner-only RLS, not columns on `profiles` — `profiles`' SELECT policy is `to authenticated using (true)`, so anything added there would have been readable by every signed-in user, not just its owner. All secrets (VAPID key pair, webhook shared secret) live in Supabase Vault, never hardcoded or client-bundled (only the VAPID *public* key ships to the client, via `VITE_VAPID_PUBLIC_KEY`).
+- **Opt-in UX**: a dismissible `Card` banner (`src/components/NotificationPermissionPrompt.tsx`, mirrors `InstallPrompt.tsx`'s exact structural pattern) prompts once per browser, suppressed once permission is `granted`/`denied`, unsupported, or previously dismissed. A permanent "Push notifications" master toggle plus a per-type preference grid live in `/preferences` (`src/pages/Preferences.tsx`), sourced from `src/lib/notificationTypeMeta.ts`'s `NOTIFICATION_TYPE_META` (shared with `Notifications.tsx`/`RecentAlertsCard.tsx`).
+- **Subscribe flow** (`src/hooks/usePushNotifications.ts`): `Notification.requestPermission()` → `registration.pushManager.subscribe()` with the VAPID public key (`VITE_VAPID_PUBLIC_KEY`) → writes the subscription to `push_subscriptions` (RLS: owner-only select/insert/delete) and sets `notification_settings.push_enabled = true`. Gracefully no-ops on unsupported browsers (e.g. iOS Safari outside a home-screen install) instead of throwing.
+- **Delivery pipeline**: any `notifications` row insert fires a tracked `pg_net` trigger (`private.notify_push_webhook`) that POSTs to the `send-push` Edge Function with a Vault-stored shared secret header. The function resolves target user(s), gates each on `notification_settings.push_enabled` and the per-type preference, then sends via `npm:web-push`.
+- **Service worker** (`public/push-sw.js`): added via Workbox's `workbox.importScripts` (not a strategy switch to `injectManifest`). `push` → `self.registration.showNotification()`; `notificationclick` → focuses an existing tab at the notification's URL or opens a new one.
+- **Due-date reminders** (`private.check_due_date_reminders()`): deterministic (time-window, not predictive) — fires `task_due_soon` notifications 24h and 1h before a task's `due_date`, deduped per task+stage. Scheduled via `pg_cron` every 15 minutes.
+- **Security**: `notification_settings` is its own owner-only-RLS table, not columns on `profiles` (`profiles`' SELECT policy is readable by every signed-in user). All secrets live in Supabase Vault, never hardcoded or client-bundled (only the VAPID *public* key ships to the client).
 
 ## Route Designs
 
 ### `/auth`
 
-The auth page is a split editorial landing surface on large screens and a centered form on smaller screens, rebuilt on the shared Learnify base primitives (`Button`, `InputBase`, `Card`, `Pill`, `SegmentedControl`).
+The auth page is a split editorial landing surface on large screens and a centered form on smaller screens, built on the Bootstrap-based base primitives (`Button`, `InputBase`, `Card`, `Pill`, `SegmentedControl`).
 
 - Background: warm coral grid (`.auth-bg`, 3% lines at 48px spacing plus a faint radial glow) layered under the site-wide ambient background
-- Desktop hero (`lg:` and up): Kodchasan bold headline "Plan smarter. Deliver on time." over the plain auth-bg canvas — no photograph; the ambient blobs are the sole background motion; hidden below `lg`
-- Form width: max `400px`, panel radius bumped to `rounded-xl` (28px, hero-panel tier)
-- Form entry animation: 0.4s fade/translate up (`.auth-form-card`)
-- Mode control: `SegmentedControl` (pill variant) two-way Sign In / Register switch, full width — replaces the old ad-hoc tab buttons; the whole card (including this control) flips as one unit
-- 3D flip transition (unchanged mechanic): `framer-motion` `AnimatePresence` rotates the card ±90° on `rotateY` keyed on `mode`, direction set by which control was pressed; falls back to a plain opacity crossfade under `useReducedMotion()`
-- Demo cards: `Card` tinted variants keyed to `ROLE_ACCENT` — student=coral (`variant="coral"`), instructor=gold (`variant="gold"`), admin=emerald (`bg-emerald/8` override — Card has no built-in emerald variant), each `interactive` with a `Pill` role label and a "Click to autofill" hover hint
-- Form fields: `InputBase` with a leading lucide icon; password field keeps a manually positioned show/hide toggle inside the field
+- Desktop hero (`lg:` and up): Kodchasan bold headline "Plan smarter. Deliver on time." over the plain auth-bg canvas — no photograph; the ambient blobs are the sole background motion; hidden below `lg` (`d-none d-lg-flex`)
+- Form width: max `400px`, panel radius `rounded-4` (28px, hero-panel tier), `shadow-lg`
+- Form entry animation: a plain CSS `@keyframes` fade/translate-up (`.auth-form-card`, 0.4s), defined inline in the page rather than framer-motion
+- Mode control: `SegmentedControl` (pill variant — Bootstrap's `.btn-group`/`.btn-check` radio pattern) two-way Sign In / Register switch, full width; the whole card (including this control) flips as one unit
+- 3D flip transition (unchanged mechanic): `framer-motion`'s `AnimatePresence` rotates the card ±90° on `rotateY` (`perspective: 1200`) keyed on `mode`, direction set by which control was pressed (signup → +90°, signin → −90°); falls back to a plain opacity crossfade under `useReducedMotion()`
+- Demo cards: `Card` tinted `variant="coral"` (or an inline emerald override for admin, since `Card` has no built-in emerald variant), each `interactive` with a `Pill` role label and a "Click to autofill" hover hint
+- Form fields: `InputBase` with a leading `lucide-react` icon; password field keeps a manually positioned show/hide toggle inside the field
 - "Forgot password?" and the mode-switch footer links use `Button color="link-color"` (coral text, no chrome)
 - Social login: `Button color="secondary"` with the inline multi-color Google mark, under a centered "or continue with" divider
 - CTA: full-width `Button color="primary"` (coral) with a trailing arrow icon and a built-in loading spinner
+- Post-signup onboarding (Student ID collection step) reuses the same `rounded-4 border shadow-lg` card shell as a non-flipping panel
 
 ### `/auth/forgot-password`
 
-Standalone public route (not behind `ProtectedRoute`) that reuses the `/auth` portal's hero/card shell and owns the full email → `resetPasswordForEmail` → confirmation flow.
+Standalone public route (not behind `ProtectedRoute`, `src/pages/ForgotPassword.tsx`) that reuses the `/auth` portal's hero/card shell and owns the full email → `resetPasswordForEmail` → confirmation flow.
 
 - Same split hero / centered-form layout, `auth-bg`, and `.auth-form-card` entry animation as `/auth`
-- Static (non-flipping) `rounded-xl` panel — no mode switch, just a `Button color="link-color"` "Back to Sign In" link, headline, and a single `InputBase` email field
+- Static (non-flipping) `rounded-4` panel — no mode switch, just a `Button color="link-color"` "Back to Sign In" link, headline, and a single `InputBase` email field
 - Submit: full-width `Button color="primary"` with a mail icon and loading state
-- Confirmation state swaps the form for a centered emerald icon badge, "Check your inbox" message with the submitted email echoed back, and a `Button color="ghost"` "Back to Sign In" action
+- Confirmation state swaps the form for a centered emerald icon badge, "Check your inbox" message with the submitted email echoed back, and a "Back to Sign In" action
 
 ### `/offline`
 
-Branded PWA fallback page (`src/pages/Offline.tsx`) rendered outside `Layout`/`ProtectedRoute` — no icon rail, off-canvas panel, or top bar. Served by Workbox's `navigateFallback: '/offline'` for any navigation the service worker can't resolve while offline.
+Branded PWA fallback page (`src/pages/Offline.tsx`) rendered outside `Layout`/`ProtectedRoute` — no sidebar, offcanvas panel, or top navbar. Served by Workbox for any navigation the service worker can't resolve while offline.
 
-- Centered single-column layout on the plain canvas background: DevSched icon mark, then a `Card` panel
+- Centered single-column layout on the canvas background: DevSched icon mark, then a `Card` panel
 - `Card` contains an amber `WifiOff` icon roundel, "You're offline" heading, and calm copy noting already-visited pages stay available
 - Full-width `Button color="primary"` "Try Again" reloads the page
 
@@ -316,7 +342,7 @@ Branded PWA fallback page (`src/pages/Offline.tsx`) rendered outside `Layout`/`P
 Dashboard is a dense academic overview.
 
 - Greeting header with date and `New Task` button
-- Four stat cards in `grid-cols-2 lg:grid-cols-4`
+- Four stat cards in a responsive grid (2-up mobile, 4-up desktop)
 - Middle row: Today's Tasks and compact month calendar
 - Bottom row: schedule timeline, real group project progress, recent alerts
 - Group Project Progress lists the student's actual project memberships, task completion, and links to the native Project Workspace
@@ -327,7 +353,7 @@ Dashboard is a dense academic overview.
 Tasks is a kanban board for personal, course, and project work assigned to the signed-in user.
 
 - Header row: `Input` search field, a `SegmentedControl` context filter (All + each distinct task context), and a primary `Button` (`Add Task`) opening the composer modal
-- Composer modal: `Input` (title), `Textarea` (description), `Select`/`SelectItem` (status, priority), and the shared `DatePicker` (due date)
+- Composer modal: `Input` (title), `Textarea` (description), `Select`/`SelectItem` (status, priority), and a native `<input type="date">` (due date)
 - Board renders four drag-and-drop columns (To Do/In Progress/Under Review/Completed) as `Card`s; each card shows title, description, a priority `Pill`, relative due date, and a context badge (course/project/personal)
 - Cards assigned by an instructor (not owned by the signed-in user) render non-draggable with a "view only" hint
 - Empty columns use dashed-border panels with calm copy ("No tasks here")
@@ -339,7 +365,7 @@ Calendar is the shared `AcademicCalendar` frontend (`src/components/AcademicCale
 - Header: `SegmentedControl` (Day/Week/Month) view switch plus a primary `Button` (`Add Event`, `Add Class` for instructors) opening the event composer modal
 - Month/Week/Day views render date chips per event/task, color-coded by type (class/exam/deadline/thesis/institutional), with drag-to-reschedule for the user's own tasks
 - Sidebar `Card` shows an Event Legend (color dot + label per event type)
-- Add Event modal: `Input` (title/location), `Textarea` (description), `Select` (event type), date/time fields
+- Add Event modal: `Input` (title/location), `Textarea` (description), `Select` (event type), native `<input type="date">`/`<input type="time">` fields
 - Day cells double as drop targets and quick-add triggers for personal tasks
 
 ### Student `/projects`
@@ -358,7 +384,7 @@ Project Workspace is the native Monday-inspired collaboration surface.
 - Header starts with `Back to projects`, `Native Project Workspace`, title, owner, due date, and status pill
 - Stat strip shows progress percentage, task count, and member count
 - Main board uses four kanban columns: Backlog, Doing, Review, Done
-- Task cards show title, priority pill, description, due date, assignee, and status select for allowed users
+- Task cards show title, priority pill, description, due date (native `<input type="date">` when editable), assignee, and status select for allowed users
 - Instructor/Group Leader actions: `Add Task`, `Invite`, and Group Leader or Member role selection
 - Student actions: move assigned/group tasks and `Post Comment`
 - Right-side/secondary panels show Project Comments, Team Workload, and Activity Feed
@@ -374,18 +400,18 @@ Courses is a simple academic card catalog.
 
 ### `/courses/:courseId`
 
-Course Workspace is the native Classroom-inspired academic workspace, rebuilt on the shared Learnify base primitives (`Card`, `Pill`, `Button`, `Input`, `Textarea`, `Select`, `Checkbox`, `Avatar`, `ProgressBar`).
+Course Workspace is the native Classroom-inspired academic workspace, built on the shared base primitives (`Card`, `Pill`, `Button`, `Input`, `Textarea`, `Select`, `Checkbox`, `Avatar`, `ProgressBar`).
 
 - Header `Card` starts with `Back to courses`, a coral `Pill` course code, title, and neutral `Pill`s for year/section/instructor (plus a coral Class Code `Pill`, instructor/admin only), with a compact 3-up assignments/materials/students count strip
 - Course Stream `Card` uses bordered post articles with author, timestamp, and an uppercase type `Pill` (`info` for announcements, `purple` for discussions); instructor composer uses `Input` (title) + `Textarea` (body) + `Button` (`Publish Post`)
-- Assignments `Card` composer uses `Input` (title), `Select`/`SelectItem` (priority), and the existing `DatePicker` (due date); each assignment article shows a neutral due-date `Pill`, a semantic priority `Pill` (`priorityPillColor`: success/warning/error), and a submission-count `Pill`
-- Student view shows a semantic submission-status `Pill` (`submissionPillColor`: info/warning/success for submitted/returned/graded), grade/feedback when available, and a `Textarea` + `Button` (`Submit Assignment`) when ungraded
+- Assignments `Card` composer uses `Input` (title), `Select`/`SelectItem` (priority), and a native `<input type="date">` (due date); each assignment article shows a neutral due-date `Pill`, a semantic priority `Pill` (success/warning/error), and a submission-count `Pill`
+- Student view shows a semantic submission-status `Pill` (info/warning/success for submitted/returned/graded), grade/feedback when available, and a `Textarea` + `Button` (`Submit Assignment`) when ungraded
 - Instructor review row uses `Input` (grade), `Input` (feedback), and a `Button` (`Review`) per submission
 - Priority Matrix `Card` (instructor/admin only) lists urgent assignments and projects as linked rows with an urgency `Pill`
 - Student Progress `Card` (instructor/admin only) lists per-student assignment/project stats with a status `Pill` and a `ProgressBar` for average project completion
 - Materials `Card` composer uses `Input` (title/link) + `Textarea` (note) + `Button` (`Add Material`); materials render as simple title/link/description rows instead of a separate resource library metaphor
 - Roster `Card` shows enrolled students as `Avatar` (initials) + name/email rows
-- Course Projects `Card` composer uses `Input`, `Select`/`SelectItem` (project type, group leader), the existing `DatePicker`, and `Checkbox` rows for group member selection; each project renders a `ProgressBar` and task/member stats, linking to its `/projects/:projectId` workspace
+- Course Projects `Card` composer uses `Input`, `Select`/`SelectItem` (project type, group leader), a native `<input type="date">`, and `Checkbox` rows for group member selection; each project renders a `ProgressBar` and task/member stats, linking to its `/projects/:projectId` workspace
 - Footer `Card` labels it as a native Classroom module, not an external API integration
 
 ### Student `/progress`
@@ -394,7 +420,7 @@ Progress is a task-completion dashboard that degrades to a calm empty state when
 
 - Header: "Track your task completion and workload progress"
 - Empty state (zero tasks): dashed-border `Card` with a muted chart icon, "No tasks yet" title, and copy pointing to the next action — create a task from My Tasks, a course assignment, or a project
-- With data: four `stat-card` metrics (Completion Rate, In Progress, Pending, Events), a Task Status Overview card with a segmented completion bar plus `Pill` legend (dot variant, warning/coral/success), and a Workload Breakdown card listing each task context (Personal/Course/Project) with a `ProgressBar`
+- With data: four stat `Card` metrics (Completion Rate, In Progress, Pending, Events), a Task Status Overview card with a segmented completion bar plus `Pill` legend, and a Workload Breakdown card listing each task context (Personal/Course/Project) with a `ProgressBar`
 - Uses the same shell/card spacing as dashboard routes
 
 ### Student `/priority-matrix`
@@ -427,35 +453,35 @@ Notifications is a tabbed inbox.
 
 ### Student `/profile`
 
-Profile is a settings form plus account summary, rebuilt on the Learnify base component library.
+Profile is a settings form plus account summary, built on the shared base component layer.
 
-- Amber incomplete-profile warning banner (`rounded-lg`, `bg-amber/8`) lists exactly which required fields are missing; still gates on the same `emptyFields`/`isIncomplete` logic as before, unchanged.
-- Profile card (`Card` primitive) shows a coral gradient banner behind a circular `Avatar` (initials fallback, `size="2xl"`) filled with the signed-in user's `ROLE_ACCENT` solid color (coral/gold/emerald for student/instructor/admin) and a white `ring-4 ring-surface` border, so the same page renders correctly for all three roles.
+- Amber incomplete-profile warning banner lists exactly which required fields are missing; still gates on the same `emptyFields`/`isIncomplete` logic as before, unchanged.
+- Profile card (`Card` primitive) shows a coral gradient banner behind a circular `Avatar` (initials fallback, `size="2xl"`) filled with the signed-in user's `ROLE_ACCENT` solid color and a white ring border, so the same page renders correctly for all three roles.
 - Role badge is a `Pill` (`coral` for student, `gold` for instructor, `success`/emerald for admin, uppercase) next to the account email.
-- Personal Information card uses `Input` (leading icon, label, hint) for Full Name/Email(disabled)/Department/Student ID, and `Select`/`SelectItem` for Year Level and the admin-managed (disabled) Section field — replacing the old raw `<input>`/`<select>` + `input-field` markup.
-- Academic Summary renders the same read-only role/course/year/section/member-since/status tiles inside a `Card`, now on `rounded-md` tiles.
-- Change Password and Account Settings (Preferences/Help quick links) keep their original Supabase `auth.updateUser` flow and copy, restyled onto `Card` + `Input` + `Button` (`color="secondary"`).
-- Danger Zone keeps its own rose-tinted panel (not a `Card` variant — no destructive tint exists in the shared variant set) with a `Button color="secondary-destructive"` Delete Account action.
+- Personal Information card uses `Input` (leading icon, label, hint) for Full Name/Email(disabled)/Department/Student ID, and `Select`/`SelectItem` for Year Level and the admin-managed (disabled) Section field.
+- Academic Summary renders the same read-only role/course/year/section/member-since/status tiles inside a `Card`.
+- Change Password and Account Settings (Preferences/Help quick links) keep their original Supabase `auth.updateUser` flow and copy, on `Card` + `Input` + `Button` (`color="secondary"`).
+- Danger Zone keeps its own rose-tinted panel (Bootstrap `border-danger-subtle bg-danger-subtle`, not a `Card` variant — no destructive tint exists in the shared variant set) with a `Button color="secondary-destructive"` Delete Account action.
 
 ### Student `/preferences`
 
-Preferences is a compact settings list, rebuilt on the shared base `Toggle` component.
+Preferences is a compact settings list, built on the shared base `Toggle` component.
 
-- Rows combine an accent-tinted icon chip, title, explanatory text, and the base `Toggle` (`@/components/base/toggle/toggle`) in place of the old hand-rolled `.toggle-switch` markup — same coral track/thumb (`bg-brand-solid`, remapped to coral) either way, now sourced from the shared component library instead of a page-local duplicate.
-- `loadSettings`/`persistSettings`/`isDarkModeEnabled` (`preferencesStorage.ts`) and the dark-mode `document.documentElement.classList.toggle('dark', …)` side effect are untouched.
+- Rows combine an accent-tinted icon chip, title, explanatory text, and the base `Toggle` (`src/components/base/toggle/toggle.tsx`, Bootstrap `.form-check.form-switch`).
+- `loadSettings`/`persistSettings` (`preferencesStorage.ts`) and the dark-mode side effect are untouched in shape, but the side effect itself now sets Bootstrap's `data-bs-theme` attribute (`document.documentElement.setAttribute('data-bs-theme', isDark ? 'dark' : 'light')`) instead of toggling a `.dark` class.
 - Copy is plain and direct: currently just Dark Mode, following the same `Setting[]` shape so more rows drop in without markup changes.
 
 ### Student `/help`
 
-Help is an FAQ and shortcut reference, rebuilt on the shared `Accordion` component.
+Help is an FAQ and shortcut reference, built on the shared `Accordion` component.
 
-- FAQ list uses `Accordion`/`Accordion.Item` (`@/components/base/accordion/accordion`, React Aria disclosure group) instead of the old hand-rolled `openIndex` state + `▼` glyph — each row expands/collapses independently with the shared chevron-rotate affordance.
-- Keyboard shortcuts render as compact bordered rows (`rounded-md border border-border-cream`) with the key combo in a `Pill` (`color="neutral"`, monospace) instead of a bare `<kbd>` tag.
+- FAQ list uses `Accordion`/`Accordion.Item` (`src/components/base/accordion/accordion.tsx`) instead of the old hand-rolled `openIndex` state + `▼` glyph — each row is Bootstrap's `.accordion-item`/`.accordion-button`/`.accordion-collapse` markup, but expand/collapse state is tracked with a plain `useState` per item rather than Bootstrap's own JS collapse plugin (simpler to reason about for a handful of independent rows).
+- Keyboard shortcuts render as compact bordered rows (`rounded-2 border`) with the key combo in a `Pill` (`color="neutral"`, monospace) instead of a bare `<kbd>` tag.
 - Uses calm documentation tone rather than marketing copy.
 
 ## Instructor Frontends
 
-The instructor role keeps the same shell but swaps the sidebar identity and route set. The user card displays `Instructor User` and subtitle `DCIT 26 · Instructor`. The sidebar logo includes an `INSTRUCTOR` role badge. Instructor-specific chrome (stat-card accent numbers, icon roundels, status highlights) uses `ROLE_ACCENT.instructor` (gold) instead of the student coral; primary action buttons stay the universal coral per the shared Buttons spec.
+The instructor role keeps the same shell but swaps the sidebar identity and route set. Instructor-specific chrome (stat-card accent numbers, icon roundels, status highlights) uses the dedicated gold decorative color (`.text-gold`/`.bg-gold` / `var(--color-gold)`) instead of the student coral; primary action buttons stay the universal coral per the shared Buttons spec. Unlike the pre-Bootstrap rail, the desktop sidebar carries no persistent role badge next to the logo — role identity now surfaces via the navbar's `ProfileMenu` (name + uppercase role subtitle) and, on mobile, the offcanvas panel's header badge and footer profile button.
 
 `/instructor-dashboard?tab=…` tabs (`src/pages/InstructorDashboard.tsx`):
 
@@ -464,21 +490,21 @@ The instructor role keeps the same shell but swaps the sidebar identity and rout
 - `calendar` — `CalendarTab.tsx`, a thin wrapper reusing the shared Academic Calendar frontend, unchanged
 - `schedule` — `ScheduleTab.tsx`
 
-There is no separate `assignments` or `projects` tab. Both `tab=assignments` and `tab=projects` render the same `CourseScopedWorkNotice` (defined inline in `InstructorDashboard.tsx`) — a single gold-accented `Card` explaining that coursework and group projects now live inside each course's native Workspace, with a coral `Button` linking to `/courses` (the same rebuilt course catalog students use). The formerly separate "Assignments" tab and the "Group Projects has filter tabs (All Projects/On Track/At Risk/Delayed)…" standalone-page description below are obsolete and consolidated into this single notice.
+There is no separate `assignments` or `projects` tab. Both `tab=assignments` and `tab=projects` render the same `CourseScopedWorkNotice` (defined inline in `InstructorDashboard.tsx`) — a single gold-accented `Card` explaining that coursework and group projects now live inside each course's native Workspace, with a coral `Button` linking to `/courses` (the same course catalog students use).
 
 Observed design notes:
 
 - Dashboard (`DashboardTab.tsx`) opens with a greeting header (`Good morning/afternoon/evening, {name}` + date) and `View Calendar` / `Export Report` / `Open Courses` actions, four gold-accented stat `Card`s (Total Students/Active Tasks/Institutional Events/Sections), a rose-tinted deadline-bottleneck banner when one is detected, then a 3-up row of `WorkloadHeatmap`, `GroupProjectsOverview`, and `RecentAlertsCard`, followed by `StudentTableOverview`.
 - `WorkloadHeatmap` is a `Card`-wrapped month grid; cell intensity escalates gold → amber → coral with density, rose is reserved for detected same-day bottlenecks.
 - `GroupProjectsOverview` is a `Card`-wrapped list of the 5 most recent group projects (no filter tabs — this compact dashboard panel is not the full project catalog); each row shows a status `Pill` (success/warning/error for On Track/At Risk/Delayed) and a `ProgressBar`.
-- My Students (`StudentsTab.tsx`) is a roster search/filter surface: an `Input` search field plus a dynamic `SegmentedControl` filter row (`All Sections` + each section the instructor handles), three stat `Card`s (Total Students — coral icon roundel; Needs Attention — amber; Handled Sections — gold, matching `ROLE_ACCENT.instructor`), and a single `Card`-wrapped, sortable `@tanstack/react-table`-driven roster table (Student/Email/Section/Status columns) with `Pill` status badges (`success` Active / `warning` N overdue) and an Export CSV action in the card header.
+- My Students (`StudentsTab.tsx`) is a roster search/filter surface: an `Input` search field plus a dynamic `SegmentedControl` filter row (`All Sections` + each section the instructor handles), three stat `Card`s (Total Students — coral icon roundel; Needs Attention — amber; Handled Sections — gold), and a single `Card`-wrapped, sortable `@tanstack/react-table`-driven roster table (Student/Email/Section/Status columns) with `Pill` status badges (`success` Active / `warning` N overdue) and an Export CSV action in the card header.
 - Courses uses the same course card catalog and opens the native Course Workspace.
-- Course Schedule (`ScheduleTab.tsx`) header row: tertiary `Button` (`This Week`, refresh) + gold `Pill` week label (`Week · Mon–Fri`), plus a primary coral `Button` (`Add Schedule`) linking to `/calendar`. Below: a two-column grid — a `Card`-wrapped `Weekly Class Schedule` panel (Mon–Fri sections, gold uppercase day labels, each class row showing time/room/section with a gold `Pill`) spans 2 columns; a sidebar stacks an `Upcoming Deadlines` `Card` (amber date labels, warning `Pill` count badge, `View` links to `/calendar`) and a `Quick Actions` `Card` (tertiary `Button` list: Schedule Make-up Class, View Full Calendar, Export Schedule/.ics). Empty per-day/per-panel states use dashed-border panels with calm copy (`No classes scheduled`, `No upcoming deadlines.`).
+- Course Schedule (`ScheduleTab.tsx`) header row: tertiary `Button` (`This Week`, refresh) + gold `Pill` week label (`Week · Mon–Fri`), plus a primary coral `Button` (`Add Schedule`) linking to `/calendar`. Below: a two-column grid — a `Card`-wrapped `Weekly Class Schedule` panel (Mon–Fri sections, gold uppercase day labels, each class row showing time/room/section with a gold `Pill`) spans 2 columns; a sidebar stacks an `Upcoming Deadlines` `Card` (amber date labels, warning `Pill` count badge, `View` links to `/calendar`) and a `Quick Actions` `Card` (tertiary `Button` list: Schedule Make-up Class, View Full Calendar, Export Schedule/.ics). Empty per-day/per-panel states use dashed-border panels with calm copy (`No classes scheduled`, `No upcoming deadlines`).
 - Instructor calendar route reuses the main Academic Calendar frontend, unchanged.
 
 ## Admin Frontends
 
-The admin role uses the same icon-rail shell, with emerald as `ROLE_ACCENT.admin` (active-route pill, tab-title icon, identity accents throughout). Admin tabs are managed through `admin-dashboard?tab=...`; the tab-title row in `AdminDashboard.tsx` shows the current tab's icon (emerald) and label.
+The admin role uses the same shell, with emerald as the identity accent (active-route pill, tab-title icon, identity accents throughout). Admin tabs are managed through `admin-dashboard?tab=...`; the tab-title row in `AdminDashboard.tsx` shows the current tab's icon (emerald) and label.
 
 Observed admin tabs:
 
@@ -500,7 +526,7 @@ Reuses the shared `AcademicCalendar` frontend inside the admin shell (`admin/Cal
 
 ### Admin Class Schedules
 
-Bulk upload workflow (`admin/ScheduleTab.tsx`), rebuilt onto `Card`/`Button`/`Pill`.
+Bulk upload workflow (`admin/ScheduleTab.tsx`), built on `Card`/`Button`/`Pill`.
 
 - Bulk Schedule Upload `Card` with a dashed-border dropzone, coral upload icon roundel, `Pill` format chip (CSV), `Button` (primary) for "Choose CSV File to Upload", "Download Template" as a tertiary `Button`
 - Import result banner shows imported/skipped counts with emerald/amber icon per outcome
@@ -508,7 +534,7 @@ Bulk upload workflow (`admin/ScheduleTab.tsx`), rebuilt onto `Card`/`Button`/`Pi
 
 ### Admin Announcements
 
-Broadcast workflow (`admin/AnnouncementsTab.tsx`), rebuilt onto `Card`/`Button`/`Pill`/`Input`/`Textarea`/`Select`.
+Broadcast workflow (`admin/AnnouncementsTab.tsx`), built on `Card`/`Button`/`Pill`/`Input`/`Textarea`/`Select`.
 
 - Header: "Push notifications, alerts, and holiday announcements to users" + "New Announcement" primary `Button`
 - Quick-compose row: 4 interactive `Card`s (Emergency Alert/Holiday Notice/Schedule Change/General Notice), each tinted to its semantic `Pill` color (error/success/warning/info) and opening the composer pre-set to that type
@@ -518,7 +544,7 @@ Broadcast workflow (`admin/AnnouncementsTab.tsx`), rebuilt onto `Card`/`Button`/
 
 ### Admin Course Oversight
 
-Administrative visibility into course workspace health (`admin/CoursesOversightTab.tsx`), rebuilt onto `Card`/`Pill`/`Input`/`Select`/`Button`.
+Administrative visibility into course workspace health (`admin/CoursesOversightTab.tsx`), built on `Card`/`Pill`/`Input`/`Select`/`Button`.
 
 - Four stat `Card`s: Courses, Enrollments, Assignments, Submissions
 - "Add Official Course Section" `Card` form: `Input`/`Select` fields, primary `Button` submit
@@ -528,7 +554,7 @@ Administrative visibility into course workspace health (`admin/CoursesOversightT
 
 ### Admin Project Oversight
 
-Administrative visibility into collaborative project health (`admin/ProjectsOversightTab.tsx`), rebuilt onto `Card`/`Pill`/`ProgressBar`.
+Administrative visibility into collaborative project health (`admin/ProjectsOversightTab.tsx`), built on `Card`/`Pill`/`ProgressBar`.
 
 - Four stat `Card`s: Projects, Members, Tasks, Done
 - Project `Card`s show owner/status, meta `Pill`s (course/type/year/section — type `Pill` distinguishes Individual=purple vs Group=coral), description, a `ProgressBar` (completion % + "Next due" label), and mini stat tiles (members/tasks/comments/updates)
@@ -537,7 +563,7 @@ Administrative visibility into collaborative project health (`admin/ProjectsOver
 
 ### Admin Overview
 
-Institutional metrics dashboard (`admin/OverviewTab.tsx`), rebuilt onto `Card`.
+Institutional metrics dashboard (`admin/OverviewTab.tsx`), built on `Card`.
 
 - Four stat `Card`s: Registered Users, Events Published, Tasks Created, Active Students — the latter three are `interactive` and jump to their related tab (Events→Calendar, Tasks→Schedule, Active Students→Courses) via the `switchTab` prop
 - Quick Actions: 3 interactive `Card`s (Add Calendar Event/Send Announcement/Upload Schedule) with a gradient icon roundel, each calling `switchTab`
@@ -545,7 +571,7 @@ Institutional metrics dashboard (`admin/OverviewTab.tsx`), rebuilt onto `Card`.
 
 ### Admin Users
 
-User directory table (`admin/UsersTab.tsx`), rebuilt onto `Card`/`Input`/`Button`; table itself already used `@tanstack/react-table` + the shared `Table` primitive since Phase 0.
+User directory table (`admin/UsersTab.tsx`), built on `Card`/`Input`/`Button`; table itself uses `@tanstack/react-table` + the shared `Table` primitive.
 
 - Stat `Card`s summarize Total Users, Students, Instructors, Admins
 - User Directory `Card`: `Input` search (leading search icon), "Export CSV" tertiary `Button`, sortable `Table` (Name/Email/Role/Department), role values as `Pill`s
@@ -553,7 +579,7 @@ User directory table (`admin/UsersTab.tsx`), rebuilt onto `Card`/`Input`/`Button
 
 ### Admin Audit Log
 
-Security/event monitoring surface (`admin/AuditLogsTab.tsx`), rebuilt onto `Card`/`Input`/`SegmentedControl`.
+Security/event monitoring surface (`admin/AuditLogsTab.tsx`), built on `Card`/`Input`/`SegmentedControl`.
 
 - Filter row: `SegmentedControl` (pill variant — All Events/Login/Logout/Failed Login/Suspicious Login) + `Input` search (by email)
 - Stat `Card`s: Total Events, Logins, Logouts, Alerts
@@ -563,11 +589,11 @@ Security/event monitoring surface (`admin/AuditLogsTab.tsx`), rebuilt onto `Card
 
 Captured mobile width: 390px.
 
-- Sidebar becomes an off-canvas drawer controlled by a hamburger button.
+- Sidebar becomes an offcanvas drawer controlled by a hamburger button.
 - Main content becomes single-column.
 - Auth page hides the desktop hero and centers the 400px form within mobile padding.
 - Dense boards and tables remain vertically stacked; kanban columns scroll horizontally where needed.
-- Stat card grids collapse from `grid-cols-4` to `grid-cols-2`.
+- Stat card grids collapse from a 4-up grid to 2-up.
 
 ## Deep Links Observed
 

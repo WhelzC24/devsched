@@ -3,14 +3,13 @@ import { useLocation } from 'react-router-dom'
 import useTasks from '../hooks/useTasks'
 import useAuth from '../hooks/useAuth'
 import { formatDistanceToNow, parseISO } from 'date-fns'
-import { parseDate } from '@internationalized/date'
-import { DatePicker } from '../components/application/date-picker/date-picker'
 import { Card } from '../components/base/card/card'
 import { Pill } from '../components/base/badges/pill'
 import { Button } from '../components/base/buttons/button'
 import { Input } from '../components/base/input/input'
 import { Textarea } from '../components/base/textarea/textarea'
 import { Select, SelectItem } from '../components/base/select/select'
+import { Label } from '../components/base/input/label'
 import { SegmentedControl } from '../components/application/tabs/segmented-control'
 import { Plus, Search, Clock, AlertCircle, CheckCircle2, User, X } from 'lucide-react'
 import {
@@ -47,21 +46,24 @@ const PRIORITY_PILL_COLOR: Record<string, 'error' | 'warning' | 'success'> = {
   low: 'success',
 }
 
+/** Clamp long text to two lines — no Bootstrap utility for this, so it's a small shared inline style. */
+const clamp2: React.CSSProperties = { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }
+
 /** Task card body — shared between the in-column card and its `DragOverlay` clone. */
 function TaskCardBody({ task }: { task: Task }) {
   return (
     <>
-      <h4 className="text-xs font-semibold text-deep-50 leading-snug mb-2 line-clamp-2">{task.title}</h4>
+      <h4 className="fw-semibold mb-2" style={{ ...clamp2, fontSize: '0.75rem', color: 'var(--color-deep-50)', lineHeight: 1.375 }}>{task.title}</h4>
 
-      {task.description && <p className="text-[11px] text-deep-300 mb-2 line-clamp-2">{task.description}</p>}
+      {task.description && <p className="mb-2" style={{ ...clamp2, fontSize: '0.6875rem', color: 'var(--color-deep-300)' }}>{task.description}</p>}
 
-      <div className="flex items-center justify-between mt-2 pt-2 border-t border-border-cream">
-        <Pill color={PRIORITY_PILL_COLOR[task.priority] || 'neutral'} size="sm" uppercase className={task.priority === 'critical' ? 'font-bold' : undefined}>
+      <div className="d-flex align-items-center justify-content-between mt-2 pt-2 border-top" style={{ borderColor: 'var(--color-border-cream)' }}>
+        <Pill color={PRIORITY_PILL_COLOR[task.priority] || 'neutral'} size="sm" uppercase className={task.priority === 'critical' ? 'fw-bold' : undefined}>
           {task.priority ? task.priority.toUpperCase() : 'NORMAL'}
         </Pill>
         {task.due_date && (
-          <div className="flex items-center gap-1 text-[10px] text-deep-400">
-            <Clock className="h-3 w-3" />
+          <div className="d-flex align-items-center gap-1" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>
+            <Clock style={{ width: 12, height: 12 }} />
             <span>
               {formatDistanceToNow(typeof task.due_date === 'string' ? parseISO(task.due_date) : new Date(task.due_date), {
                 addSuffix: true,
@@ -71,11 +73,11 @@ function TaskCardBody({ task }: { task: Task }) {
         )}
       </div>
 
-      <div className="flex items-center gap-1.5 mt-2">
-        <div className="flex h-5 w-5 items-center justify-center rounded-full bg-accent text-[8px] font-bold text-primary-foreground">
+      <div className="d-flex align-items-center gap-2 mt-2">
+        <div className="d-flex align-items-center justify-content-center rounded-circle fw-bold flex-shrink-0" style={{ width: 20, height: 20, fontSize: '0.5rem', backgroundColor: 'var(--color-accent)', color: 'var(--color-canvas)' }}>
           {task.section_id ? 'CA' : task.project_id ? 'PT' : 'PS'}
         </div>
-        <span className="text-[10px] text-deep-400 truncate">{taskContextLabel(task)}</span>
+        <span className="text-truncate" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>{taskContextLabel(task)}</span>
       </div>
     </>
   )
@@ -231,25 +233,24 @@ export default function Tasks() {
   return (
     <div>
       {/* Header with filters */}
-      <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3 mb-5">
-        <Input
-          ref={searchRef}
-          icon={Search}
-          placeholder="Search tasks..."
-          aria-label="Search tasks"
-          value={search}
-          onChange={setSearch}
-          className="w-full xl:max-w-md"
-        />
-        <div className="flex w-full xl:w-auto flex-col sm:flex-row items-stretch sm:items-center gap-2">
+      <div className="d-flex flex-column flex-xl-row align-items-stretch align-items-xl-center justify-content-between gap-3 mb-5">
+        <div className="w-100" style={{ maxWidth: 448 }}>
+          <Input
+            ref={searchRef}
+            icon={Search}
+            placeholder="Search tasks..."
+            aria-label="Search tasks"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-100"
+          />
+        </div>
+        <div className="d-flex w-100 w-xl-auto flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2">
           <SegmentedControl
             aria-label="Filter tasks by context"
             options={contextFilterOptions}
-            selectedKeys={[filterContext ?? 'all']}
-            onSelectionChange={(keys) => {
-              const [key] = Array.from(keys)
-              setFilterContext(key === 'all' ? null : String(key))
-            }}
+            value={filterContext ?? 'all'}
+            onChange={(id) => setFilterContext(id === 'all' ? null : String(id))}
           />
           <Button
             color="primary"
@@ -257,7 +258,7 @@ export default function Tasks() {
             iconLeading={Plus}
             onClick={() => { setShowForm(true); setFormError(null) }}
             aria-label="Add new task"
-            className="justify-center sm:shrink-0"
+            className="justify-content-center flex-shrink-0"
           >
             Add Task
           </Button>
@@ -267,7 +268,8 @@ export default function Tasks() {
       {/* Create Task Modal */}
       {showForm && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm p-4"
+          className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-4"
+          style={{ zIndex: 1050, backgroundColor: 'rgba(0, 0, 0, 0.3)', backdropFilter: 'blur(4px)' }}
           onClick={() => setShowForm(false)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
@@ -280,20 +282,20 @@ export default function Tasks() {
           aria-label="Close new task dialog"
         >
           {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- purely stops the card's click from bubbling to the backdrop's close handler, not an interactive affordance */}
-          <div className="w-full max-w-lg rounded-xl border border-border-cream bg-surface p-6 shadow-xl" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-bold text-deep-50">New Task</h2>
-              <button onClick={() => setShowForm(false)} aria-label="Close" className="rounded-lg p-1.5 text-deep-400 hover:bg-surface-warm hover:text-deep-100 transition-colors">
-                <X className="h-5 w-5" />
+          <div className="w-100 rounded-4 border p-4 shadow-lg" style={{ maxWidth: 512, borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }} onClick={e => e.stopPropagation()}>
+            <div className="d-flex align-items-center justify-content-between mb-4">
+              <h2 className="fs-4 fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>New Task</h2>
+              <button onClick={() => setShowForm(false)} aria-label="Close" className="btn btn-link rounded-3 p-2" style={{ color: 'var(--color-deep-400)' }}>
+                <X style={{ width: 20, height: 20 }} />
               </button>
             </div>
 
-            <form onSubmit={handleCreate} className="space-y-4">
+            <form onSubmit={handleCreate} className="d-flex flex-column gap-3">
               <Input
                 label="Title"
                 placeholder="What needs to be done?"
                 value={formData.title}
-                onChange={(value) => setFormData(f => ({ ...f, title: value }))}
+                onChange={(e) => setFormData(f => ({ ...f, title: e.target.value }))}
                 ref={titleRef}
                 isRequired
               />
@@ -303,14 +305,14 @@ export default function Tasks() {
                 placeholder="Optional details..."
                 rows={3}
                 value={formData.description}
-                onChange={(value) => setFormData(f => ({ ...f, description: value }))}
+                onChange={(e) => setFormData(f => ({ ...f, description: e.target.value }))}
               />
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="row row-cols-2 g-3">
                 <Select
                   label="Status"
-                  selectedKey={formData.status}
-                  onSelectionChange={(key) => setFormData(f => ({ ...f, status: key as TaskStatus }))}
+                  value={formData.status}
+                  onChange={(e) => setFormData(f => ({ ...f, status: e.target.value as TaskStatus }))}
                 >
                   <SelectItem id="todo" label="To Do" />
                   <SelectItem id="in_progress" label="In Progress" />
@@ -319,8 +321,8 @@ export default function Tasks() {
                 </Select>
                 <Select
                   label="Priority"
-                  selectedKey={formData.priority}
-                  onSelectionChange={(key) => setFormData(f => ({ ...f, priority: key as TaskPriority }))}
+                  value={formData.priority}
+                  onChange={(e) => setFormData(f => ({ ...f, priority: e.target.value as TaskPriority }))}
                 >
                   <SelectItem id="low" label="Low" />
                   <SelectItem id="medium" label="Medium" />
@@ -329,19 +331,24 @@ export default function Tasks() {
                 </Select>
               </div>
 
-              <DatePicker
-                label="Due Date"
-                value={formData.due_date ? parseDate(formData.due_date) : null}
-                onChange={(newValue) => setFormData(f => ({ ...f, due_date: newValue ? newValue.toString() : '' }))}
-              />
+              <div className="d-flex flex-column gap-1 w-100">
+                <Label htmlFor="task-due-date">Due Date</Label>
+                <input
+                  id="task-due-date"
+                  type="date"
+                  className="form-control"
+                  value={formData.due_date}
+                  onChange={(e) => setFormData(f => ({ ...f, due_date: e.target.value }))}
+                />
+              </div>
 
               {formError && (
-                <div className="rounded-lg bg-rose/8 border border-rose/20 px-3 py-2 text-xs text-rose">
+                <div className="rounded-3 border px-3 py-2" style={{ fontSize: '0.75rem', color: 'var(--color-rose)', backgroundColor: 'color-mix(in srgb, var(--color-rose) 8%, transparent)', borderColor: 'color-mix(in srgb, var(--color-rose) 20%, transparent)' }}>
                   {formError}
                 </div>
               )}
 
-              <div className="flex items-center justify-end gap-2 pt-2">
+              <div className="d-flex align-items-center justify-content-end gap-2 pt-2">
                 <Button type="button" color="secondary" size="md" onClick={() => setShowForm(false)}>
                   Cancel
                 </Button>
@@ -356,18 +363,18 @@ export default function Tasks() {
 
       {/* Kanban board */}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
         {columns.map((column) => {
           const columnTasks = getColumnTasks(column.id)
           return (
             <div key={column.id} className="kanban-column">
               {/* Column header */}
-              <div className="flex items-center justify-between mb-3 px-1">
-                <div className="flex items-center gap-2">
-                  <column.icon className="h-4 w-4 text-deep-400" />
-                  <h3 className="text-xs font-bold text-deep-50 uppercase tracking-wider">{column.title}</h3>
+              <div className="d-flex align-items-center justify-content-between mb-3 px-1">
+                <div className="d-flex align-items-center gap-2">
+                  <column.icon style={{ width: 16, height: 16, color: 'var(--color-deep-400)' }} />
+                  <h3 className="fw-bold text-uppercase mb-0" style={{ fontSize: '0.75rem', letterSpacing: '0.05em', color: 'var(--color-deep-50)' }}>{column.title}</h3>
                 </div>
-                <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-surface px-1.5 text-[10px] font-bold text-deep-400">
+                <span className="d-flex align-items-center justify-content-center rounded-pill fw-bold" style={{ height: 20, minWidth: 20, padding: '0 6px', fontSize: '0.625rem', backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-400)' }}>
                   {column.count}
                 </span>
               </div>
@@ -377,7 +384,13 @@ export default function Tasks() {
                 {({ setNodeRef, isOver }) => (
                   <div
                     ref={setNodeRef}
-                    className={`space-y-2 min-h-[200px] rounded-lg transition-colors ${isOver ? 'bg-accent/5 ring-1 ring-accent/30' : ''}`}
+                    className="d-flex flex-column gap-2 rounded-3"
+                    style={{
+                      minHeight: 200,
+                      transition: 'background-color 150ms, box-shadow 150ms',
+                      backgroundColor: isOver ? 'color-mix(in srgb, var(--color-accent) 5%, transparent)' : undefined,
+                      boxShadow: isOver ? '0 0 0 1px color-mix(in srgb, var(--color-accent) 30%, transparent)' : undefined,
+                    }}
                   >
                     {columnTasks.map((task) => {
                       const editable = canEditTask(task, user?.id)
@@ -387,8 +400,8 @@ export default function Tasks() {
                             <Card
                               ref={setNodeRef}
                               noPadding
-                              className={`p-3 hover:border-accent/30 hover:shadow-md ${editable ? 'cursor-grab' : 'cursor-not-allowed opacity-80'} ${isDragging ? 'shadow-lg' : ''}`}
-                              style={style}
+                              className={`p-3 ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
+                              style={{ ...style, cursor: editable ? 'grab' : 'not-allowed', opacity: editable ? 1 : 0.8 }}
                               {...attributes}
                               {...listeners}
                               title={!editable ? 'Assigned by your instructor — view only' : undefined}
@@ -400,9 +413,9 @@ export default function Tasks() {
                       )
                     })}
                     {columnTasks.length === 0 && (
-                      <div className="rounded-lg border border-dashed border-border-warm bg-surface px-3 py-8 text-center">
-                        <p className="text-xs font-semibold text-deep-300">No tasks here</p>
-                        <p className="mt-1 text-[11px] text-deep-400">Drag a card into this column or add a new task.</p>
+                      <div className="rounded-3 border border-dashed text-center px-3 py-4" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
+                        <p className="fw-semibold mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-300)' }}>No tasks here</p>
+                        <p className="mb-0 mt-1" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-400)' }}>Drag a card into this column or add a new task.</p>
                       </div>
                     )}
                   </div>
@@ -414,7 +427,7 @@ export default function Tasks() {
       </div>
       <DragOverlay>
         {activeTask ? (
-          <Card noPadding className="p-3 cursor-grabbing shadow-lg ring-2 ring-accent/40">
+          <Card noPadding className="p-3 shadow-lg" style={{ cursor: 'grabbing' }}>
             <TaskCardBody task={activeTask} />
           </Card>
         ) : null}

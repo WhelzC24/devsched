@@ -87,18 +87,18 @@ export default function ProjectBoard({ tasks, columns, onStatusChange, renderTas
 
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
         {columns.map((column) => {
           const tasksInColumn = columnTasks(column.id)
           return (
             <div key={column.id} className="kanban-column">
               {/* Column header */}
-              <div className="mb-3 flex items-center justify-between px-1">
-                <div className="min-w-0">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-deep-50">{column.label}</h3>
-                  {column.hint && <p className="mt-0.5 truncate text-[10px] text-deep-400">{column.hint}</p>}
+              <div className="mb-3 d-flex align-items-center justify-content-between px-1">
+                <div style={{ minWidth: 0 }}>
+                  <h3 className="fw-bold text-uppercase mb-0" style={{ fontSize: '0.75rem', letterSpacing: '0.05em', color: 'var(--color-deep-50)' }}>{column.label}</h3>
+                  {column.hint && <p className="text-truncate mb-0 mt-1" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>{column.hint}</p>}
                 </div>
-                <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-surface px-1.5 text-[10px] font-bold text-deep-400">
+                <span className="d-flex align-items-center justify-content-center rounded-pill fw-bold" style={{ height: 20, minWidth: 20, padding: '0 6px', fontSize: '0.625rem', backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-400)' }}>
                   {tasksInColumn.length}
                 </span>
               </div>
@@ -108,7 +108,13 @@ export default function ProjectBoard({ tasks, columns, onStatusChange, renderTas
                 {({ setNodeRef, isOver }) => (
                   <div
                     ref={setNodeRef}
-                    className={`space-y-2 min-h-[200px] rounded-lg transition-colors ${isOver ? 'bg-accent/5 ring-1 ring-accent/30' : ''}`}
+                    className="d-flex flex-column gap-2 rounded-3"
+                    style={{
+                      minHeight: 200,
+                      transition: 'background-color 150ms, box-shadow 150ms',
+                      backgroundColor: isOver ? 'color-mix(in srgb, var(--color-accent) 5%, transparent)' : undefined,
+                      boxShadow: isOver ? '0 0 0 1px color-mix(in srgb, var(--color-accent) 30%, transparent)' : undefined,
+                    }}
                   >
                     {tasksInColumn.map((task) => (
                       <DraggableCard key={task.id} id={task.id}>
@@ -116,8 +122,8 @@ export default function ProjectBoard({ tasks, columns, onStatusChange, renderTas
                           <Card
                             ref={setNodeRef}
                             noPadding
-                            className={`p-3 cursor-grab transition-shadow hover:border-accent/30 hover:shadow-md ${isDragging ? 'cursor-grabbing shadow-lg ring-2 ring-accent/40' : ''}`}
-                            style={style}
+                            className={`p-3 ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
+                            style={{ ...style, cursor: isDragging ? 'grabbing' : 'grab' }}
                             {...attributes}
                             {...listeners}
                           >
@@ -127,8 +133,8 @@ export default function ProjectBoard({ tasks, columns, onStatusChange, renderTas
                       </DraggableCard>
                     ))}
                     {tasksInColumn.length === 0 && (
-                      <div className="rounded-lg border border-dashed border-border-warm bg-surface px-3 py-8 text-center">
-                        <p className="text-xs font-semibold text-deep-300">No cards</p>
+                      <div className="rounded-3 border border-dashed text-center px-3 py-4" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
+                        <p className="fw-semibold mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-300)' }}>No cards</p>
                       </div>
                     )}
                   </div>

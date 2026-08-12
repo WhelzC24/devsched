@@ -1,16 +1,14 @@
 import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '../../lib/supabase'
-import { Shield, ShieldAlert, LogOut, Search, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Shield, ShieldAlert, LogOut, Search, ChevronLeft, ChevronRight, ChevronUp, ChevronDown } from 'lucide-react'
 import {
   useLegacyTable as useReactTable,
   getCoreRowModel,
-  getSortedRowModel,
   getPaginationRowModel,
   type LegacyColumnDef as ColumnDef,
 } from '@tanstack/react-table/legacy'
-import { flexRender, type SortingState } from '@tanstack/react-table'
+import { flexRender } from '@tanstack/react-table'
 import { Table } from '../../components/application/table/table'
-import type { SortDescriptor } from 'react-aria-components'
 import { Skeleton } from '../../components/Skeleton'
 import { Card } from '@/components/base/card/card'
 import { Input } from '@/components/base/input/input'
@@ -25,6 +23,8 @@ type AuditLog = {
   ip_address: string | null
   created_at: string
 }
+
+type SortState = { column: string; direction: 'asc' | 'desc' } | null
 
 export default function AuditLogsTab() {
   const [logs, setLogs] = useState<AuditLog[]>([])
@@ -65,11 +65,11 @@ export default function AuditLogsTab() {
 
   const getEventDetails = (type: string) => {
     switch (type) {
-      case 'login': return { icon: LogOut, color: 'text-emerald', bg: 'bg-emerald/8', label: 'Login' }
-      case 'logout': return { icon: LogOut, color: 'text-deep-300', bg: 'bg-surface-warm/50', label: 'Logout' }
-      case 'failed_login': return { icon: ShieldAlert, color: 'text-amber', bg: 'bg-amber/8', label: 'Failed Login' }
-      case 'suspicious_login': return { icon: ShieldAlert, color: 'text-rose', bg: 'bg-rose/8', label: 'Suspicious' }
-      default: return { icon: Shield, color: 'text-deep-300', bg: 'bg-surface-warm/50', label: type }
+      case 'login': return { icon: LogOut, label: 'Login', className: 'bg-success-subtle text-success', style: {} as React.CSSProperties }
+      case 'logout': return { icon: LogOut, label: 'Logout', className: '', style: { backgroundColor: 'var(--color-surface-warm)', color: 'var(--color-deep-300)' } }
+      case 'failed_login': return { icon: ShieldAlert, label: 'Failed Login', className: 'bg-warning-subtle text-warning', style: {} as React.CSSProperties }
+      case 'suspicious_login': return { icon: ShieldAlert, label: 'Suspicious', className: 'bg-danger-subtle text-danger', style: {} as React.CSSProperties }
+      default: return { icon: Shield, label: type, className: '', style: { backgroundColor: 'var(--color-surface-warm)', color: 'var(--color-deep-300)' } }
     }
   }
 
@@ -90,8 +90,8 @@ export default function AuditLogsTab() {
       cell: ({ getValue }) => {
         const ev = getEventDetails(getValue<string>())
         return (
-          <span className={`inline-flex items-center gap-1.5 text-[10px] px-2 py-1 rounded-md ${ev.bg} ${ev.color}`}>
-            <ev.icon className="h-3 w-3" />
+          <span className={`d-inline-flex align-items-center gap-1 rounded ${ev.className}`} style={{ fontSize: '10px', padding: '0.25rem 0.5rem', ...ev.style }}>
+            <ev.icon size={12} />
             {ev.label}
           </span>
         )
@@ -101,9 +101,9 @@ export default function AuditLogsTab() {
       accessorKey: 'email',
       header: 'User',
       cell: ({ row }) => (
-        <div className="text-xs text-deep-100 leading-tight py-1">
+        <div className="py-1" style={{ fontSize: '12px', color: 'var(--color-deep-100)', lineHeight: 1.2 }}>
           {row.original.email || 'Unknown'}
-          <span className="text-[10px] text-deep-400 block">{row.original.user_id?.slice(0, 8)}...</span>
+          <span className="d-block" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{row.original.user_id?.slice(0, 8)}...</span>
         </div>
       ),
     },
@@ -116,139 +116,175 @@ export default function AuditLogsTab() {
           ? `${row.user_agent.slice(0, 60)}${row.user_agent.length > 60 ? '…' : ''}`
           : row.ip_address || '—',
       cell: ({ getValue }) => (
-        <span className="text-[10px] text-deep-300 truncate">{getValue<string>()}</span>
+        <span className="text-truncate d-inline-block" style={{ fontSize: '10px', color: 'var(--color-deep-300)', maxWidth: '260px' }}>{getValue<string>()}</span>
       ),
     },
     {
       accessorKey: 'created_at',
       header: 'Time',
       cell: ({ getValue }) => (
-        <span className="text-[10px] text-deep-400 whitespace-nowrap">{formatAuditTime(getValue<string>())}</span>
+        <span className="text-nowrap" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{formatAuditTime(getValue<string>())}</span>
       ),
     },
   ], [])
 
-  const [sorting, setSorting] = useState<SortingState>([])
+  const [sortState, setSortState] = useState<SortState>(null)
+
+  function sortValue(row: AuditLog, column: string): string {
+    switch (column) {
+      case 'event_type': return row.event_type || ''
+      case 'email': return row.email || ''
+      case 'created_at': return row.created_at || ''
+      default: return ''
+    }
+  }
+
+  const sortedFiltered = useMemo(() => {
+    if (!sortState) return filtered
+    const { column, direction } = sortState
+    const sorted = [...filtered].sort((a, b) => sortValue(a, column).localeCompare(sortValue(b, column), undefined, { numeric: true, sensitivity: 'base' }))
+    return direction === 'desc' ? sorted.reverse() : sorted
+  }, [filtered, sortState])
+
+  function toggleSort(column: string) {
+    setSortState(prev => (prev?.column === column ? (prev.direction === 'asc' ? { column, direction: 'desc' } : null) : { column, direction: 'asc' }))
+  }
 
   const table = useReactTable({
-    data: filtered,
+    data: sortedFiltered,
     columns,
-    state: { sorting },
-    onSortingChange: setSorting,
     getRowId: (row) => row.id,
     getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     initialState: { pagination: { pageSize: 25, pageIndex: 0 } },
   })
-
-  const sortDescriptor = sorting[0]
-    ? { column: sorting[0].id, direction: sorting[0].desc ? 'descending' as const : 'ascending' as const }
-    : undefined
-
-  function handleSortChange(descriptor: SortDescriptor) {
-    setSorting(descriptor.column ? [{ id: String(descriptor.column), desc: descriptor.direction === 'descending' }] : [])
-  }
 
   const { pageIndex, pageSize } = table.getState().pagination
   const pageRangeStart = filtered.length === 0 ? 0 : pageIndex * pageSize + 1
   const pageRangeEnd = Math.min((pageIndex + 1) * pageSize, filtered.length)
 
   return (
-    <div className="space-y-4">
+    <div className="d-flex flex-column gap-4">
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="d-flex flex-wrap align-items-center gap-2">
         <SegmentedControl
           variant="pill"
           options={filterTypes.map(ft => ({ id: ft, label: ft === 'all' ? 'All Events' : ft.replace(/_/g, ' ') }))}
-          selectedKeys={[logFilter]}
-          onSelectionChange={(keys) => {
-            const [next] = [...keys]
-            if (next) setLogFilter(String(next))
-          }}
+          value={logFilter}
+          onChange={(id) => setLogFilter(String(id))}
         />
-        <div className="ml-auto w-48">
-          <Input icon={Search} placeholder="Search by email..." value={logSearch} onChange={setLogSearch} />
+        <div className="ms-auto" style={{ width: '12rem' }}>
+          <Input icon={Search} placeholder="Search by email..." value={logSearch} onChange={(e) => setLogSearch(e.target.value)} />
         </div>
       </div>
 
       {/* Stats summary */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Card>
-          <div className="text-2xl font-bold text-deep-50">{totalEvents}</div>
-          <div className="text-[11px] text-deep-200">Total Events (all time)</div>
-        </Card>
-        <Card>
-          <div className="text-2xl font-bold text-emerald">{logs.filter(l => l.event_type === 'login').length}</div>
-          <div className="text-[11px] text-deep-200">Logins (recent 100)</div>
-        </Card>
-        <Card>
-          <div className="text-2xl font-bold text-deep-300">{logs.filter(l => l.event_type === 'logout').length}</div>
-          <div className="text-[11px] text-deep-200">Logouts (recent 100)</div>
-        </Card>
-        <Card>
-          <div className="text-2xl font-bold text-rose">{logs.filter(l => l.event_type === 'failed_login' || l.event_type === 'suspicious_login').length}</div>
-          <div className="text-[11px] text-deep-200">Alerts (recent 100)</div>
-        </Card>
+      <div className="row g-3">
+        <div className="col-6 col-md-3">
+          <Card>
+            <div className="fs-4 fw-bold" style={{ color: 'var(--color-deep-50)' }}>{totalEvents}</div>
+            <div style={{ fontSize: '11px', color: 'var(--color-deep-200)' }}>Total Events (all time)</div>
+          </Card>
+        </div>
+        <div className="col-6 col-md-3">
+          <Card>
+            <div className="fs-4 fw-bold text-success">{logs.filter(l => l.event_type === 'login').length}</div>
+            <div style={{ fontSize: '11px', color: 'var(--color-deep-200)' }}>Logins (recent 100)</div>
+          </Card>
+        </div>
+        <div className="col-6 col-md-3">
+          <Card>
+            <div className="fs-4 fw-bold" style={{ color: 'var(--color-deep-300)' }}>{logs.filter(l => l.event_type === 'logout').length}</div>
+            <div style={{ fontSize: '11px', color: 'var(--color-deep-200)' }}>Logouts (recent 100)</div>
+          </Card>
+        </div>
+        <div className="col-6 col-md-3">
+          <Card>
+            <div className="fs-4 fw-bold text-danger">{logs.filter(l => l.event_type === 'failed_login' || l.event_type === 'suspicious_login').length}</div>
+            <div style={{ fontSize: '11px', color: 'var(--color-deep-200)' }}>Alerts (recent 100)</div>
+          </Card>
+        </div>
       </div>
 
       {/* Table */}
       <Card>
-        <h3 className="text-sm font-bold text-deep-50 mb-1">Most Recent 100 Events</h3>
-        <p className="text-[11px] text-deep-400 mb-3">
+        <h3 className="small fw-bold mb-1" style={{ color: 'var(--color-deep-50)' }}>Most Recent 100 Events</h3>
+        <p className="mb-3" style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>
           Showing the {Math.min(logs.length, 100)} newest of {totalEvents} recorded events.
         </p>
 
         {logLoading ? (
-          <div className="space-y-2">
-            <Skeleton className="h-10 w-full rounded-lg" />
-            <Skeleton className="h-10 w-full rounded-lg" />
-            <Skeleton className="h-10 w-full rounded-lg" />
-            <Skeleton className="h-10 w-full rounded-lg" />
+          <div className="d-flex flex-column gap-2">
+            {[0, 1, 2, 3].map(i => (
+              <div key={i} style={{ height: '2.5rem' }}>
+                <Skeleton className="w-100 h-100" />
+              </div>
+            ))}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-8 text-center">
-            <Shield className="mx-auto mb-2 h-8 w-8 text-deep-400 opacity-40" />
-            <p className="text-sm font-medium text-deep-200">No audit events found</p>
-            <p className="mt-1 text-xs text-deep-400">Events matching your filters will appear here.</p>
+          <div
+            className="rounded-4 border text-center px-4 py-5"
+            style={{ borderStyle: 'dashed', borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}
+          >
+            <Shield className="mx-auto mb-2" style={{ opacity: 0.4, color: 'var(--color-deep-400)' }} size={32} />
+            <p className="fw-medium mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-200)' }}>No audit events found</p>
+            <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>Events matching your filters will appear here.</p>
           </div>
         ) : (
           <>
-            <Table aria-label="Audit log events" sortDescriptor={sortDescriptor} onSortChange={handleSortChange}>
-              <Table.Header columns={table.getHeaderGroups()[0].headers}>
-                {(header) => (
-                  <Table.Head id={header.id} allowsSorting={header.column.getCanSort()} label={header.column.columnDef.header as string} />
-                )}
+            <Table aria-label="Audit log events">
+              <Table.Header>
+                {table.getHeaderGroups()[0].headers.map((header) => {
+                  const columnId = header.column.id
+                  const canSort = header.column.getCanSort()
+                  const isSorted = sortState?.column === columnId
+                  return (
+                    <Table.Head
+                      key={header.id}
+                      onClick={canSort ? () => toggleSort(columnId) : undefined}
+                      style={canSort ? { cursor: 'pointer' } : undefined}
+                    >
+                      <span className="d-inline-flex align-items-center gap-1">
+                        {header.column.columnDef.header as string}
+                        {isSorted && (sortState!.direction === 'asc' ? <ChevronUp size={12} /> : <ChevronDown size={12} />)}
+                      </span>
+                    </Table.Head>
+                  )
+                })}
               </Table.Header>
-              <Table.Body items={table.getRowModel().rows}>
-                {(row) => (
-                  <Table.Row id={row.id} columns={row.getVisibleCells()}>
-                    {(cell) => <Table.Cell>{flexRender(cell.column.columnDef.cell, cell.getContext())}</Table.Cell>}
+              <Table.Body>
+                {table.getRowModel().rows.map((row) => (
+                  <Table.Row key={row.id}>
+                    {row.getVisibleCells().map((cell) => (
+                      <Table.Cell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</Table.Cell>
+                    ))}
                   </Table.Row>
-                )}
+                ))}
               </Table.Body>
             </Table>
-            <div className="mt-3 flex items-center justify-between gap-3 border-t border-border-cream pt-3">
-              <span className="text-[11px] text-deep-400">
+            <div className="mt-3 d-flex align-items-center justify-content-between gap-3 border-top pt-3">
+              <span style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>
                 Showing {pageRangeStart}–{pageRangeEnd} of {filtered.length} events
               </span>
-              <div className="flex items-center gap-1.5">
+              <div className="d-flex align-items-center gap-2">
                 <button
                   onClick={() => table.previousPage()}
                   disabled={!table.getCanPreviousPage()}
-                  className="flex h-7 w-7 items-center justify-center rounded-md border border-border-cream text-deep-300 transition-colors hover:text-deep-50 disabled:opacity-40 disabled:hover:text-deep-300"
+                  className="btn btn-sm btn-outline-secondary d-flex align-items-center justify-content-center p-0"
+                  style={{ width: '1.75rem', height: '1.75rem' }}
                 >
-                  <ChevronLeft className="h-3.5 w-3.5" />
+                  <ChevronLeft size={14} />
                 </button>
-                <span className="px-1 text-[11px] text-deep-300">
+                <span className="px-1" style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>
                   Page {table.getState().pagination.pageIndex + 1} of {Math.max(table.getPageCount(), 1)}
                 </span>
                 <button
                   onClick={() => table.nextPage()}
                   disabled={!table.getCanNextPage()}
-                  className="flex h-7 w-7 items-center justify-center rounded-md border border-border-cream text-deep-300 transition-colors hover:text-deep-50 disabled:opacity-40 disabled:hover:text-deep-300"
+                  className="btn btn-sm btn-outline-secondary d-flex align-items-center justify-content-center p-0"
+                  style={{ width: '1.75rem', height: '1.75rem' }}
                 >
-                  <ChevronRight className="h-3.5 w-3.5" />
+                  <ChevronRight size={14} />
                 </button>
               </div>
             </div>

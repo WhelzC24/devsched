@@ -37,7 +37,7 @@ export default function UpdateToast() {
     toast('Update available', {
       description: 'A new version of DevSched is ready.',
       duration: Infinity,
-      icon: <RefreshCw className="h-4 w-4" />,
+      icon: <RefreshCw size={16} />,
       action: {
         label: 'Reload',
         onClick: () => void updateServiceWorker(true),

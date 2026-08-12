@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { UserCheck, BookOpen, Settings, Download, Search, Users as UsersIcon, ChevronLeft, ChevronRight } from 'lucide-react'
+import { UserCheck, BookOpen, Settings, Download, Search, Users as UsersIcon, ChevronLeft, ChevronRight, ChevronUp, ChevronDown } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card } from '@/components/base/card/card'
 import { Button } from '@/components/base/buttons/button'
@@ -9,15 +9,28 @@ import { getAdminProfiles, type DecryptedProfile } from '../../lib/profilePii'
 import {
   useLegacyTable as useReactTable,
   getCoreRowModel,
-  getSortedRowModel,
   getPaginationRowModel,
   type LegacyColumnDef as ColumnDef,
 } from '@tanstack/react-table/legacy'
-import { flexRender, type SortingState } from '@tanstack/react-table'
+import { flexRender } from '@tanstack/react-table'
 import { Table } from '../../components/application/table/table'
-import type { SortDescriptor } from 'react-aria-components'
 
 type ProfileRow = DecryptedProfile
+type SortState = { column: string; direction: 'asc' | 'desc' } | null
+
+function departmentLabel(u: ProfileRow) {
+  return [u.department, u.role === 'student' ? u.year_level : null].filter(Boolean).join(' · ')
+}
+
+function sortValue(row: ProfileRow, column: string): string {
+  switch (column) {
+    case 'full_name': return row.full_name || ''
+    case 'email': return row.email || ''
+    case 'role': return row.role || ''
+    case 'department': return departmentLabel(row) || ''
+    default: return ''
+  }
+}
 
 export default function UsersTab() {
   const [users, setUsers] = useState<ProfileRow[]>([])
@@ -38,9 +51,6 @@ export default function UsersTab() {
     u.role?.toLowerCase().includes(searchQuery.toLowerCase())
   )
 
-  function departmentLabel(u: ProfileRow) {
-    return [u.department, u.role === 'student' ? u.year_level : null].filter(Boolean).join(' · ')
-  }
 
   function csvRow(values: Array<string | null | undefined>) {
     return values.map(v => `"${(v || '').replace(/"/g, '""')}"`).join(',')
@@ -58,21 +68,21 @@ export default function UsersTab() {
   }
 
   function roleBadge(role: string) {
-    return role === 'admin' ? 'bg-rose/15 text-rose'
-      : role === 'instructor' ? 'bg-accent-light/15 text-accent-light'
-      : 'bg-emerald/15 text-emerald'
+    return role === 'admin' ? 'bg-danger-subtle text-danger'
+      : role === 'instructor' ? 'bg-purple text-dark'
+      : 'bg-success-subtle text-success'
   }
 
   const columns = useMemo<ColumnDef<ProfileRow>[]>(() => [
     {
       accessorKey: 'full_name',
       header: 'Name',
-      cell: ({ getValue }) => <span className="font-medium text-deep-50 text-xs">{getValue<string | null>() || '—'}</span>,
+      cell: ({ getValue }) => <span className="fw-medium" style={{ fontSize: '12px', color: 'var(--color-deep-50)' }}>{getValue<string | null>() || '—'}</span>,
     },
     {
       accessorKey: 'email',
       header: 'Email',
-      cell: ({ getValue }) => <span className="text-deep-400 text-[11px]">{getValue<string | null>() || '—'}</span>,
+      cell: ({ getValue }) => <span style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>{getValue<string | null>() || '—'}</span>,
     },
     {
       accessorKey: 'role',
@@ -80,7 +90,7 @@ export default function UsersTab() {
       cell: ({ getValue }) => {
         const role = getValue<string | null>() || 'student'
         return (
-          <span className={`tag-pill text-[8px] ${roleBadge(role)}`}>
+          <span className={`badge rounded-pill fw-semibold ${roleBadge(role)}`} style={{ fontSize: '8px' }}>
             {role.charAt(0).toUpperCase() + role.slice(1)}
           </span>
         )
@@ -90,31 +100,32 @@ export default function UsersTab() {
       id: 'department',
       header: 'Department',
       accessorFn: (row) => departmentLabel(row) || '—',
-      cell: ({ getValue }) => <span className="text-deep-400 text-[11px]">{getValue<string>()}</span>,
+      cell: ({ getValue }) => <span style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>{getValue<string>()}</span>,
     },
   ], [])
 
-  const [sorting, setSorting] = useState<SortingState>([])
+  const [sortState, setSortState] = useState<SortState>(null)
+
+
+  const sortedFiltered = useMemo(() => {
+    if (!sortState) return filtered
+    const { column, direction } = sortState
+    const sorted = [...filtered].sort((a, b) => sortValue(a, column).localeCompare(sortValue(b, column), undefined, { numeric: true, sensitivity: 'base' }))
+    return direction === 'desc' ? sorted.reverse() : sorted
+  }, [filtered, sortState])
+
+  function toggleSort(column: string) {
+    setSortState(prev => (prev?.column === column ? (prev.direction === 'asc' ? { column, direction: 'desc' } : null) : { column, direction: 'asc' }))
+  }
 
   const table = useReactTable({
-    data: filtered,
+    data: sortedFiltered,
     columns,
-    state: { sorting },
-    onSortingChange: setSorting,
     getRowId: (row) => row.id,
     getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     initialState: { pagination: { pageSize: 25, pageIndex: 0 } },
   })
-
-  const sortDescriptor = sorting[0]
-    ? { column: sorting[0].id, direction: sorting[0].desc ? 'descending' as const : 'ascending' as const }
-    : undefined
-
-  function handleSortChange(descriptor: SortDescriptor) {
-    setSorting(descriptor.column ? [{ id: String(descriptor.column), desc: descriptor.direction === 'descending' }] : [])
-  }
 
   const { pageIndex, pageSize } = table.getState().pagination
   const pageRangeStart = filtered.length === 0 ? 0 : pageIndex * pageSize + 1
@@ -123,78 +134,103 @@ export default function UsersTab() {
   const totalUsers = counts.students + counts.instructors + counts.admins
 
   return (
-    <div className="space-y-5">
+    <div className="d-flex flex-column gap-5">
       {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="row g-3">
         {[
-          { icon: UsersIcon, value: String(totalUsers), label: 'Total Users', sub: 'Registered', color: 'text-accent', bg: 'bg-accent/10' },
-          { icon: UserCheck, value: String(counts.students), label: 'Students', sub: 'Enrolled', color: 'text-emerald', bg: 'bg-emerald/10' },
-          { icon: BookOpen, value: String(counts.instructors), label: 'Instructors', sub: 'Faculty', color: 'text-accent-light', bg: 'bg-accent-light/10' },
-          { icon: Settings, value: String(counts.admins), label: 'Admins', sub: 'System', color: 'text-rose', bg: 'bg-rose/10' },
+          { icon: UsersIcon, value: String(totalUsers), label: 'Total Users', sub: 'Registered', color: 'text-primary', bg: 'bg-primary-subtle' },
+          { icon: UserCheck, value: String(counts.students), label: 'Students', sub: 'Enrolled', color: 'text-success', bg: 'bg-success-subtle' },
+          { icon: BookOpen, value: String(counts.instructors), label: 'Instructors', sub: 'Faculty', color: 'text-purple', bg: 'bg-purple' },
+          { icon: Settings, value: String(counts.admins), label: 'Admins', sub: 'System', color: 'text-danger', bg: 'bg-danger-subtle' },
         ].map((s, i) => (
-          <Card key={i}>
-            <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${s.bg}`}>
-              <s.icon className={`h-[18px] w-[18px] ${s.color}`} />
-            </div>
-            <div className="text-2xl font-bold text-deep-50 mt-3 mb-0.5">{s.value}</div>
-            <div className="text-[11px] text-deep-300">{s.label}</div>
-            <div className="text-[10px] text-deep-400 mt-1">{s.sub}</div>
-          </Card>
+          <div key={i} className="col-6 col-lg-3">
+            <Card>
+              <div className={`d-flex align-items-center justify-content-center rounded-3 ${s.bg}`} style={{ width: '2.25rem', height: '2.25rem' }}>
+                <s.icon size={18} className={s.color} />
+              </div>
+              <div className="fs-4 fw-bold mt-3 mb-1" style={{ color: 'var(--color-deep-50)' }}>{s.value}</div>
+              <div style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>{s.label}</div>
+              <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{s.sub}</div>
+            </Card>
+          </div>
         ))}
       </div>
 
       {/* User table */}
       <Card>
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-bold text-deep-50">User Directory</h3>
+        <div className="d-flex align-items-center justify-content-between mb-4">
+          <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>User Directory</h3>
           <Button color="tertiary" size="sm" iconLeading={Download} onClick={exportList}>
             Export CSV
           </Button>
         </div>
 
-        <div className="mb-4 max-w-xs">
-          <Input icon={Search} placeholder="Search users..." value={searchQuery} onChange={setSearchQuery} />
+        <div className="mb-4" style={{ maxWidth: '20rem' }}>
+          <Input icon={Search} placeholder="Search users..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
         </div>
 
         {filtered.length === 0 ? (
-          <div className="rounded-lg border-2 border-dashed border-border-warm bg-surface px-4 py-8 text-center text-xs text-deep-400">No users found.</div>
+          <div
+            className="rounded-3 border text-center px-4 py-5"
+            style={{ borderStyle: 'dashed', borderWidth: 2, borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-400)', fontSize: '12px' }}
+          >
+            No users found.
+          </div>
         ) : (
           <>
-            <Table aria-label="User directory" sortDescriptor={sortDescriptor} onSortChange={handleSortChange}>
-              <Table.Header columns={table.getHeaderGroups()[0].headers}>
-                {(header) => (
-                  <Table.Head id={header.id} allowsSorting={header.column.getCanSort()} label={header.column.columnDef.header as string} />
-                )}
+            <Table aria-label="User directory">
+              <Table.Header>
+                {table.getHeaderGroups()[0].headers.map((header) => {
+                  const columnId = header.column.id
+                  const canSort = header.column.getCanSort()
+                  const isSorted = sortState?.column === columnId
+                  return (
+                    <Table.Head
+                      key={header.id}
+                      onClick={canSort ? () => toggleSort(columnId) : undefined}
+                      style={canSort ? { cursor: 'pointer' } : undefined}
+                    >
+                      <span className="d-inline-flex align-items-center gap-1">
+                        {header.column.columnDef.header as string}
+                        {isSorted && (sortState!.direction === 'asc' ? <ChevronUp size={12} /> : <ChevronDown size={12} />)}
+                      </span>
+                    </Table.Head>
+                  )
+                })}
               </Table.Header>
-              <Table.Body items={table.getRowModel().rows}>
-                {(row) => (
-                  <Table.Row id={row.id} columns={row.getVisibleCells()}>
-                    {(cell) => <Table.Cell>{flexRender(cell.column.columnDef.cell, cell.getContext())}</Table.Cell>}
+              <Table.Body>
+                {table.getRowModel().rows.map((row) => (
+                  <Table.Row key={row.id}>
+                    {row.getVisibleCells().map((cell) => (
+                      <Table.Cell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</Table.Cell>
+                    ))}
                   </Table.Row>
-                )}
+                ))}
               </Table.Body>
             </Table>
-            <div className="mt-3 flex items-center justify-between gap-3 border-t border-border-cream pt-3">
-              <span className="text-[11px] text-deep-400">
+            <div className="mt-3 d-flex align-items-center justify-content-between gap-3 border-top pt-3">
+              <span style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>
                 Showing {pageRangeStart}–{pageRangeEnd} of {filtered.length} users
               </span>
-              <div className="flex items-center gap-1.5">
+              <div className="d-flex align-items-center gap-2">
                 <button
                   onClick={() => table.previousPage()}
                   disabled={!table.getCanPreviousPage()}
-                  className="flex h-7 w-7 items-center justify-center rounded-md border border-border-cream text-deep-300 transition-colors hover:text-deep-50 disabled:opacity-40 disabled:hover:text-deep-300"
+                  className="btn btn-sm btn-outline-secondary d-flex align-items-center justify-content-center p-0"
+                  style={{ width: '1.75rem', height: '1.75rem' }}
                 >
-                  <ChevronLeft className="h-3.5 w-3.5" />
+                  <ChevronLeft size={14} />
                 </button>
-                <span className="px-1 text-[11px] text-deep-300">
+                <span className="px-1" style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>
                   Page {table.getState().pagination.pageIndex + 1} of {Math.max(table.getPageCount(), 1)}
                 </span>
                 <button
                   onClick={() => table.nextPage()}
                   disabled={!table.getCanNextPage()}
-                  className="flex h-7 w-7 items-center justify-center rounded-md border border-border-cream text-deep-300 transition-colors hover:text-deep-50 disabled:opacity-40 disabled:hover:text-deep-300"
+                  className="btn btn-sm btn-outline-secondary d-flex align-items-center justify-content-center p-0"
+                  style={{ width: '1.75rem', height: '1.75rem' }}
                 >
-                  <ChevronRight className="h-3.5 w-3.5" />
+                  <ChevronRight size={14} />
                 </button>
               </div>
             </div>

@@ -1,34 +1,36 @@
-import type { ComponentPropsWithRef } from "react";
-import { ProgressBar as AriaProgressBar, type ProgressBarProps as AriaProgressBarProps } from "react-aria-components";
-import { cx, sortCx } from "@/utils/cx";
+import type { ComponentPropsWithRef, CSSProperties } from "react";
+import { cx } from "@/utils/cx";
 
 export type ProgressBarColor = "coral" | "purple" | "gold" | "success" | "warning" | "error" | "info";
 
-const fillColors = sortCx({
-    coral: "bg-accent",
+const fillColors: Record<ProgressBarColor, string> = {
+    coral: "bg-primary",
     purple: "bg-purple",
     gold: "bg-gold",
-    success: "bg-emerald",
-    warning: "bg-amber",
-    error: "bg-rose",
-    info: "bg-cyan",
-});
+    success: "bg-success",
+    warning: "bg-warning",
+    error: "bg-danger",
+    info: "bg-info",
+};
 
-const trackSizes = sortCx({
-    sm: "h-1.5",
-    md: "h-2",
-});
+const trackHeights: Record<"sm" | "md", string> = {
+    sm: "6px",
+    md: "8px",
+};
 
-export interface ProgressBarProps extends Omit<AriaProgressBarProps, "className" | "children"> {
+export interface ProgressBarProps extends Omit<ComponentPropsWithRef<"div">, "className" | "children" | "color"> {
     /** @default "coral" */
     color?: ProgressBarColor;
     /** @default "md" */
-    size?: keyof typeof trackSizes;
+    size?: keyof typeof trackHeights;
     label?: string;
     /** Shows the numeric percentage next to the label. @default false */
     showValue?: boolean;
-    trackClassName?: ComponentPropsWithRef<"div">["className"];
-    fillClassName?: ComponentPropsWithRef<"div">["className"];
+    value?: number;
+    minValue?: number;
+    maxValue?: number;
+    trackClassName?: string;
+    fillClassName?: string;
     className?: string;
 }
 
@@ -47,27 +49,34 @@ export const ProgressBar = ({
     trackClassName,
     fillClassName,
     className,
+    "aria-label": ariaLabel,
     ...props
 }: ProgressBarProps) => {
+    const percentage = maxValue > minValue ? Math.min(100, Math.max(0, ((value - minValue) / (maxValue - minValue)) * 100)) : 0;
+
     return (
-        <AriaProgressBar {...props} value={value} minValue={minValue} maxValue={maxValue} className={cx("flex w-full flex-col gap-1.5", className)}>
-            {({ percentage }) => (
-                <>
-                    {(label || showValue) && (
-                        <div className="flex items-center justify-between text-xs font-medium text-deep-300">
-                            {label && <span>{label}</span>}
-                            {showValue && <span>{Math.round(percentage ?? 0)}%</span>}
-                        </div>
-                    )}
-                    <div className={cx("w-full overflow-hidden rounded-full bg-surface-warm", trackSizes[size], trackClassName)}>
-                        <div
-                            className={cx("h-full rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none", fillColors[color], fillClassName)}
-                            style={{ width: `${percentage ?? 0}%` }}
-                        />
-                    </div>
-                </>
+        <div className={cx("d-flex w-100 flex-column gap-1", className)} {...props}>
+            {(label || showValue) && (
+                <div className="d-flex align-items-center justify-content-between small fw-medium" style={{ color: "var(--color-deep-300)" }}>
+                    {label && <span>{label}</span>}
+                    {showValue && <span>{Math.round(percentage)}%</span>}
+                </div>
             )}
-        </AriaProgressBar>
+            <div
+                role="progressbar"
+                aria-label={ariaLabel ?? label}
+                aria-valuenow={value}
+                aria-valuemin={minValue}
+                aria-valuemax={maxValue}
+                className={cx("progress rounded-pill", trackClassName)}
+                style={{ "--bs-progress-height": trackHeights[size], backgroundColor: "var(--color-surface-warm)" } as CSSProperties}
+            >
+                <div
+                    className={cx("progress-bar rounded-pill", fillColors[color], fillClassName)}
+                    style={{ width: `${percentage}%`, transition: "width 300ms ease-out" }}
+                />
+            </div>
+        </div>
     );
 };
 ProgressBar.displayName = "ProgressBar";

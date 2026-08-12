@@ -6,7 +6,7 @@
         try {
           var raw = localStorage.getItem('devsched-preferences');
           var dark = raw ? !!JSON.parse(raw).dark : false;
-          document.documentElement.classList.toggle('dark', dark);
+          document.documentElement.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
         } catch (e) {}
       })();
     </script>

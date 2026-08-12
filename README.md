@@ -67,7 +67,7 @@ Public registration creates **student accounts only**. Instructor and admin acco
 - React 19
 - TypeScript 6
 - Vite 8
-- Tailwind CSS 4
+- Bootstrap 5 (plain CSS classes, no `react-bootstrap` wrapper)
 - Supabase Auth, Database, RLS, Realtime, Vault, and RPC functions
 - Vite PWA plugin
 - Vitest
@@ -76,14 +76,13 @@ Public registration creates **student accounts only**. Instructor and admin acco
 
 ## Design System
 
-DevSched uses the **CampusKit** design system documented in `DESIGN.md`: a collegiate, structured interface for university portals, built on a maroon-and-gold palette (`#7f1d1d` maroon, `#ca8a04` gold) that echoes BISU's institutional seal.
+DevSched uses the **Learnify** design system documented in `DESIGN.md`: a warm, playful, high-energy interface for an approachable academic scheduling product, built on a coral/purple/gold palette (`#ff5734` coral, `#be94f5` purple, `#fccc42` gold) over an off-white canvas.
 
-- cool slate-white canvas
-- crisp bordered surface cards
-- maroon primary actions and nav highlights
-- serif display headings (Vollkorn) with small uppercase utility labels
-- semantic status colors: navy (info), emerald (success), amber (warning), rose (error)
-- compact academic dashboards
+- warm off-white canvas with white surface cards
+- coral primary actions and nav highlights
+- rounded geometric sans display and body headings (Kodchasan) with uppercase utility labels
+- semantic status colors: cyan (info), emerald (success), amber (warning), rose (error)
+- heavily rounded cards, pills, and avatar clusters
 - clear Course, Year, and Section labels
 - user-facing labels such as Student, Instructor, Administrator, Group Leader, Owner, Assignment, and Submission
 

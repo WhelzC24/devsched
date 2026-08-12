@@ -2,8 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Activity, Archive, ArrowLeft, CalendarDays, CheckCircle2, Clock, Loader2, MessageSquare, Plus, RotateCcw, Send, Trash2, Users } from 'lucide-react'
 import { toast } from 'sonner'
-import { parseDate } from '@internationalized/date'
-import { DatePicker } from '../components/application/date-picker/date-picker'
 import useAuth from '../hooks/useAuth'
 import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh'
 import { supabase } from '../lib/supabase'
@@ -15,6 +13,7 @@ import { Button } from '../components/base/buttons/button'
 import { Input } from '../components/base/input/input'
 import { Textarea } from '../components/base/textarea/textarea'
 import { Select, SelectItem } from '../components/base/select/select'
+import { Label } from '../components/base/input/label'
 import { Avatar } from '../components/base/avatar/avatar'
 import { ROLE_ACCENT, type Role } from '../components/navConfig'
 
@@ -132,6 +131,9 @@ const priorityPillColor: Record<ProjectTask['priority'], Extract<PillColor, 'suc
   high: 'error',
   critical: 'error',
 }
+
+/** Clamp long text to two lines — no Bootstrap utility for this, so it's a small shared inline style. */
+const clamp2: React.CSSProperties = { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }
 
 function formatDate(value: string | null) {
   if (!value) return 'No due date'
@@ -601,8 +603,8 @@ export default function ProjectWorkspace() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center text-sm text-deep-400">
-        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+      <div className="d-flex align-items-center justify-content-center" style={{ minHeight: '40vh', fontSize: '0.875rem', color: 'var(--color-deep-400)' }}>
+        <Loader2 className="me-2 spinner-border spinner-border-sm" style={{ width: 16, height: 16 }} />
         Loading project workspace...
       </div>
     )
@@ -610,28 +612,28 @@ export default function ProjectWorkspace() {
 
   if (!project) {
     return (
-      <div className="rounded-lg border border-dashed border-border-warm bg-surface p-8 text-center">
-        <p className="text-sm font-medium text-deep-100">Project not found</p>
-        <Link to="/projects" className="mt-3 inline-flex text-xs font-semibold text-accent hover:text-accent-dark">Back to projects</Link>
+      <div className="rounded-3 border border-dashed p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
+        <p className="mb-0 small fw-medium" style={{ color: 'var(--color-deep-100)' }}>Project not found</p>
+        <Link to="/projects" className="mt-3 d-inline-flex fw-semibold text-decoration-none" style={{ fontSize: '0.75rem', color: 'var(--color-accent)' }}>Back to projects</Link>
       </div>
     )
   }
 
   return (
-    <div className="space-y-5">
+    <div className="d-flex flex-column gap-5">
       <Card>
-        <Link to={user?.role === 'instructor' ? '/instructor-dashboard?tab=projects' : '/projects'} className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-deep-400 transition-colors hover:text-accent">
-          <ArrowLeft className="h-3.5 w-3.5" />
+        <Link to={user?.role === 'instructor' ? '/instructor-dashboard?tab=projects' : '/projects'} className="mb-4 d-inline-flex align-items-center gap-2 fw-semibold text-decoration-none" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>
+          <ArrowLeft style={{ width: 14, height: 14 }} />
           Back to projects
         </Link>
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div className="min-w-0">
+        <div className="d-flex flex-column flex-lg-row gap-4 align-items-lg-end justify-content-lg-between">
+          <div style={{ minWidth: 0 }}>
             <Pill color={isIndividualProject ? 'purple' : 'coral'} size="sm" uppercase>
               {isIndividualProject ? 'Individual Project Workspace' : 'Group Project Workspace'}
             </Pill>
-            <h1 className="mt-3 text-2xl font-bold tracking-tight text-deep-50">{project.name}</h1>
-            <p className="mt-1 max-w-2xl text-sm text-deep-300">{project.description || (isIndividualProject ? 'Solo project board, milestones, comments, activity, and workload tracking.' : 'Team board, milestones, comments, activity, and workload tracking.')}</p>
-            <div className="mt-3 flex flex-wrap gap-1.5">
+            <h1 className="mt-3 fs-3 fw-bold mb-0" style={{ letterSpacing: '-0.025em', color: 'var(--color-deep-50)' }}>{project.name}</h1>
+            <p className="mt-1 mb-0" style={{ maxWidth: '42rem', fontSize: '0.875rem', color: 'var(--color-deep-300)' }}>{project.description || (isIndividualProject ? 'Solo project board, milestones, comments, activity, and workload tracking.' : 'Team board, milestones, comments, activity, and workload tracking.')}</p>
+            <div className="mt-3 d-flex flex-wrap gap-2">
               <Pill size="sm" color="neutral">Type: {isIndividualProject ? 'Individual Project' : 'Group Project'}</Pill>
               {project.profiles?.role !== 'student' && (
                 <Pill size="sm" color="neutral">{projectRoleLabel('owner', project.profiles?.role, project.project_type)}: {project.profiles?.full_name || 'Project owner'}</Pill>
@@ -654,9 +656,9 @@ export default function ProjectWorkspace() {
               <Pill size="sm" color={isArchived ? 'neutral' : statusInfo.color} uppercase dot>{isArchived ? 'Archived' : statusInfo.label}</Pill>
             </div>
           </div>
-          <div className="space-y-3">
+          <div className="d-flex flex-column gap-3">
             {(canManage || canDelete) && (
-              <div className="flex flex-wrap justify-start gap-2 lg:justify-end">
+              <div className="d-flex flex-wrap justify-content-start justify-content-lg-end gap-2">
                 {canManage && (
                   <Button color="secondary" size="sm" iconLeading={isArchived ? RotateCcw : Archive} onClick={() => void setArchived(!isArchived)} isDisabled={saving}>
                     {isArchived ? 'Restore Project' : 'Archive Project'}
@@ -669,18 +671,18 @@ export default function ProjectWorkspace() {
                 )}
               </div>
             )}
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-lg bg-surface-warm/60 px-4 py-2">
-                <div className="text-lg font-bold text-deep-50">{progress}%</div>
-                <div className="text-[10px] uppercase tracking-wider text-deep-400">Progress</div>
+            <div className="row row-cols-3 g-2 text-center">
+              <div className="rounded-3 px-3 py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 60%, transparent)' }}>
+                <div className="fw-bold" style={{ fontSize: '1.125rem', color: 'var(--color-deep-50)' }}>{progress}%</div>
+                <div className="text-uppercase" style={{ fontSize: '0.625rem', letterSpacing: '0.05em', color: 'var(--color-deep-400)' }}>Progress</div>
               </div>
-              <div className="rounded-lg bg-surface-warm/60 px-4 py-2">
-                <div className="text-lg font-bold text-deep-50">{tasks.length}</div>
-                <div className="text-[10px] uppercase tracking-wider text-deep-400">Tasks</div>
+              <div className="rounded-3 px-3 py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 60%, transparent)' }}>
+                <div className="fw-bold" style={{ fontSize: '1.125rem', color: 'var(--color-deep-50)' }}>{tasks.length}</div>
+                <div className="text-uppercase" style={{ fontSize: '0.625rem', letterSpacing: '0.05em', color: 'var(--color-deep-400)' }}>Tasks</div>
               </div>
-              <div className="rounded-lg bg-surface-warm/60 px-4 py-2">
-                <div className="text-lg font-bold text-deep-50">{isIndividualProject ? visibleMembers.length : members.length}</div>
-                <div className="text-[10px] uppercase tracking-wider text-deep-400">{isIndividualProject ? 'Owner' : 'Members'}</div>
+              <div className="rounded-3 px-3 py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 60%, transparent)' }}>
+                <div className="fw-bold" style={{ fontSize: '1.125rem', color: 'var(--color-deep-50)' }}>{isIndividualProject ? visibleMembers.length : members.length}</div>
+                <div className="text-uppercase" style={{ fontSize: '0.625rem', letterSpacing: '0.05em', color: 'var(--color-deep-400)' }}>{isIndividualProject ? 'Owner' : 'Members'}</div>
               </div>
             </div>
           </div>
@@ -688,19 +690,19 @@ export default function ProjectWorkspace() {
       </Card>
 
       {isArchived && (
-        <Card variant="gold" noPadding className="px-4 py-3 text-xs text-amber-dark">
+        <Card variant="gold" noPadding className="px-4 py-3" style={{ fontSize: '0.75rem', color: 'var(--color-amber-dark)' }}>
           This project is archived. Restore it before continuing active collaboration.
         </Card>
       )}
 
       {!isIndividualProject && pendingLeaderTransfer && !isArchived && (
-        <Card variant="coral" noPadding className="px-4 py-3 text-xs text-deep-200">
-          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <p>
+        <Card variant="coral" noPadding className="px-4 py-3" style={{ fontSize: '0.75rem', color: 'var(--color-deep-200)' }}>
+          <div className="d-flex flex-column gap-3 flex-md-row align-items-md-center justify-content-md-between">
+            <p className="mb-0">
               Leadership transfer requested from {pendingLeaderTransfer.requester?.full_name || 'current Group Leader'} to {pendingLeaderTransfer.replacement?.full_name || 'replacement student'}.
             </p>
             {incomingLeaderTransfer && (
-              <div className="flex gap-2">
+              <div className="d-flex gap-2">
                 <Button color="primary" size="sm" onClick={() => void respondToLeaderTransfer(incomingLeaderTransfer, true)} isDisabled={saving}>Accept Leadership</Button>
                 <Button color="secondary" size="sm" onClick={() => void respondToLeaderTransfer(incomingLeaderTransfer, false)} isDisabled={saving}>Decline</Button>
               </div>
@@ -713,18 +715,18 @@ export default function ProjectWorkspace() {
       )}
 
       {!canUseWorkspace && (
-        <Card variant="gold" noPadding className="px-4 py-3 text-xs text-amber-dark">
+        <Card variant="gold" noPadding className="px-4 py-3" style={{ fontSize: '0.75rem', color: 'var(--color-amber-dark)' }}>
           You can view the project summary, but project collaboration actions are limited to assigned team members.
         </Card>
       )}
 
-      <div className="grid gap-5 xl:grid-cols-[1.5fr_0.85fr]">
-        <main className="space-y-5">
+      <div className="row g-5">
+        <main className="col-12 col-xl-8 d-flex flex-column gap-5">
           <Card>
-            <div className="mb-4 flex items-center justify-between gap-3">
+            <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
               <div>
-                <h2 className="text-sm font-bold text-deep-50">Project Board</h2>
-                <p className="mt-1 text-xs text-deep-400">Monday-style task flow from backlog to done.</p>
+                <h2 className="fw-bold mb-0 small" style={{ color: 'var(--color-deep-50)' }}>Project Board</h2>
+                <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>Monday-style task flow from backlog to done.</p>
               </div>
               {canManageActiveProject && (
                 <Button color="primary" size="sm" iconLeading={Plus} onClick={() => setShowTaskForm(value => !value)}>
@@ -734,33 +736,38 @@ export default function ProjectWorkspace() {
             </div>
 
             {showTaskForm && (
-              <div className="mb-4 rounded-lg border border-border-cream bg-surface-warm/30 p-4">
-                <div className="grid gap-3 md:grid-cols-2">
+              <div className="mb-4 rounded-3 border p-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
+                <div className="row g-3 row-cols-1 row-cols-md-2">
                   <Input
                     label="Task title"
                     placeholder="Task title"
                     value={taskForm.title}
-                    onChange={value => setTaskForm(form => ({ ...form, title: value }))}
+                    onChange={e => setTaskForm(form => ({ ...form, title: e.target.value }))}
                   />
                   <Select
                     label="Assignee"
-                    placeholder="Unassigned"
-                    selectedKey={taskForm.assignedTo || null}
-                    onSelectionChange={key => setTaskForm(form => ({ ...form, assignedTo: key ? String(key) : '' }))}
+                    value={taskForm.assignedTo}
+                    onChange={e => setTaskForm(form => ({ ...form, assignedTo: e.target.value }))}
                   >
+                    <option value="">Unassigned</option>
                     {assignableMembers.map(member => (
                       <SelectItem key={member.user_id} id={member.user_id} label={member.profiles?.full_name || member.profiles?.email || 'Member'} />
                     ))}
                   </Select>
-                  <DatePicker
-                    label="Due date"
-                    value={taskForm.dueDate ? parseDate(taskForm.dueDate) : null}
-                    onChange={(newValue) => setTaskForm(form => ({ ...form, dueDate: newValue ? newValue.toString() : '' }))}
-                  />
+                  <div className="d-flex flex-column gap-1 w-100">
+                    <Label htmlFor="new-task-due-date">Due date</Label>
+                    <input
+                      id="new-task-due-date"
+                      type="date"
+                      className="form-control"
+                      value={taskForm.dueDate}
+                      onChange={(e) => setTaskForm(form => ({ ...form, dueDate: e.target.value }))}
+                    />
+                  </div>
                   <Select
                     label="Priority"
-                    selectedKey={taskForm.priority}
-                    onSelectionChange={key => setTaskForm(form => ({ ...form, priority: key as ProjectTask['priority'] }))}
+                    value={taskForm.priority}
+                    onChange={e => setTaskForm(form => ({ ...form, priority: e.target.value as ProjectTask['priority'] }))}
                   >
                     <SelectItem id="low" label="Low" />
                     <SelectItem id="medium" label="Medium" />
@@ -774,9 +781,9 @@ export default function ProjectWorkspace() {
                   rows={3}
                   className="mt-3"
                   value={taskForm.description}
-                  onChange={value => setTaskForm(form => ({ ...form, description: value }))}
+                  onChange={e => setTaskForm(form => ({ ...form, description: e.target.value }))}
                 />
-                <div className="mt-3 flex justify-end gap-2">
+                <div className="mt-3 d-flex justify-content-end gap-2">
                   <Button color="secondary" size="sm" onClick={() => setShowTaskForm(false)}>Cancel</Button>
                   <Button color="primary" size="sm" onClick={createTask} isDisabled={saving || !taskForm.title.trim()} isLoading={saving}>Save Task</Button>
                 </div>
@@ -791,15 +798,15 @@ export default function ProjectWorkspace() {
                 const task = tasks.find(tk => tk.id === t.id)
                 if (!task) return null
                 return (
-                  <div className="min-w-0">
-                    <div className="flex items-start justify-between gap-1">
-                      <h4 className="text-xs font-semibold leading-5 text-deep-100 truncate">{task.title}</h4>
-                      <Pill size="sm" color={priorityPillColor[task.priority]} uppercase className="shrink-0">{task.priority}</Pill>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="d-flex align-items-start justify-content-between gap-1">
+                      <h4 className="text-truncate fw-semibold mb-0" style={{ fontSize: '0.75rem', lineHeight: '1.25rem', color: 'var(--color-deep-100)' }}>{task.title}</h4>
+                      <Pill size="sm" color={priorityPillColor[task.priority]} uppercase className="flex-shrink-0">{task.priority}</Pill>
                     </div>
-                    {task.description && <p className="mt-1 line-clamp-2 text-[11px] leading-5 text-deep-400">{task.description}</p>}
-                    <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-deep-400">
-                      <span className="flex items-center gap-1"><CalendarDays className="h-3 w-3" />{formatDate(task.due_date)}</span>
-                      <span className="flex items-center gap-1"><Users className="h-3 w-3" />{task.profiles?.full_name || 'Unassigned'}</span>
+                    {task.description && <p className="mt-1 mb-0" style={{ ...clamp2, fontSize: '0.6875rem', lineHeight: '1.25rem', color: 'var(--color-deep-400)' }}>{task.description}</p>}
+                    <div className="mt-2 d-flex flex-wrap align-items-center gap-2" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>
+                      <span className="d-flex align-items-center gap-1"><CalendarDays style={{ width: 12, height: 12 }} />{formatDate(task.due_date)}</span>
+                      <span className="d-flex align-items-center gap-1"><Users style={{ width: 12, height: 12 }} />{task.profiles?.full_name || 'Unassigned'}</span>
                     </div>
                   </div>
                 )
@@ -808,54 +815,54 @@ export default function ProjectWorkspace() {
           </Card>
 
           <Card>
-            <div className="mb-4 flex items-center gap-2">
-              <MessageSquare className="h-4 w-4 text-accent" />
+            <div className="mb-4 d-flex align-items-center gap-2">
+              <MessageSquare style={{ width: 16, height: 16, color: 'var(--color-accent)' }} />
               <div>
-                <h2 className="text-sm font-bold text-deep-50">Project Comments</h2>
-                <p className="mt-1 text-xs text-deep-400">Team discussion and quick status notes.</p>
+                <h2 className="fw-bold mb-0 small" style={{ color: 'var(--color-deep-50)' }}>Project Comments</h2>
+                <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>Team discussion and quick status notes.</p>
               </div>
             </div>
             {canUseActiveProject && (
-              <div className="mb-4 rounded-lg border border-border-cream bg-surface-warm/30 p-3">
+              <div className="mb-4 rounded-3 border p-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
                 <Textarea
                   aria-label="Post a project update"
                   placeholder="Post a project update..."
                   rows={3}
                   value={commentDraft}
-                  onChange={setCommentDraft}
+                  onChange={e => setCommentDraft(e.target.value)}
                 />
                 <Button color="primary" size="sm" iconLeading={Send} className="mt-2" onClick={addComment} isDisabled={saving || !commentDraft.trim()}>
                   Post Comment
                 </Button>
               </div>
             )}
-            <div className="space-y-3">
+            <div className="d-flex flex-column gap-3">
               {comments.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-border-warm bg-surface px-4 py-6 text-center text-xs text-deep-400">No project comments yet.</div>
+                <div className="rounded-3 border border-dashed px-4 py-3 text-center" style={{ fontSize: '0.75rem', borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-400)' }}>No project comments yet.</div>
               ) : comments.map(comment => (
-                <article key={comment.id} className="rounded-lg border border-border-cream bg-surface px-4 py-3">
-                  <div className="flex items-center gap-2">
+                <article key={comment.id} className="rounded-3 border px-3 py-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+                  <div className="d-flex align-items-center gap-2">
                     <Avatar size="xs" initials={initials(comment.profiles?.full_name || comment.profiles?.email || 'Team member')} />
                     <div>
-                      <p className="text-xs font-semibold text-deep-100">{comment.profiles?.full_name || comment.profiles?.email || 'Team member'}</p>
-                      <p className="text-[11px] text-deep-400">{formatDateTime(comment.created_at)}</p>
+                      <p className="mb-0 fw-semibold" style={{ fontSize: '0.75rem', color: 'var(--color-deep-100)' }}>{comment.profiles?.full_name || comment.profiles?.email || 'Team member'}</p>
+                      <p className="mb-0" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-400)' }}>{formatDateTime(comment.created_at)}</p>
                     </div>
                   </div>
-                  <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-deep-300">{comment.body}</p>
+                  <p className="mt-3 mb-0" style={{ whiteSpace: 'pre-wrap', fontSize: '0.875rem', lineHeight: '1.5rem', color: 'var(--color-deep-300)' }}>{comment.body}</p>
                 </article>
               ))}
             </div>
           </Card>
         </main>
 
-        <aside className="space-y-5">
+        <aside className="col-12 col-xl-4 d-flex flex-column gap-5">
           <Card>
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <Users className="h-4 w-4 text-accent" />
+            <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
+              <div className="d-flex align-items-center gap-2">
+                <Users style={{ width: 16, height: 16, color: 'var(--color-accent)' }} />
                 <div>
-                  <h2 className="text-sm font-bold text-deep-50">{isIndividualProject ? 'Project Owner' : 'Team Workload'}</h2>
-                  <p className="mt-1 text-xs text-deep-400">{isIndividualProject ? 'Student owner and task load.' : 'Assignees and task load.'}</p>
+                  <h2 className="fw-bold mb-0 small" style={{ color: 'var(--color-deep-50)' }}>{isIndividualProject ? 'Project Owner' : 'Team Workload'}</h2>
+                  <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>{isIndividualProject ? 'Student owner and task load.' : 'Assignees and task load.'}</p>
                 </div>
               </div>
               {!isIndividualProject && canManageActiveProject && (
@@ -866,54 +873,54 @@ export default function ProjectWorkspace() {
             </div>
 
             {!isIndividualProject && showInviteForm && canManageActiveProject && (
-              <div className="mb-4 rounded-lg border border-border-cream bg-surface-warm/30 p-3">
-                <div className="grid gap-2">
+              <div className="mb-4 rounded-3 border p-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
+                <div className="d-flex flex-column gap-2">
                   <Select
                     aria-label="Student to invite"
-                    placeholder="Select a student"
-                    selectedKey={inviteForm.userId || null}
-                    onSelectionChange={key => setInviteForm(form => ({ ...form, userId: key ? String(key) : '' }))}
+                    value={inviteForm.userId}
+                    onChange={e => setInviteForm(form => ({ ...form, userId: e.target.value }))}
                   >
+                    <option value="">Select a student</option>
                     {inviteCandidates.map(student => (
                       <SelectItem key={student.id} id={student.id} label={student.full_name || student.email || 'Student'} />
                     ))}
                   </Select>
                   <Select
                     aria-label="Project member role"
-                    selectedKey={inviteForm.role}
-                    onSelectionChange={key => setInviteForm(form => ({ ...form, role: key as InviteForm['role'] }))}
+                    value={inviteForm.role}
+                    onChange={e => setInviteForm(form => ({ ...form, role: e.target.value as InviteForm['role'] }))}
                   >
                     <SelectItem id="member" label="Member" />
                     {canDirectAssignLeader && <SelectItem id="manager" label="Group Leader" />}
                   </Select>
                 </div>
-                {inviteCandidates.length === 0 && <p className="mt-2 text-[11px] text-deep-400">All available students are already on this project.</p>}
+                {inviteCandidates.length === 0 && <p className="mt-2 mb-0" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-400)' }}>All available students are already on this project.</p>}
                 <Button color="primary" size="sm" className="mt-2" onClick={inviteMember} isDisabled={saving || !inviteForm.userId}>
                   Add Member
                 </Button>
               </div>
             )}
 
-            <div className="space-y-2">
+            <div className="d-flex flex-column gap-2">
               {visibleMembers.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-border-warm bg-surface px-4 py-6 text-center text-xs text-deep-400">No team members yet.</div>
+                <div className="rounded-3 border border-dashed px-4 py-3 text-center" style={{ fontSize: '0.75rem', borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-400)' }}>No team members yet.</div>
               ) : visibleMembers.map(member => {
                 const name = member.profiles?.full_name || member.profiles?.email || 'Team member'
                 const assigned = tasks.filter(task => task.assigned_to === member.user_id)
                 const done = assigned.filter(task => task.status === 'completed').length
                 return (
-                  <div key={member.id} className="rounded-lg border border-border-cream bg-surface px-3 py-3">
-                    <div className="flex items-center gap-3">
+                  <div key={member.id} className="rounded-3 border px-3 py-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+                    <div className="d-flex align-items-center gap-3">
                       <Avatar size="md" initials={initials(name)} className={`${roleAccent.softBg} ${roleAccent.softFg}`} />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-semibold text-deep-100">{name}</p>
-                        <p className="text-[10px] text-deep-400">{projectRoleLabel(member.role, member.profiles?.role, project.project_type)}</p>
-                        {!isIndividualProject && isGroupLeader(member) && <p className="text-[10px] font-semibold text-accent-dark">Current Group Leader</p>}
+                      <div className="flex-grow-1" style={{ minWidth: 0 }}>
+                        <p className="text-truncate mb-0 fw-semibold" style={{ fontSize: '0.75rem', color: 'var(--color-deep-100)' }}>{name}</p>
+                        <p className="mb-0" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>{projectRoleLabel(member.role, member.profiles?.role, project.project_type)}</p>
+                        {!isIndividualProject && isGroupLeader(member) && <p className="mb-0 fw-semibold" style={{ fontSize: '0.625rem', color: 'var(--color-accent-dark)' }}>Current Group Leader</p>}
                       </div>
-                      <div className="flex flex-col items-end gap-1">
-                        <span className="text-[10px] text-deep-400">{done}/{assigned.length}</span>
+                      <div className="d-flex flex-column align-items-end gap-1">
+                        <span style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>{done}/{assigned.length}</span>
                         {!isIndividualProject && canDirectAssignLeader && member.profiles?.role === 'student' && !isGroupLeader(member) && (
-                          <button onClick={() => assignGroupLeader(member)} disabled={saving} className="rounded-md border border-border-warm px-2 py-1 text-[10px] font-semibold text-deep-300 transition-colors hover:text-accent disabled:opacity-60">
+                          <button onClick={() => assignGroupLeader(member)} disabled={saving} className="btn rounded-2 border fw-semibold" style={{ padding: '4px 8px', fontSize: '0.625rem', color: 'var(--color-deep-300)', borderColor: 'var(--color-border-warm)' }}>
                             Set as Group Leader
                           </button>
                         )}
@@ -921,7 +928,7 @@ export default function ProjectWorkspace() {
                           pendingLeaderTransfer?.requested_to === member.user_id ? (
                             <Pill size="sm" color="coral">Transfer requested</Pill>
                           ) : (
-                            <button onClick={() => requestLeaderTransfer(member)} disabled={saving || Boolean(pendingLeaderTransfer)} className="rounded-md border border-border-warm px-2 py-1 text-[10px] font-semibold text-deep-300 transition-colors hover:text-accent disabled:opacity-60">
+                            <button onClick={() => requestLeaderTransfer(member)} disabled={saving || Boolean(pendingLeaderTransfer)} className="btn rounded-2 border fw-semibold" style={{ padding: '4px 8px', fontSize: '0.625rem', color: 'var(--color-deep-300)', borderColor: 'var(--color-border-warm)' }}>
                               Request Transfer
                             </button>
                           )
@@ -935,22 +942,22 @@ export default function ProjectWorkspace() {
           </Card>
 
           <Card>
-            <div className="mb-4 flex items-center gap-2">
-              <Activity className="h-4 w-4 text-accent" />
+            <div className="mb-4 d-flex align-items-center gap-2">
+              <Activity style={{ width: 16, height: 16, color: 'var(--color-accent)' }} />
               <div>
-                <h2 className="text-sm font-bold text-deep-50">Activity Feed</h2>
-                <p className="mt-1 text-xs text-deep-400">Recent project movement.</p>
+                <h2 className="fw-bold mb-0 small" style={{ color: 'var(--color-deep-50)' }}>Activity Feed</h2>
+                <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>Recent project movement.</p>
               </div>
             </div>
-            <div className="space-y-3">
+            <div className="d-flex flex-column gap-3">
               {activity.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-border-warm bg-surface px-4 py-6 text-center text-xs text-deep-400">No activity yet.</div>
+                <div className="rounded-3 border border-dashed px-4 py-3 text-center" style={{ fontSize: '0.75rem', borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-400)' }}>No activity yet.</div>
               ) : activity.map(item => (
-                <div key={item.id} className="flex gap-3 rounded-lg border border-border-cream bg-surface px-3 py-3">
-                  {item.action === 'moved_task' ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald" /> : <Clock className="mt-0.5 h-4 w-4 shrink-0 text-accent" />}
-                  <div className="min-w-0">
-                    <p className="text-xs text-deep-100">{item.profiles?.full_name || 'Team member'} {item.summary}</p>
-                    <p className="mt-1 text-[10px] text-deep-400">{formatDateTime(item.created_at)}</p>
+                <div key={item.id} className="d-flex gap-3 rounded-3 border px-3 py-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+                  {item.action === 'moved_task' ? <CheckCircle2 className="flex-shrink-0 mt-1" style={{ width: 16, height: 16, color: 'var(--color-emerald)' }} /> : <Clock className="flex-shrink-0 mt-1" style={{ width: 16, height: 16, color: 'var(--color-accent)' }} />}
+                  <div style={{ minWidth: 0 }}>
+                    <p className="mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-100)' }}>{item.profiles?.full_name || 'Team member'} {item.summary}</p>
+                    <p className="mt-1 mb-0" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>{formatDateTime(item.created_at)}</p>
                   </div>
                 </div>
               ))}

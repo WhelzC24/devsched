@@ -84,19 +84,19 @@ function WorkloadHeatmap() {
   }, [userId])
 
   // Escalating gold → amber → coral intensity scale, rose reserved for detected bottlenecks.
-  function getHeatColor(density: number, bottleneck: boolean) {
-    if (bottleneck) return 'bg-rose'
-    if (density > 0.7) return 'bg-accent'
-    if (density > 0.5) return 'bg-amber'
-    if (density > 0.3) return 'bg-gold/70'
-    if (density > 0) return 'bg-gold/25'
-    return 'bg-surface-warm'
+  function getHeatBg(density: number, bottleneck: boolean) {
+    if (bottleneck) return 'var(--color-rose)'
+    if (density > 0.7) return 'var(--color-accent)'
+    if (density > 0.5) return 'var(--color-amber)'
+    if (density > 0.3) return 'color-mix(in srgb, var(--color-gold) 70%, transparent)'
+    if (density > 0) return 'color-mix(in srgb, var(--color-gold) 25%, transparent)'
+    return 'var(--color-surface-warm)'
   }
 
   function getHeatTextColor(density: number, bottleneck: boolean) {
-    if (bottleneck || density > 0.5) return 'text-white'
-    if (density > 0) return 'text-gold-dark'
-    return 'text-deep-400'
+    if (bottleneck || density > 0.5) return '#fff'
+    if (density > 0) return 'var(--color-gold-dark)'
+    return 'var(--color-deep-400)'
   }
 
   const now = new Date()
@@ -105,53 +105,55 @@ function WorkloadHeatmap() {
 
   return (
     <Card>
-      <div className="flex items-center justify-between mb-3">
+      <div className="d-flex align-items-center justify-content-between mb-3">
         <div>
-          <h3 className="text-sm font-bold text-deep-50">Student Workload Heatmap – {monthName}</h3>
-          <p className="text-[10px] text-deep-400 mt-0.5">
+          <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Student Workload Heatmap – {monthName}</h3>
+          <p className="mt-1 mb-0" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>
             Aggregate task density per day ({totalTasks} tasks across your students)
           </p>
         </div>
         <button
           onClick={() => document.getElementById('student-workload-overview')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-          className="text-xs font-semibold text-accent hover:text-accent-dark shrink-0"
+          className="btn btn-link p-0 small fw-semibold text-decoration-none flex-shrink-0"
+          style={{ color: 'var(--color-accent)' }}
         >
           Full Analysis →
         </button>
       </div>
       {heatmapGrid.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border-warm bg-surface px-4 py-8 text-center">
-          <p className="text-sm font-medium text-deep-200">No task data for this month</p>
-          <p className="mt-1 text-xs text-deep-400">Density will appear once your students have tasks due.</p>
+        <div className="rounded-1 border border-dashed px-4 py-5 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
+          <p className="small fw-medium" style={{ color: 'var(--color-deep-200)' }}>No task data for this month</p>
+          <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>Density will appear once your students have tasks due.</p>
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-7 gap-1.5 mb-3">
+          <div className="d-grid gap-2 mb-3" style={{ gridTemplateColumns: 'repeat(7, 1fr)' }}>
             {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
-              <div key={`wh-${i}`} className="text-center text-[9px] font-semibold text-deep-400 pb-1">{d}</div>
+              <div key={`wh-${i}`} className="text-center fw-semibold pb-1" style={{ fontSize: '0.5625rem', color: 'var(--color-deep-400)' }}>{d}</div>
             ))}
           </div>
-          <div className="grid grid-cols-7 gap-1.5 mb-3">
+          <div className="d-grid gap-2 mb-3" style={{ gridTemplateColumns: 'repeat(7, 1fr)' }}>
             {heatmapGrid.map((cell, i) => (
               <div
                 key={i}
-                className={`aspect-square rounded-md flex items-center justify-center text-[9px] font-semibold transition-colors ${getHeatColor(cell.density, cell.bottleneck)} ${getHeatTextColor(cell.density, cell.bottleneck)}`}
+                className="rounded-1 d-flex align-items-center justify-content-center fw-semibold"
+                style={{ aspectRatio: '1 / 1', fontSize: '0.5625rem', backgroundColor: getHeatBg(cell.density, cell.bottleneck), color: getHeatTextColor(cell.density, cell.bottleneck), transition: 'background-color 150ms ease' }}
                 title={`${monthName} ${cell.day}: ${Math.round(cell.density * 100)}% load${cell.bottleneck ? ' ⚠ Bottleneck' : ''} (${cell.count} tasks)`}
               >
                 {cell.day}
               </div>
             ))}
           </div>
-          <div className="flex items-center gap-4 text-[10px] text-deep-400">
-            <div className="flex items-center gap-1.5">
+          <div className="d-flex align-items-center gap-4" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>
+            <div className="d-flex align-items-center gap-2">
               <span>Less</span>
-              {['bg-surface-warm', 'bg-gold/25', 'bg-gold/70', 'bg-amber', 'bg-accent'].map((c, i) => (
-                <div key={i} className={`w-3 h-3 rounded border border-border-cream ${c}`} />
+              {['var(--color-surface-warm)', 'color-mix(in srgb, var(--color-gold) 25%, transparent)', 'color-mix(in srgb, var(--color-gold) 70%, transparent)', 'var(--color-amber)', 'var(--color-accent)'].map((c, i) => (
+                <div key={i} className="rounded-1 border" style={{ width: 12, height: 12, borderColor: 'var(--color-border-cream)', backgroundColor: c }} />
               ))}
               <span>More</span>
             </div>
-            <div className="flex items-center gap-1.5">
-              <div className="size-3 rounded bg-rose" />
+            <div className="d-flex align-items-center gap-2">
+              <div className="rounded-1" style={{ width: 12, height: 12, backgroundColor: 'var(--color-rose)' }} />
               <span>Bottleneck risk</span>
             </div>
           </div>
