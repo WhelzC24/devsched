@@ -3,6 +3,7 @@ import useNotifications from '../hooks/useNotifications'
 import { getRecentAlerts } from './dashboardAlerts'
 import { NOTIFICATION_TYPE_META, DEFAULT_NOTIFICATION_TYPE_META } from '../lib/notificationTypeMeta'
 import { Card } from '@/components/base/card/card'
+import { Skeleton } from '../components/Skeleton'
 
 function formatAlertTime(ts: string) {
   const d = new Date(ts)
@@ -28,7 +29,7 @@ type RecentAlertsCardProps = {
 }
 
 export default function RecentAlertsCard({ search = '' }: RecentAlertsCardProps) {
-  const { notifications, markAllRead } = useNotifications()
+  const { notifications, markAllRead, loading } = useNotifications()
   const alerts = getRecentAlerts(notifications)
 
   return (
@@ -58,7 +59,11 @@ export default function RecentAlertsCard({ search = '' }: RecentAlertsCardProps)
             </div>
           )
         })}
-        {alerts.length === 0 && (
+        {loading ? (
+          <>
+            {[0, 1, 2].map(i => <Skeleton key={i} style={{ height: 48 }} />)}
+          </>
+        ) : alerts.length === 0 && (
           <div className="rounded-3 border px-4 py-4 text-center" style={{ borderStyle: 'dashed', borderColor: 'var(--color-deep-400)', backgroundColor: 'var(--color-surface)' }}>
             <p className="small fw-medium mb-0" style={{ color: 'var(--color-deep-200)' }}>No unread alerts</p>
             <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>New announcements and deadlines will appear here.</p>

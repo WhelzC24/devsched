@@ -16,6 +16,7 @@ import { Input } from '../components/base/input/input'
 import { Select, SelectItem } from '../components/base/select/select'
 import { SegmentedControl } from '../components/application/tabs/segmented-control'
 import { ROLE_ACCENT, type Role } from '../components/navConfig'
+import { Modal } from '../components/base/modal/modal'
 
 type CourseSectionRef = {
   id: string
@@ -363,74 +364,56 @@ export default function Projects() {
       </TabTransition>
 
       {/* New Project Modal */}
-      {showNewProject && (
-        <div
-          className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
-          style={{ zIndex: 1050, backgroundColor: 'rgba(0, 0, 0, 0.6)', backdropFilter: 'blur(4px)' }}
-          onClick={() => setShowNewProject(false)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault()
-              setShowNewProject(false)
-            }
-          }}
-          role="button"
-          tabIndex={0}
-          aria-label="Close new project dialog"
-        >
-          {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- purely stops the card's click from bubbling to the backdrop's close handler, not an interactive affordance */}
-          <div className="w-100 rounded-4 border p-4 shadow-lg" style={{ maxWidth: 448, borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }} onClick={e => e.stopPropagation()}>
-            <div className="d-flex align-items-center justify-content-between mb-4">
-              <h2 className="fs-5 fw-semibold mb-0" style={{ color: 'var(--color-deep-50)' }}>New Project</h2>
-              <button onClick={() => setShowNewProject(false)} className="btn btn-link rounded-3 p-2" style={{ color: 'var(--color-deep-400)' }}>
-                <X style={{ width: 20, height: 20 }} />
-              </button>
-            </div>
-            <div className="d-flex flex-column gap-3">
-              <Input
-                label="Project Name"
-                isRequired
-                placeholder="e.g. Thesis Project"
-                value={newProjectName}
-                onChange={(e) => setNewProjectName(e.target.value)}
-                ref={newProjectNameRef}
-              />
-              <Select
-                label="Course"
-                isRequired
-                value={newProjectSectionId}
-                onChange={(e) => setNewProjectSectionId(e.target.value)}
-                hint={courseOptions.length === 0 ? 'Admin must assign you to a course section before creating a course project.' : undefined}
-              >
-                <option value="">Select course section</option>
-                {courseOptions.map(course => <SelectItem key={course.id} id={course.id} label={course.label} />)}
-              </Select>
-              <Select
-                label="Project Type"
-                isRequired
-                value={newProjectType}
-                onChange={(e) => setNewProjectType(e.target.value as 'individual' | 'group')}
-                hint="Individual projects show you as Owner. Group projects use Group Leader and members."
-              >
-                <SelectItem id="individual" label="Individual Project" />
-                <SelectItem id="group" label="Group Project" />
-              </Select>
-              <div className="d-flex align-items-center justify-content-end gap-2 pt-2">
-                <Button color="secondary" size="sm" onClick={() => setShowNewProject(false)}>Cancel</Button>
-                <Button
-                  color="primary"
-                  size="sm"
-                  onClick={createProject}
-                  isDisabled={creatingProject || !newProjectName.trim() || !newProjectSectionId}
-                  isLoading={creatingProject}
-                >
-                  {creatingProject ? 'Creating...' : 'Create Project'}
-                </Button>
-              </div>
-            </div>
+      <Modal isOpen={showNewProject} onClose={() => setShowNewProject(false)} maxWidth={448} ariaLabelledBy="new-project-modal-title">
+        <div className="d-flex align-items-center justify-content-between mb-4">
+          <h2 id="new-project-modal-title" className="fs-5 fw-semibold mb-0" style={{ color: 'var(--color-deep-50)' }}>New Project</h2>
+          <button onClick={() => setShowNewProject(false)} className="btn btn-link rounded-3 p-2" style={{ color: 'var(--color-deep-400)' }} aria-label="Close">
+            <X style={{ width: 20, height: 20 }} />
+          </button>
+        </div>
+        <div className="d-flex flex-column gap-3">
+          <Input
+            label="Project Name"
+            isRequired
+            placeholder="e.g. Thesis Project"
+            value={newProjectName}
+            onChange={(e) => setNewProjectName(e.target.value)}
+            ref={newProjectNameRef}
+          />
+          <Select
+            label="Course"
+            isRequired
+            value={newProjectSectionId}
+            onChange={(e) => setNewProjectSectionId(e.target.value)}
+            hint={courseOptions.length === 0 ? 'Admin must assign you to a course section before creating a course project.' : undefined}
+          >
+            <option value="">Select course section</option>
+            {courseOptions.map(course => <SelectItem key={course.id} id={course.id} label={course.label} />)}
+          </Select>
+          <Select
+            label="Project Type"
+            isRequired
+            value={newProjectType}
+            onChange={(e) => setNewProjectType(e.target.value as 'individual' | 'group')}
+            hint="Individual projects show you as Owner. Group projects use Group Leader and members."
+          >
+            <SelectItem id="individual" label="Individual Project" />
+            <SelectItem id="group" label="Group Project" />
+          </Select>
+          <div className="d-flex align-items-center justify-content-end gap-2 pt-2">
+            <Button color="secondary" size="sm" onClick={() => setShowNewProject(false)}>Cancel</Button>
+            <Button
+              color="primary"
+              size="sm"
+              onClick={createProject}
+              isDisabled={creatingProject || !newProjectName.trim() || !newProjectSectionId}
+              isLoading={creatingProject}
+            >
+              {creatingProject ? 'Creating...' : 'Create Project'}
+            </Button>
           </div>
         </div>
-      )}
+      </Modal>
     </div>
   )
 }

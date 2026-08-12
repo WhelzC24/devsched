@@ -7,6 +7,8 @@ import { supabase } from '../lib/supabase'
 import { getCurrentProfile } from '../lib/profilePii'
 import RecentAlertsCard from './RecentAlertsCard'
 import { getDashboardGroupProjects, type DashboardGroupProject } from './dashboardGroupProjects'
+import { taskContextLabel } from './taskContext'
+import { Skeleton } from '../components/Skeleton'
 import { Card } from '@/components/base/card/card'
 import { Pill, type PillColor } from '@/components/base/badges/pill'
 import { ProgressBar } from '@/components/base/progress-bar/progress-bar'
@@ -48,7 +50,7 @@ function taskAction(task: Task, search: string) {
 }
 
 export default function Dashboard() {
-  const { tasks } = useTasks()
+  const { tasks, loading: tasksLoading } = useTasks()
   const { user } = useAuth()
   const userId = user?.id
   const displayName = user?.full_name || user?.email?.split('@')[0] || 'User'
@@ -125,9 +127,11 @@ export default function Dashboard() {
   }, [])
 
   const [groupProjects, setGroupProjects] = useState<DashboardGroupProject[]>([])
+  const [groupProjectsLoading, setGroupProjectsLoading] = useState(true)
   const loadGroupProjects = useCallback(async () => {
     if (!userId) {
       setGroupProjects([])
+      setGroupProjectsLoading(false)
       return
     }
 
@@ -146,6 +150,7 @@ export default function Dashboard() {
     if (membershipsError || ownedProjectsError) {
         console.error('Failed to load course project memberships:', membershipsError || ownedProjectsError)
       setGroupProjects([])
+      setGroupProjectsLoading(false)
       return
     }
 
@@ -156,6 +161,7 @@ export default function Dashboard() {
 
     if (projectIds.length === 0) {
       setGroupProjects([])
+      setGroupProjectsLoading(false)
       return
     }
 
@@ -179,6 +185,7 @@ export default function Dashboard() {
     if (projectsResult.error || tasksResult.error || membersResult.error) {
         console.error('Failed to load course project progress:', projectsResult.error || tasksResult.error || membersResult.error)
       setGroupProjects([])
+      setGroupProjectsLoading(false)
       return
     }
 
@@ -187,6 +194,7 @@ export default function Dashboard() {
       (tasksResult.data || []) as Array<{ project_id: string | null; status: string | null }>,
       (membersResult.data || []) as Array<{ project_id: string | null }>,
     ))
+    setGroupProjectsLoading(false)
   }, [userId])
 
   useEffect(() => {
@@ -264,7 +272,7 @@ export default function Dashboard() {
                 <stat.icon style={{ width: 18, height: 18, color: stat.iconColor }} />
               </div>
             </div>
-            <div className="fs-3 fw-bold mb-1" style={{ color: 'var(--color-accent)' }}>{stat.value}</div>
+            <div className="fs-3 fw-bold mb-1" style={{ color: stat.iconColor }}>{stat.value}</div>
             <div className="fw-medium" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-300)' }}>{stat.label}</div>
             <div className="fw-medium mt-1" style={{ fontSize: '0.625rem', color: 'var(--color-deep-300)' }}>{stat.sub}</div>
           </Card>
@@ -279,7 +287,11 @@ export default function Dashboard() {
           </div>
           <Link to={`/tasks${search}`} className="fw-semibold text-decoration-none" style={{ fontSize: '0.75rem', color: 'var(--color-accent)' }}>View workload &rarr;</Link>
         </div>
-        {attentionItems.length === 0 ? (
+        {tasksLoading ? (
+          <div className="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-2">
+            {[0, 1, 2].map(i => <Skeleton key={i} style={{ height: 88, borderRadius: 'var(--bs-border-radius-lg)' }} />)}
+          </div>
+        ) : attentionItems.length === 0 ? (
           <div className="rounded-3 border border-dashed px-4 py-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
             <p className="mb-0 small fw-medium" style={{ color: 'var(--color-deep-100)' }}>You’re all caught up.</p>
             <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-300)' }}>New course work and project tasks will appear here.</p>
@@ -339,7 +351,7 @@ export default function Dashboard() {
                       <Pill color={priorityColor[task.priority] || 'neutral'} size="sm" uppercase>
                         {task.priority?.toUpperCase() || 'NORMAL'}
                       </Pill>
-                      <span style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>{'General'}</span>
+                      <span style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>{taskContextLabel(task)}</span>
                     </div>
                   </div>
                   <div className="flex-shrink-0" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>
@@ -348,7 +360,11 @@ export default function Dashboard() {
                 </div>
               )
             })}
-            {todayTasks.length === 0 && (
+            {tasksLoading ? (
+              <>
+                {[0, 1].map(i => <Skeleton key={i} style={{ height: 44 }} />)}
+              </>
+            ) : todayTasks.length === 0 && (
               <div className="rounded-3 border border-dashed px-4 py-5 text-center" style={{ borderColor: 'color-mix(in srgb, var(--color-deep-400) 40%, transparent)', backgroundColor: 'var(--color-surface)' }}>
                 <p className="mb-0 small fw-medium" style={{ color: 'var(--color-deep-200)' }}>No tasks due today</p>
                 <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>Nothing on your plate right now.</p>
@@ -461,7 +477,7 @@ export default function Dashboard() {
                   <span className="fw-medium" style={{ fontSize: '0.75rem', color: 'var(--color-deep-100)' }}>{proj.name}</span>
                   <span style={{ fontSize: '0.6875rem', color: 'var(--color-deep-400)' }}>{proj.progress}%</span>
                 </div>
-                <ProgressBar value={proj.progress} size="sm" fillClassName={proj.color} />
+                <ProgressBar value={proj.progress} size="sm" color={proj.color} />
                 <div className="mt-2 d-flex align-items-center gap-2">
                   {proj.members > 0 && (
                     <AvatarStack members={Array.from({ length: proj.members }, () => ({}))} size="xs" max={4} />
@@ -470,7 +486,11 @@ export default function Dashboard() {
                 </div>
               </Link>
             ))}
-            {groupProjects.length === 0 && (
+            {groupProjectsLoading ? (
+              <>
+                {[0, 1].map(i => <Skeleton key={i} style={{ height: 64 }} />)}
+              </>
+            ) : groupProjects.length === 0 && (
               <div className="rounded-3 border border-dashed px-4 py-5 text-center" style={{ borderColor: 'color-mix(in srgb, var(--color-deep-400) 40%, transparent)', backgroundColor: 'var(--color-surface)' }}>
                 <p className="mb-0 small fw-medium" style={{ color: 'var(--color-deep-200)' }}>No course projects yet</p>
                 <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>Joined projects will show progress here.</p>

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { BookOpen, CheckCircle2, ClipboardList, FileText, Loader2, MessageSquare, Save, Trash2, UserPlus, Users } from 'lucide-react'
+import { BookOpen, CheckCircle2, ClipboardList, FileText, MessageSquare, Save, Trash2, UserPlus, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card } from '@/components/base/card/card'
 import { Pill } from '@/components/base/badges/pill'
 import { Button } from '@/components/base/buttons/button'
 import { Input } from '@/components/base/input/input'
 import { Select, SelectItem } from '@/components/base/select/select'
+import { DashboardSkeleton } from '@/components/Skeleton'
 import { supabase } from '../../lib/supabase'
 import { getAdminProfiles } from '../../lib/profilePii'
 
@@ -299,11 +299,7 @@ export default function CoursesOversightTab() {
   }
 
   if (loading) {
-    return (
-      <Card className="d-flex align-items-center gap-2 small" style={{ color: 'var(--color-deep-300)' }}>
-        <Loader2 size={16} className="animate-spin" /> Loading course oversight...
-      </Card>
-    )
+    return <DashboardSkeleton />
   }
 
   const statCards = [
@@ -337,22 +333,22 @@ export default function CoursesOversightTab() {
             <p className="mt-1 small mb-0" style={{ color: 'var(--color-deep-400)' }}>Admins manage official course records. Instructor-created workspaces also appear below for oversight.</p>
           </div>
           <div className="col-lg-4">
-            <Input placeholder="Course name" value={createForm.name} onChange={e => setCreateForm(form => ({ ...form, name: e.target.value }))} />
+            <Input label="Course name" placeholder="Course name" value={createForm.name} onChange={e => setCreateForm(form => ({ ...form, name: e.target.value }))} />
           </div>
           <div className="col-lg-2">
-            <Input placeholder="Course code" value={createForm.code} onChange={e => setCreateForm(form => ({ ...form, code: e.target.value }))} />
+            <Input label="Course code" placeholder="Course code" value={createForm.code} onChange={e => setCreateForm(form => ({ ...form, code: e.target.value }))} />
           </div>
           <div className="col-lg-2">
-            <Input placeholder="Year level" value={createForm.year_level} onChange={e => setCreateForm(form => ({ ...form, year_level: e.target.value }))} />
+            <Input label="Year level" placeholder="Year level" value={createForm.year_level} onChange={e => setCreateForm(form => ({ ...form, year_level: e.target.value }))} />
           </div>
           <div className="col-lg-2">
-            <Select aria-label="Section" value={createForm.section} onChange={e => setCreateForm(form => ({ ...form, section: e.target.value }))}>
+            <Select label="Section" value={createForm.section} onChange={e => setCreateForm(form => ({ ...form, section: e.target.value }))}>
               <option value="">Select section</option>
               {SECTION_OPTIONS.map(section => <SelectItem key={section} id={section} label={section} />)}
             </Select>
           </div>
           <div className="col-lg-2">
-            <Select aria-label="Assigned instructor" value={createForm.instructor_id} onChange={e => setCreateForm(form => ({ ...form, instructor_id: e.target.value }))}>
+            <Select label="Assigned instructor" value={createForm.instructor_id} onChange={e => setCreateForm(form => ({ ...form, instructor_id: e.target.value }))}>
               <option value="">Assign instructor</option>
               {instructors.map(instructor => <SelectItem key={instructor.id} id={instructor.id} label={displayName(instructor)} />)}
             </Select>
@@ -393,14 +389,10 @@ export default function CoursesOversightTab() {
                     </div>
                   </div>
                   <div className="d-flex gap-2">
-                    <Link
-                      to={`/courses/${section.id}`}
-                      className="d-inline-flex align-items-center rounded-2 border px-3 py-2 small fw-semibold text-decoration-none"
-                      style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-200)' }}
-                    >
+                    <Button href={`/courses/${section.id}`} color="secondary" size="sm">
                       Open Workspace
-                    </Link>
-                    <Button color="tertiary" size="sm" iconLeading={Trash2} onClick={() => void removeSection(section)} isDisabled={saving} className="text-danger">
+                    </Button>
+                    <Button color="tertiary-destructive" size="sm" iconLeading={Trash2} onClick={() => void removeSection(section)} isDisabled={saving}>
                       Remove
                     </Button>
                   </div>
@@ -408,22 +400,22 @@ export default function CoursesOversightTab() {
 
                 <div className="mt-4 row g-2">
                   <div className="col-sm-6">
-                    <Input aria-label="Course name" value={form.name} onChange={e => setEditForms(current => ({ ...current, [section.id]: { ...form, name: e.target.value } }))} />
+                    <Input label="Course name" value={form.name} onChange={e => setEditForms(current => ({ ...current, [section.id]: { ...form, name: e.target.value } }))} />
                   </div>
                   <div className="col-sm-6">
-                    <Input aria-label="Course code" value={form.code} onChange={e => setEditForms(current => ({ ...current, [section.id]: { ...form, code: e.target.value } }))} />
+                    <Input label="Course code" value={form.code} onChange={e => setEditForms(current => ({ ...current, [section.id]: { ...form, code: e.target.value } }))} />
                   </div>
                   <div className="col-sm-6">
-                    <Input aria-label="Year level" value={form.year_level} onChange={e => setEditForms(current => ({ ...current, [section.id]: { ...form, year_level: e.target.value } }))} />
+                    <Input label="Year level" value={form.year_level} onChange={e => setEditForms(current => ({ ...current, [section.id]: { ...form, year_level: e.target.value } }))} />
                   </div>
                   <div className="col-sm-6">
-                    <Select aria-label="Section" value={sectionSelectValue(form.section)} onChange={e => setEditForms(current => ({ ...current, [section.id]: { ...form, section: e.target.value } }))}>
+                    <Select label="Section" value={sectionSelectValue(form.section)} onChange={e => setEditForms(current => ({ ...current, [section.id]: { ...form, section: e.target.value } }))}>
                       <option value="">Select section</option>
                       {SECTION_OPTIONS.map(sectionOption => <SelectItem key={sectionOption} id={sectionOption} label={sectionOption} />)}
                     </Select>
                   </div>
                   <div className="col-sm-12">
-                    <Select aria-label="Handled by instructor" value={form.instructor_id} onChange={e => setEditForms(current => ({ ...current, [section.id]: { ...form, instructor_id: e.target.value } }))}>
+                    <Select label="Handled by instructor" value={form.instructor_id} onChange={e => setEditForms(current => ({ ...current, [section.id]: { ...form, instructor_id: e.target.value } }))}>
                       {instructors.map(instructor => <SelectItem key={instructor.id} id={instructor.id} label={displayName(instructor)} />)}
                     </Select>
                   </div>

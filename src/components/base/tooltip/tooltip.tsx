@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { cx } from "@/utils/cx";
 
 interface TooltipTriggerContextValue {
@@ -12,17 +12,39 @@ interface TooltipTriggerProps {
     isDisabled?: boolean;
 }
 
-/** Wraps a reference element + its `Tooltip` sibling; shows the tooltip on hover/focus. */
+/** Show delay — long enough that a cursor sweeping across a row of icon buttons doesn't
+ *  strobe a tooltip per button, short enough to still feel responsive on a deliberate hover. */
+const SHOW_DELAY_MS = 350;
+
+/** Wraps a reference element + its `Tooltip` sibling; shows the tooltip on hover/focus. Hover
+ *  is delayed (see `SHOW_DELAY_MS`); focus and hide are both instant. */
 export const TooltipTrigger = ({ children, className, isDisabled }: TooltipTriggerProps) => {
     const [visible, setVisible] = useState(false);
+    const showTimer = useRef<number | undefined>(undefined);
+
+    const clearShowTimer = () => {
+        window.clearTimeout(showTimer.current);
+        showTimer.current = undefined;
+    };
+    useEffect(() => clearShowTimer, []);
+
     if (isDisabled) return <>{children}</>;
     return (
         <span
             className={cx("position-relative d-inline-flex", className)}
-            onMouseEnter={() => setVisible(true)}
-            onMouseLeave={() => setVisible(false)}
+            onMouseEnter={() => {
+                clearShowTimer();
+                showTimer.current = window.setTimeout(() => setVisible(true), SHOW_DELAY_MS);
+            }}
+            onMouseLeave={() => {
+                clearShowTimer();
+                setVisible(false);
+            }}
             onFocus={() => setVisible(true)}
-            onBlur={() => setVisible(false)}
+            onBlur={() => {
+                clearShowTimer();
+                setVisible(false);
+            }}
         >
             <TooltipTriggerContext.Provider value={{ visible }}>{children}</TooltipTriggerContext.Provider>
         </span>
@@ -34,7 +56,6 @@ interface TooltipProps {
     title: ReactNode;
     description?: ReactNode;
     placement?: "top" | "bottom" | "left" | "right";
-    arrow?: boolean;
     className?: string;
 }
 
@@ -52,7 +73,7 @@ export const Tooltip = ({ title, description, placement = "top", className }: To
     return (
         <span
             role="tooltip"
-            className={cx("tooltip show position-absolute bs-tooltip-auto", placementClass[placement], className)}
+            className={cx("tooltip fade show position-absolute bs-tooltip-auto", placementClass[placement], className)}
             style={{ zIndex: 1080, pointerEvents: "none" }}
         >
             <span className="tooltip-inner text-start">

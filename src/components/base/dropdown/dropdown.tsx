@@ -92,14 +92,49 @@ const placementClass: Record<NonNullable<DropdownPopoverProps["placement"]>, str
     "top left": "bottom-100 start-0 mb-1",
 };
 
-/** The floating menu surface — only rendered while `Dropdown.Root` is open. */
+/** Opposite corner from the anchored placement — the popover grows/shrinks from the corner
+ *  nearest its trigger instead of scaling from its (visually wrong) center. */
+const transformOrigin: Record<NonNullable<DropdownPopoverProps["placement"]>, string> = {
+    "bottom right": "top right",
+    "bottom left": "top left",
+    "top right": "bottom right",
+    "top left": "bottom left",
+};
+
+/** How long the exit animation gets to play before the popover actually unmounts. */
+const CLOSE_ANIMATION_MS = 150;
+
+/** The floating menu surface — only rendered while `Dropdown.Root` is open (plus a brief
+ *  window after close so its exit transition has something to animate from). */
 const DropdownPopover = ({ children, className, placement = "bottom right" }: DropdownPopoverProps) => {
     const { isOpen } = useDropdownContext();
-    if (!isOpen) return null;
+    const [rendered, setRendered] = useState(isOpen);
+    const [visible, setVisible] = useState(false);
+
+    useEffect(() => {
+        if (isOpen) {
+            queueMicrotask(() => setRendered(true));
+            const frame = requestAnimationFrame(() => setVisible(true));
+            return () => cancelAnimationFrame(frame);
+        }
+        queueMicrotask(() => setVisible(false));
+        const timer = setTimeout(() => setRendered(false), CLOSE_ANIMATION_MS);
+        return () => clearTimeout(timer);
+    }, [isOpen]);
+
+    if (!rendered) return null;
     return (
         <div
             className={cx("dropdown-menu shadow-lg position-absolute d-block", placementClass[placement], className)}
-            style={{ minWidth: "16rem" }}
+            style={{
+                minWidth: "16rem",
+                maxHeight: "min(24rem, calc(100vh - 5rem))",
+                overflowY: "auto",
+                transformOrigin: transformOrigin[placement],
+                opacity: visible ? 1 : 0,
+                transform: visible ? "scale(1)" : "scale(0.95)",
+                transition: "transform 160ms cubic-bezier(0.23, 1, 0.32, 1), opacity 160ms ease-out",
+            }}
         >
             {children}
         </div>

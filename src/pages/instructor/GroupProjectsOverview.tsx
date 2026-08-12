@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Users, CalendarDays } from 'lucide-react'
+import { toast } from 'sonner'
 import { supabase } from '../../lib/supabase'
 import { getProfiles } from '../../lib/profilePii'
 import { Card } from '@/components/base/card/card'
 import { Pill, type PillColor } from '@/components/base/badges/pill'
 import { ProgressBar, type ProgressBarColor } from '@/components/base/progress-bar/progress-bar'
+import { Skeleton } from '../../components/Skeleton'
 
 type ProjectRow = {
   id: string
@@ -34,9 +36,11 @@ type GroupProject = {
 function GroupProjectsOverview() {
   const navigate = useNavigate()
   const [groupProjects, setGroupProjects] = useState<GroupProject[]>([])
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     async function loadGroupProjects() {
+      setLoading(true)
       try {
         const { data: projects } = await supabase
           .from('projects')
@@ -102,6 +106,9 @@ function GroupProjectsOverview() {
         setGroupProjects(enriched)
       } catch (err) {
         console.error('Failed to load group projects:', err)
+        toast.error('Failed to load group projects')
+      } finally {
+        setLoading(false)
       }
     }
     loadGroupProjects()
@@ -112,10 +119,16 @@ function GroupProjectsOverview() {
       <div className="d-flex align-items-center justify-content-between mb-4">
         <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Group Project Status</h3>
         <button onClick={() => navigate('/instructor-dashboard?tab=projects')} className="btn btn-link p-0 fw-semibold text-decoration-none" style={{ fontSize: '0.75rem', color: 'var(--color-accent)' }}>
-          All Groups →
+          Manage in Courses →
         </button>
       </div>
-      {groupProjects.length === 0 ? (
+      {loading ? (
+        <div className="d-flex flex-column gap-3">
+          <Skeleton className="rounded-1" style={{ height: 84, width: '100%' }} />
+          <Skeleton className="rounded-1" style={{ height: 84, width: '100%' }} />
+          <Skeleton className="rounded-1" style={{ height: 84, width: '100%' }} />
+        </div>
+      ) : groupProjects.length === 0 ? (
         <div className="rounded-1 border border-dashed px-4 py-5 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
           <p className="small fw-medium mb-0" style={{ color: 'var(--color-deep-200)' }}>No group projects yet</p>
           <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>Projects your students create will show status here.</p>

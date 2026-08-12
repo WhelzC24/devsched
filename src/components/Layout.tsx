@@ -9,7 +9,7 @@ import DevSchedIcon from './DevSchedIcon'
 import BottomNav from './BottomNav'
 import { Dropdown } from './base/dropdown/dropdown'
 import { Button } from './base/buttons/button'
-import { AlertTriangle, BellDot, Calendar, CalendarDays, LayoutDashboard, CheckSquare, Briefcase, BookOpen, BarChart3, Grid3X3, Settings, LogOut, Folder, HelpCircle, Menu, Megaphone, Users, Shield, Upload, User } from 'lucide-react'
+import { AlertTriangle, Bell, Calendar, CalendarDays, LayoutDashboard, CheckSquare, Briefcase, BookOpen, BarChart3, Grid3X3, Settings, LogOut, Folder, HelpCircle, Menu, Megaphone, Users, Shield, Upload, User } from 'lucide-react'
 import { type Role, resolveNavTo, getCurrentTab } from './navConfig'
 
 // Navigation config, per role.
@@ -45,6 +45,9 @@ const ADMIN_LINKS = [
   { to: '/admin-dashboard?tab=users', label: 'Users', icon: Users },
   { to: '/admin-dashboard?tab=audit', label: 'Audit Log', icon: Shield },
 ]
+
+/** How long the offcanvas transform/backdrop-opacity transitions get to play before the panel actually unmounts (matches Bootstrap's own --bs-offcanvas-transition duration). */
+const SIDEBAR_CLOSE_ANIMATION_MS = 300
 
 type CourseSection = {
   name: string
@@ -84,6 +87,10 @@ function SidebarLink_({ to, label, icon: Icon, badge, search, currentPathname, o
   const linkTab = to.includes('?') ? new URLSearchParams(to.split('?')[1]).get('tab') : null
 
   const handleClick = useCallback((e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) {
+      onClick?.()
+      return
+    }
     e.preventDefault()
     navigate(finalTo)
     onClick?.()
@@ -137,10 +144,11 @@ function NotificationsButton({ unreadCount, onClick }: { unreadCount: number; on
     <button
       onClick={onClick}
       type="button"
-      className="btn btn-link position-relative text-white p-2"
+      className="btn btn-link position-relative text-white p-2 d-flex align-items-center justify-content-center"
+      style={{ minWidth: 40, minHeight: 40 }}
       aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
     >
-      <BellDot size={18} />
+      <Bell size={18} />
       {unreadCount > 0 && (
         <span className="badge-pulse position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style={{ fontSize: '0.6rem' }}>
           {unreadCount > 99 ? '99+' : unreadCount}
@@ -210,6 +218,8 @@ export default function Layout() {
   const location = useLocation()
   const navigate = useNavigate()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [sidebarRendered, setSidebarRendered] = useState(false)
+  const [sidebarVisible, setSidebarVisible] = useState(false)
   const [taskCount, setTaskCount] = useState(0)
   const [signingOut, setSigningOut] = useState(false)
   const [studentSection, setStudentSection] = useState<CourseSection | null>(null)
@@ -311,6 +321,29 @@ export default function Layout() {
     queueMicrotask(() => setSidebarOpen(false))
   }, [location.pathname, location.search])
 
+  // Sync the offcanvas panel's mount/visibility with `sidebarOpen`, keeping it mounted
+  // briefly after close so the transform/opacity transitions have something to animate from.
+  useEffect(() => {
+    if (sidebarOpen) {
+      queueMicrotask(() => setSidebarRendered(true))
+      const frame = requestAnimationFrame(() => setSidebarVisible(true))
+      return () => cancelAnimationFrame(frame)
+    }
+    queueMicrotask(() => setSidebarVisible(false))
+    const timer = setTimeout(() => setSidebarRendered(false), SIDEBAR_CLOSE_ANIMATION_MS)
+    return () => clearTimeout(timer)
+  }, [sidebarOpen])
+
+  // Close the mobile offcanvas nav on Escape
+  useEffect(() => {
+    if (!sidebarOpen) return
+    function handleEscape(e: KeyboardEvent) {
+      if (e.key === 'Escape') setSidebarOpen(false)
+    }
+    window.addEventListener('keydown', handleEscape)
+    return () => window.removeEventListener('keydown', handleEscape)
+  }, [sidebarOpen])
+
   const role: Role = (user?.role as Role) || 'student'
   const currentTab = getCurrentTab(location.pathname, location.search)
 
@@ -336,7 +369,11 @@ export default function Layout() {
     '/help': { title: 'Help & FAQ', subtitle: 'Common questions and how-to guides' },
   }
 
-  const currentPage = pageTitles[location.pathname] || { title: 'DevSched' }
+  const currentPage = location.pathname.startsWith('/projects/')
+    ? { title: 'Project Workspace' }
+    : location.pathname.startsWith('/courses/')
+      ? { title: 'Course Workspace' }
+      : pageTitles[location.pathname] || { title: 'DevSched' }
 
   const handleSignOut = useCallback(async () => {
     setSigningOut(true)
@@ -366,7 +403,8 @@ export default function Layout() {
       {/* Top navbar — full-width, fixed, always visible */}
       <nav className="navbar navbar-dark bg-dark fixed-top px-3" style={{ height: 56, zIndex: 1040 }}>
         <button
-          className="btn btn-link text-white d-md-none p-2"
+          className="btn btn-link text-white d-md-none p-2 d-flex align-items-center justify-content-center"
+          style={{ minWidth: 40, minHeight: 40 }}
           onClick={() => setSidebarOpen(true)}
           aria-label="Open navigation menu"
           type="button"
@@ -404,11 +442,19 @@ export default function Layout() {
         </aside>
 
         {/* Mobile offcanvas nav */}
-        {sidebarOpen && (
+        {sidebarRendered && (
           <>
             {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- decorative backdrop; mouse-only convenience close, keyboard/AT users have the equivalent close button in the offcanvas panel */}
-            <div className="offcanvas-backdrop show d-md-none" onClick={() => setSidebarOpen(false)} style={{ zIndex: 1045 }} />
-            <div className="offcanvas offcanvas-start show d-md-none bg-dark text-white" tabIndex={-1} style={{ visibility: 'visible', zIndex: 1046, width: 280 }}>
+            <div
+              className="offcanvas-backdrop d-md-none"
+              onClick={() => setSidebarOpen(false)}
+              style={{ zIndex: 1045, opacity: sidebarVisible ? 0.5 : 0, transition: `opacity ${SIDEBAR_CLOSE_ANIMATION_MS}ms ease-in-out` }}
+            />
+            <div
+              className="offcanvas offcanvas-start d-md-none bg-dark text-white"
+              tabIndex={-1}
+              style={{ visibility: 'visible', zIndex: 1046, width: 280, transform: sidebarVisible ? 'translateX(0)' : 'translateX(-100%)' }}
+            >
               <div className="offcanvas-header border-bottom border-secondary">
                 <div className="d-flex align-items-center gap-2">
                   <DevSchedIcon size={28} variant="white" />

@@ -4,11 +4,11 @@ import { Pill } from '@/components/base/badges/pill'
 const faqs = [
   {
     q: 'How do I create a project?',
-    a: 'Go to the Projects page, fill in the name and description, then click "Create project." Your project will appear in the sidebar list and on the Dashboard under "Active projects."',
+    a: 'Go to the Projects page and click "New Project." Fill in the project name, choose the course it belongs to, and pick a project type (individual or group), then click "Create." Your project will appear on the Projects page and on the Dashboard under "Group Project Progress."',
   },
   {
     q: 'How do I add tasks to a project?',
-    a: 'Open the Tasks page and click "+ Add Task." You can set a title, description, priority (Low → Critical), status (To Do → Cancelled), and optionally link it to a project. Tasks with due dates appear on the Calendar.',
+    a: 'Personal tasks are created from the Tasks page using "+ Add Task," where you can set a title, description, priority, status, and due date. Tasks tied to a specific project are created from inside that project\'s own Project Workspace instead — open the project, then add a task on its board.',
   },
   {
     q: 'What is the Priority Matrix?',
@@ -16,23 +16,23 @@ const faqs = [
   },
   {
     q: 'How does the Dashboard work?',
-    a: 'The Dashboard aggregates your data: task stats (due this week, overdue counts), an Upcoming Tasks list showing the next 5 tasks sorted by due date, and Active Projects with descriptions. All data updates live from the database.',
+    a: 'The Dashboard aggregates your data: quick stats (tasks today, due this week, course projects, completion rate), a "What Needs Attention" list of upcoming or overdue work, "Today\'s Tasks," and "Group Project Progress" showing completion for every project you\'re part of. All data updates live from the database.',
   },
   {
     q: 'Can I collaborate with others?',
-    a: 'Multi-user support is planned. Currently tasks and projects are personal — each user creates and manages their own items. A team/group feature will be added in a future update.',
+    a: 'Yes. Group projects support a Group Leader, invited members, a shared task board, comments, and an activity feed — create one from the Projects page with project type "Group." Course workspaces also have their own rosters, so instructors and enrolled students see the same course-scoped work.',
   },
   {
     q: 'How do I reset my password?',
-    a: 'Click "Log out" in the sidebar, then on the Auth page click the "Forgot password" link. A reset link will be sent to your registered email address.',
+    a: 'Click your avatar in the top navbar, select "Sign out" if you\'re signed in, then on the Auth page click "Forgot password." A reset link will be sent to your registered email address.',
   },
   {
     q: 'Data privacy — where is my data stored?',
-    a: 'All data is stored in a hosted Supabase PostgreSQL database. Each user\'s data is isolated via Row Level Security (RLS) policies — you can only see and edit your own projects and tasks.',
+    a: 'All data is stored in a hosted Supabase PostgreSQL database. Each user\'s data is isolated via Row Level Security (RLS) policies — you can only see and edit your own projects and tasks, plus whatever your enrolled courses or joined projects explicitly share with you.',
   },
   {
     q: 'How do I report a bug or request a feature?',
-    a: 'This is a student project (DevSched MVP). Bugs and feature requests can be submitted via the project repository issues page, or you can tell the developer directly.',
+    a: 'This is a student thesis project (DevSched). Bugs and feature requests can be submitted via the project repository issues page, or you can tell the developer directly.',
   },
 ]
 

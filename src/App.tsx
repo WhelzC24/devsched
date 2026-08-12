@@ -50,6 +50,18 @@ function IndexRedirect() {
   return <Navigate to="/dashboard" replace />
 }
 
+/** Wraps the PWA install/notification-permission banners in a shared bottom-right stack, hidden on routes where they'd collide with in-flight page chrome (the unguarded /auth flow, the /offline fallback). */
+function ChromeOverlays() {
+  const { pathname } = useLocation()
+  if (pathname.startsWith('/auth') || pathname === '/offline') return null
+  return (
+    <div className="pwa-banner-stack">
+      <InstallPrompt />
+      <NotificationPermissionPrompt />
+    </div>
+  )
+}
+
 /** Page-level Suspense wrapper with per-route fallbacks */
 function LazyPage({
   component: Component,
@@ -70,8 +82,7 @@ export default function App() {
     <>
       <AmbientBackground />
       <OfflineIndicator />
-      <InstallPrompt />
-      <NotificationPermissionPrompt />
+      <ChromeOverlays />
       <UpdateToast />
       <Routes>
         <Route path="/offline" element={

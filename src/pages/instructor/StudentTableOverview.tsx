@@ -237,7 +237,7 @@ export default function StudentTableOverview() {
       ) : (
         <div className="overflow-y-auto rounded-1 border" style={{ maxHeight: 420, borderColor: 'var(--color-border-cream)' }}>
           <Table aria-label="Student workload overview">
-            <Table.Header style={{ position: 'sticky', top: 0, zIndex: 10, backgroundColor: 'var(--color-surface)' }}>
+            <Table.Header>
               <Table.Head><SortButton column="name" label="Student" sort={sort} onToggle={toggleSort} /></Table.Head>
               <Table.Head><SortButton column="section" label="Section" sort={sort} onToggle={toggleSort} /></Table.Head>
               <Table.Head className="text-center"><SortButton column="tasksDue7" label="Tasks Due (7D)" sort={sort} onToggle={toggleSort} /></Table.Head>

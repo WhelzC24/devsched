@@ -289,6 +289,7 @@ export default function Auth() {
                     size="sm"
                     className="w-100"
                     style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}
+                    iconLeading={<ArrowRight size={14} style={{ transform: 'rotate(180deg)' }} />}
                     onClick={() => {
                       if (onboardingParam) {
                         supabase.auth.signOut().then(() => { window.location.href = '/auth' })
@@ -297,27 +298,27 @@ export default function Auth() {
                       }
                     }}
                   >
-                    {onboardingParam ? '← Sign out' : '← Back to sign up'}
+                    {onboardingParam ? 'Sign out' : 'Back to sign up'}
                   </Button>
                 </div>
               </div>
             )}
 
-            {/* ── Standard auth forms (hidden during onboarding) — whole card flips as one unit ── */}
+            {/* ── Standard auth forms (hidden during onboarding) — header + form flip together; the mode-switcher stays put so it never remounts and never loses keyboard focus ── */}
             {signupStep === 'form' && (
               <div style={{ perspective: 1200 }}>
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.div
-                    key={mode}
-                    initial={prefersReduced ? { opacity: 0 } : { rotateY: flipDirection * 90, opacity: 0 }}
-                    animate={prefersReduced ? { opacity: 1 } : { rotateY: 0, opacity: 1 }}
-                    exit={prefersReduced ? { opacity: 0 } : { rotateY: flipDirection * -90, opacity: 0 }}
-                    transition={prefersReduced ? { duration: 0.15 } : { duration: 0.35, ease: [0.2, 0, 0, 1] }}
-                    className="rounded-4 border shadow-lg"
-                    style={{ ...authCardStyle, transformStyle: 'preserve-3d', backfaceVisibility: 'hidden' }}
-                  >
-                    {/* Header */}
-                    <div className="mb-4 text-center text-lg-start">
+                <div className="rounded-4 border shadow-lg" style={authCardStyle}>
+                  {/* Header */}
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.div
+                      key={mode}
+                      initial={prefersReduced ? { opacity: 0 } : { rotateY: flipDirection * 90, opacity: 0 }}
+                      animate={prefersReduced ? { opacity: 1 } : { rotateY: 0, opacity: 1 }}
+                      exit={prefersReduced ? { opacity: 0 } : { rotateY: flipDirection * -90, opacity: 0 }}
+                      transition={prefersReduced ? { duration: 0.15 } : { duration: 0.35, ease: [0.2, 0, 0, 1] }}
+                      className="mb-4 text-center text-lg-start"
+                      style={{ transformStyle: 'preserve-3d', backfaceVisibility: 'hidden' }}
+                    >
                       {mode === 'signin' ? (
                         <>
                           <h2 className="fs-4 fw-bold mb-2" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)' }}>Welcome back</h2>
@@ -329,236 +330,250 @@ export default function Auth() {
                           <p className="small mb-0" style={{ color: 'var(--color-deep-300)' }}>Create a student account. Admin and instructor accounts are provisioned by the school.</p>
                         </>
                       )}
-                    </div>
+                    </motion.div>
+                  </AnimatePresence>
 
-                    {/* Mode switch */}
-                    <SegmentedControl
-                      options={[{ id: 'signin', label: 'Sign In' }, { id: 'signup', label: 'Register' }]}
-                      value={mode}
-                      onChange={(id) => {
-                        const next = id as 'signin' | 'signup'
-                        if (next === mode) return
-                        setFlipDirection(next === 'signup' ? 1 : -1)
-                        setMode(next)
-                        setError('')
-                      }}
-                      className="mb-4 w-100"
-                    />
+                  {/* Mode switch — rendered once outside the flip animation so it never remounts (and never loses keyboard focus) */}
+                  <SegmentedControl
+                    options={[{ id: 'signin', label: 'Sign In' }, { id: 'signup', label: 'Register' }]}
+                    value={mode}
+                    onChange={(id) => {
+                      const next = id as 'signin' | 'signup'
+                      if (next === mode) return
+                      setFlipDirection(next === 'signup' ? 1 : -1)
+                      setMode(next)
+                      setError('')
+                    }}
+                    className="mb-4 w-100"
+                  />
 
-                    {/* Demo credentials */}
-                    {mode === 'signin' && showDemoCredentials && (
-                      <div className="mb-4 d-flex flex-column gap-2">
-                        <Card
-                          variant="coral"
-                          interactive
-                          onClick={() => { setEmail('visual.student@bisu.edu.ph'); setPassword('VisualTest123!') }}
-                          className="auth-demo-card p-3"
-                        >
-                          <div className="d-flex align-items-center gap-2 mb-1">
-                            <BookOpen size={14} className="text-primary-emphasis" />
-                            <Pill color="coral" size="sm" uppercase>Student demo</Pill>
-                            <span className="ms-auto auth-demo-hint fw-medium" style={{ fontSize: '0.5625rem', color: 'var(--color-deep-400)', opacity: 0, transition: 'opacity .15s' }}>Click to autofill</span>
+                  {/* Demo credentials + form — flips together with the header */}
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.div
+                      key={mode}
+                      initial={prefersReduced ? { opacity: 0 } : { rotateY: flipDirection * 90, opacity: 0 }}
+                      animate={prefersReduced ? { opacity: 1 } : { rotateY: 0, opacity: 1 }}
+                      exit={prefersReduced ? { opacity: 0 } : { rotateY: flipDirection * -90, opacity: 0 }}
+                      transition={prefersReduced ? { duration: 0.15 } : { duration: 0.35, ease: [0.2, 0, 0, 1] }}
+                      style={{ transformStyle: 'preserve-3d', backfaceVisibility: 'hidden' }}
+                    >
+                      {/* Demo credentials */}
+                      {mode === 'signin' && showDemoCredentials && (
+                        <div className="mb-4 d-flex flex-column gap-2">
+                          <Card
+                            variant="coral"
+                            interactive
+                            onClick={() => { setEmail('visual.student@bisu.edu.ph'); setPassword('VisualTest123!') }}
+                            className="auth-demo-card p-3"
+                          >
+                            <div className="d-flex align-items-center gap-2 mb-1">
+                              <BookOpen size={14} className="text-primary-emphasis" />
+                              <Pill color="coral" size="sm" uppercase>Student demo</Pill>
+                              <span className="ms-auto auth-demo-hint fw-medium" style={{ fontSize: '0.5625rem', color: 'var(--color-deep-400)', opacity: 0, transition: 'opacity .15s' }}>Click to autofill</span>
+                            </div>
+                            <p className="mb-0" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-300)' }}>
+                              <span className="font-monospace" style={{ color: 'var(--color-deep-200)' }}>visual.student@bisu.edu.ph</span>
+                              {' / '}
+                              <span className="font-monospace" style={{ color: 'var(--color-deep-200)' }}>VisualTest123!</span>
+                            </p>
+                          </Card>
+
+                          <Card
+                            variant="gold"
+                            interactive
+                            onClick={() => { setEmail('visual.instructor@bisu.edu.ph'); setPassword('VisualTest123!') }}
+                            className="auth-demo-card p-3"
+                          >
+                            <div className="d-flex align-items-center gap-2 mb-1">
+                              <GraduationCap size={14} className="text-gold" />
+                              <Pill color="gold" size="sm" uppercase>Instructor demo</Pill>
+                              <span className="ms-auto auth-demo-hint fw-medium" style={{ fontSize: '0.5625rem', color: 'var(--color-deep-400)', opacity: 0, transition: 'opacity .15s' }}>Click to autofill</span>
+                            </div>
+                            <p className="mb-0" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-300)' }}>
+                              <span className="font-monospace" style={{ color: 'var(--color-deep-200)' }}>visual.instructor@bisu.edu.ph</span>
+                              {' / '}
+                              <span className="font-monospace" style={{ color: 'var(--color-deep-200)' }}>VisualTest123!</span>
+                            </p>
+                          </Card>
+
+                          <Card
+                            interactive
+                            onClick={() => { setEmail('visual.admin@bisu.edu.ph'); setPassword('VisualTest123!') }}
+                            className="auth-demo-card bg-success-subtle border-success-subtle p-3"
+                          >
+                            <div className="d-flex align-items-center gap-2 mb-1">
+                              <Shield size={14} className="text-success-emphasis" />
+                              <Pill color="success" size="sm" uppercase>Admin demo</Pill>
+                              <span className="ms-auto auth-demo-hint fw-medium" style={{ fontSize: '0.5625rem', color: 'var(--color-deep-400)', opacity: 0, transition: 'opacity .15s' }}>Click to autofill</span>
+                            </div>
+                            <p className="mb-0" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-300)' }}>
+                              <span className="font-monospace" style={{ color: 'var(--color-deep-200)' }}>visual.admin@bisu.edu.ph</span>
+                              {' / '}
+                              <span className="font-monospace" style={{ color: 'var(--color-deep-200)' }}>VisualTest123!</span>
+                            </p>
+                          </Card>
+                        </div>
+                      )}
+
+                      {/* Sign In / Sign Up form */}
+                      <form onSubmit={mode === 'signin' ? handleSignIn : handleSignUp} className="d-flex flex-column gap-4">
+                        {mode === 'signup' && (
+                          <div>
+                            <label htmlFor="signup-full-name-input" className="d-block text-uppercase fw-semibold mb-2" style={fieldLabelStyle}>
+                              Full Name
+                            </label>
+                            <InputBase
+                              id="signup-full-name-input"
+                              icon={UserCheck}
+                              type="text"
+                              placeholder="e.g., Juan Dela Cruz"
+                              value={fullName}
+                              onChange={(e) => setFullName(e.target.value)}
+                              required={mode === 'signup'}
+                            />
                           </div>
-                          <p className="mb-0" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-300)' }}>
-                            <span className="font-monospace" style={{ color: 'var(--color-deep-200)' }}>visual.student@bisu.edu.ph</span>
-                            {' / '}
-                            <span className="font-monospace" style={{ color: 'var(--color-deep-200)' }}>VisualTest123!</span>
-                          </p>
-                        </Card>
+                        )}
 
-                        <Card
-                          variant="gold"
-                          interactive
-                          onClick={() => { setEmail('visual.instructor@bisu.edu.ph'); setPassword('VisualTest123!') }}
-                          className="auth-demo-card p-3"
-                        >
-                          <div className="d-flex align-items-center gap-2 mb-1">
-                            <GraduationCap size={14} className="text-gold" />
-                            <Pill color="gold" size="sm" uppercase>Instructor demo</Pill>
-                            <span className="ms-auto auth-demo-hint fw-medium" style={{ fontSize: '0.5625rem', color: 'var(--color-deep-400)', opacity: 0, transition: 'opacity .15s' }}>Click to autofill</span>
-                          </div>
-                          <p className="mb-0" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-300)' }}>
-                            <span className="font-monospace" style={{ color: 'var(--color-deep-200)' }}>visual.instructor@bisu.edu.ph</span>
-                            {' / '}
-                            <span className="font-monospace" style={{ color: 'var(--color-deep-200)' }}>VisualTest123!</span>
-                          </p>
-                        </Card>
-
-                        <Card
-                          interactive
-                          onClick={() => { setEmail('visual.admin@bisu.edu.ph'); setPassword('VisualTest123!') }}
-                          className="auth-demo-card bg-success-subtle border-success-subtle p-3"
-                        >
-                          <div className="d-flex align-items-center gap-2 mb-1">
-                            <Shield size={14} className="text-success-emphasis" />
-                            <Pill color="success" size="sm" uppercase>Admin demo</Pill>
-                            <span className="ms-auto auth-demo-hint fw-medium" style={{ fontSize: '0.5625rem', color: 'var(--color-deep-400)', opacity: 0, transition: 'opacity .15s' }}>Click to autofill</span>
-                          </div>
-                          <p className="mb-0" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-300)' }}>
-                            <span className="font-monospace" style={{ color: 'var(--color-deep-200)' }}>visual.admin@bisu.edu.ph</span>
-                            {' / '}
-                            <span className="font-monospace" style={{ color: 'var(--color-deep-200)' }}>VisualTest123!</span>
-                          </p>
-                        </Card>
-                      </div>
-                    )}
-
-                    {/* Sign In / Sign Up form */}
-                    <form onSubmit={mode === 'signin' ? handleSignIn : handleSignUp} className="d-flex flex-column gap-4">
-                      {mode === 'signup' && (
                         <div>
-                          <label htmlFor="signup-full-name-input" className="d-block text-uppercase fw-semibold mb-2" style={fieldLabelStyle}>
-                            Full Name
+                          <label htmlFor="auth-email-input" className="d-block text-uppercase fw-semibold mb-2" style={fieldLabelStyle}>
+                            Email
                           </label>
                           <InputBase
-                            id="signup-full-name-input"
-                            icon={UserCheck}
-                            type="text"
-                            placeholder="e.g., Juan Dela Cruz"
-                            value={fullName}
-                            onChange={(e) => setFullName(e.target.value)}
-                            required={mode === 'signup'}
-                          />
-                        </div>
-                      )}
-
-                      <div>
-                        <label htmlFor="auth-email-input" className="d-block text-uppercase fw-semibold mb-2" style={fieldLabelStyle}>
-                          Email
-                        </label>
-                        <InputBase
-                          id="auth-email-input"
-                          icon={Mail}
-                          type="email"
-                          placeholder="you@bisu.edu.ph"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          required
-                        />
-                      </div>
-
-                      <div>
-                        <label htmlFor="auth-password-input" className="d-block text-uppercase fw-semibold mb-2" style={fieldLabelStyle}>
-                          Password
-                        </label>
-                        <div className="position-relative">
-                          <InputBase
-                            id="auth-password-input"
-                            icon={Lock}
-                            style={{ paddingRight: '2.5rem' }}
-                            type={showPassword ? 'text' : 'password'}
-                            placeholder="Enter your password"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
+                            id="auth-email-input"
+                            icon={Mail}
+                            type="email"
+                            placeholder="you@bisu.edu.ph"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
                             required
                           />
-                          <button
-                            type="button"
-                            onClick={() => setShowPassword(!showPassword)}
-                            className="btn auth-eye-toggle position-absolute p-1"
-                            style={{ right: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-deep-400)' }}
-                          >
-                            {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                          </button>
                         </div>
-                      </div>
 
-                      {mode === 'signin' && (
-                        <div className="d-flex justify-content-end">
-                          <Button
-                            type="button"
-                            color="link-color"
-                            size="sm"
-                            style={{ fontSize: '0.75rem' }}
-                            onClick={() => navigate('/auth/forgot-password')}
-                          >
-                            Forgot password?
-                          </Button>
+                        <div>
+                          <label htmlFor="auth-password-input" className="d-block text-uppercase fw-semibold mb-2" style={fieldLabelStyle}>
+                            Password
+                          </label>
+                          <div className="position-relative">
+                            <InputBase
+                              id="auth-password-input"
+                              icon={Lock}
+                              style={{ paddingRight: '2.5rem' }}
+                              type={showPassword ? 'text' : 'password'}
+                              placeholder="Enter your password"
+                              value={password}
+                              onChange={(e) => setPassword(e.target.value)}
+                              required
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowPassword(!showPassword)}
+                              className="btn auth-eye-toggle position-absolute d-flex align-items-center justify-content-center p-1"
+                              style={{ right: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-deep-400)', minWidth: 40, minHeight: 40 }}
+                              aria-label={showPassword ? 'Hide password' : 'Show password'}
+                              aria-pressed={showPassword}
+                            >
+                              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                            </button>
+                          </div>
                         </div>
-                      )}
 
-                      {error && (
-                        <div
-                          className={`d-flex align-items-start gap-2 rounded-4 px-3 py-2 border ${isSuccessMessage ? 'bg-success-subtle border-success-subtle text-success-emphasis' : 'bg-danger-subtle border-danger-subtle text-danger-emphasis'}`}
-                          style={{ fontSize: '0.75rem', transition: 'all .3s ease' }}
-                        >
-                          {isSuccessMessage ? <CheckCircle2 size={16} className="mt-1 flex-shrink-0" /> : null}
-                          <span>{error}</span>
-                        </div>
-                      )}
-
-                      <Button
-                        type="submit"
-                        color="primary"
-                        size="lg"
-                        isLoading={loading}
-                        isDisabled={loading}
-                        iconTrailing={ArrowRight}
-                        className="w-100"
-                      >
-                        {mode === 'signin' ? 'Sign In' : 'Create Account'}
-                      </Button>
-                    </form>
-
-                    {/* Social login */}
-                    <div className="mt-4">
-                      <div className="position-relative mb-4">
-                        <div className="position-absolute d-flex align-items-center" style={{ inset: 0 }}>
-                          <div className="w-100 border-top" style={{ borderColor: 'var(--color-border-warm)' }} />
-                        </div>
-                        <div className="position-relative d-flex justify-content-center" style={{ fontSize: '0.75rem' }}>
-                          <span className="px-4 fw-medium" style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-400)' }}>or continue with</span>
-                        </div>
-                      </div>
-
-                      <Button
-                        type="button"
-                        color="secondary"
-                        size="md"
-                        isDisabled={loading}
-                        onClick={handleGoogleSignIn}
-                        iconLeading={<GoogleLogo />}
-                        className="w-100"
-                      >
-                        Google
-                      </Button>
-                    </div>
-
-                    {/* Footer */}
-                    <div className="mt-4 pt-4 border-top" style={{ borderColor: 'var(--color-border-cream)' }}>
-                      <p className="text-center mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>
-                        {mode === 'signin' ? (
-                          <>New to DevSched?{' '}
+                        {mode === 'signin' && (
+                          <div className="d-flex justify-content-end">
                             <Button
                               type="button"
                               color="link-color"
                               size="sm"
-                              style={{ fontSize: '0.75rem', fontWeight: 600 }}
-                              onClick={() => { setFlipDirection(1); setMode('signup'); setError('') }}
+                              style={{ fontSize: '0.75rem' }}
+                              onClick={() => navigate('/auth/forgot-password')}
                             >
-                              Create an account
+                              Forgot password?
                             </Button>
-                          </>
-                        ) : (
-                          <>Already have an account?{' '}
-                            <Button
-                              type="button"
-                              color="link-color"
-                              size="sm"
-                              style={{ fontSize: '0.75rem', fontWeight: 600 }}
-                              onClick={() => { setFlipDirection(-1); setMode('signin'); setError('') }}
-                            >
-                              Sign in
-                            </Button>
-                          </>
+                          </div>
                         )}
-                      </p>
-                      <p className="text-center mb-0 mt-3" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)', opacity: 0.6 }}>
-                        DevSched v1.0 — BISU Calape Campus
-                      </p>
-                    </div>
-                  </motion.div>
-                </AnimatePresence>
+
+                        {error && (
+                          <div
+                            className={`d-flex align-items-start gap-2 rounded-4 px-3 py-2 border ${isSuccessMessage ? 'bg-success-subtle border-success-subtle text-success-emphasis' : 'bg-danger-subtle border-danger-subtle text-danger-emphasis'}`}
+                            style={{ fontSize: '0.75rem', transition: 'all .3s ease' }}
+                          >
+                            {isSuccessMessage ? <CheckCircle2 size={16} className="mt-1 flex-shrink-0" /> : null}
+                            <span>{error}</span>
+                          </div>
+                        )}
+
+                        <Button
+                          type="submit"
+                          color="primary"
+                          size="lg"
+                          isLoading={loading}
+                          isDisabled={loading}
+                          iconTrailing={ArrowRight}
+                          className="w-100"
+                        >
+                          {mode === 'signin' ? 'Sign In' : 'Create Account'}
+                        </Button>
+                      </form>
+
+                      {/* Social login */}
+                      <div className="mt-4">
+                        <div className="position-relative mb-4">
+                          <div className="position-absolute d-flex align-items-center" style={{ inset: 0 }}>
+                            <div className="w-100 border-top" style={{ borderColor: 'var(--color-border-warm)' }} />
+                          </div>
+                          <div className="position-relative d-flex justify-content-center" style={{ fontSize: '0.75rem' }}>
+                            <span className="px-4 fw-medium" style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-400)' }}>or continue with</span>
+                          </div>
+                        </div>
+
+                        <Button
+                          type="button"
+                          color="secondary"
+                          size="md"
+                          isDisabled={loading}
+                          onClick={handleGoogleSignIn}
+                          iconLeading={<GoogleLogo />}
+                          className="w-100"
+                        >
+                          Google
+                        </Button>
+                      </div>
+
+                      {/* Footer */}
+                      <div className="mt-4 pt-4 border-top" style={{ borderColor: 'var(--color-border-cream)' }}>
+                        <p className="text-center mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>
+                          {mode === 'signin' ? (
+                            <>New to DevSched?{' '}
+                              <Button
+                                type="button"
+                                color="link-color"
+                                size="sm"
+                                style={{ fontSize: '0.75rem', fontWeight: 600 }}
+                                onClick={() => { setFlipDirection(1); setMode('signup'); setError('') }}
+                              >
+                                Create an account
+                              </Button>
+                            </>
+                          ) : (
+                            <>Already have an account?{' '}
+                              <Button
+                                type="button"
+                                color="link-color"
+                                size="sm"
+                                style={{ fontSize: '0.75rem', fontWeight: 600 }}
+                                onClick={() => { setFlipDirection(-1); setMode('signin'); setError('') }}
+                              >
+                                Sign in
+                              </Button>
+                            </>
+                          )}
+                        </p>
+                        <p className="text-center mb-0 mt-3" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)', opacity: 0.6 }}>
+                          DevSched v1.0 — BISU Calape Campus
+                        </p>
+                      </div>
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
               </div>
             )}
           </div>

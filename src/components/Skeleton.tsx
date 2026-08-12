@@ -90,7 +90,7 @@ export function CalendarSkeleton() {
         </div>
         <div className="row g-0">
           {Array.from({ length: 35 }).map((_, i) => (
-            <div key={i} className="col-3 col-md-auto" style={{ flex: '0 0 14.28%' }}>
+            <div key={i} className="col">
               <Skeleton className="rounded-1 m-1" style={{ height: 64 }} />
             </div>
           ))}

@@ -31,6 +31,9 @@ export default function AuthLoading({ messages = DEFAULT_MESSAGES }: AuthLoading
   return (
     <div
       className="position-fixed top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center"
+      role="status"
+      aria-live="polite"
+      aria-label="Loading"
       style={{
         zIndex: 1090,
         background: 'var(--color-canvas)',
@@ -55,7 +58,7 @@ export default function AuthLoading({ messages = DEFAULT_MESSAGES }: AuthLoading
       </h2>
 
       <div className="mb-4" style={{ height: 24 }}>
-        <span key={msgIdx} className="small text-secondary">
+        <span key={msgIdx} className="small text-secondary auth-loading-msg">
           {messages[msgIdx]}
         </span>
       </div>
@@ -83,8 +86,15 @@ export default function AuthLoading({ messages = DEFAULT_MESSAGES }: AuthLoading
           0%, 100% { transform: translateY(0); opacity: 0.4; }
           50% { transform: translateY(-8px); opacity: 1; }
         }
+        @keyframes authMsgFade {
+          from { opacity: 0; transform: translateY(3px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .auth-loading-msg {
+          animation: authMsgFade 0.35s ease both;
+        }
         @media (prefers-reduced-motion: reduce) {
-          .auth-motion { animation: none !important; }
+          .auth-motion, .auth-loading-msg { animation: none !important; }
         }
       `}</style>
     </div>

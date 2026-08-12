@@ -13,6 +13,8 @@ import { taskContextLabel } from '../taskContext'
 import { getProfiles } from '../../lib/profilePii'
 import { Card } from '@/components/base/card/card'
 import { Button } from '@/components/base/buttons/button'
+import { Modal } from '@/components/base/modal/modal'
+import { Skeleton } from '../../components/Skeleton'
 
 type BottleneckTask = {
   id: string
@@ -39,7 +41,7 @@ type DashboardStat = {
   iconBg: string
 }
 
-function DashboardTab({ stats }: { stats: DashboardStat[] }) {
+function DashboardTab({ stats, statsLoading }: { stats: DashboardStat[]; statsLoading: boolean }) {
   const navigate = useNavigate()
   const { user } = useAuth()
   const [searchParams] = useSearchParams()
@@ -110,6 +112,7 @@ function DashboardTab({ stats }: { stats: DashboardStat[] }) {
         }
       } catch (err) {
         console.error('Failed to detect bottlenecks:', err)
+        toast.error('Failed to check for deadline conflicts')
       } finally {
         setLoadingBottleneck(false)
       }
@@ -155,11 +158,13 @@ function DashboardTab({ stats }: { stats: DashboardStat[] }) {
   const ownTasksInBottleneck = bottleneck?.tasks.filter(t => t.isOwn) || []
 
   function handleExportReport() {
+    if (!bottleneck || bottleneck.tasks.length === 0) {
+      toast.info('No data to export')
+      return
+    }
     const rows = [['Date', 'Task', 'Context', 'Assigned To', 'Priority']]
-    if (bottleneck) {
-      for (const t of bottleneck.tasks) {
-        rows.push([bottleneck.date, t.title, t.context, t.creator_name || '', ''])
-      }
+    for (const t of bottleneck.tasks) {
+      rows.push([bottleneck.date, t.title, t.context, t.creator_name || '', ''])
     }
     const csv = rows.map(r => r.map(c => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n')
     const blob = new Blob([csv], { type: 'text/csv' })
@@ -169,7 +174,7 @@ function DashboardTab({ stats }: { stats: DashboardStat[] }) {
     a.download = 'instructor_report.csv'
     a.click()
     URL.revokeObjectURL(url)
-    toast.success('Report exported', { description: 'instructor_report.csv' })
+    toast.success('Bottleneck report exported', { description: 'instructor_report.csv' })
   }
 
   return (
@@ -193,7 +198,7 @@ function DashboardTab({ stats }: { stats: DashboardStat[] }) {
               View Calendar
             </Button>
             <Button size="sm" color="secondary" iconLeading={Download} onClick={handleExportReport}>
-              Export Report
+              Export Bottleneck Report
             </Button>
             <Button size="sm" color="primary" iconLeading={Plus} onClick={() => navigate('/courses')}>
               Open Courses
@@ -211,7 +216,11 @@ function DashboardTab({ stats }: { stats: DashboardStat[] }) {
                     <stat.icon size={18} style={{ color: stat.iconColor }} aria-hidden="true" />
                   </div>
                 </div>
-                <div className="fs-4 fw-bold" style={{ color: 'var(--color-gold-dark)' }}>{stat.value}</div>
+                {statsLoading ? (
+                  <Skeleton className="rounded-1 mb-1" style={{ height: 28, width: '48%' }} />
+                ) : (
+                  <div className="fs-4 fw-bold" style={{ color: stat.iconColor }}>{stat.value}</div>
+                )}
                 <div className="fw-medium" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-300)' }}>{stat.label}</div>
                 <div className="fw-medium mt-1" style={{ fontSize: '0.625rem', color: 'var(--color-deep-300)' }}>{stat.sub}</div>
               </Card>
@@ -257,26 +266,22 @@ function DashboardTab({ stats }: { stats: DashboardStat[] }) {
       </div>
 
       {/* Reschedule Modal */}
-      {showReschedule && bottleneck && (
-        // eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- decorative backdrop; mouse-only convenience close, keyboard/AT users have the equivalent close button below
-        <div
-          className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
-          style={{ zIndex: 1050, backgroundColor: 'rgba(0, 0, 0, 0.6)', backdropFilter: 'blur(4px)' }}
-          onClick={() => setShowReschedule(false)}
-        >
-          {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- stopPropagation guard only, no real interactive action */}
-          <div
-            className="w-100 rounded-4 border p-4 shadow-lg"
-            style={{ maxWidth: 512, borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}
-            onClick={e => e.stopPropagation()}
-          >
+      <Modal
+        isOpen={showReschedule && !!bottleneck}
+        onClose={() => setShowReschedule(false)}
+        maxWidth={512}
+        ariaLabelledBy="reschedule-modal-title"
+      >
+        {bottleneck && (
+          <>
             <div className="d-flex align-items-center justify-content-between mb-4">
               <div>
-                <h2 className="fs-5 fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Reschedule Deadlines</h2>
+                <h2 id="reschedule-modal-title" className="fs-5 fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Reschedule Deadlines</h2>
                 <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-300)' }}>{bottleneck.dateLabel} — {bottleneck.tasks.length} deliverables</p>
               </div>
               <button
                 onClick={() => setShowReschedule(false)}
+                aria-label="Close"
                 className="btn btn-link p-1 rounded-1 text-decoration-none"
                 style={{ color: 'var(--color-deep-400)' }}
               >
@@ -339,9 +344,9 @@ function DashboardTab({ stats }: { stats: DashboardStat[] }) {
                 Save Changes
               </Button>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Modal>
     </>
   )
 }

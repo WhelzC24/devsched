@@ -190,8 +190,8 @@ export default function Courses() {
         <div className="row row-cols-2 row-cols-sm-3 g-3">
           <div className="col">
             <Card>
-              <div className="d-flex align-items-center justify-content-center rounded-3 bg-primary-subtle" style={{ width: 36, height: 36 }}>
-                <BookOpen size={18} className="text-primary" />
+              <div className="d-flex align-items-center justify-content-center rounded-3" style={{ width: 36, height: 36, backgroundColor: 'color-mix(in srgb, var(--color-accent) 12%, transparent)' }}>
+                <BookOpen size={18} style={{ color: 'var(--color-accent)' }} />
               </div>
               <div className="mt-3 fw-bold" style={{ fontSize: '1.5rem', color: 'var(--color-deep-50)' }}>{courses.length}</div>
               <div style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>Course Sections</div>

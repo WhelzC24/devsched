@@ -175,7 +175,7 @@ describe('native project workspace', () => {
     expect(migration).toContain('add column if not exists section_id')
     expect(migration).toContain('references public.course_sections(id)')
     expect(migration).toContain('Users can create course-scoped projects')
-    expect(studentProjects).toContain('label="Course"\n                isRequired')
+    expect(studentProjects).toContain('label="Course"\n            isRequired')
     expect(studentProjects).toContain('section_id: newProjectSectionId')
     expect(courseWorkspace).toContain(".from('projects')")
     expect(courseWorkspace).toContain('section_id: courseId')

@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '../../lib/supabase'
-import { Shield, ShieldAlert, LogOut, Search, ChevronLeft, ChevronRight, ChevronUp, ChevronDown } from 'lucide-react'
+import { Shield, ShieldAlert, LogIn, LogOut, Search, ChevronLeft, ChevronRight, ChevronUp, ChevronDown } from 'lucide-react'
 import {
   useLegacyTable as useReactTable,
   getCoreRowModel,
@@ -65,7 +65,7 @@ export default function AuditLogsTab() {
 
   const getEventDetails = (type: string) => {
     switch (type) {
-      case 'login': return { icon: LogOut, label: 'Login', className: 'bg-success-subtle text-success', style: {} as React.CSSProperties }
+      case 'login': return { icon: LogIn, label: 'Login', className: 'bg-success-subtle text-success', style: {} as React.CSSProperties }
       case 'logout': return { icon: LogOut, label: 'Logout', className: '', style: { backgroundColor: 'var(--color-surface-warm)', color: 'var(--color-deep-300)' } }
       case 'failed_login': return { icon: ShieldAlert, label: 'Failed Login', className: 'bg-warning-subtle text-warning', style: {} as React.CSSProperties }
       case 'suspicious_login': return { icon: ShieldAlert, label: 'Suspicious', className: 'bg-danger-subtle text-danger', style: {} as React.CSSProperties }
@@ -103,7 +103,7 @@ export default function AuditLogsTab() {
       cell: ({ row }) => (
         <div className="py-1" style={{ fontSize: '12px', color: 'var(--color-deep-100)', lineHeight: 1.2 }}>
           {row.original.email || 'Unknown'}
-          <span className="d-block" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{row.original.user_id?.slice(0, 8)}...</span>
+          <span className="d-block" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{row.original.user_id ? `${row.original.user_id.slice(0, 8)}...` : null}</span>
         </div>
       ),
     },
@@ -180,28 +180,44 @@ export default function AuditLogsTab() {
 
       {/* Stats summary */}
       <div className="row g-3">
-        <div className="col-6 col-md-3">
+        <div className="col-6 col-lg-3">
           <Card>
-            <div className="fs-4 fw-bold" style={{ color: 'var(--color-deep-50)' }}>{totalEvents}</div>
-            <div style={{ fontSize: '11px', color: 'var(--color-deep-200)' }}>Total Events (all time)</div>
+            <div className="d-flex align-items-center justify-content-center rounded-3 bg-primary-subtle" style={{ width: '2.25rem', height: '2.25rem' }}>
+              <Shield size={18} className="text-primary" />
+            </div>
+            <div className="fs-4 fw-bold mt-3 mb-1" style={{ color: 'var(--color-deep-50)' }}>{totalEvents}</div>
+            <div style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>Total Events</div>
+            <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>All time</div>
           </Card>
         </div>
-        <div className="col-6 col-md-3">
+        <div className="col-6 col-lg-3">
           <Card>
-            <div className="fs-4 fw-bold text-success">{logs.filter(l => l.event_type === 'login').length}</div>
-            <div style={{ fontSize: '11px', color: 'var(--color-deep-200)' }}>Logins (recent 100)</div>
+            <div className="d-flex align-items-center justify-content-center rounded-3 bg-success-subtle" style={{ width: '2.25rem', height: '2.25rem' }}>
+              <LogIn size={18} className="text-success" />
+            </div>
+            <div className="fs-4 fw-bold mt-3 mb-1" style={{ color: 'var(--color-deep-50)' }}>{logs.filter(l => l.event_type === 'login').length}</div>
+            <div style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>Logins</div>
+            <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>Recent 100</div>
           </Card>
         </div>
-        <div className="col-6 col-md-3">
+        <div className="col-6 col-lg-3">
           <Card>
-            <div className="fs-4 fw-bold" style={{ color: 'var(--color-deep-300)' }}>{logs.filter(l => l.event_type === 'logout').length}</div>
-            <div style={{ fontSize: '11px', color: 'var(--color-deep-200)' }}>Logouts (recent 100)</div>
+            <div className="d-flex align-items-center justify-content-center rounded-3 bg-secondary-subtle" style={{ width: '2.25rem', height: '2.25rem' }}>
+              <LogOut size={18} className="text-secondary-emphasis" />
+            </div>
+            <div className="fs-4 fw-bold mt-3 mb-1" style={{ color: 'var(--color-deep-50)' }}>{logs.filter(l => l.event_type === 'logout').length}</div>
+            <div style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>Logouts</div>
+            <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>Recent 100</div>
           </Card>
         </div>
-        <div className="col-6 col-md-3">
+        <div className="col-6 col-lg-3">
           <Card>
-            <div className="fs-4 fw-bold text-danger">{logs.filter(l => l.event_type === 'failed_login' || l.event_type === 'suspicious_login').length}</div>
-            <div style={{ fontSize: '11px', color: 'var(--color-deep-200)' }}>Alerts (recent 100)</div>
+            <div className="d-flex align-items-center justify-content-center rounded-3 bg-danger-subtle" style={{ width: '2.25rem', height: '2.25rem' }}>
+              <ShieldAlert size={18} className="text-danger" />
+            </div>
+            <div className="fs-4 fw-bold mt-3 mb-1" style={{ color: 'var(--color-deep-50)' }}>{logs.filter(l => l.event_type === 'failed_login' || l.event_type === 'suspicious_login').length}</div>
+            <div style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>Alerts</div>
+            <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>Recent 100</div>
           </Card>
         </div>
       </div>
@@ -270,6 +286,7 @@ export default function AuditLogsTab() {
                 <button
                   onClick={() => table.previousPage()}
                   disabled={!table.getCanPreviousPage()}
+                  aria-label="Previous page"
                   className="btn btn-sm btn-outline-secondary d-flex align-items-center justify-content-center p-0"
                   style={{ width: '1.75rem', height: '1.75rem' }}
                 >
@@ -281,6 +298,7 @@ export default function AuditLogsTab() {
                 <button
                   onClick={() => table.nextPage()}
                   disabled={!table.getCanNextPage()}
+                  aria-label="Next page"
                   className="btn btn-sm btn-outline-secondary d-flex align-items-center justify-content-center p-0"
                   style={{ width: '1.75rem', height: '1.75rem' }}
                 >

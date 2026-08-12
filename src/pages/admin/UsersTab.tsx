@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { UserCheck, BookOpen, Settings, Download, Search, Users as UsersIcon, ChevronLeft, ChevronRight, ChevronUp, ChevronDown } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card } from '@/components/base/card/card'
+import { Pill } from '@/components/base/badges/pill'
 import { Button } from '@/components/base/buttons/button'
 import { Input } from '@/components/base/input/input'
 import { supabase } from '../../lib/supabase'
@@ -67,12 +68,6 @@ export default function UsersTab() {
     toast.success('Exported', { description: `${users.length} user records.` })
   }
 
-  function roleBadge(role: string) {
-    return role === 'admin' ? 'bg-danger-subtle text-danger'
-      : role === 'instructor' ? 'bg-purple text-dark'
-      : 'bg-success-subtle text-success'
-  }
-
   const columns = useMemo<ColumnDef<ProfileRow>[]>(() => [
     {
       accessorKey: 'full_name',
@@ -89,11 +84,8 @@ export default function UsersTab() {
       header: 'Role',
       cell: ({ getValue }) => {
         const role = getValue<string | null>() || 'student'
-        return (
-          <span className={`badge rounded-pill fw-semibold ${roleBadge(role)}`} style={{ fontSize: '8px' }}>
-            {role.charAt(0).toUpperCase() + role.slice(1)}
-          </span>
-        )
+        const color = role === 'admin' ? 'success' : role === 'instructor' ? 'gold' : 'coral'
+        return <Pill color={color} size="sm" uppercase>{role}</Pill>
       },
     },
     {
@@ -216,6 +208,7 @@ export default function UsersTab() {
                 <button
                   onClick={() => table.previousPage()}
                   disabled={!table.getCanPreviousPage()}
+                  aria-label="Previous page"
                   className="btn btn-sm btn-outline-secondary d-flex align-items-center justify-content-center p-0"
                   style={{ width: '1.75rem', height: '1.75rem' }}
                 >
@@ -227,6 +220,7 @@ export default function UsersTab() {
                 <button
                   onClick={() => table.nextPage()}
                   disabled={!table.getCanNextPage()}
+                  aria-label="Next page"
                   className="btn btn-sm btn-outline-secondary d-flex align-items-center justify-content-center p-0"
                   style={{ width: '1.75rem', height: '1.75rem' }}
                 >

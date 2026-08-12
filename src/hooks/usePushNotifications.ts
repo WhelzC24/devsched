@@ -178,5 +178,5 @@ export default function usePushNotifications() {
     await refresh()
   }, [user, refresh])
 
-  return { ...state, subscribe, unsubscribe, updatePrefs }
+  return { ...state, isSupported: isPushSupported(), subscribe, unsubscribe, updatePrefs }
 }

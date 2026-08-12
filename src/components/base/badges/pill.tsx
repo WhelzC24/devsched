@@ -33,6 +33,20 @@ const dotClasses: Record<PillColor, string> = {
     info: "bg-info",
 };
 
+/** Whether the close (×) icon needs Bootstrap's white glyph to stay legible — `true` for the
+ *  saturated/dark-background variants, `false` for the light-background ones (which get the
+ *  default dark glyph instead). */
+const closeIsWhiteVariant: Record<PillColor, boolean> = {
+    neutral: false,
+    coral: true,
+    purple: false,
+    gold: false,
+    success: true,
+    warning: false,
+    error: true,
+    info: true,
+};
+
 const sizeClasses = {
     sm: "gap-1 px-2 py-1",
     md: "gap-1 px-2 py-1 fs-6",
@@ -76,8 +90,8 @@ export const Pill = ({ color = "neutral", size = "md", uppercase, dot, onRemove,
                     type="button"
                     onClick={onRemove}
                     aria-label={removeLabel}
-                    className="btn-close btn-close-white flex-shrink-0"
-                    style={{ fontSize: "0.5rem" }}
+                    className={cx("btn-close flex-shrink-0", !dot && closeIsWhiteVariant[color] && "btn-close-white")}
+                    style={{ fontSize: "0.65rem", padding: "0.4rem" }}
                 >
                     <span className="visually-hidden">{removeLabel}</span>
                 </button>

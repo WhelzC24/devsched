@@ -122,6 +122,7 @@ export default function StudentsTab() {
       })))
     } catch (err) {
       console.error('Failed to load students:', err)
+      toast.error('Failed to load students')
     } finally {
       setLoading(false)
     }
@@ -183,6 +184,7 @@ export default function StudentsTab() {
             options={sections.map((s) => ({ id: s, label: s }))}
             value={activeSection}
             onChange={id => setActiveSection(String(id))}
+            aria-label="Filter by section"
           />
         </div>
         <p className="mb-0 text-lg-end" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-400)' }}>Admins manage official enrollments</p>
@@ -192,8 +194,8 @@ export default function StudentsTab() {
       <div className="row g-3">
         <div className="col-12 col-sm-4">
           <Card className="p-4">
-            <div className="d-flex align-items-center justify-content-center rounded-1 bg-primary-subtle" style={{ width: 36, height: 36 }}>
-              <Users size={18} className="text-primary" aria-hidden="true" />
+            <div className="d-flex align-items-center justify-content-center rounded-1" style={{ width: 36, height: 36, backgroundColor: 'color-mix(in srgb, var(--color-cyan) 12%, transparent)' }}>
+              <Users size={18} style={{ color: 'var(--color-cyan)' }} aria-hidden="true" />
             </div>
             <div className="mt-3 fs-4 fw-bold" style={{ color: 'var(--color-deep-50)' }}>{filtered.length}</div>
             <div style={{ fontSize: '0.6875rem', color: 'var(--color-deep-300)' }}>Total Students</div>
@@ -201,10 +203,10 @@ export default function StudentsTab() {
         </div>
         <div className="col-12 col-sm-4">
           <Card className="p-4">
-            <div className="d-flex align-items-center justify-content-center rounded-1 bg-warning-subtle" style={{ width: 36, height: 36 }}>
-              <AlertTriangle size={18} className="text-warning" aria-hidden="true" />
+            <div className="d-flex align-items-center justify-content-center rounded-1" style={{ width: 36, height: 36, backgroundColor: 'color-mix(in srgb, var(--color-amber) 12%, transparent)' }}>
+              <AlertTriangle size={18} style={{ color: 'var(--color-amber-dark)' }} aria-hidden="true" />
             </div>
-            <div className="mt-3 fs-4 fw-bold text-warning">{needsAttention}</div>
+            <div className="mt-3 fs-4 fw-bold" style={{ color: 'var(--color-amber-dark)' }}>{needsAttention}</div>
             <div style={{ fontSize: '0.6875rem', color: 'var(--color-deep-300)' }}>Needs Attention</div>
           </Card>
         </div>
@@ -261,7 +263,7 @@ export default function StudentsTab() {
         ) : (
           <div className="overflow-y-auto rounded-1 border" style={{ maxHeight: 420, borderColor: 'var(--color-border-cream)' }}>
             <Table aria-label="Handled students">
-              <Table.Header style={{ position: 'sticky', top: 0, zIndex: 10, backgroundColor: 'var(--color-surface)' }}>
+              <Table.Header>
                 <Table.Head><SortButton column="full_name" label="Student" sort={sort} onToggle={toggleSort} /></Table.Head>
                 <Table.Head><SortButton column="email" label="Email" sort={sort} onToggle={toggleSort} /></Table.Head>
                 <Table.Head><SortButton column="section" label="Section" sort={sort} onToggle={toggleSort} /></Table.Head>

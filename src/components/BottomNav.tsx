@@ -1,4 +1,4 @@
-import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router-dom'
 import { BookOpen, Calendar, CalendarDays, CheckSquare, LayoutDashboard, Megaphone, MoreHorizontal, Users } from 'lucide-react'
 import { getCurrentTab, resolveNavTo, ROLE_ACCENT, type Role } from './navConfig'
 
@@ -47,7 +47,6 @@ interface BottomNavProps {
  */
 export default function BottomNav({ role, taskCount, onOpenMore }: BottomNavProps) {
   const location = useLocation()
-  const navigate = useNavigate()
   const search = location.search
   const currentTab = getCurrentTab(location.pathname, location.search)
   const accent = ROLE_ACCENT[role]
@@ -68,7 +67,6 @@ export default function BottomNav({ role, taskCount, onOpenMore }: BottomNavProp
           <NavLink
             key={item.to}
             to={finalTo}
-            onClick={(e) => { e.preventDefault(); navigate(finalTo) }}
             aria-label={item.label}
             className="flex-fill d-flex flex-column align-items-center justify-content-center gap-1 py-1 text-decoration-none"
           >

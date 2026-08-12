@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
-import { Calendar, Plus, Download, Clock, MapPin } from 'lucide-react'
+import { Calendar, Plus, Download, Clock, MapPin, RefreshCw } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Skeleton } from '../../components/Skeleton'
@@ -116,8 +116,11 @@ export default function ScheduleTab() {
           }))
           setDeadlines(mapped)
         }
+
+        if (refreshKey > 0) toast.success('Schedule refreshed')
       } catch (err) {
         console.error('Failed to load schedule:', err)
+        toast.error('Failed to refresh schedule')
       } finally {
         setLoading(false)
       }
@@ -157,8 +160,8 @@ export default function ScheduleTab() {
           <Button
             size="sm"
             color="tertiary"
-            iconLeading={Calendar}
-            onClick={() => { setLoading(true); setRefreshKey(k => k + 1); toast.success('Schedule refreshed') }}
+            iconLeading={RefreshCw}
+            onClick={() => { setLoading(true); setRefreshKey(k => k + 1) }}
           >
             This Week
           </Button>

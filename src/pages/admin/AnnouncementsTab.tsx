@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Megaphone, Send, AlertTriangle, CalendarDays, Info, Bell, Users, X, type LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card } from '@/components/base/card/card'
@@ -7,6 +7,7 @@ import { Pill, type PillColor } from '@/components/base/badges/pill'
 import { Input } from '@/components/base/input/input'
 import { Textarea } from '@/components/base/textarea/textarea'
 import { Select, SelectItem } from '@/components/base/select/select'
+import { Modal as SharedModal } from '@/components/base/modal/modal'
 import { announcementsService } from '../../lib/services'
 
 /* ─── Types ─────────────────────────────────── */
@@ -66,21 +67,19 @@ function mapAnnouncementRecord(r: Awaited<ReturnType<typeof announcementsService
 }
 
 function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
-  if (!open) return null
+  const titleId = useId()
   return (
-    <div className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3" style={{ zIndex: 1060 }}>
-      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- decorative backdrop; mouse-only convenience close, keyboard/AT users have the equivalent close button below */}
-      <div className="position-fixed top-0 start-0 w-100 h-100" style={{ backgroundColor: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }} onClick={onClose} />
-      <div className="position-relative w-100 rounded-4 border shadow-lg" style={{ maxWidth: '32rem', maxHeight: '90vh', overflowY: 'auto', borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
-        <div className="d-flex align-items-center justify-content-between border-bottom px-4 py-3 position-sticky top-0" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)', zIndex: 10 }}>
-          <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>{title}</h3>
-          <button onClick={onClose} className="btn btn-sm p-1 rounded-2" style={{ color: 'var(--color-deep-400)' }}>
+    <SharedModal isOpen={open} onClose={onClose} maxWidth={512} ariaLabelledBy={titleId}>
+      <div style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+        <div className="d-flex align-items-center justify-content-between border-bottom pb-3 mb-3" style={{ borderColor: 'var(--color-border-cream)' }}>
+          <h3 id={titleId} className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>{title}</h3>
+          <button onClick={onClose} aria-label="Close" className="btn btn-sm p-1 rounded-2" style={{ color: 'var(--color-deep-400)' }}>
             <X size={16} />
           </button>
         </div>
-        <div className="px-4 py-3">{children}</div>
+        <div>{children}</div>
       </div>
-    </div>
+    </SharedModal>
   )
 }
 

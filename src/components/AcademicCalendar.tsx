@@ -26,6 +26,7 @@ import { Input } from '@/components/base/input/input'
 import { Textarea } from '@/components/base/textarea/textarea'
 import { Select, SelectItem } from '@/components/base/select/select'
 import { SegmentedControl } from '@/components/application/tabs/segmented-control'
+import { Modal } from '@/components/base/modal/modal'
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December']
 
@@ -813,122 +814,110 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
       </div>
 
       {/* Add Event Modal */}
-      {showEventModal && (
-        // eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- decorative backdrop; mouse-only convenience close, keyboard/AT users have the equivalent close button below
-        <div className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style={{ zIndex: 1080, backgroundColor: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }} onClick={() => setShowEventModal(false)}>
-          {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- stopPropagation guard only, no real interactive action */}
-          <div className="w-100 rounded-4 border p-4 shadow-lg" style={{ maxWidth: 420, borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }} onClick={e => e.stopPropagation()}>
-            <div className="d-flex align-items-center justify-content-between mb-3">
-              <h2 className="h6 mb-0" style={{ color: 'var(--color-ink)' }}>{user?.role === 'instructor' ? 'New Class' : 'New Event'}</h2>
-              <button onClick={() => setShowEventModal(false)} className="btn btn-link p-1 text-secondary">
-                <X size={20} />
-              </button>
-            </div>
-            <form onSubmit={handleAddEvent} className="d-flex flex-column gap-3">
-              <Input
-                label="Title"
-                isRequired
-                value={eventForm.title}
-                onChange={e => setEventForm(f => ({ ...f, title: e.target.value }))}
-                placeholder="Event title"
-              />
-              <Textarea
-                label="Description"
-                value={eventForm.description}
-                onChange={e => setEventForm(f => ({ ...f, description: e.target.value }))}
-                placeholder="Optional description"
-                rows={3}
-              />
-              <div className="row g-3">
-                <div className="col-6">
-                  <label htmlFor="academic-calendar-event-date" className="form-label small">Date</label>
-                  <input id="academic-calendar-event-date" className="form-control" type="date" required value={eventForm.event_date} onChange={e => setEventForm(f => ({ ...f, event_date: e.target.value }))} />
-                </div>
-                <div className="col-6">
-                  <Select
-                    label="Type"
-                    value={eventForm.event_type}
-                    onChange={e => setEventForm(f => ({ ...f, event_type: e.target.value }))}
-                  >
-                    {user?.role === 'instructor' ? (
-                      <SelectItem id="class" label="Class" />
-                    ) : (
-                      <>
-                        <SelectItem id="institutional" label="Event" />
-                        <SelectItem id="exam" label="Exam" />
-                        <SelectItem id="deadline" label="Deadline" />
-                        <SelectItem id="thesis" label="Thesis" />
-                        <SelectItem id="class" label="Class" />
-                      </>
-                    )}
-                  </Select>
-                </div>
-              </div>
-              <div className="row g-3">
-                <div className="col-6">
-                  <label htmlFor="academic-calendar-event-start-time" className="form-label small">Start Time</label>
-                  <input id="academic-calendar-event-start-time" className="form-control" type="time" value={eventForm.start_time} onChange={e => setEventForm(f => ({ ...f, start_time: e.target.value }))} />
-                </div>
-                <div className="col-6">
-                  <label htmlFor="academic-calendar-event-end-time" className="form-label small">End Time</label>
-                  <input id="academic-calendar-event-end-time" className="form-control" type="time" value={eventForm.end_time} onChange={e => setEventForm(f => ({ ...f, end_time: e.target.value }))} />
-                </div>
-              </div>
-              <Input
-                label="Location"
-                value={eventForm.location}
-                onChange={e => setEventForm(f => ({ ...f, location: e.target.value }))}
-                placeholder="Room / building"
-              />
-              {eventError && (
-                <div className="rounded-3 px-3 py-2 small" style={{ backgroundColor: 'rgba(229, 72, 77, 0.08)', border: '1px solid rgba(229, 72, 77, 0.2)', color: '#e5484d' }}>{eventError}</div>
-              )}
-              <div className="d-flex gap-2 pt-1">
-                <Button type="button" color="secondary" size="sm" className="flex-grow-1" onClick={() => setShowEventModal(false)}>Cancel</Button>
-                <Button type="submit" color="primary" size="sm" className="flex-grow-1" isDisabled={saving}>
-                  {saving ? 'Saving...' : user?.role === 'instructor' ? 'Create Class' : 'Create Event'}
-                </Button>
-              </div>
-            </form>
-          </div>
+      <Modal isOpen={showEventModal} onClose={() => setShowEventModal(false)} ariaLabelledBy="academic-calendar-event-modal-title">
+        <div className="d-flex align-items-center justify-content-between mb-3">
+          <h2 id="academic-calendar-event-modal-title" className="h6 mb-0" style={{ color: 'var(--color-ink)' }}>{user?.role === 'instructor' ? 'New Class' : 'New Event'}</h2>
+          <button onClick={() => setShowEventModal(false)} className="btn btn-link p-1 text-secondary" aria-label="Close">
+            <X size={20} />
+          </button>
         </div>
-      )}
+        <form onSubmit={handleAddEvent} className="d-flex flex-column gap-3">
+          <Input
+            label="Title"
+            isRequired
+            value={eventForm.title}
+            onChange={e => setEventForm(f => ({ ...f, title: e.target.value }))}
+            placeholder="Event title"
+          />
+          <Textarea
+            label="Description"
+            value={eventForm.description}
+            onChange={e => setEventForm(f => ({ ...f, description: e.target.value }))}
+            placeholder="Optional description"
+            rows={3}
+          />
+          <div className="row g-3">
+            <div className="col-6">
+              <label htmlFor="academic-calendar-event-date" className="form-label small">Date</label>
+              <input id="academic-calendar-event-date" className="form-control" type="date" required value={eventForm.event_date} onChange={e => setEventForm(f => ({ ...f, event_date: e.target.value }))} />
+            </div>
+            <div className="col-6">
+              <Select
+                label="Type"
+                value={eventForm.event_type}
+                onChange={e => setEventForm(f => ({ ...f, event_type: e.target.value }))}
+              >
+                {user?.role === 'instructor' ? (
+                  <SelectItem id="class" label="Class" />
+                ) : (
+                  <>
+                    <SelectItem id="institutional" label="Event" />
+                    <SelectItem id="exam" label="Exam" />
+                    <SelectItem id="deadline" label="Deadline" />
+                    <SelectItem id="thesis" label="Thesis" />
+                    <SelectItem id="class" label="Class" />
+                  </>
+                )}
+              </Select>
+            </div>
+          </div>
+          <div className="row g-3">
+            <div className="col-6">
+              <label htmlFor="academic-calendar-event-start-time" className="form-label small">Start Time</label>
+              <input id="academic-calendar-event-start-time" className="form-control" type="time" value={eventForm.start_time} onChange={e => setEventForm(f => ({ ...f, start_time: e.target.value }))} />
+            </div>
+            <div className="col-6">
+              <label htmlFor="academic-calendar-event-end-time" className="form-label small">End Time</label>
+              <input id="academic-calendar-event-end-time" className="form-control" type="time" value={eventForm.end_time} onChange={e => setEventForm(f => ({ ...f, end_time: e.target.value }))} />
+            </div>
+          </div>
+          <Input
+            label="Location"
+            value={eventForm.location}
+            onChange={e => setEventForm(f => ({ ...f, location: e.target.value }))}
+            placeholder="Room / building"
+          />
+          {eventError && (
+            <div className="rounded-3 px-3 py-2 small" style={{ backgroundColor: 'rgba(229, 72, 77, 0.08)', border: '1px solid rgba(229, 72, 77, 0.2)', color: '#e5484d' }}>{eventError}</div>
+          )}
+          <div className="d-flex gap-2 pt-1">
+            <Button type="button" color="secondary" size="sm" className="flex-grow-1" onClick={() => setShowEventModal(false)}>Cancel</Button>
+            <Button type="submit" color="primary" size="sm" className="flex-grow-1" isDisabled={saving}>
+              {saving ? 'Saving...' : user?.role === 'instructor' ? 'Create Class' : 'Create Event'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Quick-create personal task modal (students only) */}
-      {quickCreateDate && user?.role === 'student' && (
-        // eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- decorative backdrop; mouse-only convenience close, keyboard/AT users have the equivalent close button below
-        <div className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style={{ zIndex: 1080, backgroundColor: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }} onClick={() => setQuickCreateDate(null)}>
-          {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- stopPropagation guard only, no real interactive action */}
-          <div className="w-100 rounded-4 border p-4 shadow-lg" style={{ maxWidth: 360, borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }} onClick={e => e.stopPropagation()}>
-            <div className="d-flex align-items-center justify-content-between mb-3">
-              <h2 className="h6 mb-0" style={{ color: 'var(--color-ink)' }}>New Personal Task</h2>
-              <button onClick={() => setQuickCreateDate(null)} className="btn btn-link p-1 text-secondary">
-                <X size={20} />
-              </button>
-            </div>
-            <form onSubmit={handleQuickCreate} className="d-flex flex-column gap-3">
-              <Input
-                label="Title"
-                isRequired
-                ref={quickTitleRef}
-                value={quickTitle}
-                onChange={e => setQuickTitle(e.target.value)}
-                placeholder="e.g. Review Chapter 4"
-              />
-              <div>
-                <label htmlFor="academic-calendar-quick-date" className="form-label small">Date</label>
-                <input id="academic-calendar-quick-date" className="form-control" type="date" readOnly value={quickCreateDate} />
-              </div>
-              <div className="d-flex gap-2 pt-1">
-                <Button type="button" color="secondary" size="sm" className="flex-grow-1" onClick={() => setQuickCreateDate(null)}>Cancel</Button>
-                <Button type="submit" color="primary" size="sm" className="flex-grow-1" isDisabled={quickSaving}>
-                  {quickSaving ? 'Adding...' : 'Add Task'}
-                </Button>
-              </div>
-            </form>
-          </div>
+      <Modal isOpen={!!quickCreateDate && user?.role === 'student'} onClose={() => setQuickCreateDate(null)} maxWidth={360} ariaLabelledBy="academic-calendar-quick-create-title">
+        <div className="d-flex align-items-center justify-content-between mb-3">
+          <h2 id="academic-calendar-quick-create-title" className="h6 mb-0" style={{ color: 'var(--color-ink)' }}>New Personal Task</h2>
+          <button onClick={() => setQuickCreateDate(null)} className="btn btn-link p-1 text-secondary" aria-label="Close">
+            <X size={20} />
+          </button>
         </div>
-      )}
+        <form onSubmit={handleQuickCreate} className="d-flex flex-column gap-3">
+          <Input
+            label="Title"
+            isRequired
+            ref={quickTitleRef}
+            value={quickTitle}
+            onChange={e => setQuickTitle(e.target.value)}
+            placeholder="e.g. Review Chapter 4"
+          />
+          <div>
+            <label htmlFor="academic-calendar-quick-date" className="form-label small">Date</label>
+            <input id="academic-calendar-quick-date" className="form-control" type="date" readOnly value={quickCreateDate ?? ''} />
+          </div>
+          <div className="d-flex gap-2 pt-1">
+            <Button type="button" color="secondary" size="sm" className="flex-grow-1" onClick={() => setQuickCreateDate(null)}>Cancel</Button>
+            <Button type="submit" color="primary" size="sm" className="flex-grow-1" isDisabled={quickSaving}>
+              {quickSaving ? 'Adding...' : 'Add Task'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   )
 }

@@ -70,8 +70,8 @@ export default function InstallPrompt() {
   return (
     <Card
       role="status"
-      className="position-fixed bottom-0 end-0 m-3 d-flex align-items-center gap-3 shadow-lg"
-      style={{ zIndex: 1040, maxWidth: 384 }}
+      className="d-flex align-items-center gap-3 shadow-lg"
+      style={{ maxWidth: 384 }}
     >
       <div className="d-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary flex-shrink-0" style={{ width: 40, height: 40 }}>
         <Download size={20} />

@@ -41,8 +41,8 @@ describe('dashboard group project progress', () => {
     )
 
     expect(progress).toEqual([
-      { id: 'project-a', name: 'Capstone Board', progress: 50, color: 'bg-accent-light', members: 2 },
-      { id: 'project-b', name: 'Research Sprint', progress: 0, color: 'bg-amber', members: 1 },
+      { id: 'project-a', name: 'Capstone Board', progress: 50, color: 'coral', members: 2 },
+      { id: 'project-b', name: 'Research Sprint', progress: 0, color: 'warning', members: 1 },
     ])
   })
 
@@ -53,6 +53,6 @@ describe('dashboard group project progress', () => {
       [],
     )
 
-    expect(project).toMatchObject({ progress: 0, color: 'bg-amber', members: 0 })
+    expect(project).toMatchObject({ progress: 0, color: 'warning', members: 0 })
   })
 })

@@ -8,10 +8,11 @@ import useAuth from '@/hooks/useAuth'
 const DISMISS_KEY = 'devsched-notif-prompt-dismissed'
 
 /**
- * Opt-in banner for Web Push. Mirrors `InstallPrompt`'s structure exactly, stacked above it
- * (`bottom-40`/`right-6 bottom-24` on desktop) so the two banners never overlap. Dismissal is
- * UI-chrome only (persisted separately from the actual subscription in `notification_settings`)
- * — a dismissed user can still re-enable push from Preferences.
+ * Opt-in banner for Web Push. Mirrors `InstallPrompt`'s structure exactly; both are rendered
+ * in-flow inside the shared `.pwa-banner-stack` container (see App.tsx's `ChromeOverlays`),
+ * which handles fixed positioning and stacking so the two banners never overlap.
+ * Dismissal is UI-chrome only (persisted separately from the actual subscription in
+ * `notification_settings`) — a dismissed user can still re-enable push from Preferences.
  */
 export default function NotificationPermissionPrompt() {
   const { user } = useAuth()
@@ -40,8 +41,8 @@ export default function NotificationPermissionPrompt() {
   return (
     <Card
       role="status"
-      className="position-fixed d-flex align-items-center gap-3 shadow-lg"
-      style={{ zIndex: 1040, maxWidth: 384, right: 24, bottom: 96 }}
+      className="d-flex align-items-center gap-3 shadow-lg"
+      style={{ maxWidth: 384 }}
     >
       <div className="d-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary flex-shrink-0" style={{ width: 40, height: 40 }}>
         <Bell size={20} />

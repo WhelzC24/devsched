@@ -446,20 +446,20 @@ export default function Profile() {
 
       {/* Danger Zone */}
       <div className="rounded-3 border border-danger-subtle bg-danger-subtle p-4">
-        <h3 className="small fw-bold mb-1 text-danger" style={{ fontFamily: 'var(--font-display)' }}>Danger Zone</h3>
+        <h3 className="small fw-bold mb-1 text-danger" style={{ fontFamily: 'var(--font-display)' }}>Sign Out</h3>
         <p className="mb-3" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>
-          Permanently delete your account and all associated data. This action cannot be undone.
+          Permanent account deletion isn't self-service yet. This only signs you out of this device — your account and data stay intact. Contact an administrator if you need your data permanently deleted.
         </p>
         <Button
           color="secondary-destructive"
           size="sm"
           onClick={async () => {
-            if (window.confirm('Are you sure you want to delete your account? This cannot be undone.')) {
+            if (window.confirm('Sign out of this device? You can sign back in at any time.')) {
               await logout()
             }
           }}
         >
-          Delete Account
+          Sign Out of This Device
         </Button>
       </div>
     </div>

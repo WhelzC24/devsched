@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react'
+import { toast } from 'sonner'
 import { supabase } from '../../lib/supabase'
 import useAuth from '../../hooks/useAuth'
 import { Card } from '@/components/base/card/card'
+import { Skeleton } from '../../components/Skeleton'
 
 type HeatmapCell = {
   day: number
@@ -14,9 +16,11 @@ function WorkloadHeatmap() {
   const { user } = useAuth()
   const userId = user?.id
   const [heatmapGrid, setHeatmapGrid] = useState<HeatmapCell[]>([])
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     async function loadHeatmap() {
+      setLoading(true)
       try {
         if (!userId) { setHeatmapGrid([]); return }
 
@@ -78,6 +82,9 @@ function WorkloadHeatmap() {
       } catch (err) {
         console.error('Failed to load heatmap:', err)
         setHeatmapGrid([])
+        toast.error('Failed to load workload heatmap')
+      } finally {
+        setLoading(false)
       }
     }
     loadHeatmap()
@@ -101,6 +108,7 @@ function WorkloadHeatmap() {
 
   const now = new Date()
   const monthName = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+  const firstWeekday = new Date(now.getFullYear(), now.getMonth(), 1).getDay()
   const totalTasks = heatmapGrid.reduce((sum, c) => sum + (c.count || 0), 0)
 
   return (
@@ -120,7 +128,20 @@ function WorkloadHeatmap() {
           Full Analysis →
         </button>
       </div>
-      {heatmapGrid.length === 0 ? (
+      {loading ? (
+        <>
+          <div className="d-grid gap-2 mb-3" style={{ gridTemplateColumns: 'repeat(7, 1fr)' }}>
+            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
+              <div key={`wh-skel-h-${i}`} className="text-center fw-semibold pb-1" style={{ fontSize: '0.5625rem', color: 'var(--color-deep-400)' }}>{d}</div>
+            ))}
+          </div>
+          <div className="d-grid gap-2 mb-3" style={{ gridTemplateColumns: 'repeat(7, 1fr)' }}>
+            {Array.from({ length: 35 }).map((_, i) => (
+              <Skeleton key={`wh-skel-${i}`} className="rounded-1" style={{ aspectRatio: '1 / 1' }} />
+            ))}
+          </div>
+        </>
+      ) : heatmapGrid.length === 0 ? (
         <div className="rounded-1 border border-dashed px-4 py-5 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
           <p className="small fw-medium" style={{ color: 'var(--color-deep-200)' }}>No task data for this month</p>
           <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>Density will appear once your students have tasks due.</p>
@@ -133,12 +154,16 @@ function WorkloadHeatmap() {
             ))}
           </div>
           <div className="d-grid gap-2 mb-3" style={{ gridTemplateColumns: 'repeat(7, 1fr)' }}>
+            {Array.from({ length: firstWeekday }).map((_, i) => (
+              <div key={`wh-pad-${i}`} aria-hidden="true" />
+            ))}
             {heatmapGrid.map((cell, i) => (
               <div
                 key={i}
                 className="rounded-1 d-flex align-items-center justify-content-center fw-semibold"
                 style={{ aspectRatio: '1 / 1', fontSize: '0.5625rem', backgroundColor: getHeatBg(cell.density, cell.bottleneck), color: getHeatTextColor(cell.density, cell.bottleneck), transition: 'background-color 150ms ease' }}
                 title={`${monthName} ${cell.day}: ${Math.round(cell.density * 100)}% load${cell.bottleneck ? ' ⚠ Bottleneck' : ''} (${cell.count} tasks)`}
+                aria-label={`${monthName} ${cell.day}: ${cell.count} tasks${cell.bottleneck ? ', bottleneck risk' : ''}`}
               >
                 {cell.day}
               </div>

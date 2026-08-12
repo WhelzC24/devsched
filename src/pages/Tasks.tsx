@@ -11,6 +11,7 @@ import { Textarea } from '../components/base/textarea/textarea'
 import { Select, SelectItem } from '../components/base/select/select'
 import { Label } from '../components/base/input/label'
 import { SegmentedControl } from '../components/application/tabs/segmented-control'
+import { Modal } from '../components/base/modal/modal'
 import { Plus, Search, Clock, AlertCircle, CheckCircle2, User, X } from 'lucide-react'
 import {
   DndContext,
@@ -50,7 +51,7 @@ const PRIORITY_PILL_COLOR: Record<string, 'error' | 'warning' | 'success'> = {
 const clamp2: React.CSSProperties = { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }
 
 /** Task card body — shared between the in-column card and its `DragOverlay` clone. */
-function TaskCardBody({ task }: { task: Task }) {
+function TaskCardBody({ task, editable = true }: { task: Task; editable?: boolean }) {
   return (
     <>
       <h4 className="fw-semibold mb-2" style={{ ...clamp2, fontSize: '0.75rem', color: 'var(--color-deep-50)', lineHeight: 1.375 }}>{task.title}</h4>
@@ -58,9 +59,12 @@ function TaskCardBody({ task }: { task: Task }) {
       {task.description && <p className="mb-2" style={{ ...clamp2, fontSize: '0.6875rem', color: 'var(--color-deep-300)' }}>{task.description}</p>}
 
       <div className="d-flex align-items-center justify-content-between mt-2 pt-2 border-top" style={{ borderColor: 'var(--color-border-cream)' }}>
-        <Pill color={PRIORITY_PILL_COLOR[task.priority] || 'neutral'} size="sm" uppercase className={task.priority === 'critical' ? 'fw-bold' : undefined}>
-          {task.priority ? task.priority.toUpperCase() : 'NORMAL'}
-        </Pill>
+        <div className="d-flex align-items-center gap-2">
+          <Pill color={PRIORITY_PILL_COLOR[task.priority] || 'neutral'} size="sm" uppercase className={task.priority === 'critical' ? 'fw-bold' : undefined}>
+            {task.priority ? task.priority.toUpperCase() : 'NORMAL'}
+          </Pill>
+          {!editable && <Pill color="neutral" size="sm">View only</Pill>}
+        </div>
         {task.due_date && (
           <div className="d-flex align-items-center gap-1" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>
             <Clock style={{ width: 12, height: 12 }} />
@@ -266,100 +270,82 @@ export default function Tasks() {
       </div>
 
       {/* Create Task Modal */}
-      {showForm && (
-        <div
-          className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-4"
-          style={{ zIndex: 1050, backgroundColor: 'rgba(0, 0, 0, 0.3)', backdropFilter: 'blur(4px)' }}
-          onClick={() => setShowForm(false)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault()
-              setShowForm(false)
-            }
-          }}
-          role="button"
-          tabIndex={0}
-          aria-label="Close new task dialog"
-        >
-          {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- purely stops the card's click from bubbling to the backdrop's close handler, not an interactive affordance */}
-          <div className="w-100 rounded-4 border p-4 shadow-lg" style={{ maxWidth: 512, borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }} onClick={e => e.stopPropagation()}>
-            <div className="d-flex align-items-center justify-content-between mb-4">
-              <h2 className="fs-4 fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>New Task</h2>
-              <button onClick={() => setShowForm(false)} aria-label="Close" className="btn btn-link rounded-3 p-2" style={{ color: 'var(--color-deep-400)' }}>
-                <X style={{ width: 20, height: 20 }} />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreate} className="d-flex flex-column gap-3">
-              <Input
-                label="Title"
-                placeholder="What needs to be done?"
-                value={formData.title}
-                onChange={(e) => setFormData(f => ({ ...f, title: e.target.value }))}
-                ref={titleRef}
-                isRequired
-              />
-
-              <Textarea
-                label="Description"
-                placeholder="Optional details..."
-                rows={3}
-                value={formData.description}
-                onChange={(e) => setFormData(f => ({ ...f, description: e.target.value }))}
-              />
-
-              <div className="row row-cols-2 g-3">
-                <Select
-                  label="Status"
-                  value={formData.status}
-                  onChange={(e) => setFormData(f => ({ ...f, status: e.target.value as TaskStatus }))}
-                >
-                  <SelectItem id="todo" label="To Do" />
-                  <SelectItem id="in_progress" label="In Progress" />
-                  <SelectItem id="under_review" label="Under Review" />
-                  <SelectItem id="completed" label="Completed" />
-                </Select>
-                <Select
-                  label="Priority"
-                  value={formData.priority}
-                  onChange={(e) => setFormData(f => ({ ...f, priority: e.target.value as TaskPriority }))}
-                >
-                  <SelectItem id="low" label="Low" />
-                  <SelectItem id="medium" label="Medium" />
-                  <SelectItem id="high" label="High" />
-                  <SelectItem id="critical" label="Critical" />
-                </Select>
-              </div>
-
-              <div className="d-flex flex-column gap-1 w-100">
-                <Label htmlFor="task-due-date">Due Date</Label>
-                <input
-                  id="task-due-date"
-                  type="date"
-                  className="form-control"
-                  value={formData.due_date}
-                  onChange={(e) => setFormData(f => ({ ...f, due_date: e.target.value }))}
-                />
-              </div>
-
-              {formError && (
-                <div className="rounded-3 border px-3 py-2" style={{ fontSize: '0.75rem', color: 'var(--color-rose)', backgroundColor: 'color-mix(in srgb, var(--color-rose) 8%, transparent)', borderColor: 'color-mix(in srgb, var(--color-rose) 20%, transparent)' }}>
-                  {formError}
-                </div>
-              )}
-
-              <div className="d-flex align-items-center justify-content-end gap-2 pt-2">
-                <Button type="button" color="secondary" size="md" onClick={() => setShowForm(false)}>
-                  Cancel
-                </Button>
-                <Button type="submit" color="primary" size="md" isLoading={creating}>
-                  {creating ? 'Creating...' : 'Create Task'}
-                </Button>
-              </div>
-            </form>
-          </div>
+      <Modal isOpen={showForm} onClose={() => setShowForm(false)} maxWidth={512} ariaLabelledBy="new-task-modal-title">
+        <div className="d-flex align-items-center justify-content-between mb-4">
+          <h2 id="new-task-modal-title" className="fs-4 fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>New Task</h2>
+          <button onClick={() => setShowForm(false)} aria-label="Close" className="btn btn-link rounded-3 p-2" style={{ color: 'var(--color-deep-400)' }}>
+            <X style={{ width: 20, height: 20 }} />
+          </button>
         </div>
-      )}
+
+        <form onSubmit={handleCreate} className="d-flex flex-column gap-3">
+          <Input
+            label="Title"
+            placeholder="What needs to be done?"
+            value={formData.title}
+            onChange={(e) => setFormData(f => ({ ...f, title: e.target.value }))}
+            ref={titleRef}
+            isRequired
+          />
+
+          <Textarea
+            label="Description"
+            placeholder="Optional details..."
+            rows={3}
+            value={formData.description}
+            onChange={(e) => setFormData(f => ({ ...f, description: e.target.value }))}
+          />
+
+          <div className="row row-cols-2 g-3">
+            <Select
+              label="Status"
+              value={formData.status}
+              onChange={(e) => setFormData(f => ({ ...f, status: e.target.value as TaskStatus }))}
+            >
+              <SelectItem id="todo" label="To Do" />
+              <SelectItem id="in_progress" label="In Progress" />
+              <SelectItem id="under_review" label="Under Review" />
+              <SelectItem id="completed" label="Completed" />
+            </Select>
+            <Select
+              label="Priority"
+              value={formData.priority}
+              onChange={(e) => setFormData(f => ({ ...f, priority: e.target.value as TaskPriority }))}
+            >
+              <SelectItem id="low" label="Low" />
+              <SelectItem id="medium" label="Medium" />
+              <SelectItem id="high" label="High" />
+              <SelectItem id="critical" label="Critical" />
+            </Select>
+          </div>
+
+          <div className="d-flex flex-column gap-1 w-100">
+            <Label htmlFor="task-due-date">Due Date</Label>
+            <input
+              id="task-due-date"
+              type="date"
+              className="form-control"
+              value={formData.due_date}
+              onChange={(e) => setFormData(f => ({ ...f, due_date: e.target.value }))}
+            />
+          </div>
+
+          {formError && (
+            <div className="rounded-3 border px-3 py-2" style={{ fontSize: '0.75rem', color: 'var(--color-rose)', backgroundColor: 'color-mix(in srgb, var(--color-rose) 8%, transparent)', borderColor: 'color-mix(in srgb, var(--color-rose) 20%, transparent)' }}>
+              {formError}
+            </div>
+          )}
+
+          <div className="d-flex align-items-center justify-content-end gap-2 pt-2">
+            <Button type="button" color="secondary" size="md" onClick={() => setShowForm(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" color="primary" size="md" isLoading={creating}>
+              {creating ? 'Creating...' : 'Create Task'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Kanban board */}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
@@ -406,7 +392,7 @@ export default function Tasks() {
                               {...listeners}
                               title={!editable ? 'Assigned by your instructor — view only' : undefined}
                             >
-                              <TaskCardBody task={task} />
+                              <TaskCardBody task={task} editable={editable} />
                             </Card>
                           )}
                         </DraggableTask>

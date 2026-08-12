@@ -17,7 +17,7 @@ function applyDarkMode(isDark: boolean) {
 export default function Preferences() {
   const [settings, setSettings] = useState<Setting[]>(() => loadSettings(defaults))
   const [saved, setSaved] = useState(false)
-  const { permission, isSubscribed, settings: pushSettings, loading: pushLoading, subscribe, unsubscribe, updatePrefs } = usePushNotifications()
+  const { permission, isSubscribed, settings: pushSettings, loading: pushLoading, isSupported: pushSupported, subscribe, unsubscribe, updatePrefs } = usePushNotifications()
 
   useEffect(() => {
     persistSettings(settings)
@@ -85,14 +85,14 @@ export default function Preferences() {
                 <div style={{ minWidth: 0 }}>
                   <p className="small fw-medium mb-0" style={{ color: 'var(--color-deep-100)' }}>Push notifications</p>
                   <p className="mb-0 mt-1" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>
-                    {permission === 'denied' ? 'Blocked in your browser settings.' : 'Get notified about due dates, assignments, and announcements.'}
+                    {!pushSupported ? 'Not available on this browser. On iOS, add DevSched to your Home Screen first.' : permission === 'denied' ? 'Blocked in your browser settings.' : 'Get notified about due dates, assignments, and announcements.'}
                   </p>
                 </div>
               </div>
               <Toggle
                 aria-label="Push notifications"
                 checked={isSubscribed}
-                disabled={pushLoading || permission === 'denied'}
+                disabled={pushLoading || permission === 'denied' || !pushSupported}
                 onChange={(e) => void (e.target.checked ? subscribe() : unsubscribe())}
               />
             </div>

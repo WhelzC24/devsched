@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Activity, BarChart3, Briefcase, CheckCircle2, Clock, Loader2, MessageSquare, Users } from 'lucide-react'
+import { Activity, BarChart3, Briefcase, CheckCircle2, Clock, MessageSquare, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card } from '@/components/base/card/card'
 import { Pill } from '@/components/base/badges/pill'
+import { Button } from '@/components/base/buttons/button'
 import { ProgressBar } from '@/components/base/progress-bar/progress-bar'
+import { DashboardSkeleton } from '@/components/Skeleton'
 import { supabase } from '../../lib/supabase'
 import { getProfiles } from '../../lib/profilePii'
 
@@ -139,11 +140,7 @@ export default function ProjectsOversightTab() {
   }), { projects: 0, archived: 0, members: 0, tasks: 0, completed: 0 }), [projects])
 
   if (loading) {
-    return (
-      <Card className="d-flex align-items-center gap-2 small" style={{ color: 'var(--color-deep-300)' }}>
-        <Loader2 size={16} className="animate-spin" /> Loading project oversight...
-      </Card>
-    )
+    return <DashboardSkeleton />
   }
 
   const statCards = [
@@ -194,13 +191,9 @@ export default function ProjectsOversightTab() {
                       <Pill color="neutral" size="sm">{project.sectionName || 'No section'}</Pill>
                     </div>
                   </div>
-                  <Link
-                    to={`/projects/${project.id}`}
-                    className="d-inline-flex align-items-center rounded-2 border px-3 py-2 small fw-semibold text-decoration-none"
-                    style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-200)' }}
-                  >
+                  <Button href={`/projects/${project.id}`} color="secondary" size="sm">
                     Open Workspace
-                  </Link>
+                  </Button>
                 </div>
                 {project.description && (
                   <p

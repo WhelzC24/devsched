@@ -1,6 +1,7 @@
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Users, ClipboardList, BarChart3, Calendar, BookOpen } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
 import { supabase } from '../lib/supabase'
 import useAuth from '../hooks/useAuth'
 import DashboardTab from './instructor/DashboardTab'
@@ -39,10 +40,11 @@ export default function InstructorDashboard() {
   const tab = searchParams.get('tab') || 'dashboard'
 
   const [stats, setStats] = useState({ students: 0, sections: 0, tasks: 0, events: 0 })
+  const [statsLoading, setStatsLoading] = useState(true)
 
   useEffect(() => {
     async function loadStats() {
-      if (!user) return
+      if (!user) { setStatsLoading(false); return }
       try {
         const now = new Date()
         const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString()
@@ -65,6 +67,9 @@ export default function InstructorDashboard() {
         })
       } catch (err) {
         console.error('Failed to load stats:', err)
+        toast.error('Failed to load dashboard stats')
+      } finally {
+        setStatsLoading(false)
       }
     }
     queueMicrotask(() => { void loadStats() })
@@ -80,7 +85,7 @@ export default function InstructorDashboard() {
   return (
     <div className="d-flex flex-column gap-4">
       <TabTransition tabKey={tab}>
-        {tab === 'dashboard' && <DashboardTab stats={statCards} />}
+        {tab === 'dashboard' && <DashboardTab stats={statCards} statsLoading={statsLoading} />}
         {tab === 'students' && <StudentsTab />}
         {(tab === 'assignments' || tab === 'projects') && <CourseScopedWorkNotice />}
         {tab === 'calendar' && <CalendarTab />}
