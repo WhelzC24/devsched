@@ -54,7 +54,6 @@ vite-server.err
 .od-skills/
 graphify-out/
 reports/
-.playwright-mcp/
 skills-lock.json
 
 # System files
@@ -68,4 +67,3 @@ Thumbs.db
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
-.playwriter-shots/

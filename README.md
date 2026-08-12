@@ -71,7 +71,7 @@ Public registration creates **student accounts only**. Instructor and admin acco
 - Supabase Auth, Database, RLS, Realtime, Vault, and RPC functions
 - Vite PWA plugin
 - Vitest
-- Playwriter for browser verification
+- OMP browser relay for browser verification
 - Graphify for codebase graph updates
 
 ## Design System
@@ -139,7 +139,7 @@ graphify update .
 
 Additional checks used during readiness testing:
 
-- Playwriter browser smoke across Student, Instructor, and Admin demo accounts.
+- Browser smoke (omp browser relay driving Chrome) across Student, Instructor, and Admin demo accounts.
 - Supabase failed request check must be `0`.
 - Browser console error check must be `0`.
 - Course Workspace realtime smoke.
