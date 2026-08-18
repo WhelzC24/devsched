@@ -356,10 +356,25 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
     return cells
   }, [year, month, eventsByDate])
 
-  // Navigation
-  const prevMonth = () => { if (month === 0) { setYear(y => y - 1); setMonth(11) } else setMonth(m => m - 1) }
-  const nextMonth = () => { if (month === 11) { setYear(y => y + 1); setMonth(0) } else setMonth(m => m + 1) }
-  const goToday = () => { setYear(today.getFullYear()); setMonth(today.getMonth()); setSelectedDate(today) }
+  // Navigation. The arrows step by whatever unit the active view shows, so they always
+  // move what you are actually looking at. Week and Day are both derived from
+  // `selectedDate`, while the header label, the month grid and the right-panel stats all
+  // read `year`/`month` — so stepping a day or a week has to carry those along, otherwise
+  // the arrows appear to do nothing but relabel the header.
+  const showMonthOf = (d: Date) => {
+    setYear(d.getFullYear())
+    setMonth(d.getMonth())
+  }
+  const step = (direction: -1 | 1) => {
+    if (view === 'month') {
+      showMonthOf(new Date(year, month + direction, 1))
+      return
+    }
+    const next = addDays(selectedDate, direction * (view === 'week' ? 7 : 1))
+    setSelectedDate(next)
+    showMonthOf(next)
+  }
+  const goToday = () => { showMonthOf(today); setSelectedDate(today) }
 
   // Stats for right panel
   const monthPrefix = `${year}-${String(month + 1).padStart(2, '0')}`
@@ -388,6 +403,17 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
     const start = startOfWeek(selectedDate, { weekStartsOn: 0 })
     return Array.from({ length: 7 }, (_, i) => addDays(start, i))
   }, [selectedDate])
+
+  // The nav label has to name the range the arrows actually move, or "August 2026" sits
+  // unchanged above a week that just advanced.
+  const navLabel =
+    view === 'month'
+      ? `${MONTHS[month]} ${year}`
+      : view === 'day'
+        ? format(selectedDate, 'MMMM d, yyyy')
+        : weekDays[0].getMonth() === weekDays[6].getMonth()
+          ? `${format(weekDays[0], 'MMM d')} – ${format(weekDays[6], 'd, yyyy')}`
+          : `${format(weekDays[0], 'MMM d')} – ${format(weekDays[6], 'MMM d, yyyy')}`
 
   // Chip navigation
   const handleChipClick = (ev: CalendarEvent) => (e: React.MouseEvent) => {
@@ -466,14 +492,14 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
       <div className={`row g-4 ${embedded ? '' : 'mt-1'}`}>
         {/* ===== CALENDAR GRID ===== */}
         <div className="col-12 col-lg-9">
-          {/* Month navigation */}
+          {/* Date navigation — steps by month, week, or day to match the active view. */}
           <div className="d-flex align-items-center justify-content-between mb-3">
-            <Button size="sm" color="secondary" iconLeading={ChevronLeft} aria-label="Previous month" onClick={prevMonth} />
+            <Button size="sm" color="secondary" iconLeading={ChevronLeft} aria-label={`Previous ${view}`} onClick={() => step(-1)} />
             <div className="d-flex align-items-center gap-3">
-              <h2 className="small fw-semibold mb-0" style={{ color: 'var(--color-deep-50)' }}>{MONTHS[month]} {year}</h2>
+              <h2 className="small fw-semibold mb-0 text-center" style={{ color: 'var(--color-deep-50)' }}>{navLabel}</h2>
               <Button size="sm" color="secondary" onClick={goToday}>Today</Button>
             </div>
-            <Button size="sm" color="secondary" iconLeading={ChevronRight} aria-label="Next month" onClick={nextMonth} />
+            <Button size="sm" color="secondary" iconLeading={ChevronRight} aria-label={`Next ${view}`} onClick={() => step(1)} />
           </div>
 
           <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
@@ -502,7 +528,10 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                       id={dateKey}
                       onClick={() => {
                         setSelectedDate(cell.date)
-                        if (!cell.inMonth) setMonth(cell.date.getMonth())
+                        // `showMonthOf` rather than `setMonth`: the leading/trailing cells can
+                        // belong to a different YEAR too, and setting only the month sent a
+                        // click on 31 Dec from a January grid to December of the wrong year.
+                        if (!cell.inMonth) showMonthOf(cell.date)
                         // Phone cells only have room for dots, so a tap has to lead somewhere
                         // legible — Day view already renders exactly this date's agenda.
                         if (window.matchMedia('(max-width: 991.98px)').matches) setView('day')
