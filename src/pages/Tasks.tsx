@@ -95,10 +95,15 @@ type DraggableTaskRenderArgs = {
 
 /** Thin render-prop wrapper around `useDraggable` so the hook can be called per-card inside a `.map()`. */
 function DraggableTask({ id, disabled, children }: { id: string; disabled: boolean; children: (args: DraggableTaskRenderArgs) => React.ReactNode }) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id, disabled })
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id, disabled })
+  // No `transform` here on purpose. This board renders a `DragOverlay`, which is the
+  // element that follows the pointer; also translating the source card meant two cards
+  // moved at once — the dimmed original sliding under the overlay clone. The source
+  // stays put as a placeholder and only dims, so the column keeps its layout while the
+  // overlay does the travelling.
   const style: React.CSSProperties = {
     ...DRAG_TOUCH_STYLE,
-    ...(transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, opacity: isDragging ? 0.4 : 1 } : {}),
+    ...(isDragging ? { opacity: 0.4 } : {}),
   }
   return <>{children({ setNodeRef, style, attributes, listeners, isDragging })}</>
 }
@@ -391,7 +396,11 @@ export default function Tasks() {
                                   ref={setNodeRef}
                                   noPadding
                                   className={`p-3 ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
-                                  style={{ ...style, cursor: editable ? 'grab' : 'not-allowed', opacity: editable ? 1 : 0.8 }}
+                                  // `...style` last so the drag state wins: it carries the
+                                  // dimmed opacity that marks this card as the placeholder the
+                                  // DragOverlay was lifted from. Setting opacity after the spread
+                                  // clobbered it, leaving two identical solid cards mid-drag.
+                                  style={{ cursor: editable ? 'grab' : 'not-allowed', opacity: editable ? 1 : 0.8, ...style }}
                                   {...attributes}
                                   {...listeners}
                                   title={!editable ? 'Assigned by your instructor — view only' : undefined}
