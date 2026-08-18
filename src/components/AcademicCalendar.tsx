@@ -628,7 +628,9 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
           {/* ========== WEEK VIEW ========== */}
           {view === 'week' && (
             <section className="rounded-3 border shadow-sm overflow-hidden" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
-              <div className="d-grid text-center border-bottom" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', borderColor: 'var(--color-border-warm)' }}>
+              {/* Header hidden below lg: the grid stacks into one column there, so each row
+                  carries its own weekday label instead of a shared 7-column header. */}
+              <div className="d-none d-lg-grid text-center border-bottom" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', borderColor: 'var(--color-border-warm)' }}>
                 {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((h, i) => (
                   <div
                     key={h}
@@ -637,7 +639,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                   >{h}</div>
                 ))}
               </div>
-              <div className="d-grid" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', minHeight: 300 }}>
+              <div className="d-grid calendar-week-grid">
                 {weekDays.map((d, idx) => {
                   const key = format(d, 'yyyy-MM-dd')
                   const dayEvents = (eventsByDate[key] || []).slice().sort(compareEntries)
@@ -648,26 +650,33 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                       key={idx}
                       id={key}
                       onClick={() => setSelectedDate(d)}
-                      className="calendar-day-cell p-2"
+                      className="calendar-day-cell calendar-week-cell p-2"
                       style={{
-                        minHeight: 200,
                         cursor: 'pointer',
-                        borderRight: idx === 6 ? undefined : `1px solid var(--color-border-cream)`,
                         backgroundColor: sel ? 'rgba(255, 87, 52, 0.05)' : undefined,
                         boxShadow: sel ? 'inset 0 0 0 1px rgba(255, 87, 52, 0.2)' : undefined,
                       }}
                     >
-                      <div className="d-flex align-items-start justify-content-between mb-1">
-                        <div
-                          className="d-inline-flex align-items-center justify-content-center rounded-circle fw-medium"
-                          style={{
-                            height: 24, width: 24, fontSize: '0.7rem',
-                            backgroundColor: tod ? 'var(--color-accent)' : undefined,
-                            color: tod ? '#fff' : sel ? 'var(--color-accent-dark)' : 'var(--color-deep-100)',
-                            fontWeight: tod ? 700 : undefined,
-                          }}
-                        >
-                          {d.getDate()}
+                      <div className="d-flex align-items-center justify-content-between mb-1">
+                        <div className="d-flex align-items-center gap-2">
+                          <div
+                            className="d-inline-flex align-items-center justify-content-center rounded-circle fw-medium flex-shrink-0"
+                            style={{
+                              height: 24, width: 24, fontSize: '0.7rem',
+                              backgroundColor: tod ? 'var(--color-accent)' : undefined,
+                              color: tod ? '#fff' : sel ? 'var(--color-accent-dark)' : 'var(--color-deep-100)',
+                              fontWeight: tod ? 700 : undefined,
+                            }}
+                          >
+                            {d.getDate()}
+                          </div>
+                          {/* Replaces the 7-column header, which is hidden once the grid stacks. */}
+                          <span
+                            className="d-lg-none fw-semibold text-uppercase"
+                            style={{ fontSize: 'var(--text-2xs)', letterSpacing: 'var(--tracking-label)', color: tod ? 'var(--color-accent)' : 'var(--color-deep-400)' }}
+                          >
+                            {format(d, 'EEEE')}
+                          </span>
                         </div>
                         {user?.role === 'student' && (
                           <button
@@ -691,13 +700,13 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                             </>
                           )
                           return ev.kind === 'task' && ev.createdBy === user?.id ? (
-                            <DraggableChip key={`${ev.id}-${i}`} id={String(ev.id)} className="border rounded-1 px-1 py-1 text-truncate" style={chipStyle} title={ev.title} onClick={handleChipClick(ev)}>
+                            <DraggableChip key={`${ev.id}-${i}`} id={String(ev.id)} className="calendar-week-chip border rounded-1 px-1 py-1 text-truncate" style={chipStyle} title={ev.title} onClick={handleChipClick(ev)}>
                               {body}
                             </DraggableChip>
                           ) : (
                             <div
                               key={`${ev.id}-${i}`}
-                              className="border rounded-1 px-1 py-1 text-truncate"
+                              className="calendar-week-chip border rounded-1 px-1 py-1 text-truncate"
                               style={{ ...chipStyle, cursor: ev.link ? 'pointer' : undefined }}
                               title={ev.title}
                               onClick={handleChipClick(ev)}
