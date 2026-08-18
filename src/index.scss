@@ -254,6 +254,44 @@
   }
 }
 
+// Week view. Seven columns on a phone gives each day ~50px, which is too narrow to
+// read an event title *or* to grab one for drag-to-reschedule. Below lg the grid
+// becomes a single column, so each day is a full-width row: titles are legible and
+// chips become comfortable touch targets, with rescheduling a vertical drag between
+// day rows. The column separator has to flip to a row separator to match.
+.calendar-week-grid {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.calendar-week-cell {
+  min-height: 200px;
+}
+.calendar-week-grid > .calendar-week-cell:not(:last-child) {
+  border-right: 1px solid var(--color-border-cream);
+}
+@media (max-width: 991.98px) {
+  .calendar-week-grid {
+    grid-template-columns: 1fr;
+  }
+  .calendar-week-cell {
+    min-height: 0;
+  }
+  .calendar-week-grid > .calendar-week-cell:not(:last-child) {
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border-cream);
+  }
+}
+
+// Stacked rows give chips full width, but a 22px-tall strip is still a poor finger
+// target for the press-and-hold that starts a reschedule. 40px clears the usual
+// touch-target guidance without making the desktop 7-column layout taller.
+@media (max-width: 991.98px) {
+  .calendar-week-chip {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+  }
+}
+
 .calendar-add-btn {
   opacity: 0;
   transition: opacity 150ms ease-out;
