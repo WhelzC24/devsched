@@ -481,14 +481,17 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
           {view === 'month' && (
             <section className="rounded-3 border shadow-sm overflow-hidden" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
               {/* Day headers */}
-              <div className="d-grid text-center border-bottom" style={{ gridTemplateColumns: 'repeat(7, 1fr)', borderColor: 'var(--color-border-cream)' }}>
+              <div className="d-grid text-center border-bottom" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', borderColor: 'var(--color-border-cream)' }}>
                 {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(h => (
                   <div key={h} className="py-2 fw-semibold text-uppercase" style={{ fontSize: '0.65rem', letterSpacing: '0.06em', color: 'var(--color-deep-400)' }}>{h}</div>
                 ))}
               </div>
 
               {/* Grid */}
-              <div className="d-grid" style={{ gridTemplateColumns: 'repeat(7, 1fr)' }}>
+              {/* `minmax(0, 1fr)`, not `1fr`: a bare `1fr` is `minmax(auto, 1fr)`, and that `auto`
+                  floor is the track's max-content width — so a long event title stretched its column
+                  and pushed the last days of the week off-screen on narrow viewports. */}
+              <div className="d-grid" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' }}>
                 {grid.map((cell, idx) => {
                   const sel = isSameDay(cell.date, selectedDate)
                   const tod = isToday(cell.date)
@@ -497,10 +500,15 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                     <DroppableDay
                       key={idx}
                       id={dateKey}
-                      onClick={() => { setSelectedDate(cell.date); if (!cell.inMonth) setMonth(cell.date.getMonth()) }}
-                      className="calendar-day-cell p-2 border-bottom border-end"
+                      onClick={() => {
+                        setSelectedDate(cell.date)
+                        if (!cell.inMonth) setMonth(cell.date.getMonth())
+                        // Phone cells only have room for dots, so a tap has to lead somewhere
+                        // legible — Day view already renders exactly this date's agenda.
+                        if (window.matchMedia('(max-width: 991.98px)').matches) setView('day')
+                      }}
+                      className="calendar-day-cell calendar-month-cell p-2 border-bottom border-end"
                       style={{
-                        minHeight: 92,
                         borderColor: 'var(--color-border-cream)',
                         cursor: 'pointer',
                         opacity: cell.inMonth ? 1 : 0.35,
@@ -532,8 +540,11 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                         )}
                       </div>
 
-                      {/* Event blocks */}
-                      <div className="d-flex flex-column gap-1">
+                      {/* Event blocks — full chips only from lg up. A 7-column grid on a phone
+                          gives each day ~50px, where a titled chip truncates to a single letter
+                          ("B…"), so narrow screens get colour-coded dots instead and the tap
+                          above opens the day's agenda. */}
+                      <div className="d-none d-lg-flex flex-column gap-1">
                         {cell.events.slice(0, 3).map((ev: CalendarEvent, i: number) => {
                           const c = MOCKUP_COLORS[ev.type] || MOCKUP_COLORS.class
                           const chipStyle: React.CSSProperties = {
@@ -589,6 +600,24 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                           <div className="text-secondary ps-1" style={{ fontSize: '0.55rem' }}>+{cell.events.length - 3} more</div>
                         )}
                       </div>
+
+                      <div className="d-flex d-lg-none flex-wrap align-items-center gap-1 mt-1">
+                        {cell.events.slice(0, 4).map((ev: CalendarEvent, i: number) => (
+                          <span
+                            key={`${ev.id}-dot-${i}`}
+                            className="rounded-circle flex-shrink-0"
+                            style={{ height: 5, width: 5, backgroundColor: (MOCKUP_COLORS[ev.type] || MOCKUP_COLORS.class).dot }}
+                          />
+                        ))}
+                        {cell.events.length > 4 && (
+                          <span style={{ fontSize: '0.5rem', color: 'var(--color-deep-400)' }}>+{cell.events.length - 4}</span>
+                        )}
+                        {/* Dots alone encode meaning in colour and position, which a screen reader
+                            cannot convey — this restores the count in text. */}
+                        {cell.events.length > 0 && (
+                          <span className="visually-hidden">{cell.events.length} event{cell.events.length === 1 ? '' : 's'}</span>
+                        )}
+                      </div>
                     </DroppableDay>
                   )
                 })}
@@ -599,7 +628,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
           {/* ========== WEEK VIEW ========== */}
           {view === 'week' && (
             <section className="rounded-3 border shadow-sm overflow-hidden" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
-              <div className="d-grid text-center border-bottom" style={{ gridTemplateColumns: 'repeat(7, 1fr)', borderColor: 'var(--color-border-warm)' }}>
+              <div className="d-grid text-center border-bottom" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', borderColor: 'var(--color-border-warm)' }}>
                 {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((h, i) => (
                   <div
                     key={h}
@@ -608,7 +637,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                   >{h}</div>
                 ))}
               </div>
-              <div className="d-grid" style={{ gridTemplateColumns: 'repeat(7, 1fr)', minHeight: 300 }}>
+              <div className="d-grid" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', minHeight: 300 }}>
                 {weekDays.map((d, idx) => {
                   const key = format(d, 'yyyy-MM-dd')
                   const dayEvents = (eventsByDate[key] || []).slice().sort(compareEntries)
