@@ -1,55 +1,7 @@
-import { createContext, useContext, type ComponentPropsWithRef, type HTMLAttributes, type ReactElement, type ReactNode, type TdHTMLAttributes, type ThHTMLAttributes } from "react";
-import { MoreHorizontal } from "lucide-react";
+import { createContext, useContext, type ComponentPropsWithRef, type ReactElement, type ReactNode, type TdHTMLAttributes, type ThHTMLAttributes } from "react";
 import { cx } from "@/utils/cx";
-import { Dropdown } from "@/components/base/dropdown/dropdown";
-
-/** Convenience row-actions trigger (kebab icon + popover) — pairs with `Dropdown.Menu`/`Dropdown.Item` children. */
-export const TableRowActionsDropdown = ({ children }: { children: ReactNode }) => (
-    <Dropdown.Root>
-        <Dropdown.Trigger className="btn btn-sm btn-link text-secondary p-1" aria-label="Row actions">
-            <MoreHorizontal aria-hidden="true" size={18} />
-        </Dropdown.Trigger>
-        <Dropdown.Popover>{children}</Dropdown.Popover>
-    </Dropdown.Root>
-);
 
 const TableContext = createContext<{ size: "sm" | "md" }>({ size: "md" });
-
-interface TableCardRootProps extends HTMLAttributes<HTMLDivElement> {
-    size?: "sm" | "md";
-}
-
-/** Outer elevated wrapper — matches `Card`'s surface treatment. */
-const TableCardRoot = ({ children, className, size = "md", ...props }: TableCardRootProps) => (
-    <TableContext.Provider value={{ size }}>
-        <div {...props} className={cx("card overflow-hidden", className)}>
-            {children}
-        </div>
-    </TableContext.Provider>
-);
-TableCardRoot.displayName = "TableCard.Root";
-
-interface TableCardHeaderProps {
-    title?: ReactNode;
-    badge?: ReactNode;
-    description?: ReactNode;
-    contentTrailing?: ReactNode;
-    className?: string;
-}
-
-const TableCardHeader = ({ title, badge, description, contentTrailing, className }: TableCardHeaderProps) => (
-    <div className={cx("card-header d-flex align-items-start justify-content-between gap-3", className)}>
-        <div>
-            <div className="d-flex align-items-center gap-2">
-                {title && <h3 className="h6 mb-0">{title}</h3>}
-                {badge}
-            </div>
-            {description && <p className="text-secondary small mb-0 mt-1">{description}</p>}
-        </div>
-        {contentTrailing}
-    </div>
-);
-TableCardHeader.displayName = "TableCard.Header";
 
 interface TableRootProps extends Omit<ComponentPropsWithRef<"table">, "className"> {
     size?: "sm" | "md";
@@ -80,8 +32,19 @@ interface TableHeadProps extends Omit<ThHTMLAttributes<HTMLTableCellElement>, "c
     children?: ReactNode;
 }
 
-const TableHead = ({ className, label, children, ...props }: TableHeadProps) => (
-    <th {...props} scope="col" className={cx("text-secondary small text-uppercase", className)}>
+/**
+ * The single source of truth for column-header treatment. Every table in the app
+ * (student, instructor, admin) renders headers through here, and `index.scss` makes
+ * any `.btn` nested inside a `th` inherit this typography — so a sortable header and
+ * a plain one are visually identical, and the three portals cannot drift apart.
+ */
+const TableHead = ({ className, label, children, style, ...props }: TableHeadProps) => (
+    <th
+        {...props}
+        scope="col"
+        className={cx("text-secondary text-uppercase fw-semibold", className)}
+        style={{ fontSize: "var(--text-2xs)", letterSpacing: "var(--tracking-label)", ...style }}
+    >
         {label ?? children}
     </th>
 );
@@ -113,11 +76,6 @@ const TableCell = ({ className, children, ...props }: TableCellProps) => (
 );
 TableCell.displayName = "TableCell";
 
-const TableCard = {
-    Root: TableCardRoot,
-    Header: TableCardHeader,
-};
-
 const Table = TableRoot as typeof TableRoot & {
     Header: typeof TableHeader;
     Head: typeof TableHead;
@@ -132,4 +90,4 @@ Table.Cell = TableCell;
 
 Table.Body = (props) => <tbody {...props} />;
 
-export { Table, TableCard };
+export { Table };

@@ -17,7 +17,7 @@ function CourseScopedWorkNotice() {
   return (
     <Card>
       <div className="d-flex align-items-start gap-3">
-        <div className="d-flex flex-shrink-0 align-items-center justify-content-center rounded-1" style={{ width: 40, height: 40, backgroundColor: 'color-mix(in srgb, var(--color-gold) 10%, transparent)', color: 'var(--color-gold-dark)' }}>
+        <div className="d-flex flex-shrink-0 align-items-center justify-content-center rounded-3" style={{ width: 40, height: 40, backgroundColor: 'color-mix(in srgb, var(--color-gold) 10%, transparent)', color: 'var(--color-gold-dark)' }}>
           <BookOpen size={20} aria-hidden="true" />
         </div>
         <div>
@@ -25,7 +25,7 @@ function CourseScopedWorkNotice() {
           <p className="mt-1 small mb-0" style={{ maxWidth: '36rem', color: 'var(--color-deep-300)' }}>
             Assignments and group projects are now managed inside each handled course so coursework, roster, submissions, and collaboration stay together.
           </p>
-          <Button size="sm" color="primary" className="mt-4" onClick={() => navigate('/courses')}>
+          <Button size="sm" color="primary" className="mt-3" onClick={() => navigate('/courses')}>
             Go to Courses
           </Button>
         </div>
@@ -51,12 +51,14 @@ export default function InstructorDashboard() {
         const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString()
         const [sectionsResult, taskCount, eventCount] = await Promise.all([
           supabase.from('course_sections').select('id').eq('instructor_id', user.id),
-          supabase.from('tasks').select('*', { count: 'exact', head: true }).eq('created_by', user.id),
-          supabase.from('institutional_events').select('*', { count: 'exact', head: true }).gte('event_date', monthStart).lt('event_date', monthEnd),
+          // `head: true` makes PostgREST answer with headers and no body, which Chrome logs as
+          // net::ERR_ABORTED on every load. A `limit(1)` GET returns the identical exact count.
+          supabase.from('tasks').select('id', { count: 'exact' }).eq('created_by', user.id).limit(1),
+          supabase.from('institutional_events').select('id', { count: 'exact' }).gte('event_date', monthStart).lt('event_date', monthEnd).limit(1),
         ])
         const sectionIds = (sectionsResult.data ?? []).map(section => section.id)
         const enrollmentCount = sectionIds.length > 0
-          ? await supabase.from('enrollments').select('*', { count: 'exact', head: true }).in('section_id', sectionIds)
+          ? await supabase.from('enrollments').select('id', { count: 'exact' }).in('section_id', sectionIds).limit(1)
           : { count: 0 }
 
         setStats({

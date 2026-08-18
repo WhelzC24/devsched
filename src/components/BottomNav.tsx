@@ -36,6 +36,8 @@ const PRIMARY_LINKS: Record<Role, PrimaryLink[]> = {
 interface BottomNavProps {
   role: Role
   taskCount: number
+  /** Whether the offcanvas the "More" tab opens is currently on screen. */
+  moreOpen: boolean
   onOpenMore: () => void
 }
 
@@ -45,7 +47,7 @@ interface BottomNavProps {
  * "More", which opens the same mobile offcanvas nav as the header's
  * hamburger trigger.
  */
-export default function BottomNav({ role, taskCount, onOpenMore }: BottomNavProps) {
+export default function BottomNav({ role, taskCount, moreOpen, onOpenMore }: BottomNavProps) {
   const location = useLocation()
   const search = location.search
   const currentTab = getCurrentTab(location.pathname, location.search)
@@ -82,7 +84,7 @@ export default function BottomNav({ role, taskCount, onOpenMore }: BottomNavProp
                       </span>
                     )}
                   </span>
-                  <span className={`fw-semibold ${displayActive ? '' : 'text-secondary'}`} style={{ fontSize: '0.65rem' }}>{item.label}</span>
+                  <span className={`fw-semibold ${displayActive ? '' : 'text-secondary'}`} style={{ fontSize: 'var(--text-2xs)' }}>{item.label}</span>
                 </>
               )
             }}
@@ -94,12 +96,13 @@ export default function BottomNav({ role, taskCount, onOpenMore }: BottomNavProp
         type="button"
         onClick={onOpenMore}
         aria-label="More navigation options"
-        className="btn flex-fill d-flex flex-column align-items-center justify-content-center gap-1 py-1 text-secondary"
+        aria-expanded={moreOpen}
+        className="border-0 bg-transparent cursor-pointer flex-fill d-flex flex-column align-items-center justify-content-center gap-1 py-1 text-secondary"
       >
         <span className="d-flex align-items-center justify-content-center rounded-2" style={{ width: 32, height: 32 }}>
           <MoreHorizontal size={18} />
         </span>
-        <span className="fw-semibold" style={{ fontSize: '0.65rem' }}>More</span>
+        <span className="fw-semibold" style={{ fontSize: 'var(--text-2xs)' }}>More</span>
       </button>
     </nav>
   )

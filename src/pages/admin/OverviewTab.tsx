@@ -1,14 +1,28 @@
 import { useEffect, useState } from 'react'
-import { Calendar, BarChart3, Users, CheckCircle2, Megaphone, Upload } from 'lucide-react'
+import { Calendar, BarChart3, Users, CheckCircle2, Megaphone, Upload, type LucideIcon } from 'lucide-react'
 import { Card } from '@/components/base/card/card'
+import { CardSkeleton } from '@/components/Skeleton'
 import { supabase } from '../../lib/supabase'
 
 interface OverviewTabProps {
   switchTab: (id: string) => void
 }
 
+interface MetricCard {
+  icon: LucideIcon
+  iconBg: string
+  iconColor: string
+  value: number
+  label: string
+  sub: string
+  /** Present when the tile navigates — drives the interactive hover lift. */
+  tab?: string
+  ariaLabel?: string
+}
+
 export default function OverviewTab({ switchTab }: OverviewTabProps) {
   const [counts, setCounts] = useState({ students: 0, instructors: 0, admins: 0, events: 0, tasks: 0, enrolledStudents: 0 })
+  const [loading, setLoading] = useState(true)
   const [systemStatus, setSystemStatus] = useState([
     { label: 'PWA Service Worker', value: '—', ok: false },
     { label: 'Database', value: '—', ok: false },
@@ -16,15 +30,22 @@ export default function OverviewTab({ switchTab }: OverviewTabProps) {
   ])
 
   useEffect(() => {
-    supabase.from('profiles').select('role', { count: 'exact', head: true }).eq('role', 'student').then(({ count }) => setCounts(c => ({ ...c, students: count ?? 0 })))
-    supabase.from('profiles').select('role', { count: 'exact', head: true }).eq('role', 'instructor').then(({ count }) => setCounts(c => ({ ...c, instructors: count ?? 0 })))
-    supabase.from('profiles').select('role', { count: 'exact', head: true }).eq('role', 'admin').then(({ count }) => setCounts(c => ({ ...c, admins: count ?? 0 })))
-    supabase.from('institutional_events').select('id', { count: 'exact', head: true }).then(({ count }) => setCounts(c => ({ ...c, events: count ?? 0 })))
-    supabase.from('tasks').select('id', { count: 'exact', head: true }).then(({ count }) => setCounts(c => ({ ...c, tasks: count ?? 0 })))
-    supabase.from('profiles').select('id', { count: 'exact', head: true }).then(({ count }) => setSystemStatus(prev => prev.map(s => s.label === 'Database' ? { ...s, value: count != null ? `${count} users` : '—', ok: count != null } : s)))
-    supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('read', false).then(({ count }) => setSystemStatus(prev => prev.map(s => s.label === 'Notification Queue' ? { ...s, value: count != null ? `${count} pending` : '—', ok: count != null } : s)))
-    // Distinct students with at least one section enrollment (Supabase has no COUNT DISTINCT over REST)
-    supabase.from('enrollments').select('student_id').then(({ data }) => setCounts(c => ({ ...c, enrolledStudents: new Set((data ?? []).map(e => e.student_id)).size })))
+    // Counts are issued as GETs with `.limit(1)`: PostgREST answers a HEAD request with the
+    // count headers and no body, which Chrome then reports as `net::ERR_ABORTED` on every load.
+    // `{ count: 'exact' }` is computed over the filtered set regardless of the row limit.
+    Promise.all([
+      supabase.from('profiles').select('role', { count: 'exact' }).eq('role', 'student').limit(1).then(({ count }) => setCounts(c => ({ ...c, students: count ?? 0 }))),
+      supabase.from('profiles').select('role', { count: 'exact' }).eq('role', 'instructor').limit(1).then(({ count }) => setCounts(c => ({ ...c, instructors: count ?? 0 }))),
+      supabase.from('profiles').select('role', { count: 'exact' }).eq('role', 'admin').limit(1).then(({ count }) => setCounts(c => ({ ...c, admins: count ?? 0 }))),
+      supabase.from('institutional_events').select('id', { count: 'exact' }).limit(1).then(({ count }) => setCounts(c => ({ ...c, events: count ?? 0 }))),
+      supabase.from('tasks').select('id', { count: 'exact' }).limit(1).then(({ count }) => setCounts(c => ({ ...c, tasks: count ?? 0 }))),
+      // Distinct students with at least one section enrollment (Supabase has no COUNT DISTINCT over REST)
+      supabase.from('enrollments').select('student_id').then(({ data }) => setCounts(c => ({ ...c, enrolledStudents: new Set((data ?? []).map(e => e.student_id)).size }))),
+    ])
+      .catch(() => { /* Metrics degrade to zero — the tiles stay readable */ })
+      .finally(() => setLoading(false))
+    supabase.from('profiles').select('id', { count: 'exact' }).limit(1).then(({ count }) => setSystemStatus(prev => prev.map(s => s.label === 'Database' ? { ...s, value: count != null ? `${count} users` : '—', ok: count != null } : s)))
+    supabase.from('notifications').select('id', { count: 'exact' }).eq('read', false).limit(1).then(({ count }) => setSystemStatus(prev => prev.map(s => s.label === 'Notification Queue' ? { ...s, value: count != null ? `${count} pending` : '—', ok: count != null } : s)))
     // Real service worker state — production builds register one; dev legitimately reports "Not detected"
     Promise.resolve('serviceWorker' in navigator ? navigator.serviceWorker.getRegistration() : undefined)
       .then(registration => {
@@ -42,58 +63,59 @@ export default function OverviewTab({ switchTab }: OverviewTabProps) {
     { icon: Upload, label: 'Upload Schedule', action: () => switchTab('schedule'), color: 'bg-success' },
   ]
 
+  const metricCards: MetricCard[] = [
+    {
+      icon: Users, iconBg: 'bg-primary-subtle', iconColor: 'text-primary',
+      value: totalUsers, label: 'Registered Users',
+      sub: `${counts.students} students · ${counts.instructors} instructors · ${counts.admins} admins`,
+    },
+    {
+      icon: Calendar, iconBg: 'bg-success-subtle', iconColor: 'text-success',
+      value: counts.events, label: 'Events Published', sub: 'On institutional calendar',
+      tab: 'calendar', ariaLabel: `${counts.events} events published — open the institutional calendar`,
+    },
+    {
+      icon: BarChart3, iconBg: 'bg-warning-subtle', iconColor: 'text-warning',
+      value: counts.tasks, label: 'Tasks Created', sub: 'Across all courses',
+      tab: 'schedule', ariaLabel: `${counts.tasks} tasks created — open schedules`,
+    },
+    {
+      // Enrolment is a healthy signal, so it stays off the danger tint that the rest of the
+      // app reserves for failures and alerts.
+      icon: Users, iconBg: 'bg-info-subtle', iconColor: 'text-info-emphasis',
+      value: counts.enrolledStudents, label: 'Active Students', sub: 'Enrolled in a course section',
+      tab: 'courses', ariaLabel: `${counts.enrolledStudents} students enrolled in at least one course section — open courses`,
+    },
+  ]
+
   return (
     <div className="d-flex flex-column gap-5">
       {/* Stats row */}
       <div className="row g-3">
-        <div className="col-6 col-lg-3">
-          <Card>
-            <div className="d-flex align-items-start justify-content-between mb-3">
-              <div className="d-flex align-items-center justify-content-center rounded-3 bg-primary-subtle" style={{ width: '2.25rem', height: '2.25rem' }}>
-                <Users size={18} className="text-primary" />
-              </div>
+        {loading
+          ? [0, 1, 2, 3].map(i => (
+            <div key={i} className="col-6 col-lg-3">
+              <CardSkeleton />
             </div>
-            <div className="fs-4 fw-bold mb-1" style={{ color: 'var(--color-deep-50)' }}>{totalUsers}</div>
-            <div style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>Registered Users</div>
-            <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{counts.students} students · {counts.instructors} instructors · {counts.admins} admins</div>
-          </Card>
-        </div>
-        <div className="col-6 col-lg-3">
-          <Card interactive onClick={() => switchTab('calendar')} aria-label={`${counts.events} events published — open the institutional calendar`}>
-            <div className="d-flex align-items-start justify-content-between mb-3">
-              <div className="d-flex align-items-center justify-content-center rounded-3 bg-success-subtle" style={{ width: '2.25rem', height: '2.25rem' }}>
-                <Calendar size={18} className="text-success" />
-              </div>
+          ))
+          : metricCards.map(({ icon: Icon, iconBg, iconColor, value, label, sub, tab, ariaLabel }) => (
+            <div key={label} className="col-6 col-lg-3">
+              <Card
+                interactive={Boolean(tab)}
+                onClick={tab ? () => switchTab(tab) : undefined}
+                aria-label={ariaLabel}
+              >
+                <div className="d-flex align-items-start justify-content-between mb-3">
+                  <div className={`d-flex align-items-center justify-content-center rounded-3 ${iconBg}`} style={{ width: '2.25rem', height: '2.25rem' }}>
+                    <Icon size={18} className={iconColor} />
+                  </div>
+                </div>
+                <div className="fs-4 fw-bold mb-1" style={{ color: 'var(--color-deep-50)' }}>{value}</div>
+                <div style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>{label}</div>
+                <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{sub}</div>
+              </Card>
             </div>
-            <div className="fs-4 fw-bold mb-1" style={{ color: 'var(--color-deep-50)' }}>{counts.events}</div>
-            <div style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>Events Published</div>
-            <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>On institutional calendar</div>
-          </Card>
-        </div>
-        <div className="col-6 col-lg-3">
-          <Card interactive onClick={() => switchTab('schedule')} aria-label={`${counts.tasks} tasks created — open schedules`}>
-            <div className="d-flex align-items-start justify-content-between mb-3">
-              <div className="d-flex align-items-center justify-content-center rounded-3 bg-warning-subtle" style={{ width: '2.25rem', height: '2.25rem' }}>
-                <BarChart3 size={18} className="text-warning" />
-              </div>
-            </div>
-            <div className="fs-4 fw-bold mb-1" style={{ color: 'var(--color-deep-50)' }}>{counts.tasks}</div>
-            <div style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>Tasks Created</div>
-            <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>Across all courses</div>
-          </Card>
-        </div>
-        <div className="col-6 col-lg-3">
-          <Card interactive onClick={() => switchTab('courses')} aria-label={`${counts.enrolledStudents} students enrolled in at least one course section — open courses`}>
-            <div className="d-flex align-items-start justify-content-between mb-3">
-              <div className="d-flex align-items-center justify-content-center rounded-3 bg-danger-subtle" style={{ width: '2.25rem', height: '2.25rem' }}>
-                <Users size={18} className="text-danger" />
-              </div>
-            </div>
-            <div className="fs-4 fw-bold mb-1" style={{ color: 'var(--color-deep-50)' }}>{counts.enrolledStudents}</div>
-            <div style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>Active Students</div>
-            <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>Enrolled in a course section</div>
-          </Card>
-        </div>
+          ))}
       </div>
 
       {/* Quick actions */}

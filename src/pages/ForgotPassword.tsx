@@ -5,6 +5,7 @@ import AuthLoading from '../components/AuthLoading'
 import DevSchedIcon from '../components/DevSchedIcon'
 import { Button } from '@/components/base/buttons/button'
 import { InputBase } from '@/components/base/input/input'
+import { Pill } from '@/components/base/badges/pill'
 import { Mail, ArrowRight } from 'lucide-react'
 
 const authCardStyle: React.CSSProperties = {
@@ -64,12 +65,7 @@ export default function ForgotPassword() {
                 <div className="fs-4 fw-bold" style={{ color: 'var(--color-deep-50)', letterSpacing: '-0.02em', fontFamily: 'var(--font-display)' }}>
                   Dev<span className="text-primary">Sched</span>
                 </div>
-                <span
-                  className="d-inline-block rounded-pill text-uppercase fw-semibold mt-1"
-                  style={{ fontSize: '0.625rem', padding: '0.25rem 0.625rem', backgroundColor: 'rgba(var(--bs-primary-rgb), 0.08)', color: 'var(--color-accent-dark)' }}
-                >
-                  BISU Calape Campus
-                </span>
+                <Pill color="coral" size="sm" uppercase className="mt-1">BISU Calape Campus</Pill>
               </div>
             </div>
 
@@ -99,7 +95,7 @@ export default function ForgotPassword() {
               {!sent && (
                 <Button
                   type="button"
-                  color="link-color"
+                  color="ghost"
                   size="sm"
                   className="mb-4"
                   style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}
@@ -135,7 +131,7 @@ export default function ForgotPassword() {
                     </div>
 
                     {error && (
-                      <div className="rounded-4 border border-danger-subtle bg-danger-subtle px-3 py-2 text-danger" style={{ fontSize: '0.75rem' }}>
+                      <div role="alert" className="rounded-4 border border-danger-subtle bg-danger-subtle px-3 py-2 text-danger" style={{ fontSize: '0.75rem' }}>
                         {error}
                       </div>
                     )}
@@ -170,7 +166,7 @@ export default function ForgotPassword() {
                     type="button"
                     color="ghost"
                     size="sm"
-                    className="px-4"
+                    style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}
                     iconLeading={<ArrowRight size={14} style={{ transform: 'rotate(180deg)' }} />}
                     onClick={() => navigate('/auth')}
                   >

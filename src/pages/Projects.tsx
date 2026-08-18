@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { format, parseISO } from 'date-fns'
 import { Plus, Calendar, Briefcase, X } from 'lucide-react'
@@ -17,6 +16,7 @@ import { Select, SelectItem } from '../components/base/select/select'
 import { SegmentedControl } from '../components/application/tabs/segmented-control'
 import { ROLE_ACCENT, type Role } from '../components/navConfig'
 import { Modal } from '../components/base/modal/modal'
+import { CardSkeleton } from '../components/Skeleton'
 
 type CourseSectionRef = {
   id: string
@@ -285,7 +285,7 @@ export default function Projects() {
       <TabTransition tabKey={projectView}>
         {loading ? (
           <div className="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
-            {[0, 1, 2].map(i => <div key={i} className="rounded-3 placeholder-glow"><span className="placeholder col-12 rounded-3" style={{ height: 256, display: 'block', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 60%, transparent)' }} /></div>)}
+            {[0, 1, 2].map(i => <div key={i} className="col"><CardSkeleton /></div>)}
           </div>
         ) : visibleProjects.length === 0 ? (
           <div className="rounded-3 border border-dashed px-4 py-5 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
@@ -299,64 +299,67 @@ export default function Projects() {
             {visibleProjects.map((project) => {
               const statusInfo = deriveProjectStatus(project.status, project.progress, project.taskCount)
               return (
-                <Card key={project.id} className="d-flex flex-column">
-                  <div className="d-flex align-items-start justify-content-between gap-3">
-                    <div style={{ minWidth: 0 }}>
-                      <h3 className="text-truncate fw-bold mb-0" style={{ fontSize: '1rem', color: 'var(--color-deep-50)' }}>{project.name}</h3>
-                      {project.description && <p className="mt-1 mb-0" style={{ ...clamp2, fontSize: '0.75rem', color: 'var(--color-deep-300)' }}>{project.description}</p>}
+                <div className="col d-flex" key={project.id}>
+                  <Card className="d-flex h-100 w-100 flex-column">
+                    <div className="d-flex align-items-start justify-content-between gap-3">
+                      <div style={{ minWidth: 0 }}>
+                        <h3 className="text-truncate fw-bold mb-0" style={{ fontSize: '1rem', color: 'var(--color-deep-50)' }}>{project.name}</h3>
+                        {project.description && <p className="mt-1 mb-0" style={{ ...clamp2, fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>{project.description}</p>}
+                      </div>
+                      <Pill color={statusInfo.color} size="sm" uppercase dot>{statusInfo.label}</Pill>
                     </div>
-                    <Pill color={statusInfo.color} size="sm" uppercase dot>{statusInfo.label}</Pill>
-                  </div>
 
-                  <div className="mt-3 d-flex flex-wrap gap-2">
-                    <Pill color={project.projectType === 'individual' ? 'purple' : 'coral'} size="sm">
-                      {project.projectType === 'individual' ? 'Individual' : 'Group'}
-                    </Pill>
-                    {project.courseLabel && <Pill color="gold" size="sm">{project.courseLabel}</Pill>}
-                    {project.archivedAt && <Pill color="neutral" size="sm">Archived</Pill>}
-                  </div>
-
-                  <div className="mt-3">
-                    <ProgressBar value={project.progress} color={statusInfo.color} showValue label="Completion" />
-                  </div>
-
-                  <div className="mt-3 row row-cols-3 g-2 text-center">
-                    <div>
-                      <div className="small fw-bold" style={{ color: 'var(--color-deep-50)' }}>{project.taskCount}</div>
-                      <div className="text-uppercase" style={{ fontSize: '0.625rem', letterSpacing: '0.025em', color: 'var(--color-deep-400)' }}>Tasks</div>
+                    <div className="mt-3 d-flex flex-wrap gap-2">
+                      <Pill color={project.projectType === 'individual' ? 'purple' : 'coral'} size="sm">
+                        {project.projectType === 'individual' ? 'Individual' : 'Group'}
+                      </Pill>
+                      {project.courseLabel && <Pill color="gold" size="sm">{project.courseLabel}</Pill>}
+                      {project.archivedAt && <Pill color="neutral" size="sm">Archived</Pill>}
                     </div>
-                    <div>
-                      <div className="small fw-bold" style={{ color: 'var(--color-deep-50)' }}>{project.completedCount}</div>
-                      <div className="text-uppercase" style={{ fontSize: '0.625rem', letterSpacing: '0.025em', color: 'var(--color-deep-400)' }}>Done</div>
-                    </div>
-                    <div>
-                      <div className="small fw-bold" style={{ color: 'var(--color-deep-50)' }}>{project.members.length}</div>
-                      <div className="text-uppercase" style={{ fontSize: '0.625rem', letterSpacing: '0.025em', color: 'var(--color-deep-400)' }}>{project.projectType === 'individual' ? 'Owner' : 'Members'}</div>
-                    </div>
-                  </div>
 
-                  <div className="mt-3 d-flex flex-grow-1 align-items-end justify-content-between gap-3">
-                    {project.members.length > 0 ? (
-                      <AvatarStack members={project.members.map(member => ({ initials: member.initials, alt: member.name }))} size="sm" max={4} />
-                    ) : (
-                      <span style={{ fontSize: '0.6875rem', color: 'var(--color-deep-400)' }}>No members yet</span>
-                    )}
-                    {project.nextDueDate && (
-                      <span className="d-flex align-items-center gap-1" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-400)' }}>
-                        <Calendar style={{ width: 12, height: 12 }} />
-                        Due {format(parseISO(project.nextDueDate), 'MMM d')}
-                      </span>
-                    )}
-                  </div>
+                    <div className="mt-3">
+                      <ProgressBar value={project.progress} color={statusInfo.color} showValue label="Completion" />
+                    </div>
 
-                  <Link
-                    to={`/projects/${project.id}`}
-                    className="mt-3 d-inline-flex w-100 align-items-center justify-content-center gap-1 rounded-2 border px-3 py-2 text-decoration-none fw-semibold"
-                    style={{ borderColor: 'color-mix(in srgb, var(--color-accent) 30%, transparent)', backgroundColor: 'color-mix(in srgb, var(--color-accent) 8%, transparent)', color: 'var(--color-accent-dark)', fontSize: '0.875rem' }}
-                  >
-                    Open Workspace
-                  </Link>
-                </Card>
+                    <div className="mt-3 row row-cols-3 g-2 text-center">
+                      <div className="col">
+                        <div className="small fw-bold" style={{ color: 'var(--color-deep-50)' }}>{project.taskCount}</div>
+                        <div className="text-uppercase" style={{ fontSize: 'var(--text-2xs)', letterSpacing: 'var(--tracking-label)', color: 'var(--color-deep-400)' }}>Tasks</div>
+                      </div>
+                      <div className="col">
+                        <div className="small fw-bold" style={{ color: 'var(--color-deep-50)' }}>{project.completedCount}</div>
+                        <div className="text-uppercase" style={{ fontSize: 'var(--text-2xs)', letterSpacing: 'var(--tracking-label)', color: 'var(--color-deep-400)' }}>Done</div>
+                      </div>
+                      <div className="col">
+                        <div className="small fw-bold" style={{ color: 'var(--color-deep-50)' }}>{project.members.length}</div>
+                        <div className="text-uppercase" style={{ fontSize: 'var(--text-2xs)', letterSpacing: 'var(--tracking-label)', color: 'var(--color-deep-400)' }}>{project.projectType === 'individual' ? 'Owner' : 'Members'}</div>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 d-flex flex-grow-1 align-items-end justify-content-between gap-3">
+                      {project.members.length > 0 ? (
+                        <AvatarStack members={project.members.map(member => ({ initials: member.initials, alt: member.name }))} size="sm" max={4} />
+                      ) : (
+                        <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>No members yet</span>
+                      )}
+                      {project.nextDueDate && (
+                        <span className="d-flex align-items-center gap-1 text-nowrap" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>
+                          <Calendar style={{ width: 12, height: 12 }} />
+                          Due {format(parseISO(project.nextDueDate), 'MMM d')}
+                        </span>
+                      )}
+                    </div>
+
+                    <Button
+                      href={`/projects/${project.id}`}
+                      color="primary"
+                      size="sm"
+                      className="mt-4 w-100"
+                    >
+                      Open Workspace
+                    </Button>
+                  </Card>
+                </div>
               )
             })}
           </div>

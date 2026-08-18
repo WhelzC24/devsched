@@ -1,9 +1,22 @@
 import { useState, useEffect } from 'react'
+import { CalendarRange } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '../../lib/supabase'
 import useAuth from '../../hooks/useAuth'
 import { Card } from '@/components/base/card/card'
 import { Skeleton } from '../../components/Skeleton'
+
+/** Sunday-first, matching `Date.prototype.getDay()` — the grid's leading blank cells are
+ *  `getDay()` of the 1st, so the column order has to start on Sunday too. */
+const WEEKDAY_LABELS = [
+  { short: 'S', long: 'Sunday' },
+  { short: 'M', long: 'Monday' },
+  { short: 'T', long: 'Tuesday' },
+  { short: 'W', long: 'Wednesday' },
+  { short: 'T', long: 'Thursday' },
+  { short: 'F', long: 'Friday' },
+  { short: 'S', long: 'Saturday' },
+]
 
 type HeatmapCell = {
   day: number
@@ -116,14 +129,14 @@ function WorkloadHeatmap() {
       <div className="d-flex align-items-center justify-content-between mb-3">
         <div>
           <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Student Workload Heatmap – {monthName}</h3>
-          <p className="mt-1 mb-0" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>
+          <p className="mt-1 mb-0" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>
             Aggregate task density per day ({totalTasks} tasks across your students)
           </p>
         </div>
         <button
           onClick={() => document.getElementById('student-workload-overview')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-          className="btn btn-link p-0 small fw-semibold text-decoration-none flex-shrink-0"
-          style={{ color: 'var(--color-accent)' }}
+          className="btn btn-link p-0 fw-semibold text-decoration-none flex-shrink-0"
+          style={{ fontSize: 'var(--text-xs)', color: 'var(--color-accent)' }}
         >
           Full Analysis →
         </button>
@@ -131,26 +144,32 @@ function WorkloadHeatmap() {
       {loading ? (
         <>
           <div className="d-grid gap-2 mb-3" style={{ gridTemplateColumns: 'repeat(7, 1fr)' }}>
-            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
-              <div key={`wh-skel-h-${i}`} className="text-center fw-semibold pb-1" style={{ fontSize: '0.5625rem', color: 'var(--color-deep-400)' }}>{d}</div>
+            {WEEKDAY_LABELS.map(({ short }, i) => (
+              <div key={`wh-skel-h-${i}`} className="text-center fw-semibold pb-1" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }} aria-hidden="true">{short}</div>
             ))}
           </div>
           <div className="d-grid gap-2 mb-3" style={{ gridTemplateColumns: 'repeat(7, 1fr)' }}>
             {Array.from({ length: 35 }).map((_, i) => (
-              <Skeleton key={`wh-skel-${i}`} className="rounded-1" style={{ aspectRatio: '1 / 1' }} />
+              <Skeleton key={`wh-skel-${i}`} style={{ aspectRatio: '1 / 1' }} />
             ))}
           </div>
         </>
       ) : heatmapGrid.length === 0 ? (
-        <div className="rounded-1 border border-dashed px-4 py-5 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
-          <p className="small fw-medium" style={{ color: 'var(--color-deep-200)' }}>No task data for this month</p>
-          <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>Density will appear once your students have tasks due.</p>
+        <div className="rounded-3 border border-dashed p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
+          <CalendarRange className="mb-3" size={32} style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
+          <p className="small fw-semibold mb-0" style={{ color: 'var(--color-deep-100)' }}>No task data for this month</p>
+          <p className="mt-1 mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>
+            Density appears once students in your handled sections have tasks due in {monthName}.
+          </p>
         </div>
       ) : (
         <>
           <div className="d-grid gap-2 mb-3" style={{ gridTemplateColumns: 'repeat(7, 1fr)' }}>
-            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
-              <div key={`wh-${i}`} className="text-center fw-semibold pb-1" style={{ fontSize: '0.5625rem', color: 'var(--color-deep-400)' }}>{d}</div>
+            {WEEKDAY_LABELS.map(({ short, long }, i) => (
+              <div key={`wh-${i}`} className="text-center fw-semibold pb-1" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>
+                <span aria-hidden="true">{short}</span>
+                <span className="visually-hidden">{long}</span>
+              </div>
             ))}
           </div>
           <div className="d-grid gap-2 mb-3" style={{ gridTemplateColumns: 'repeat(7, 1fr)' }}>
@@ -160,26 +179,29 @@ function WorkloadHeatmap() {
             {heatmapGrid.map((cell, i) => (
               <div
                 key={i}
-                className="rounded-1 d-flex align-items-center justify-content-center fw-semibold"
-                style={{ aspectRatio: '1 / 1', fontSize: '0.5625rem', backgroundColor: getHeatBg(cell.density, cell.bottleneck), color: getHeatTextColor(cell.density, cell.bottleneck), transition: 'background-color 150ms ease' }}
-                title={`${monthName} ${cell.day}: ${Math.round(cell.density * 100)}% load${cell.bottleneck ? ' ⚠ Bottleneck' : ''} (${cell.count} tasks)`}
-                aria-label={`${monthName} ${cell.day}: ${cell.count} tasks${cell.bottleneck ? ', bottleneck risk' : ''}`}
+                className="rounded-2 d-flex align-items-center justify-content-center fw-semibold"
+                style={{ aspectRatio: '1 / 1', fontSize: 'var(--text-2xs)', backgroundColor: getHeatBg(cell.density, cell.bottleneck), color: getHeatTextColor(cell.density, cell.bottleneck), transition: 'background-color 150ms ease' }}
+                title={`${monthName} ${cell.day}: ${cell.count} ${cell.count === 1 ? 'task' : 'tasks'} due (${Math.round(cell.density * 100)}% of the busiest day)${cell.bottleneck ? ' — bottleneck risk' : ''}`}
+                aria-label={`${monthName} ${cell.day}: ${cell.count} ${cell.count === 1 ? 'task' : 'tasks'} due${cell.bottleneck ? ', bottleneck risk' : ''}`}
               >
                 {cell.day}
               </div>
             ))}
           </div>
-          <div className="d-flex align-items-center gap-4" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>
+          <p className="mb-2" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>
+            Shading shows how many tasks are due that day — every cell is also labelled with its exact count, so colour is never the only cue.
+          </p>
+          <div className="d-flex flex-wrap align-items-center gap-4" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>
             <div className="d-flex align-items-center gap-2">
-              <span>Less</span>
+              <span>Fewer tasks due</span>
               {['var(--color-surface-warm)', 'color-mix(in srgb, var(--color-gold) 25%, transparent)', 'color-mix(in srgb, var(--color-gold) 70%, transparent)', 'var(--color-amber)', 'var(--color-accent)'].map((c, i) => (
-                <div key={i} className="rounded-1 border" style={{ width: 12, height: 12, borderColor: 'var(--color-border-cream)', backgroundColor: c }} />
+                <div key={i} className="rounded-1 border" style={{ width: 12, height: 12, borderColor: 'var(--color-border-cream)', backgroundColor: c }} aria-hidden="true" />
               ))}
-              <span>More</span>
+              <span>More tasks due</span>
             </div>
             <div className="d-flex align-items-center gap-2">
-              <div className="rounded-1" style={{ width: 12, height: 12, backgroundColor: 'var(--color-rose)' }} />
-              <span>Bottleneck risk</span>
+              <div className="rounded-1" style={{ width: 12, height: 12, backgroundColor: 'var(--color-rose)' }} aria-hidden="true" />
+              <span>Bottleneck risk — well above this month&rsquo;s daily average</span>
             </div>
           </div>
         </>

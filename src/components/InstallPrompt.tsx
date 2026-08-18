@@ -26,7 +26,7 @@ function isStandalone() {
  */
 export default function InstallPrompt() {
   const [deferredEvent, setDeferredEvent] = useState<BeforeInstallPromptEvent | null>(null)
-  const [showIosHint] = useState(isIos)
+  const showIosHint = isIos()
   const [dismissed, setDismissed] = useState(() => localStorage.getItem(DISMISS_KEY) === '1')
 
   useEffect(() => {
@@ -65,7 +65,7 @@ export default function InstallPrompt() {
     if (outcome === 'accepted') dismiss()
   }
 
-  if (dismissed || (!deferredEvent && !showIosHint)) return null
+  if (isStandalone() || dismissed || (!deferredEvent && !showIosHint)) return null
 
   return (
     <Card

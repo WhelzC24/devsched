@@ -17,10 +17,10 @@ The signature look is the combination of a warm off-white canvas (`#f7f7f5`), co
 Per project policy (revised for the Bootstrap rebuild), UI is **hand-built directly on Bootstrap 5 CSS classes** — no prebuilt component library:
 
 1. **Bootstrap 5** (`bootstrap` npm package, `^5.3.8`) — the CSS/utility foundation for every surface: `.btn-*`, `.form-control`/`.form-select`/`.form-check`, `.card`, `.badge`, `.table`, `.accordion`, `.offcanvas`, `.navbar`, `.btn-group`/`.btn-check`, grid utilities (`d-flex`, `row`/`col-*`, `g-*`), and the full `rounded-0`–`rounded-5`/`rounded-pill` radius scale. Bootstrap's own JS bundle (`bootstrap.bundle.js`, Popper-backed) is **not** used for interactive behavior — every stateful widget (dropdown, accordion, tooltip, mobile offcanvas) is a small hand-written React component that renders Bootstrap's markup/classes but manages open/expanded state itself. `@popperjs/core` ships as a Bootstrap peer dependency but nothing in this codebase imports it directly.
-2. **Hand-coded wrapper components** (`src/components/{base,application}`) — thin, typed React wrappers around native form elements and Bootstrap markup: `Button`, `Input`/`InputBase`, `Textarea`, `Select`/`SelectItem` (native `<select>`), `Checkbox`, `RadioButton`, `Toggle`, `Card`, `Pill`, `Avatar`/`AvatarStack`, `ProgressBar`, `Accordion`, `Dropdown`, `Tooltip`, `Table`/`TableCard`, `SegmentedControl`. These exist so call sites get a typed, consistent API (variant/size props, label/hint wiring, ids) instead of hand-assembling raw Bootstrap class strings everywhere — they are not a swappable design-system package, just this app's own component layer.
+2. **Hand-coded wrapper components** (`src/components/{base,application}`) — thin, typed React wrappers around native form elements and Bootstrap markup: `Button`, `Input`/`InputBase`, `Textarea`, `Select`/`SelectItem` (native `<select>`), `Checkbox`, `Toggle`, `Card`, `Pill`, `Avatar`/`AvatarStack`, `ProgressBar`, `Accordion`, `Dropdown`, `Tooltip`, `Table`, `Pagination`, `SegmentedControl`, `Modal`. These exist so call sites get a typed, consistent API (variant/size props, label/hint wiring, ids) instead of hand-assembling raw Bootstrap class strings everywhere — they are not a swappable design-system package, just this app's own component layer. The layer is kept honest by deletion: any wrapper, sub-component, or prop that reaches zero call sites is removed rather than left as speculative surface area.
 3. **Hand-coded, no Bootstrap equivalent** — academic calendar drag-to-reschedule (`@dnd-kit/core`), kanban board (`ProjectBoard.tsx`/`Tasks.tsx`), priority matrix quadrants, the ambient background blobs, and native `<input type="date">`/`<input type="time">` in place of any custom date/time picker (the old `InputDate`/`DatePicker`/`Calendar` components were deleted outright — no exceptions, every due-date/event-date field in the app is a plain native date/time input styled with `.form-control`).
 
-Untitled UI and MUI (Material UI + MUI X) are both **fully gone** — no trace of either in `package.json`, `node_modules`, or any import. `DataGrid` usages were long since migrated to `@tanstack/react-table`'s headless row model driving the hand-built `Table`/`TableCard` wrapper; there is no visual-library "reskinning" step anymore since Bootstrap's own theme variables are overridden directly.
+Untitled UI and MUI (Material UI + MUI X) are both **fully gone** — no trace of either in `package.json`, `node_modules`, or any import. `DataGrid` usages were long since migrated to `@tanstack/react-table`'s headless row model driving the hand-built `Table` wrapper; there is no visual-library "reskinning" step anymore since Bootstrap's own theme variables are overridden directly.
 
 Bootstrap's Sass variables (`$primary`, `$danger`, `$info`, `$success`, `$warning`, `$border-radius-*`, `$body-bg`, `$border-color`, fonts, etc.) are overridden in `src/styles/_bootstrap-overrides.scss`, imported **before** `bootstrap/scss/bootstrap` in `src/index.scss` — so every Bootstrap-generated utility and component class (`.btn-primary`, `.text-success`, `.rounded-3`, `.form-control:focus`, …) already carries the brand palette instead of Bootstrap's stock blue/gray defaults. Two decorative brand colors (purple, gold) have no slot in Bootstrap's 8 default theme colors, so they get small hand-written utility classes (`.text-gold`/`.bg-gold`/`.text-purple`/`.bg-purple`) in `src/index.scss` instead of a full auto-generated `.btn-gold`/`.text-bg-gold` family.
 
@@ -84,7 +84,21 @@ Dark mode is driven by Bootstrap's own `data-bs-theme="dark"` attribute on `<htm
 
 Kodchasan is self-hosted via `@fontsource/kodchasan` (weights 400/500/600/700 imported in `src/main.tsx`) rather than loaded from the Google Fonts CDN — a live external font request breaks the app-shell-first / offline-first PWA guarantee, and Workbox precaches the woff2 files alongside the app shell so cached PWA access keeps the typeface offline. Both `$font-family-sans-serif` and `$font-family-monospace` are set in `src/styles/_bootstrap-overrides.scss`, so Bootstrap's own `$headings-font-family` (and every element that inherits body font) already renders in Kodchasan without per-component overrides. Use at most two weights per screen (regular + semibold), Kodchasan bold for display text.
 
-Typography is compact and functional. Most app surfaces use Bootstrap's `small`/base body size, with larger numbers in stat cards. Section labels are uppercase with generous letter-spacing, set inline (e.g. `style={{ fontSize: '0.7rem', letterSpacing: '0.06em' }}`) since Bootstrap ships no `text-xs`-style micro-size utility.
+Typography is compact and functional — this is a dense productivity app, not an editorial page, so the scale is deliberately tight and every step is a real, distinguishable size.
+
+**Heading scale** (`src/styles/_bootstrap-overrides.scss`): `$h1: 1.75rem` · `$h2: 1.375rem` · `$h3: 1.125rem` · `$h4: 1rem` · `$h5: 0.9375rem` · `$h6: 0.875rem`, with `$headings-line-height: 1.25` (tight, so headings read as one block) against `$line-height-base: 1.55` (loose, so body copy stays readable at small sizes). `$small-font-size: 0.8125rem`.
+
+**Sub-`small` sizes** are tokens, not magic numbers. Bootstrap ships no micro-size utility, so use these inline rather than inventing a new rem value per component:
+
+| Token | Size | Use |
+| --- | --- | --- |
+| `--text-2xs` | `0.6875rem` (11px) | Dense table meta, timestamps, column headers |
+| `--text-xs` | `0.75rem` (12px) | Secondary labels, hints, card sub-labels |
+| `--text-sm` | `0.8125rem` (13px) | Matches `$small-font-size` |
+
+**Tracking** is likewise tokenised: `--tracking-display: -0.02em` tightens large display text (which optically over-spaces at size), and `--tracking-label: 0.06em` opens up uppercase micro-labels (which optically crowd). Section labels are uppercase + `--tracking-label`.
+
+The three font stacks are exposed as `--font-display`, `--font-body`, and `--font-mono` so components can reference them without repeating the stack. Display and body are the same face (Kodchasan) differentiated by weight, not family.
 
 ## Layout
 
@@ -136,15 +150,44 @@ Mobile composition:
 - Radius: Bootstrap's `rounded-3` utility class — which, per this app's radius-scale override (see Border Radius below), resolves to 20px.
 - `interactive` prop adds a hover lift/shadow affordance and, when also paired with an `onClick` handler, makes the card a real keyboard target (`role="button"`, `tabIndex={0}`, focus-visible outline, Enter/Space triggers the click) — `interactive` alone with no `onClick` is just the hover styling, not a focusable control.
 - `noPadding` removes the component's built-in padding for cards that manage their own internal layout (tables/lists).
-- `CardHeader`/`CardFooter` sub-components provide an optional title/actions row and a hairline-divided footer row.
 - The dashboard-metric `stat-card` pattern used throughout (padding, hover lift, large bold number, small muted label) is composed ad hoc from `Card` plus page-local markup rather than a separate named component.
 
 ### Elevation
 
-- Cards rest with a soft Bootstrap `.shadow` and a `border-border-warm`/`border-border-cream` hairline; `interactive` cards promote to a stronger shadow + slight lift on hover.
+Elevation is a **surface** property, applied by one class rather than composed at each call site.
+
+`Card` sets no shadow inline at all; it wears `.card-surface`:
+
+```scss
+.card-surface { box-shadow: var(--edge-highlight), var(--card-elevation, var(--bs-box-shadow)); }
+@media (hover: hover) and (pointer: fine) {
+  .card-interactive:hover { --card-elevation: var(--bs-box-shadow-lg); }
+}
+```
+
+The `var(--card-elevation, …)` fallback is load-bearing. It supplies the resting elevation *without* any inline declaration, which is precisely what lets the hover rule escalate by swapping the variable. Setting either the shadow **or** the variable inline would lose to the hover rule and silently kill the lift — an inline custom property beats a class-rule custom property by the same specificity mechanism as the property itself. Every shadow value therefore lives in CSS; components only opt in with a class.
+
+Each elevation is composed of two parts:
+
+- `--edge-highlight` — a 1px inset top highlight that reads as a machined edge catching light. Strong white on light surfaces; deliberately much weaker under `[data-bs-theme="dark"]`, where a bright inset line reads as a seam rather than a highlight.
+- A **warm-tinted, 2–3 layer** drop shadow (`$box-shadow-sm` / `$box-shadow` / `$box-shadow-lg`), built on `rgba(21, 19, 19, …)` — the app's ink — never pure black. Pure-black shadows go grey against a warm canvas and make the whole surface look cheap; tinting them toward the ink keeps the palette coherent. Multiple low-opacity layers (a tight contact shadow plus a wider ambient one) read as real depth where a single large blur reads as a smudge.
+
+Other elevation-adjacent rules:
+
 - Active/selected nav links use a solid `bg-primary` (coral) fill with white text — Bootstrap's native `.nav-link.active` idiom — not a left-border accent bar or a soft-tint "bookmark" edge tab.
 - Role-accent chrome (stat numbers, icon roundels) uses `ROLE_ACCENT` from `src/components/navConfig.ts`: student → Bootstrap `bg-primary`/`text-primary` (coral), instructor → Bootstrap `bg-warning`/`text-warning` (amber) for the shared bottom-nav/avatar-ring helper, admin → Bootstrap `bg-success`/`text-success` (emerald). Instructor-identity chrome elsewhere in the app (page icons, Pills, stat cards) more often uses the dedicated `.text-gold`/`.bg-gold` decorative classes directly rather than the amber-based `ROLE_ACCENT` helper — the two are visually close but not literally the same color token, since Bootstrap's `$warning` was tuned to the app's Amber semantic color, not its Gold brand color.
 - Focus rings: the app's global `:focus-visible` rule plus Bootstrap's own `.form-control:focus`/`.btn:focus-visible` styling, tinted to the coral brand color via the `$primary` override.
+
+### Borders
+
+Borders are hairlines, and they must remain **visible in both themes** — a border token that blends into its surface is a bug, not a subtle style.
+
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `--color-border-cream` | `#e9e4da` | `#332f28` | Default hairline: card edges, table row dividers, nested surfaces |
+| `--color-border-warm` | `#d8cfbd` | `#443e35` | Stronger edge: emphasis panels, kanban columns |
+
+On light surfaces borders step **darker** than the surface; on dark surfaces they must step **lighter**. Dark mode previously set `--color-border-cream` to `#2a2724` — byte-identical to `--color-surface-warm` and only ~8/255 away from `--color-surface` (`#221f1a`) — so every hairline silently vanished and nested cards dissolved into their parent. Because a nested panel and its parent card legitimately share the same background token, that hairline is the *only* thing separating them; it has to carry real contrast.
 
 ### Border Radius
 
@@ -157,6 +200,10 @@ Heavily rounded, playful geometry, driven by Bootstrap's own radius Sass variabl
 | `$border-radius-lg` | 20px | `.rounded-3` | cards, panels, kanban columns |
 | `$border-radius-xl` / `$border-radius-xxl` | 28px | `.rounded-4` / `.rounded-5` | modals, feature panels, hero cards — `xxl` is deliberately kept equal to `xl` since the app never needed a 5th tier |
 | `$border-radius-pill` | 9999px | `.rounded-pill` | avatars, chips, pills, progress bars, toggles, status badges — used far more liberally than the old CampusKit scale; err toward more rounded |
+
+**Concentricity.** A nested element must always use a *smaller* radius than its parent, never equal or larger — a 20px chip inside a 20px card makes the corner read as a mistake. In practice that means `.rounded-3` cards hold `.rounded-2` controls, which hold `.rounded-1` chips. The one exception is `.rounded-pill`, which is scale-free and reads correctly at any nesting depth.
+
+This is also why radius drift matters across roles: the instructor surface previously used `.rounded-1` for elements the student and admin surfaces rendered as `.rounded-3`, so the same component role looked like a different product depending on who logged in. Same role → same tier, on every portal.
 
 ### Buttons
 
@@ -183,9 +230,11 @@ Heavily rounded, playful geometry, driven by Bootstrap's own radius Sass variabl
 - Radius/border/focus styling all comes from Bootstrap's own `.form-control`/`.form-select` rules, which inherit the coral `$primary` focus ring and the brand radius scale from the Sass overrides — no bespoke `border-accent`/`ring-accent` classes exist anymore.
 - Error state: `isInvalid` adds Bootstrap's `.is-invalid` class, which drives the red border/focus-ring and the leading `AlertCircle` icon.
 
-### Checkboxes, Radios, Toggles
+### Checkboxes and Toggles
 
-All three (`src/components/base/{checkbox,radio-buttons,toggle}`) are labeled wrappers around Bootstrap's native form-check pattern: `Checkbox`/`RadioButton` render `.form-check` + `.form-check-input`/`.form-check-label`; `Toggle` renders the same with `.form-switch` and `role="switch"` for the on/off track+thumb look. Each also exports a bare, unlabeled `*Base` variant (`CheckboxBase`/`RadioButtonBase`/`ToggleBase`, `readOnly`+`tabIndex={-1}`+`aria-hidden`) for decorative/preview contexts that don't need a real interactive control — none of these use Bootstrap's own JS.
+Both (`src/components/base/{checkbox,toggle}`) are labeled wrappers around Bootstrap's native form-check pattern: `Checkbox` renders `.form-check` + `.form-check-input`/`.form-check-label`; `Toggle` renders the same with `.form-switch` and `role="switch"` for the on/off track+thumb look. Each also exports a bare, unlabeled `*Base` variant (`CheckboxBase`/`ToggleBase`, `readOnly`+`tabIndex={-1}`+`aria-hidden`) for decorative/preview contexts that don't need a real interactive control — neither uses Bootstrap's own JS.
+
+There is deliberately no `RadioButton` wrapper. The app has no radio-group UI: mutually-exclusive choices are expressed with `SegmentedControl` (which renders `.btn-check` radios under the hood) or a native `<select>`, so an unused radio wrapper was removed rather than maintained speculatively.
 
 ### Tags, Badges, Pills
 
@@ -206,11 +255,13 @@ All three (`src/components/base/{checkbox,radio-buttons,toggle}`) are labeled wr
 
 ### Tables
 
-`Table`/`TableCard` (`src/components/application/table/table.tsx`) are Bootstrap `.table`/`.card` wrappers around `@tanstack/react-table`'s headless row model — the component only renders the markup it's handed; sorting/pagination state is owned by each consuming page (`useState` + `.localeCompare()`/numeric comparators, driven by clicking a `TableHead`'s chevron), not a shared `SortDescriptor` API. `TableRowActionsDropdown` composes the shared `Dropdown` compound component with a kebab (`MoreVertical`) trigger for per-row actions.
+`Table` (`src/components/application/table/table.tsx`) is a set of Bootstrap `.table` wrappers around `@tanstack/react-table`'s headless row model — the component only renders the markup it's handed; sort state is owned by each consuming page (`useState` + `.localeCompare()`/numeric comparators, driven by clicking a `Table.Head`'s sort button), not a shared `SortDescriptor` API. Instructor tables share `SortableHead` (`src/pages/instructor/sortableColumnHeader.tsx`) with the toggle semantics in `src/pages/instructor/sorting.ts`, so re-picking a column flips direction and picking a new one starts ascending, identically everywhere.
 
-- Header cells (`TableHead`): uppercase, muted (`text-secondary small text-uppercase`), sortable via a chevron indicator wired up by the consuming page.
+- **Header cells (`Table.Head`) are the single source of truth for column-header typography** — uppercase, `--text-2xs`, `--tracking-label`, weight 600, `text-secondary`. No page defines its own header treatment; that is what let the instructor and admin tables drift apart previously.
+- Sortable headers render a real `<button>` inside the `<th>`, with `aria-sort` on the `<th>` (the element screen readers actually consult). Bootstrap's `.btn` hard-sets `text-transform: none` and its own font-size, so a global `thead th .btn { font: inherit; text-transform: inherit; letter-spacing: inherit; color: inherit; }` rule makes those buttons inherit the header treatment instead of overriding it. Without it, sortable columns rendered title-case at 13px directly beside plain SMALL-CAPS columns at 11px *in the same table head*. Sort buttons therefore style only their own concern: the active/inactive colour shift.
 - Body cells: secondary text, `bg-surface` rows.
 - Loading state: skeleton bars (`Skeleton.tsx`); empty state: dashed-border panel with calm, specific copy (e.g. "No students found").
+- Pagination is the shared `Pagination` component (`src/components/application/pagination/pagination.tsx`): a semantic `<nav aria-label="Pagination">` of real buttons, disabled at the bounds, with `aria-current="page"` on the active page.
 
 ### Empty States
 
@@ -286,6 +337,9 @@ Admin sections:
 - **Route transitions**: none — `<Outlet />` renders directly inside `Layout.tsx` with no crossfade or height-tween wrapper. Pages swap immediately with no animated resize, matching the reference (Supabase's dashboard) this app's nav chrome was originally benchmarked against — this was already true before the Bootstrap rebuild and remains true.
 - **Tab transitions** (`src/components/TabTransition.tsx`): `framer-motion`'s `AnimatePresence`/`motion.div` crossfade+scale (0.28s, `ease: [0.2, 0, 0, 1]`) for in-page tab/view switches that don't go through the router (query-param tabs on the instructor/admin dashboards). Gated behind `useReducedMotion()`. `framer-motion` is a JS animation library orthogonal to the CSS-framework swap, so this component was untouched by the Bootstrap migration.
 - **Button press feedback** (`src/index.scss`): global `.btn:active:not(:disabled):not(.disabled) { transform: scale(0.97); }` — every Bootstrap-classed button in the app (the shared `Button` component and every hand-rolled `.btn`) gets the same press affordance for free, no per-component change needed. Reduced-motion-safe.
+  - **Caveat worth preserving:** this rule must declare the colour legs too — `color`, `background-color`, `border-color`, and `box-shadow` at `0.15s ease-in-out` — alongside the transform. `transition` is a shorthand, and the app rule sits *after* the Bootstrap import at equal specificity, so a bare `transition: transform …` silently replaces Bootstrap's own `$btn-transition` and makes every button in the app hard-snap its hover colour. Under `prefers-reduced-motion` the colour easing is kept and only the press scale is dropped.
+- **Interaction states are defined globally, not per component.** One rule is felt everywhere and cannot drift: `.btn-link:not(.p-0):hover` gets a warm surface fill; `.navbar .btn-link` / `.offcanvas .btn-link` instead get an `rgba(255,255,255,.12)` wash, because the warm cream fill painted behind white-on-ink chrome controls made the hamburger, bell, and profile chip invisible on hover; `.bg-dark .nav-link:not(.active):hover` gives sidebar rows a hover state they previously did not have at all (their `text-white-50` is emitted with `!important`, which killed Bootstrap's own `.nav-link:hover`).
+- **Hover-revealed affordances** must stay reachable without a pointer. `.calendar-add-btn` (the per-day "add task" control) is `opacity: 0` until its `.calendar-day-cell` is hovered, but is unconditionally visible under `@media (hover: none)` and on `:focus-visible` — otherwise it would be permanently invisible to touch and keyboard users, while cluttering all 35–42 month cells if left always-on for everyone.
 - **Card hover lift** (`.card-interactive` in `src/index.scss`): `translateY(-2px)` + shadow growth on hover, `scale(0.99)` on press. The hover half is gated behind `@media (hover: hover) and (pointer: fine)` so a tap on touch devices never leaves a card visually "stuck" lifted — the press half stays unconditional since touch presses should still feel responsive.
 - **Dropdown/Tooltip popovers**: both animate in/out (opacity + `scale(0.95→1)`/`scale(0.97→1)`, ~125-160ms `cubic-bezier(0.23,1,0.32,1)`) instead of a hard mount/unmount, staying mounted briefly past close so the exit transition has a "from" state. `Dropdown`'s `transform-origin` is derived from its `placement` prop (scales from its trigger, not center); `Tooltip` adds a ~350ms show-delay so rapid cursor pass-throughs across a row of icon buttons don't strobe.
 
@@ -323,7 +377,7 @@ The auth page is a split editorial landing surface on large screens and a center
 - Desktop hero (`lg:` and up): Kodchasan bold headline "Plan smarter. Deliver on time." over the plain auth-bg canvas — no photograph; the ambient blobs are the sole background motion; hidden below `lg` (`d-none d-lg-flex`)
 - Form width: max `400px`, panel radius `rounded-4` (28px, hero-panel tier), `shadow-lg`
 - Form entry animation: a plain CSS `@keyframes` fade/translate-up (`.auth-form-card`, 0.4s), defined inline in the page rather than framer-motion
-- Mode control: `SegmentedControl` (pill variant — Bootstrap's `.btn-group`/`.btn-check` radio pattern) two-way Sign In / Register switch, full width; the whole card (including this control) flips as one unit
+- Mode control: `SegmentedControl` (Bootstrap's `.btn-group`/`.btn-check` radio pattern) two-way Sign In / Register switch, full width; the whole card (including this control) flips as one unit
 - 3D flip transition (unchanged mechanic): `framer-motion`'s `AnimatePresence` rotates the card ±90° on `rotateY` (`perspective: 1200`) keyed on `mode`, direction set by which control was pressed (signup → +90°, signin → −90°); falls back to a plain opacity crossfade under `useReducedMotion()`
 - Demo cards: `Card` tinted `variant="coral"` (or an inline emerald override for admin, since `Card` has no built-in emerald variant), each `interactive` with a `Pill` role label and a "Click to autofill" hover hint
 - Form fields: `InputBase` with a leading `lucide-react` icon; password field keeps a manually positioned show/hide toggle inside the field
@@ -459,7 +513,7 @@ Resources is a private file-upload surface backed directly by Supabase Storage �
 Notifications is a tabbed inbox.
 
 - Header shows a coral `Pill` unread-count badge next to the title, plus a `Button` (`color="tertiary"`) "Mark All Read" action when unread items exist
-- Filter tabs use the `SegmentedControl` primitive (`pill` variant): All, Deadlines, Collaborative, System, Institutional, Read
+- Filter tabs use the `SegmentedControl` primitive: All, Deadlines, Collaborative, System, Institutional, Read
 - Each notification is an interactive `Card` (clickable only while unread, marks read on click) with a type-colored icon roundel and a matching decorative/semantic `Pill` naming the notification type
 - Empty/loading state is a dashed-border `Card` with calm, filter-aware copy (e.g. "No notifications in Deadlines")
 

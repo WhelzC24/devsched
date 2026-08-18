@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Users, CalendarDays } from 'lucide-react'
+import { Users, CalendarDays, FolderKanban } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '../../lib/supabase'
 import { getProfiles } from '../../lib/profilePii'
 import { Card } from '@/components/base/card/card'
 import { Pill, type PillColor } from '@/components/base/badges/pill'
 import { ProgressBar, type ProgressBarColor } from '@/components/base/progress-bar/progress-bar'
+import { Button } from '@/components/base/buttons/button'
 import { Skeleton } from '../../components/Skeleton'
 
 type ProjectRow = {
@@ -118,30 +119,36 @@ function GroupProjectsOverview() {
     <Card>
       <div className="d-flex align-items-center justify-content-between mb-4">
         <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Group Project Status</h3>
-        <button onClick={() => navigate('/instructor-dashboard?tab=projects')} className="btn btn-link p-0 fw-semibold text-decoration-none" style={{ fontSize: '0.75rem', color: 'var(--color-accent)' }}>
+        <button onClick={() => navigate('/courses')} className="btn btn-link p-0 fw-semibold text-decoration-none" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-accent)' }}>
           Manage in Courses →
         </button>
       </div>
       {loading ? (
         <div className="d-flex flex-column gap-3">
-          <Skeleton className="rounded-1" style={{ height: 84, width: '100%' }} />
-          <Skeleton className="rounded-1" style={{ height: 84, width: '100%' }} />
-          <Skeleton className="rounded-1" style={{ height: 84, width: '100%' }} />
+          <Skeleton style={{ height: 84, width: '100%' }} />
+          <Skeleton style={{ height: 84, width: '100%' }} />
+          <Skeleton style={{ height: 84, width: '100%' }} />
         </div>
       ) : groupProjects.length === 0 ? (
-        <div className="rounded-1 border border-dashed px-4 py-5 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
-          <p className="small fw-medium mb-0" style={{ color: 'var(--color-deep-200)' }}>No group projects yet</p>
-          <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>Projects your students create will show status here.</p>
+        <div className="rounded-3 border border-dashed p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
+          <FolderKanban className="mb-3" size={32} style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
+          <p className="small fw-semibold mb-0" style={{ color: 'var(--color-deep-100)' }}>No group projects yet</p>
+          <p className="mt-1 mb-3" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>
+            Projects your students create inside a course workspace show their status here.
+          </p>
+          <Button size="sm" color="secondary" onClick={() => navigate('/courses')}>
+            Go to Courses
+          </Button>
         </div>
       ) : (
         <div className="d-flex flex-column gap-3">
           {groupProjects.map((proj, i) => (
-            <div key={proj.id || i} className="rounded-1 border px-3 py-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+            <div key={proj.id || i} className="rounded-2 border px-3 py-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
               <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
-                <span className="fw-semibold text-truncate" style={{ fontSize: '0.75rem', color: 'var(--color-deep-100)' }}>{proj.name}</span>
+                <span className="fw-semibold text-truncate" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-100)' }}>{proj.name}</span>
                 <Pill color={proj.statusPill} size="sm" uppercase>{proj.status}</Pill>
               </div>
-              <div className="d-flex align-items-center gap-3 mb-2" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>
+              <div className="d-flex align-items-center gap-3 mb-2" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>
                 <span className="d-inline-flex align-items-center gap-1" style={{ minWidth: 0 }}>
                   <Users size={12} className="flex-shrink-0" aria-hidden="true" />
                   <span className="text-truncate">{proj.members}</span>
@@ -151,7 +158,7 @@ function GroupProjectsOverview() {
                   {proj.due}
                 </span>
               </div>
-              <ProgressBar value={proj.progress} size="sm" color={proj.progressColor} />
+              <ProgressBar value={proj.progress} size="sm" color={proj.progressColor} aria-label={`${proj.name} progress`} />
             </div>
           ))}
         </div>

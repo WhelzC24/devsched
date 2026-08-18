@@ -47,9 +47,12 @@ const closeIsWhiteVariant: Record<PillColor, boolean> = {
     info: true,
 };
 
+/** Both tiers stay on Bootstrap's `.badge` font-size (`.75em`) and differ only in horizontal
+ *  breathing room — an explicit `fs-*` here would override the badge baseline and invert the
+ *  scale (the old `md: … fs-6` made the default pill *larger* than a stock badge). */
 const sizeClasses = {
     sm: "gap-1 px-2 py-1",
-    md: "gap-1 px-2 py-1 fs-6",
+    md: "gap-2 px-3 py-1",
 };
 
 export interface PillProps extends Omit<ComponentPropsWithRef<"span">, "color"> {
@@ -91,7 +94,7 @@ export const Pill = ({ color = "neutral", size = "md", uppercase, dot, onRemove,
                     onClick={onRemove}
                     aria-label={removeLabel}
                     className={cx("btn-close flex-shrink-0", !dot && closeIsWhiteVariant[color] && "btn-close-white")}
-                    style={{ fontSize: "0.65rem", padding: "0.4rem" }}
+                    style={{ fontSize: "var(--text-2xs)", padding: "0.4rem" }}
                 >
                     <span className="visually-hidden">{removeLabel}</span>
                 </button>

@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '../../lib/supabase'
-import { Shield, ShieldAlert, LogIn, LogOut, Search, ChevronLeft, ChevronRight, ChevronUp, ChevronDown } from 'lucide-react'
+import { Shield, ShieldAlert, LogIn, LogOut, Search, ChevronUp, ChevronDown } from 'lucide-react'
 import {
   useLegacyTable as useReactTable,
   getCoreRowModel,
@@ -12,7 +12,10 @@ import { Table } from '../../components/application/table/table'
 import { Skeleton } from '../../components/Skeleton'
 import { Card } from '@/components/base/card/card'
 import { Input } from '@/components/base/input/input'
+import { Button } from '@/components/base/buttons/button'
 import { SegmentedControl } from '@/components/application/tabs/segmented-control'
+import { Pill, type PillColor } from '@/components/base/badges/pill'
+import { Pagination } from '../../components/application/pagination/pagination'
 
 type AuditLog = {
   id: string
@@ -38,7 +41,9 @@ export default function AuditLogsTab() {
 
     Promise.all([
       supabase.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(100),
-      supabase.from('audit_logs').select('*', { count: 'exact', head: true }),
+      // A GET with `.limit(1)` rather than a HEAD request: PostgREST answers a HEAD with count
+      // headers and no body, which Chrome then logs as `net::ERR_ABORTED` on every load.
+      supabase.from('audit_logs').select('id', { count: 'exact' }).limit(1),
     ])
       .then(([list, total]) => {
         if (cancelled) return
@@ -63,13 +68,13 @@ export default function AuditLogsTab() {
     return true
   })
 
-  const getEventDetails = (type: string) => {
+  const getEventDetails = (type: string): { icon: typeof Shield; label: string; pillColor: PillColor } => {
     switch (type) {
-      case 'login': return { icon: LogIn, label: 'Login', className: 'bg-success-subtle text-success', style: {} as React.CSSProperties }
-      case 'logout': return { icon: LogOut, label: 'Logout', className: '', style: { backgroundColor: 'var(--color-surface-warm)', color: 'var(--color-deep-300)' } }
-      case 'failed_login': return { icon: ShieldAlert, label: 'Failed Login', className: 'bg-warning-subtle text-warning', style: {} as React.CSSProperties }
-      case 'suspicious_login': return { icon: ShieldAlert, label: 'Suspicious', className: 'bg-danger-subtle text-danger', style: {} as React.CSSProperties }
-      default: return { icon: Shield, label: type, className: '', style: { backgroundColor: 'var(--color-surface-warm)', color: 'var(--color-deep-300)' } }
+      case 'login': return { icon: LogIn, label: 'Login', pillColor: 'success' }
+      case 'logout': return { icon: LogOut, label: 'Logout', pillColor: 'neutral' }
+      case 'failed_login': return { icon: ShieldAlert, label: 'Failed Login', pillColor: 'warning' }
+      case 'suspicious_login': return { icon: ShieldAlert, label: 'Suspicious', pillColor: 'error' }
+      default: return { icon: Shield, label: type, pillColor: 'neutral' }
     }
   }
 
@@ -90,10 +95,10 @@ export default function AuditLogsTab() {
       cell: ({ getValue }) => {
         const ev = getEventDetails(getValue<string>())
         return (
-          <span className={`d-inline-flex align-items-center gap-1 rounded ${ev.className}`} style={{ fontSize: '10px', padding: '0.25rem 0.5rem', ...ev.style }}>
-            <ev.icon size={12} />
+          <Pill color={ev.pillColor} size="sm" uppercase>
+            <ev.icon size={12} aria-hidden="true" />
             {ev.label}
-          </span>
+          </Pill>
         )
       },
     },
@@ -101,9 +106,9 @@ export default function AuditLogsTab() {
       accessorKey: 'email',
       header: 'User',
       cell: ({ row }) => (
-        <div className="py-1" style={{ fontSize: '12px', color: 'var(--color-deep-100)', lineHeight: 1.2 }}>
+        <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-50)', lineHeight: 1.3 }}>
           {row.original.email || 'Unknown'}
-          <span className="d-block" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{row.original.user_id ? `${row.original.user_id.slice(0, 8)}...` : null}</span>
+          <span className="d-block" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>{row.original.user_id ? `${row.original.user_id.slice(0, 8)}...` : null}</span>
         </div>
       ),
     },
@@ -116,14 +121,14 @@ export default function AuditLogsTab() {
           ? `${row.user_agent.slice(0, 60)}${row.user_agent.length > 60 ? '…' : ''}`
           : row.ip_address || '—',
       cell: ({ getValue }) => (
-        <span className="text-truncate d-inline-block" style={{ fontSize: '10px', color: 'var(--color-deep-300)', maxWidth: '260px' }}>{getValue<string>()}</span>
+        <span className="text-truncate d-inline-block" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)', maxWidth: '260px' }}>{getValue<string>()}</span>
       ),
     },
     {
       accessorKey: 'created_at',
       header: 'Time',
       cell: ({ getValue }) => (
-        <span className="text-nowrap" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{formatAuditTime(getValue<string>())}</span>
+        <span className="text-nowrap" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>{formatAuditTime(getValue<string>())}</span>
       ),
     },
   ], [])
@@ -168,7 +173,6 @@ export default function AuditLogsTab() {
       {/* Filters */}
       <div className="d-flex flex-wrap align-items-center gap-2">
         <SegmentedControl
-          variant="pill"
           options={filterTypes.map(ft => ({ id: ft, label: ft === 'all' ? 'All Events' : ft.replace(/_/g, ' ') }))}
           value={logFilter}
           onChange={(id) => setLogFilter(String(id))}
@@ -239,12 +243,20 @@ export default function AuditLogsTab() {
           </div>
         ) : filtered.length === 0 ? (
           <div
-            className="rounded-4 border text-center px-4 py-5"
-            style={{ borderStyle: 'dashed', borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}
+            className="border border-dashed rounded-3 p-4 text-center"
+            style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}
           >
-            <Shield className="mx-auto mb-2" style={{ opacity: 0.4, color: 'var(--color-deep-400)' }} size={32} />
-            <p className="fw-medium mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-200)' }}>No audit events found</p>
-            <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>Events matching your filters will appear here.</p>
+            <Shield className="d-block mx-auto mb-2" style={{ opacity: 0.4, color: 'var(--color-deep-400)' }} size={24} aria-hidden="true" />
+            <p className="mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-400)' }}>
+              {logFilter !== 'all' || logSearch
+                ? 'No audit events match the current filters.'
+                : 'Sign-in activity will be recorded here as users authenticate.'}
+            </p>
+            {(logFilter !== 'all' || logSearch) && (
+              <Button color="tertiary" size="sm" className="mt-3" onClick={() => { setLogFilter('all'); setLogSearch('') }}>
+                Clear filters
+              </Button>
+            )}
           </div>
         ) : (
           <>
@@ -254,16 +266,26 @@ export default function AuditLogsTab() {
                   const columnId = header.column.id
                   const canSort = header.column.getCanSort()
                   const isSorted = sortState?.column === columnId
+                  const headerLabel = header.column.columnDef.header as string
                   return (
                     <Table.Head
                       key={header.id}
-                      onClick={canSort ? () => toggleSort(columnId) : undefined}
-                      style={canSort ? { cursor: 'pointer' } : undefined}
+                      aria-sort={isSorted ? (sortState!.direction === 'asc' ? 'ascending' : 'descending') : canSort ? 'none' : undefined}
                     >
-                      <span className="d-inline-flex align-items-center gap-1">
-                        {header.column.columnDef.header as string}
-                        {isSorted && (sortState!.direction === 'asc' ? <ChevronUp size={12} /> : <ChevronDown size={12} />)}
-                      </span>
+                      {canSort ? (
+                        <button
+                          type="button"
+                          onClick={() => toggleSort(columnId)}
+                          aria-label={`Sort by ${headerLabel}`}
+                          className="btn btn-link border-0 p-0 text-decoration-none d-inline-flex align-items-center gap-1"
+                          style={{ font: 'inherit', letterSpacing: 'inherit', color: 'inherit' }}
+                        >
+                          {headerLabel}
+                          {isSorted && (sortState!.direction === 'asc' ? <ChevronUp size={12} aria-hidden="true" /> : <ChevronDown size={12} aria-hidden="true" />)}
+                        </button>
+                      ) : (
+                        <span className="d-inline-flex align-items-center gap-1">{headerLabel}</span>
+                      )}
                     </Table.Head>
                   )
                 })}
@@ -278,34 +300,12 @@ export default function AuditLogsTab() {
                 ))}
               </Table.Body>
             </Table>
-            <div className="mt-3 d-flex align-items-center justify-content-between gap-3 border-top pt-3">
-              <span style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>
-                Showing {pageRangeStart}–{pageRangeEnd} of {filtered.length} events
-              </span>
-              <div className="d-flex align-items-center gap-2">
-                <button
-                  onClick={() => table.previousPage()}
-                  disabled={!table.getCanPreviousPage()}
-                  aria-label="Previous page"
-                  className="btn btn-sm btn-outline-secondary d-flex align-items-center justify-content-center p-0"
-                  style={{ width: '1.75rem', height: '1.75rem' }}
-                >
-                  <ChevronLeft size={14} />
-                </button>
-                <span className="px-1" style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>
-                  Page {table.getState().pagination.pageIndex + 1} of {Math.max(table.getPageCount(), 1)}
-                </span>
-                <button
-                  onClick={() => table.nextPage()}
-                  disabled={!table.getCanNextPage()}
-                  aria-label="Next page"
-                  className="btn btn-sm btn-outline-secondary d-flex align-items-center justify-content-center p-0"
-                  style={{ width: '1.75rem', height: '1.75rem' }}
-                >
-                  <ChevronRight size={14} />
-                </button>
-              </div>
-            </div>
+            <Pagination
+              page={pageIndex + 1}
+              pageCount={table.getPageCount()}
+              onPageChange={(next) => table.setPageIndex(next - 1)}
+              label={`Showing ${pageRangeStart}–${pageRangeEnd} of ${filtered.length} events`}
+            />
           </>
         )}
       </Card>

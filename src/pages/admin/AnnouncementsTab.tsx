@@ -8,6 +8,7 @@ import { Input } from '@/components/base/input/input'
 import { Textarea } from '@/components/base/textarea/textarea'
 import { Select, SelectItem } from '@/components/base/select/select'
 import { Modal as SharedModal } from '@/components/base/modal/modal'
+import { ListSkeleton } from '@/components/Skeleton'
 import { announcementsService } from '../../lib/services'
 
 /* ─── Types ─────────────────────────────────── */
@@ -183,11 +184,14 @@ export default function AnnouncementsTab() {
         </h3>
 
         {loading ? (
-          <p className="small py-5 text-center mb-0" style={{ color: 'var(--color-deep-400)' }}>Loading broadcast history...</p>
+          <ListSkeleton items={3} />
         ) : announcements.length === 0 ? (
-          <div className="rounded-3 border border-2 border-dashed px-4 py-5 text-center" style={{ borderColor: 'var(--color-border-warm)' }}>
-            <Bell size={24} className="mx-auto mb-2" style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} />
-            <p className="small mb-0" style={{ color: 'var(--color-deep-400)' }}>No broadcasts sent yet.</p>
+          <div className="border border-dashed rounded-3 p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
+            <Bell size={24} className="d-block mx-auto mb-2" style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
+            <p className="mb-3" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-400)' }}>No broadcasts sent yet. Announcements you send appear here with their audience.</p>
+            <Button color="tertiary" size="sm" iconLeading={Megaphone} onClick={() => setShowNewModal(true)}>
+              New Announcement
+            </Button>
           </div>
         ) : (
           <div className="d-flex flex-column gap-2">

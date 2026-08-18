@@ -91,55 +91,57 @@ export default function ProjectBoard({ tasks, columns, onStatusChange, renderTas
         {columns.map((column) => {
           const tasksInColumn = columnTasks(column.id)
           return (
-            <div key={column.id} className="kanban-column">
-              {/* Column header */}
-              <div className="mb-3 d-flex align-items-center justify-content-between px-1">
-                <div style={{ minWidth: 0 }}>
-                  <h3 className="fw-bold text-uppercase mb-0" style={{ fontSize: '0.75rem', letterSpacing: '0.05em', color: 'var(--color-deep-50)' }}>{column.label}</h3>
-                  {column.hint && <p className="text-truncate mb-0 mt-1" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>{column.hint}</p>}
-                </div>
-                <span className="d-flex align-items-center justify-content-center rounded-pill fw-bold" style={{ height: 20, minWidth: 20, padding: '0 6px', fontSize: '0.625rem', backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-400)' }}>
-                  {tasksInColumn.length}
-                </span>
-              </div>
-
-              {/* Task list */}
-              <DroppableColumn id={column.id}>
-                {({ setNodeRef, isOver }) => (
-                  <div
-                    ref={setNodeRef}
-                    className="d-flex flex-column gap-2 rounded-3"
-                    style={{
-                      minHeight: 200,
-                      transition: 'background-color 150ms, box-shadow 150ms',
-                      backgroundColor: isOver ? 'color-mix(in srgb, var(--color-accent) 5%, transparent)' : undefined,
-                      boxShadow: isOver ? '0 0 0 1px color-mix(in srgb, var(--color-accent) 30%, transparent)' : undefined,
-                    }}
-                  >
-                    {tasksInColumn.map((task) => (
-                      <DraggableCard key={task.id} id={task.id}>
-                        {({ setNodeRef, style, attributes, listeners, isDragging }) => (
-                          <Card
-                            ref={setNodeRef}
-                            noPadding
-                            className={`p-3 ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
-                            style={{ ...style, cursor: isDragging ? 'grabbing' : 'grab' }}
-                            {...attributes}
-                            {...listeners}
-                          >
-                            {renderTaskDetails(task)}
-                          </Card>
-                        )}
-                      </DraggableCard>
-                    ))}
-                    {tasksInColumn.length === 0 && (
-                      <div className="rounded-3 border border-dashed text-center px-3 py-4" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
-                        <p className="fw-semibold mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-300)' }}>No cards</p>
-                      </div>
-                    )}
+            <div key={column.id} className="col">
+              <div className="kanban-column h-100">
+                {/* Column header */}
+                <div className="mb-3 d-flex align-items-center justify-content-between px-1">
+                  <div style={{ minWidth: 0 }}>
+                    <h3 className="fw-bold text-uppercase mb-0" style={{ fontSize: 'var(--text-xs)', letterSpacing: 'var(--tracking-label)', color: 'var(--color-deep-50)' }}>{column.label}</h3>
+                    {column.hint && <p className="text-truncate mb-0 mt-1" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>{column.hint}</p>}
                   </div>
-                )}
-              </DroppableColumn>
+                  <span className="d-flex align-items-center justify-content-center rounded-pill fw-bold" style={{ height: 20, minWidth: 20, padding: '0 6px', fontSize: 'var(--text-2xs)', backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-400)' }}>
+                    {tasksInColumn.length}
+                  </span>
+                </div>
+
+                {/* Task list */}
+                <DroppableColumn id={column.id}>
+                  {({ setNodeRef, isOver }) => (
+                    <div
+                      ref={setNodeRef}
+                      className="d-flex flex-column gap-2 rounded-3"
+                      style={{
+                        minHeight: 200,
+                        transition: 'background-color 150ms, box-shadow 150ms',
+                        backgroundColor: isOver ? 'color-mix(in srgb, var(--color-accent) 5%, transparent)' : undefined,
+                        boxShadow: isOver ? '0 0 0 1px color-mix(in srgb, var(--color-accent) 30%, transparent)' : undefined,
+                      }}
+                    >
+                      {tasksInColumn.map((task) => (
+                        <DraggableCard key={task.id} id={task.id}>
+                          {({ setNodeRef, style, attributes, listeners, isDragging }) => (
+                            <Card
+                              ref={setNodeRef}
+                              noPadding
+                              className={`p-3 ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
+                              style={{ ...style, cursor: isDragging ? 'grabbing' : 'grab' }}
+                              {...attributes}
+                              {...listeners}
+                            >
+                              {renderTaskDetails(task)}
+                            </Card>
+                          )}
+                        </DraggableCard>
+                      ))}
+                      {tasksInColumn.length === 0 && (
+                        <div className="rounded-3 border border-dashed text-center px-3 py-4" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
+                          <p className="fw-semibold mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>No cards</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </DroppableColumn>
+              </div>
             </div>
           )
         })}

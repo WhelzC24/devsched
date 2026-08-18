@@ -121,6 +121,12 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
   const [saving, setSaving] = useState(false)
   const [eventError, setEventError] = useState('')
 
+  // Deleting a campus-wide event is confirmed in a dialog rather than on first click:
+  // the trigger is a tiny inline glyph and the blast radius is every student and
+  // instructor who sees the academic calendar.
+  const [eventPendingDelete, setEventPendingDelete] = useState<{ id: string; title: string } | null>(null)
+  const [deletingEvent, setDeletingEvent] = useState(false)
+
   // Student quick-create personal task modal state
   const [quickCreateDate, setQuickCreateDate] = useState<string | null>(null)
   const [quickTitle, setQuickTitle] = useState('')
@@ -172,12 +178,17 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
     onEventAdded?.()
   }
 
-  async function handleDeleteEvent(id: string, title: string) {
+  async function handleDeleteEvent() {
+    if (!eventPendingDelete) return
+    const { id, title } = eventPendingDelete
+    setDeletingEvent(true)
     const { error } = await supabase.from('institutional_events').delete().eq('id', id)
+    setDeletingEvent(false)
     if (error) {
       toast.error('Failed to delete event', { description: error.message })
       return
     }
+    setEventPendingDelete(null)
     toast.success(`"${title}" deleted`)
     fetchCalendarData()
   }
@@ -461,7 +472,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
           <div className="d-flex align-items-center justify-content-between mb-3">
             <Button size="sm" color="secondary" iconLeading={ChevronLeft} aria-label="Previous month" onClick={prevMonth} />
             <div className="d-flex align-items-center gap-3">
-              <h2 className="small fw-semibold mb-0" style={{ color: 'var(--color-ink)' }}>{MONTHS[month]} {year}</h2>
+              <h2 className="small fw-semibold mb-0" style={{ color: 'var(--color-deep-50)' }}>{MONTHS[month]} {year}</h2>
               <Button size="sm" color="secondary" onClick={goToday}>Today</Button>
             </div>
             <Button size="sm" color="secondary" iconLeading={ChevronRight} aria-label="Next month" onClick={nextMonth} />
@@ -515,7 +526,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                           <button
                             onClick={(e) => { e.stopPropagation(); setQuickTitle(''); setQuickCreateDate(dateKey) }}
                             className="calendar-add-btn btn btn-link p-0 text-secondary"
-                            aria-label={`Add personal task on ${dateKey}`}
+                            aria-label={`Add personal task on ${format(cell.date, 'MMMM d, yyyy')}`}
                             title="Add personal task"
                           >
                             <Plus size={12} />
@@ -540,11 +551,19 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                               <span className="flex-grow-1 text-truncate">{compactEventTitle(ev.title)}</span>
                               {showDelete && ev.kind === 'event' && (
                                 <button
-                                  onClick={(e) => { e.stopPropagation(); handleDeleteEvent(String(ev.id), ev.title) }}
-                                  className="btn btn-link p-0 ms-1 flex-shrink-0 text-danger"
+                                  onClick={(e) => { e.stopPropagation(); setEventPendingDelete({ id: String(ev.id), title: ev.title }) }}
+                                  className="btn btn-link p-0 ms-1 flex-shrink-0 text-danger position-relative d-inline-flex align-items-center justify-content-center"
+                                  style={{ width: 14, height: 14 }}
                                   aria-label={`Delete ${ev.title}`}
                                 >
                                   <Trash2 size={10} />
+                                  {/* Hit slop: keeps the glyph visually tiny inside the dense chip while
+                                      giving the button a 32x32 pointer target (absolute, so zero layout cost). */}
+                                  <span
+                                    aria-hidden="true"
+                                    className="position-absolute top-50 start-50"
+                                    style={{ width: 32, height: 32, transform: 'translate(-50%, -50%)' }}
+                                  />
                                 </button>
                               )}
                             </>
@@ -627,7 +646,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                           <button
                             onClick={(e) => { e.stopPropagation(); setQuickTitle(''); setQuickCreateDate(key) }}
                             className="calendar-add-btn btn btn-link p-0 text-secondary"
-                            aria-label={`Add personal task on ${key}`}
+                            aria-label={`Add personal task on ${format(d, 'MMMM d, yyyy')}`}
                             title="Add personal task"
                           >
                             <Plus size={12} />
@@ -680,7 +699,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
           {/* ========== DAY VIEW ========== */}
           {view === 'day' && (
             <section className="rounded-3 border p-4 shadow-sm" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
-              <h3 className="small fw-semibold mb-4" style={{ color: 'var(--color-ink)' }}>
+              <h3 className="small fw-semibold mb-4" style={{ color: 'var(--color-deep-50)' }}>
                 {format(selectedDate, 'EEEE, MMMM d, yyyy')}
               </h3>
               {(() => {
@@ -711,13 +730,14 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                                 onKeyDown={ev.link ? handleChipKeyDown(ev) : undefined}
                               >
                                 <div className="d-flex align-items-start justify-content-between gap-2">
-                                  <div className="small fw-semibold" style={{ color: 'var(--color-ink)' }}>{ev.title}</div>
+                                  <div className="small fw-semibold" style={{ color: 'var(--color-deep-50)' }}>{ev.title}</div>
                                   <div className="d-flex align-items-center gap-2">
                                     <span className="rounded-circle flex-shrink-0" style={{ height: 6, width: 6, backgroundColor: c.dot }} />
                                     {showDelete && ev.kind === 'event' && (
                                       <button
-                                        onClick={(e) => { e.stopPropagation(); handleDeleteEvent(String(ev.id), ev.title) }}
-                                        className="btn btn-link p-0 text-secondary"
+                                        onClick={(e) => { e.stopPropagation(); setEventPendingDelete({ id: String(ev.id), title: ev.title }) }}
+                                        className="btn btn-link p-0 text-danger d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                                        style={{ width: 32, height: 32 }}
                                         aria-label={`Delete ${ev.title}`}
                                       >
                                         <Trash2 size={14} />
@@ -793,11 +813,11 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                   return (
                     <div key={`${ev.title}-${i}`} className="d-flex gap-2">
                       <div className="d-flex flex-column align-items-center flex-shrink-0" style={{ width: 32 }}>
-                        <span className="fw-semibold" style={{ fontSize: '0.6rem', lineHeight: 1.2, color: 'var(--color-ink)' }}>{format(d, 'MMM')}</span>
-                        <span className="small fw-bold" style={{ lineHeight: 1.2, color: 'var(--color-ink)' }}>{format(d, 'd')}</span>
+                        <span className="fw-semibold" style={{ fontSize: '0.6rem', lineHeight: 1.2, color: 'var(--color-deep-50)' }}>{format(d, 'MMM')}</span>
+                        <span className="small fw-bold" style={{ lineHeight: 1.2, color: 'var(--color-deep-50)' }}>{format(d, 'd')}</span>
                       </div>
                       <div className="flex-grow-1" style={{ minWidth: 0 }}>
-                        <div className="small fw-medium text-truncate" style={{ color: 'var(--color-ink)' }}>{ev.title}</div>
+                        <div className="small fw-medium text-truncate" style={{ color: 'var(--color-deep-50)' }}>{ev.title}</div>
                         <div className="d-flex align-items-center gap-2 mt-1">
                           <span className="rounded-circle flex-shrink-0" style={{ height: 6, width: 6, backgroundColor: c.dot }} />
                           <span className="text-secondary text-truncate" style={{ fontSize: '0.6rem' }}>{LEGEND_LABELS[ev.type]}</span>
@@ -816,7 +836,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
       {/* Add Event Modal */}
       <Modal isOpen={showEventModal} onClose={() => setShowEventModal(false)} ariaLabelledBy="academic-calendar-event-modal-title">
         <div className="d-flex align-items-center justify-content-between mb-3">
-          <h2 id="academic-calendar-event-modal-title" className="h6 mb-0" style={{ color: 'var(--color-ink)' }}>{user?.role === 'instructor' ? 'New Class' : 'New Event'}</h2>
+          <h2 id="academic-calendar-event-modal-title" className="h6 mb-0" style={{ color: 'var(--color-deep-50)' }}>{user?.role === 'instructor' ? 'New Class' : 'New Event'}</h2>
           <button onClick={() => setShowEventModal(false)} className="btn btn-link p-1 text-secondary" aria-label="Close">
             <X size={20} />
           </button>
@@ -892,7 +912,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
       {/* Quick-create personal task modal (students only) */}
       <Modal isOpen={!!quickCreateDate && user?.role === 'student'} onClose={() => setQuickCreateDate(null)} maxWidth={360} ariaLabelledBy="academic-calendar-quick-create-title">
         <div className="d-flex align-items-center justify-content-between mb-3">
-          <h2 id="academic-calendar-quick-create-title" className="h6 mb-0" style={{ color: 'var(--color-ink)' }}>New Personal Task</h2>
+          <h2 id="academic-calendar-quick-create-title" className="h6 mb-0" style={{ color: 'var(--color-deep-50)' }}>New Personal Task</h2>
           <button onClick={() => setQuickCreateDate(null)} className="btn btn-link p-1 text-secondary" aria-label="Close">
             <X size={20} />
           </button>
@@ -917,6 +937,32 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
             </Button>
           </div>
         </form>
+      </Modal>
+
+      {/* Delete-event confirmation (admin only — `showDelete`) */}
+      <Modal
+        isOpen={!!eventPendingDelete}
+        onClose={() => setEventPendingDelete(null)}
+        maxWidth={400}
+        ariaLabelledBy="academic-calendar-delete-event-title"
+      >
+        <div className="d-flex align-items-start gap-3 mb-4">
+          <div className="d-flex align-items-center justify-content-center rounded-3 flex-shrink-0 bg-danger-subtle" style={{ width: 36, height: 36 }}>
+            <Trash2 size={18} className="text-danger" />
+          </div>
+          <div>
+            <h2 id="academic-calendar-delete-event-title" className="h6 mb-1" style={{ color: 'var(--color-deep-50)' }}>Delete &ldquo;{eventPendingDelete?.title}&rdquo;?</h2>
+            <p className="small mb-0" style={{ color: 'var(--color-deep-300)' }}>
+              This campus event will be removed from the academic calendar for every student and instructor. This cannot be undone.
+            </p>
+          </div>
+        </div>
+        <div className="d-flex gap-2">
+          <Button type="button" color="secondary" size="sm" className="flex-grow-1" onClick={() => setEventPendingDelete(null)}>Cancel</Button>
+          <Button type="button" color="primary-destructive" size="sm" className="flex-grow-1" isDisabled={deletingEvent} onClick={handleDeleteEvent}>
+            {deletingEvent ? 'Deleting...' : 'Delete Event'}
+          </Button>
+        </div>
       </Modal>
     </div>
   )

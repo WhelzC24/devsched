@@ -147,7 +147,7 @@ export default function ProjectsOversightTab() {
     { icon: Briefcase, value: totals.projects, label: 'Projects', sub: `${totals.archived} archived`, tone: 'text-primary bg-primary-subtle' },
     { icon: Users, value: totals.members, label: 'Members', sub: 'Team seats', tone: 'text-success bg-success-subtle' },
     { icon: BarChart3, value: totals.tasks, label: 'Tasks', sub: 'Board cards', tone: 'text-warning bg-warning-subtle' },
-    { icon: CheckCircle2, value: totals.completed, label: 'Done', sub: 'Completed cards', tone: 'text-danger bg-danger-subtle' },
+    { icon: CheckCircle2, value: totals.completed, label: 'Done', sub: 'Completed cards', tone: 'text-info-emphasis bg-info-subtle' },
   ]
 
   return (
@@ -174,7 +174,12 @@ export default function ProjectsOversightTab() {
         </div>
         <div className="row g-3">
           {projects.length === 0 ? (
-            <div className="col-xl-12 rounded-3 border border-2 border-dashed p-4 text-center small" style={{ borderColor: 'var(--color-border-warm)', color: 'var(--color-deep-400)' }}>No projects found.</div>
+            <div className="col-12">
+              <div className="border border-dashed rounded-3 p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
+                <Briefcase size={24} className="d-block mx-auto mb-2" style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
+                <p className="mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-400)' }}>No project boards have been created yet. Students and instructors create them from their own workspaces.</p>
+              </div>
+            </div>
           ) : projects.map(project => {
             const progress = project.tasks > 0 ? Math.round((project.completedTasks / project.tasks) * 100) : 0
             return (
@@ -191,7 +196,7 @@ export default function ProjectsOversightTab() {
                       <Pill color="neutral" size="sm">{project.sectionName || 'No section'}</Pill>
                     </div>
                   </div>
-                  <Button href={`/projects/${project.id}`} color="secondary" size="sm">
+                  <Button href={`/projects/${project.id}`} color="primary" size="sm">
                     Open Workspace
                   </Button>
                 </div>

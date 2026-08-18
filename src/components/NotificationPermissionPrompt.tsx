@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Bell, X } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/base/buttons/button'
 import { Card } from '@/components/base/card/card'
 import usePushNotifications from '@/hooks/usePushNotifications'
@@ -29,6 +30,10 @@ export default function NotificationPermissionPrompt() {
     setEnabling(true)
     try {
       await subscribe()
+    } catch (error) {
+      toast.error('Notifications were not enabled', {
+        description: error instanceof Error ? error.message : 'Please try again.',
+      })
     } finally {
       setEnabling(false)
     }
@@ -49,7 +54,7 @@ export default function NotificationPermissionPrompt() {
       </div>
       <div className="flex-grow-1" style={{ minWidth: 0 }}>
         <p className="small fw-semibold mb-0">Enable Notifications</p>
-        <p className="text-secondary mb-0" style={{ fontSize: '0.7rem' }}>Get notified about due dates, assignments, and announcements.</p>
+        <p className="text-secondary mb-0" style={{ fontSize: 'var(--text-xs)' }}>Get notified about due dates, assignments, and announcements.</p>
       </div>
       <Button color="primary" size="sm" onClick={enable} isDisabled={enabling}>
         {enabling ? 'Enabling…' : 'Enable'}

@@ -15,6 +15,22 @@ $font-family-monospace: "Source Code Pro", ui-monospace, "JetBrains Mono", Menlo
 $headings-font-family: $font-family-sans-serif;
 $headings-font-weight: 600;
 
+// ── Type scale & readability ──────────────────────────────────────────
+// Kodchasan runs optically small and slightly wide, so the stock Bootstrap
+// scale reads both too large at the top end and too loose in body copy for a
+// dense academic dashboard. Headings get tighter leading (1.25 vs Bootstrap's
+// 1.2 is too tight for a rounded face at small sizes; 1.25 holds descenders),
+// and the h1–h3 tiers are pulled down so a page title never dwarfs its content.
+$line-height-base: 1.55; // marginally looser than 1.5 — measurably better for long labels
+$headings-line-height: 1.25;
+$h1-font-size: 1.75rem; // 28px (Bootstrap default 2.5rem/40px — far too large here)
+$h2-font-size: 1.375rem; // 22px
+$h3-font-size: 1.125rem; // 18px
+$h4-font-size: 1rem; // 16px
+$h5-font-size: 0.9375rem; // 15px
+$h6-font-size: 0.875rem; // 14px
+$small-font-size: 0.8125rem; // 13px — one deliberate step below body, not Bootstrap's 0.875em
+
 // ── Brand colors ─────────────────────────────────────────────────────
 $primary: #ff5734; // Coral — primary actions, CTAs, nav highlights
 $danger: #e5484d; // Rose — error, failed, withdrawal
@@ -42,11 +58,24 @@ $border-radius-xl: 1.75rem; // 28px
 $border-radius-xxl: 1.75rem; // 28px (kept equal to xl — app never used a 5th tier)
 $border-radius-pill: 9999px;
 
-// ── Shadows (Bootstrap ships 3 tiers; extra tiers added as plain CSS
-//    utilities in index.scss for surfaces that need more/less) ────────
-$box-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
-$box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
-$box-shadow-lg: 0 12px 16px -4px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.03), 0 2px 2px -1px rgba(0, 0, 0, 0.04);
+// ── Shadows ───────────────────────────────────────────────────────────
+// Tinted with the warm ink hue (21,19,19) rather than pure black: on a warm
+// off-white canvas (#f7f7f5) a neutral-black shadow reads cold and slightly
+// muddy, because it desaturates the warm surface it falls on. Each tier is
+// layered — a tight contact shadow for the edge, plus a wider, much softer
+// ambient shadow for depth — which is what separates a considered elevation
+// from a single flat blur.
+$box-shadow-sm:
+  0 1px 2px rgba(21, 19, 19, 0.05),
+  0 1px 3px rgba(21, 19, 19, 0.06);
+$box-shadow:
+  0 1px 2px rgba(21, 19, 19, 0.04),
+  0 3px 6px -1px rgba(21, 19, 19, 0.07),
+  0 8px 16px -4px rgba(21, 19, 19, 0.05);
+$box-shadow-lg:
+  0 1px 2px rgba(21, 19, 19, 0.04),
+  0 6px 12px -2px rgba(21, 19, 19, 0.07),
+  0 18px 32px -8px rgba(21, 19, 19, 0.08);
 
 // ── Links ─────────────────────────────────────────────────────────────
 $link-color: $primary;

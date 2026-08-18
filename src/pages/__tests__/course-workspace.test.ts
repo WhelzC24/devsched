@@ -19,7 +19,7 @@ describe('native course workspace', () => {
     expect(app).toContain("const CourseWorkspace = lazy(() => import('./pages/CourseWorkspace'))")
     expect(app).toContain('path="courses/:courseId"')
     expect(courses).toContain('Open Workspace')
-    expect(courses).toContain('navigate(`/courses/${course.id}`)')
+    expect(courses).toContain('href={`/courses/${course.id}`}')
     expect(layout).toContain("label: 'Courses'")
   })
 

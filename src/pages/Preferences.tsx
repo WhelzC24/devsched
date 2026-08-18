@@ -34,10 +34,7 @@ export default function Preferences() {
   return (
     <div className="mx-auto" style={{ maxWidth: '48rem' }}>
       <div className="d-flex flex-column gap-4">
-        <div>
-          <h1 className="fs-2 fw-bold" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)' }}>Preferences</h1>
-          <p className="small mb-0" style={{ color: 'var(--color-deep-300)' }}>Customize your DevSched experience.</p>
-        </div>
+        <h2 className="fs-4 fw-bold mb-0" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)', letterSpacing: 'var(--tracking-display)' }}>Preferences</h2>
 
         <div className="rounded-3 border overflow-hidden" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
           {settings.map((setting, i) => {

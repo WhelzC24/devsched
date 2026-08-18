@@ -190,7 +190,17 @@ export default function Auth() {
           animation: authFadeIn 0.4s cubic-bezier(0.2, 0, 0, 1) forwards;
           opacity: 0;
         }
-        .auth-demo-card:hover .auth-demo-hint { opacity: 1; }
+        /* Card's inline variant tint sets border-color, so the hover accent needs !important to
+           land. The hint's resting opacity lives here too — as an inline style it beat this rule,
+           which is why the reveal never fired. It also shows on keyboard focus (cards are buttons). */
+        .auth-demo-card { transition: border-color .15s ease; }
+        .auth-demo-hint { opacity: 0; transition: opacity .15s ease; }
+        .auth-demo-card:hover .auth-demo-hint,
+        .auth-demo-card:focus-visible .auth-demo-hint { opacity: 1; }
+        @media (hover: hover) and (pointer: fine) {
+          .auth-demo-card:hover { border-color: var(--color-accent) !important; }
+        }
+        .auth-demo-card:focus-visible { border-color: var(--color-accent) !important; }
         .auth-eye-toggle:hover { color: var(--color-deep-200); }
       `}</style>
 
@@ -265,7 +275,7 @@ export default function Auth() {
                   </div>
 
                   {error && (
-                    <div className="rounded-4 border border-danger-subtle bg-danger-subtle px-3 py-2 text-danger" style={{ fontSize: '0.75rem' }}>
+                    <div role="alert" className="rounded-4 border border-danger-subtle bg-danger-subtle px-3 py-2 text-danger" style={{ fontSize: '0.75rem' }}>
                       {error}
                     </div>
                   )}
@@ -315,7 +325,7 @@ export default function Auth() {
                       initial={prefersReduced ? { opacity: 0 } : { rotateY: flipDirection * 90, opacity: 0 }}
                       animate={prefersReduced ? { opacity: 1 } : { rotateY: 0, opacity: 1 }}
                       exit={prefersReduced ? { opacity: 0 } : { rotateY: flipDirection * -90, opacity: 0 }}
-                      transition={prefersReduced ? { duration: 0.15 } : { duration: 0.35, ease: [0.2, 0, 0, 1] }}
+                      transition={prefersReduced ? { duration: 0.15 } : { duration: 0.2, ease: [0.2, 0, 0, 1] }}
                       className="mb-4 text-center text-lg-start"
                       style={{ transformStyle: 'preserve-3d', backfaceVisibility: 'hidden' }}
                     >
@@ -354,7 +364,7 @@ export default function Auth() {
                       initial={prefersReduced ? { opacity: 0 } : { rotateY: flipDirection * 90, opacity: 0 }}
                       animate={prefersReduced ? { opacity: 1 } : { rotateY: 0, opacity: 1 }}
                       exit={prefersReduced ? { opacity: 0 } : { rotateY: flipDirection * -90, opacity: 0 }}
-                      transition={prefersReduced ? { duration: 0.15 } : { duration: 0.35, ease: [0.2, 0, 0, 1] }}
+                      transition={prefersReduced ? { duration: 0.15 } : { duration: 0.2, ease: [0.2, 0, 0, 1] }}
                       style={{ transformStyle: 'preserve-3d', backfaceVisibility: 'hidden' }}
                     >
                       {/* Demo credentials */}
@@ -369,7 +379,7 @@ export default function Auth() {
                             <div className="d-flex align-items-center gap-2 mb-1">
                               <BookOpen size={14} className="text-primary-emphasis" />
                               <Pill color="coral" size="sm" uppercase>Student demo</Pill>
-                              <span className="ms-auto auth-demo-hint fw-medium" style={{ fontSize: '0.5625rem', color: 'var(--color-deep-400)', opacity: 0, transition: 'opacity .15s' }}>Click to autofill</span>
+                              <span className="ms-auto auth-demo-hint fw-medium" style={{ fontSize: '0.5625rem', color: 'var(--color-deep-400)' }}>Click to autofill</span>
                             </div>
                             <p className="mb-0" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-300)' }}>
                               <span className="font-monospace" style={{ color: 'var(--color-deep-200)' }}>visual.student@bisu.edu.ph</span>
@@ -387,7 +397,7 @@ export default function Auth() {
                             <div className="d-flex align-items-center gap-2 mb-1">
                               <GraduationCap size={14} className="text-gold" />
                               <Pill color="gold" size="sm" uppercase>Instructor demo</Pill>
-                              <span className="ms-auto auth-demo-hint fw-medium" style={{ fontSize: '0.5625rem', color: 'var(--color-deep-400)', opacity: 0, transition: 'opacity .15s' }}>Click to autofill</span>
+                              <span className="ms-auto auth-demo-hint fw-medium" style={{ fontSize: '0.5625rem', color: 'var(--color-deep-400)' }}>Click to autofill</span>
                             </div>
                             <p className="mb-0" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-300)' }}>
                               <span className="font-monospace" style={{ color: 'var(--color-deep-200)' }}>visual.instructor@bisu.edu.ph</span>
@@ -404,7 +414,7 @@ export default function Auth() {
                             <div className="d-flex align-items-center gap-2 mb-1">
                               <Shield size={14} className="text-success-emphasis" />
                               <Pill color="success" size="sm" uppercase>Admin demo</Pill>
-                              <span className="ms-auto auth-demo-hint fw-medium" style={{ fontSize: '0.5625rem', color: 'var(--color-deep-400)', opacity: 0, transition: 'opacity .15s' }}>Click to autofill</span>
+                              <span className="ms-auto auth-demo-hint fw-medium" style={{ fontSize: '0.5625rem', color: 'var(--color-deep-400)' }}>Click to autofill</span>
                             </div>
                             <p className="mb-0" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-300)' }}>
                               <span className="font-monospace" style={{ color: 'var(--color-deep-200)' }}>visual.admin@bisu.edu.ph</span>
@@ -493,8 +503,9 @@ export default function Auth() {
 
                         {error && (
                           <div
+                            role={isSuccessMessage ? 'status' : 'alert'}
                             className={`d-flex align-items-start gap-2 rounded-4 px-3 py-2 border ${isSuccessMessage ? 'bg-success-subtle border-success-subtle text-success-emphasis' : 'bg-danger-subtle border-danger-subtle text-danger-emphasis'}`}
-                            style={{ fontSize: '0.75rem', transition: 'all .3s ease' }}
+                            style={{ fontSize: '0.75rem', transition: 'background-color .2s ease, border-color .2s ease, color .2s ease' }}
                           >
                             {isSuccessMessage ? <CheckCircle2 size={16} className="mt-1 flex-shrink-0" /> : null}
                             <span>{error}</span>

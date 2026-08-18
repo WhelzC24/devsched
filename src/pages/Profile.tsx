@@ -211,10 +211,7 @@ export default function Profile() {
           onClick={() => navigate(-1)}
           aria-label="Go back"
         />
-        <div>
-          <h1 className="fs-2 fw-bold mb-0" style={{ color: 'var(--color-deep-50)', letterSpacing: '-0.02em', fontFamily: 'var(--font-display)' }}>Profile</h1>
-          <p className="small mb-0" style={{ color: 'var(--color-deep-300)' }}>Manage your account and personal information.</p>
-        </div>
+        <h2 className="fs-4 fw-bold mb-0" style={{ color: 'var(--color-deep-50)', letterSpacing: 'var(--tracking-display)', fontFamily: 'var(--font-display)' }}>Profile</h2>
       </div>
 
       {/* Profile Card */}

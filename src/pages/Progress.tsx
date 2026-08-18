@@ -56,9 +56,12 @@ export default function Progress() {
           completed: stats.completed,
         })))
 
+        // `head: true` makes PostgREST answer with count headers and no body, which Chrome
+        // logs as net::ERR_ABORTED on every load. A 1-row GET carries the same exact count.
         const { count } = await supabase
           .from('institutional_events')
-          .select('*', { count: 'exact', head: true })
+          .select('id', { count: 'exact' })
+          .limit(1)
         setEventCount(count || 0)
 
       } catch (err) {
@@ -76,13 +79,7 @@ export default function Progress() {
 
   return (
     <div className="d-flex flex-column gap-4">
-      {/* Header */}
-      <div className="d-flex align-items-center justify-content-between">
-        <div>
-          <h2 className="fs-5 fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Progress</h2>
-          <p className="mb-0 mt-1" style={{ fontSize: '12px', color: 'var(--color-deep-300)' }}>Track your task completion and workload progress</p>
-        </div>
-      </div>
+      {/* The page title and subtitle are rendered once by the app shell header (Layout.tsx). */}
 
       {loading ? (
         <DashboardSkeleton />
@@ -96,89 +93,56 @@ export default function Progress() {
         </Card>
       ) : (
         <>
-          {/* Overview stats */}
+          {/* Overview stats — same shape/tint mechanism as the Dashboard stat row: a soft
+              color-mix roundel, the value in the accent color, then label + sub-label. */}
           <div className="row row-cols-2 row-cols-lg-4 g-3">
-            <div className="col">
-              <Card>
-                <div className="d-flex align-items-start justify-content-between mb-2">
-                  <div className="d-flex align-items-center justify-content-center rounded-3 bg-success-subtle" style={{ width: 32, height: 32 }}>
-                    <CheckCircle2 size={16} className="text-success" />
+            {[
+              { icon: CheckCircle2, label: 'Completion Rate', value: `${completionRate}%`, sub: `${counts.completed} of ${counts.total} tasks done`, color: 'var(--color-emerald)' },
+              { icon: TrendingUp, label: 'In Progress', value: `${inProgressRate}%`, sub: `${counts.in_progress + counts.under_review} tasks active`, color: 'var(--color-accent)' },
+              { icon: Clock, label: 'Pending', value: `${pendingRate}%`, sub: `${counts.todo} tasks not started`, color: 'var(--color-amber)' },
+              { icon: Calendar, label: 'Events', value: String(eventCount), sub: 'Institutional events this month', color: 'var(--color-purple-dark)' },
+            ].map((stat, i) => (
+              <div className="col" key={i}>
+                <Card className="h-100">
+                  <div className="d-flex align-items-start justify-content-between mb-3">
+                    <div
+                      className="d-flex align-items-center justify-content-center rounded-3"
+                      style={{ width: 36, height: 36, backgroundColor: `color-mix(in srgb, ${stat.color} 8%, transparent)` }}
+                    >
+                      <stat.icon style={{ width: 18, height: 18, color: stat.color }} />
+                    </div>
                   </div>
-                  <span className="fw-bold text-success-emphasis" style={{ fontSize: '1.5rem' }}>{completionRate}%</span>
-                </div>
-                <div style={{ fontSize: '11px', color: 'var(--color-deep-200)' }}>Completion Rate</div>
-                <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{counts.completed} of {counts.total} tasks done</div>
-              </Card>
-            </div>
-            <div className="col">
-              <Card>
-                <div className="d-flex align-items-start justify-content-between mb-2">
-                  <div className="d-flex align-items-center justify-content-center rounded-3 bg-primary-subtle" style={{ width: 32, height: 32 }}>
-                    <TrendingUp size={16} className="text-primary" />
-                  </div>
-                  <span className="fw-bold text-primary" style={{ fontSize: '1.5rem' }}>{inProgressRate}%</span>
-                </div>
-                <div style={{ fontSize: '11px', color: 'var(--color-deep-200)' }}>In Progress</div>
-                <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{counts.in_progress + counts.under_review} tasks active</div>
-              </Card>
-            </div>
-            <div className="col">
-              <Card>
-                <div className="d-flex align-items-start justify-content-between mb-2">
-                  <div className="d-flex align-items-center justify-content-center rounded-3 bg-warning-subtle" style={{ width: 32, height: 32 }}>
-                    <Clock size={16} className="text-warning" />
-                  </div>
-                  <span className="fw-bold text-warning-emphasis" style={{ fontSize: '1.5rem' }}>{pendingRate}%</span>
-                </div>
-                <div style={{ fontSize: '11px', color: 'var(--color-deep-200)' }}>Pending</div>
-                <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{counts.todo} tasks not started</div>
-              </Card>
-            </div>
-            <div className="col">
-              <Card>
-                <div className="d-flex align-items-start justify-content-between mb-2">
-                  <div className="d-flex align-items-center justify-content-center rounded-3 bg-primary-subtle" style={{ width: 32, height: 32 }}>
-                    <Calendar size={16} className="text-primary" />
-                  </div>
-                  <span className="fw-bold text-primary-emphasis" style={{ fontSize: '1.5rem' }}>{eventCount}</span>
-                </div>
-                <div style={{ fontSize: '11px', color: 'var(--color-deep-200)' }}>Events</div>
-                <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>Institutional events this month</div>
-              </Card>
-            </div>
+                  <div className="fs-3 fw-bold mb-1" style={{ color: stat.color }}>{stat.value}</div>
+                  <div className="fw-medium" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-300)' }}>{stat.label}</div>
+                  <div className="fw-medium mt-1" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-300)' }}>{stat.sub}</div>
+                </Card>
+              </div>
+            ))}
           </div>
 
           {/* Status breakdown bar */}
           <Card>
             <h3 className="fw-bold mb-4" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Task Status Overview</h3>
-            <div className="d-flex rounded-3 overflow-hidden" style={{ height: 32 }}>
-              <div
-                className="d-flex align-items-center justify-content-center fw-semibold text-white"
-                style={{ width: `${pendingRate}%`, backgroundColor: 'var(--color-amber)', fontSize: '10px', transition: 'width 0.2s ease' }}
-                title={`To Do: ${counts.todo}`}
-              >
-                {pendingRate > 8 && `Todo ${counts.todo}`}
-              </div>
-              <div
-                className="d-flex align-items-center justify-content-center fw-semibold text-white"
-                style={{ width: `${inProgressRate}%`, backgroundColor: 'var(--color-accent)', fontSize: '10px', transition: 'width 0.2s ease' }}
-                title={`In Progress: ${counts.in_progress + counts.under_review}`}
-              >
-                {inProgressRate > 8 && `Active ${counts.in_progress + counts.under_review}`}
-              </div>
-              <div
-                className="d-flex align-items-center justify-content-center fw-semibold text-white"
-                style={{ width: `${completionRate}%`, backgroundColor: 'var(--color-emerald)', fontSize: '10px', transition: 'width 0.2s ease' }}
-                title={`Completed: ${counts.completed}`}
-              >
-                {completionRate > 8 && `Done ${counts.completed}`}
-              </div>
+            {/* Segment labels live outside the fill: white-on-tint never cleared AA in either
+                theme, and the legend below already has room for counts and percentages. */}
+            <div
+              className="d-flex rounded-pill overflow-hidden"
+              style={{ height: 12, backgroundColor: 'var(--color-surface-warm)' }}
+              role="img"
+              aria-label={`Task status split: ${counts.todo} to do (${pendingRate}%), ${counts.in_progress + counts.under_review} active (${inProgressRate}%), ${counts.completed} completed (${completionRate}%)`}
+            >
+              <div style={{ width: `${pendingRate}%`, backgroundColor: 'var(--color-amber)', transition: 'width 0.2s ease' }} />
+              <div style={{ width: `${inProgressRate}%`, backgroundColor: 'var(--color-accent)', transition: 'width 0.2s ease' }} />
+              <div style={{ width: `${completionRate}%`, backgroundColor: 'var(--color-emerald)', transition: 'width 0.2s ease' }} />
             </div>
             <div className="d-flex flex-wrap align-items-center gap-2 mt-3">
-              <Pill color="warning" size="sm" dot>To Do ({counts.todo})</Pill>
-              <Pill color="coral" size="sm" dot>In Progress ({counts.in_progress}) / Under Review ({counts.under_review})</Pill>
-              <Pill color="success" size="sm" dot>Completed ({counts.completed})</Pill>
+              <Pill color="warning" size="sm" dot>To Do {counts.todo} &middot; {pendingRate}%</Pill>
+              <Pill color="coral" size="sm" dot>Active {counts.in_progress + counts.under_review} &middot; {inProgressRate}%</Pill>
+              <Pill color="success" size="sm" dot>Completed {counts.completed} &middot; {completionRate}%</Pill>
             </div>
+            <p className="mt-2 mb-0" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-300)' }}>
+              {counts.in_progress} in progress &middot; {counts.under_review} under review
+            </p>
           </Card>
 
           {/* Workload breakdown */}
@@ -192,7 +156,7 @@ export default function Progress() {
                     <div key={cs.context}>
                       <div className="d-flex align-items-center justify-content-between mb-1">
                         <span className="fw-medium" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>{cs.context}</span>
-                        <span style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{cs.completed}/{cs.total} tasks</span>
+                        <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-300)' }}>{cs.completed}/{cs.total} tasks &middot; {rate}%</span>
                       </div>
                       <ProgressBar
                         value={rate}

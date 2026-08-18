@@ -70,6 +70,7 @@ export default function Dashboard() {
           || (user.role === 'student' && (!data.student_id || !data.year_level))
         setProfileIncomplete(!!missing)
       })
+      .catch(() => setProfileIncomplete(false))
   }, [user?.id, user?.role])
 
   useEffect(() => {
@@ -111,6 +112,7 @@ export default function Dashboard() {
 
   // Today's schedule (from institutional_events)
   const [scheduleItems, setScheduleItems] = useState<{ time: string; title: string; location: string; type: string; color: string }[]>([])
+  const [scheduleLoading, setScheduleLoading] = useState(true)
   useEffect(() => {
     const today = new Date().toISOString().split('T')[0]
     supabase.from('institutional_events').select('*').gte('event_date', today).lte('event_date', today).order('start_time', { ascending: true }).limit(5).then(({ data }) => {
@@ -123,6 +125,7 @@ export default function Dashboard() {
         type: e.event_type === 'exam' ? 'Exam' : e.event_type === 'deadline' ? 'Deadline' : 'Event',
         color: e.event_type === 'exam' ? 'rose' : e.event_type === 'deadline' ? 'amber' : 'emerald',
       })))
+      setScheduleLoading(false)
     })
   }, [])
 
@@ -135,66 +138,69 @@ export default function Dashboard() {
       return
     }
 
-    const [{ data: memberships, error: membershipsError }, { data: ownedProjects, error: ownedProjectsError }] = await Promise.all([
-      supabase
-        .from('project_members')
-        .select('project_id')
-        .eq('user_id', userId),
-      supabase
-        .from('projects')
-        .select('id, name')
-        .eq('created_by', userId)
-        .is('archived_at', null),
-    ])
+    try {
+      const [{ data: memberships, error: membershipsError }, { data: ownedProjects, error: ownedProjectsError }] = await Promise.all([
+        supabase
+          .from('project_members')
+          .select('project_id')
+          .eq('user_id', userId),
+        supabase
+          .from('projects')
+          .select('id, name')
+          .eq('created_by', userId)
+          .is('archived_at', null),
+      ])
 
-    if (membershipsError || ownedProjectsError) {
+      if (membershipsError || ownedProjectsError) {
         console.error('Failed to load course project memberships:', membershipsError || ownedProjectsError)
-      setGroupProjects([])
-      setGroupProjectsLoading(false)
-      return
-    }
+        setGroupProjects([])
+        return
+      }
 
-    const projectIds = Array.from(new Set([
-      ...(memberships || []).map(member => member.project_id).filter(Boolean),
-      ...(ownedProjects || []).map(project => project.id).filter(Boolean),
-    ])) as string[]
+      const projectIds = Array.from(new Set([
+        ...(memberships || []).map(member => member.project_id).filter(Boolean),
+        ...(ownedProjects || []).map(project => project.id).filter(Boolean),
+      ])) as string[]
 
-    if (projectIds.length === 0) {
-      setGroupProjects([])
-      setGroupProjectsLoading(false)
-      return
-    }
+      if (projectIds.length === 0) {
+        setGroupProjects([])
+        return
+      }
 
-    const [projectsResult, tasksResult, membersResult] = await Promise.all([
-      supabase
-        .from('projects')
-        .select('id, name')
-        .in('id', projectIds)
-        .is('archived_at', null)
-        .order('created_at', { ascending: true }),
-      supabase
-        .from('tasks')
-        .select('project_id, status')
-        .in('project_id', projectIds),
-      supabase
-        .from('project_members')
-        .select('project_id')
-        .in('project_id', projectIds),
-    ])
+      const [projectsResult, tasksResult, membersResult] = await Promise.all([
+        supabase
+          .from('projects')
+          .select('id, name')
+          .in('id', projectIds)
+          .is('archived_at', null)
+          .order('created_at', { ascending: true }),
+        supabase
+          .from('tasks')
+          .select('project_id, status')
+          .in('project_id', projectIds),
+        supabase
+          .from('project_members')
+          .select('project_id')
+          .in('project_id', projectIds),
+      ])
 
-    if (projectsResult.error || tasksResult.error || membersResult.error) {
+      if (projectsResult.error || tasksResult.error || membersResult.error) {
         console.error('Failed to load course project progress:', projectsResult.error || tasksResult.error || membersResult.error)
-      setGroupProjects([])
-      setGroupProjectsLoading(false)
-      return
-    }
+        setGroupProjects([])
+        return
+      }
 
-    setGroupProjects(getDashboardGroupProjects(
-      (projectsResult.data || []) as Array<{ id: string; name: string }>,
-      (tasksResult.data || []) as Array<{ project_id: string | null; status: string | null }>,
-      (membersResult.data || []) as Array<{ project_id: string | null }>,
-    ))
-    setGroupProjectsLoading(false)
+      setGroupProjects(getDashboardGroupProjects(
+        (projectsResult.data || []) as Array<{ id: string; name: string }>,
+        (tasksResult.data || []) as Array<{ project_id: string | null; status: string | null }>,
+        (membersResult.data || []) as Array<{ project_id: string | null }>,
+      ))
+    } catch (error) {
+      console.error('Failed to load course projects:', error)
+      setGroupProjects([])
+    } finally {
+      setGroupProjectsLoading(false)
+    }
   }, [userId])
 
   useEffect(() => {
@@ -217,14 +223,14 @@ export default function Dashboard() {
       {/* Greeting header */}
       <div className="d-flex align-items-start justify-content-between gap-4 flex-wrap">
         <div>
-          <h1 className="fs-2 fw-bold mb-0" style={{ letterSpacing: '-0.025em', color: 'var(--color-deep-50)' }}>
+          <h2 className="fs-3 fw-bold mb-0" style={{ letterSpacing: 'var(--tracking-display)', color: 'var(--color-deep-50)' }}>
             Good {(() => {
               const h = new Date().getHours()
               if (h < 12) return 'morning'
               if (h < 17) return 'afternoon'
               return 'evening'
             })()}, {displayName.split(' ')[0]}
-          </h1>
+          </h2>
           <p className="mt-1 mb-0 small" style={{ color: 'var(--color-deep-300)' }}>{format(new Date(), 'EEEE, MMMM d, yyyy')}</p>
         </div>
         <div className="d-flex align-items-center gap-2 flex-shrink-0">
@@ -266,16 +272,18 @@ export default function Dashboard() {
           { icon: Handshake, label: 'Course Projects', value: groupProjects.length.toString(), sub: `${groupProjects.filter(p => p.progress < 100).length} active`, bg: 'color-mix(in srgb, var(--color-emerald) 8%, transparent)', iconColor: 'var(--color-emerald)' },
           { icon: CheckCircle2, label: 'Completed', value: `${completionRate}%`, sub: `${completedTasks.length} tasks done`, bg: 'color-mix(in srgb, var(--color-emerald) 8%, transparent)', iconColor: 'var(--color-emerald)' },
         ].map((stat, i) => (
-          <Card key={i} className="p-4">
-            <div className="d-flex align-items-start justify-content-between mb-3">
-              <div className="d-flex align-items-center justify-content-center rounded-3" style={{ width: 36, height: 36, backgroundColor: stat.bg }}>
-                <stat.icon style={{ width: 18, height: 18, color: stat.iconColor }} />
+          <div className="col" key={i}>
+            <Card className="h-100">
+              <div className="d-flex align-items-start justify-content-between mb-3">
+                <div className="d-flex align-items-center justify-content-center rounded-3" style={{ width: 36, height: 36, backgroundColor: stat.bg }}>
+                  <stat.icon style={{ width: 18, height: 18, color: stat.iconColor }} />
+                </div>
               </div>
-            </div>
-            <div className="fs-3 fw-bold mb-1" style={{ color: stat.iconColor }}>{stat.value}</div>
-            <div className="fw-medium" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-300)' }}>{stat.label}</div>
-            <div className="fw-medium mt-1" style={{ fontSize: '0.625rem', color: 'var(--color-deep-300)' }}>{stat.sub}</div>
-          </Card>
+              <div className="fs-3 fw-bold mb-1" style={{ color: stat.iconColor }}>{stat.value}</div>
+              <div className="fw-medium" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-300)' }}>{stat.label}</div>
+              <div className="fw-medium mt-1" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-300)' }}>{stat.sub}</div>
+            </Card>
+          </div>
         ))}
       </div>
 
@@ -289,10 +297,14 @@ export default function Dashboard() {
         </div>
         {tasksLoading ? (
           <div className="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-2">
-            {[0, 1, 2].map(i => <Skeleton key={i} style={{ height: 88, borderRadius: 'var(--bs-border-radius-lg)' }} />)}
+            {[0, 1, 2].map(i => (
+              <div className="col" key={i}>
+                <Skeleton style={{ height: 88, borderRadius: 'var(--bs-border-radius-lg)' }} />
+              </div>
+            ))}
           </div>
         ) : attentionItems.length === 0 ? (
-          <div className="rounded-3 border border-dashed px-4 py-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
+          <div className="rounded-3 border border-dashed px-4 py-5 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
             <p className="mb-0 small fw-medium" style={{ color: 'var(--color-deep-100)' }}>You’re all caught up.</p>
             <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-300)' }}>New course work and project tasks will appear here.</p>
           </div>
@@ -303,19 +315,21 @@ export default function Dashboard() {
               const dueLabel = days === null ? 'No due date' : days < 0 ? `${Math.abs(days)} day${days === -1 ? '' : 's'} overdue` : days === 0 ? 'Due today' : `Due in ${days} day${days === 1 ? '' : 's'}`
               const overdue = days !== null && days < 0
               return (
-                <Link key={task.id} to={action.href} className="rounded-3 border px-4 py-3 text-decoration-none" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
-                  <div className="d-flex align-items-start justify-content-between gap-3">
-                    <div style={{ minWidth: 0 }}>
-                      <p className="text-truncate mb-0 small fw-semibold" style={{ color: 'var(--color-deep-100)' }}>{task.title}</p>
-                      <p className="mt-1 mb-0" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-300)' }}>{task.project_id ? 'Project task' : task.section_id ? 'Course assignment' : 'Personal task'}</p>
+                <div className="col" key={task.id}>
+                  <Link to={action.href} className="d-block h-100 rounded-3 border px-4 py-3 text-decoration-none" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+                    <div className="d-flex align-items-start justify-content-between gap-3">
+                      <div style={{ minWidth: 0 }}>
+                        <p className="text-truncate mb-0 small fw-semibold" style={{ color: 'var(--color-deep-100)' }}>{task.title}</p>
+                        <p className="mt-1 mb-0" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-300)' }}>{task.project_id ? 'Project task' : task.section_id ? 'Course assignment' : 'Personal task'}</p>
+                      </div>
+                      <Pill color={overdue ? 'error' : 'warning'} size="sm">{dueLabel}</Pill>
                     </div>
-                    <Pill color={overdue ? 'error' : 'warning'} size="sm">{dueLabel}</Pill>
-                  </div>
-                  <div className="mt-3 d-flex align-items-center justify-content-between" style={{ fontSize: '0.6875rem' }}>
-                    <span style={{ color: 'var(--color-deep-400)' }}>Priority: {task.priority}</span>
-                    <span className="fw-semibold" style={{ color: 'var(--color-accent-dark)' }}>{action.label}</span>
-                  </div>
-                </Link>
+                    <div className="mt-3 d-flex align-items-center justify-content-between" style={{ fontSize: 'var(--text-2xs)' }}>
+                      <span style={{ color: 'var(--color-deep-400)' }}>Priority: {task.priority}</span>
+                      <span className="fw-semibold" style={{ color: 'var(--color-accent-dark)' }}>{action.label}</span>
+                    </div>
+                  </Link>
+                </div>
               )
             })}
           </div>
@@ -323,183 +337,207 @@ export default function Dashboard() {
       </Card>
 
       {/* Middle row: Tasks + Calendar */}
-      <div className="row row-cols-1 row-cols-lg-2 g-5">
+      <div className="row row-cols-1 row-cols-lg-2 g-4">
         {/* Today's Tasks */}
-        <Card>
-          <div className="d-flex align-items-center justify-content-between mb-4">
-            <h3 className="fw-bold mb-0 small" style={{ color: 'var(--color-deep-50)' }}>Today's Tasks</h3>
-            <Link to={`/tasks${search}`} className="fw-medium text-decoration-none" style={{ fontSize: '0.75rem', color: 'var(--color-accent)' }}>
-              View All &rarr;
-            </Link>
-          </div>
-          <div className="d-flex flex-column gap-2">
-            {todayTasks.slice(0, 5).map((task) => {
-              const priorityColor: Record<string, PillColor> = { high: 'error', medium: 'warning', low: 'success' }
-              return (
-                <div key={task.id} className="d-flex align-items-center gap-3 rounded-3 px-3 py-2">
-                  <div className="d-flex flex-shrink-0 align-items-center justify-content-center rounded-circle" style={{
-                    width: 20, height: 20, border: `2px solid ${task.status === 'completed' ? 'var(--color-emerald)' : 'var(--color-border-warm)'}`,
-                    backgroundColor: task.status === 'completed' ? 'color-mix(in srgb, var(--color-emerald) 15%, transparent)' : undefined,
-                  }}>
-                    {task.status === 'completed' && <CheckCircle2 style={{ width: 12, height: 12, color: 'var(--color-emerald)' }} />}
-                  </div>
-                  <div className="flex-grow-1" style={{ minWidth: 0 }}>
-                    <div className="small fw-medium text-truncate" style={{ color: task.status === 'completed' ? 'var(--color-deep-400)' : 'var(--color-deep-100)', textDecoration: task.status === 'completed' ? 'line-through' : undefined }}>
-                      {task.title}
+        <div className="col">
+          <Card className="h-100">
+            <div className="d-flex align-items-center justify-content-between mb-4">
+              <h3 className="fw-bold mb-0 small" style={{ color: 'var(--color-deep-50)' }}>Today's Tasks</h3>
+              <Link to={`/tasks${search}`} className="fw-medium text-decoration-none" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-accent)' }}>
+                View All &rarr;
+              </Link>
+            </div>
+            <div className="d-flex flex-column gap-2">
+              {todayTasks.slice(0, 5).map((task) => {
+                const priorityColor: Record<string, PillColor> = { high: 'error', medium: 'warning', low: 'success' }
+                return (
+                  <div key={task.id} className="d-flex align-items-center gap-3 rounded-3 px-3 py-2">
+                    <div className="d-flex flex-shrink-0 align-items-center justify-content-center rounded-circle" style={{
+                      width: 20, height: 20, border: `2px solid ${task.status === 'completed' ? 'var(--color-emerald)' : 'var(--color-border-warm)'}`,
+                      backgroundColor: task.status === 'completed' ? 'color-mix(in srgb, var(--color-emerald) 15%, transparent)' : undefined,
+                    }}>
+                      {task.status === 'completed' && <CheckCircle2 style={{ width: 12, height: 12, color: 'var(--color-emerald)' }} />}
                     </div>
-                    <div className="d-flex align-items-center gap-2 mt-1">
-                      <Pill color={priorityColor[task.priority] || 'neutral'} size="sm" uppercase>
-                        {task.priority?.toUpperCase() || 'NORMAL'}
-                      </Pill>
-                      <span style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>{taskContextLabel(task)}</span>
+                    <div className="flex-grow-1" style={{ minWidth: 0 }}>
+                      <div className="small fw-medium text-truncate" style={{ color: task.status === 'completed' ? 'var(--color-deep-400)' : 'var(--color-deep-100)', textDecoration: task.status === 'completed' ? 'line-through' : undefined }}>
+                        {task.title}
+                      </div>
+                      <div className="d-flex align-items-center gap-2 mt-1">
+                        <Pill color={priorityColor[task.priority] || 'neutral'} size="sm" uppercase>
+                          {task.priority?.toUpperCase() || 'NORMAL'}
+                        </Pill>
+                        <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>{taskContextLabel(task)}</span>
+                      </div>
+                    </div>
+                    <div className="flex-shrink-0" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>
+                      {task.due_date ? format(typeof task.due_date === 'string' ? parseISO(task.due_date) : new Date(task.due_date), 'h:mm a') : ''}
                     </div>
                   </div>
-                  <div className="flex-shrink-0" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>
-                    {task.due_date ? format(typeof task.due_date === 'string' ? parseISO(task.due_date) : new Date(task.due_date), 'h:mm a') : ''}
-                  </div>
+                )
+              })}
+              {tasksLoading ? (
+                <>
+                  {[0, 1].map(i => <Skeleton key={i} style={{ height: 44 }} />)}
+                </>
+              ) : todayTasks.length === 0 && (
+                <div className="rounded-3 border border-dashed px-4 py-5 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
+                  <p className="mb-0 small fw-medium" style={{ color: 'var(--color-deep-100)' }}>No tasks due today</p>
+                  <p className="mt-1 mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>Nothing on your plate right now.</p>
                 </div>
-              )
-            })}
-            {tasksLoading ? (
-              <>
-                {[0, 1].map(i => <Skeleton key={i} style={{ height: 44 }} />)}
-              </>
-            ) : todayTasks.length === 0 && (
-              <div className="rounded-3 border border-dashed px-4 py-5 text-center" style={{ borderColor: 'color-mix(in srgb, var(--color-deep-400) 40%, transparent)', backgroundColor: 'var(--color-surface)' }}>
-                <p className="mb-0 small fw-medium" style={{ color: 'var(--color-deep-200)' }}>No tasks due today</p>
-                <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>Nothing on your plate right now.</p>
-              </div>
-            )}
-          </div>
-        </Card>
+              )}
+            </div>
+          </Card>
+        </div>
 
         {/* Calendar Widget */}
-        <Card>
-          <div className="d-flex align-items-center justify-content-between mb-4">
-            <h3 className="fw-bold mb-0 small" style={{ color: 'var(--color-deep-50)' }}>{format(today, 'MMMM yyyy')}</h3>
-            <Link to={`/calendar${search}`} className="fw-medium text-decoration-none" style={{ fontSize: '0.75rem', color: 'var(--color-accent)' }}>
-              Full View &rarr;
-            </Link>
-          </div>
+        <div className="col">
+          <Card className="h-100">
+            <div className="d-flex align-items-center justify-content-between mb-4">
+              <h3 className="fw-bold mb-0 small" style={{ color: 'var(--color-deep-50)' }}>{format(today, 'MMMM yyyy')}</h3>
+              <Link to={`/calendar${search}`} className="fw-medium text-decoration-none" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-accent)' }}>
+                Full View &rarr;
+              </Link>
+            </div>
 
-          {/* Calendar grid */}
-          <div className="d-grid mb-4" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
-            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
-              <div key={`dh-${i}`} className="text-center fw-semibold py-1" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>{d}</div>
-            ))}
-            {calendarDays.map((day, i) => {
-              if (!day) return <div key={`empty-${i}`} />
-              const isSelected = isToday(day)
-              const hasEvent = [...institutionalEvents].some(e => {
-                const date = e.event_date ? new Date(e.event_date) : null
-                return date && date.getDate() === day.getDate() && date.getMonth() === day.getMonth()
-              })
-              return (
-                <div key={i} className="text-center py-2 rounded-3 position-relative" style={{
-                  fontSize: '0.75rem',
-                  backgroundColor: isSelected ? 'var(--color-accent)' : undefined,
-                  color: isSelected ? 'var(--color-canvas)' : 'var(--color-deep-200)',
-                  fontWeight: isSelected ? 700 : undefined,
-                }}>
-                  {day.getDate()}
-                  {hasEvent && !isSelected && (
-                    <div className="position-absolute rounded-circle" style={{ bottom: 2, left: '50%', transform: 'translateX(-50%)', width: 4, height: 4, backgroundColor: 'var(--color-accent)' }} />
-                  )}
-                </div>
-              )
-            })}
-          </div>
+            {/* Calendar grid */}
+            <div className="d-grid mb-4" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
+              {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
+                <div key={`dh-${i}`} className="text-center fw-semibold py-1" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>{d}</div>
+              ))}
+              {calendarDays.map((day, i) => {
+                if (!day) return <div key={`empty-${i}`} />
+                const isSelected = isToday(day)
+                const hasEvent = institutionalEvents.some(e => {
+                  const date = e.event_date ? new Date(e.event_date) : null
+                  return date && date.getDate() === day.getDate() && date.getMonth() === day.getMonth()
+                })
+                return (
+                  <div key={i} className="text-center py-2 rounded-3 position-relative" style={{
+                    fontSize: 'var(--text-xs)',
+                    backgroundColor: isSelected ? 'var(--color-accent)' : undefined,
+                    color: isSelected ? 'var(--color-canvas)' : 'var(--color-deep-200)',
+                    fontWeight: isSelected ? 700 : undefined,
+                  }}>
+                    {day.getDate()}
+                    {hasEvent && !isSelected && (
+                      <div className="position-absolute rounded-circle" style={{ bottom: 2, left: '50%', transform: 'translateX(-50%)', width: 4, height: 4, backgroundColor: 'var(--color-accent)' }} />
+                    )}
+                  </div>
+                )
+              })}
+            </div>
 
-          {/* Upcoming events */}
-          <div className="d-flex flex-column gap-2">
-            {institutionalEvents.slice(0, 3).map((ev, i) => {
-              const eventType = ev.event_type === 'exam' ? 'exam' : ev.event_type === 'deadline' ? 'deadline' : 'important'
-              const eventDate = ev.event_date ? format(new Date(ev.event_date), 'MMM d') : ''
-              return (
-                <div key={i} className="d-flex align-items-center gap-3 px-2 py-1">
-                  <div className="rounded-circle" style={{
-                    width: 6, height: 6,
-                    backgroundColor: eventType === 'important' ? 'var(--color-rose)' : eventType === 'exam' ? 'var(--color-accent-light)' : 'var(--color-amber)',
-                  }} />
-                  <span style={{ fontSize: '0.6875rem', color: 'var(--color-deep-400)' }}>{eventDate}</span>
-                  <span className="flex-grow-1" style={{ fontSize: '0.75rem', color: 'var(--color-deep-100)' }}>{ev.title}</span>
-                </div>
-              )
-            })}
-          </div>
-        </Card>
+            {/* Upcoming events */}
+            <div className="d-flex flex-column gap-2">
+              {institutionalEvents.length === 0 ? (
+                <p className="mb-0 py-2 text-center" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>No upcoming institutional events.</p>
+              ) : (
+                institutionalEvents.slice(0, 3).map((ev, i) => {
+                  const eventType = ev.event_type === 'exam' ? 'exam' : ev.event_type === 'deadline' ? 'deadline' : 'important'
+                  const eventDate = ev.event_date ? format(new Date(ev.event_date), 'MMM d') : ''
+                  return (
+                    <div key={i} className="d-flex align-items-center gap-3 px-2 py-1">
+                      <div className="rounded-circle flex-shrink-0" style={{
+                        width: 6, height: 6,
+                        backgroundColor: eventType === 'important' ? 'var(--color-rose)' : eventType === 'exam' ? 'var(--color-accent-light)' : 'var(--color-amber)',
+                      }} />
+                      <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>{eventDate}</span>
+                      <span className="flex-grow-1" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-100)' }}>{ev.title}</span>
+                    </div>
+                  )
+                })
+              )}
+            </div>
+          </Card>
+        </div>
       </div>
 
       {/* Bottom row: Schedule + Group Projects + Alerts */}
-      <div className="row row-cols-1 row-cols-lg-3 g-5">
+      <div className="row row-cols-1 row-cols-lg-3 g-4">
         {/* Today's Schedule */}
-        <Card>
-          <h3 className="fw-bold mb-4 small" style={{ color: 'var(--color-deep-50)' }}>Today's Schedule</h3>
-          <div className="d-flex flex-column gap-4">
-            {scheduleItems.map((item, i) => (
-              <div key={i} className="d-flex gap-3">
-                <div className="d-flex flex-column align-items-center">
-                   <div className="rounded-circle mt-1" style={{
-                     width: 8, height: 8,
-                     backgroundColor: item.color === 'rose' ? 'var(--color-rose)' : item.color === 'amber' ? 'var(--color-amber)' : 'var(--color-emerald)',
-                   }} />
-                  {i < scheduleItems.length - 1 && <div className="flex-grow-1 mt-1" style={{ width: 1, backgroundColor: 'var(--color-border-warm)' }} />}
+        <div className="col">
+          <Card className="h-100">
+            <h3 className="fw-bold mb-4 small" style={{ color: 'var(--color-deep-50)' }}>Today's Schedule</h3>
+            <div className="d-flex flex-column gap-4">
+              {scheduleItems.map((item, i) => (
+                <div key={i} className="d-flex gap-3">
+                  <div className="d-flex flex-column align-items-center">
+                    <div className="rounded-circle mt-1 flex-shrink-0" style={{
+                      width: 8, height: 8,
+                      backgroundColor: item.color === 'rose' ? 'var(--color-rose)' : item.color === 'amber' ? 'var(--color-amber)' : 'var(--color-emerald)',
+                    }} />
+                    {i < scheduleItems.length - 1 && <div className="flex-grow-1 mt-1" style={{ width: 1, backgroundColor: 'var(--color-border-warm)' }} />}
+                  </div>
+                  <div className="flex-grow-1 pb-4">
+                    <div className="mb-1" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-400)' }}>{item.time}</div>
+                    <div className="small fw-medium" style={{ color: 'var(--color-deep-100)' }}>{item.title}</div>
+                    <div className="mt-1" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>{item.location}</div>
+                    <Pill
+                      size="sm"
+                      className="mt-2"
+                      color={item.color === 'emerald' ? 'success' : item.color === 'rose' ? 'error' : 'warning'}
+                    >
+                      {item.type}
+                    </Pill>
+                  </div>
                 </div>
-                <div className="flex-grow-1 pb-4">
-                  <div className="mb-1" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>{item.time}</div>
-                  <div className="small fw-medium" style={{ color: 'var(--color-deep-100)' }}>{item.title}</div>
-                  <div className="mt-1" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-400)' }}>{item.location}</div>
-                  <Pill
-                    size="sm"
-                    className="mt-2"
-                    color={item.color === 'emerald' ? 'success' : item.color === 'rose' ? 'error' : 'warning'}
-                  >
-                    {item.type}
-                  </Pill>
+              ))}
+              {scheduleLoading ? (
+                <>
+                  {[0, 1].map(i => <Skeleton key={i} style={{ height: 44 }} />)}
+                </>
+              ) : scheduleItems.length === 0 && (
+                <div className="rounded-3 border border-dashed px-4 py-5 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
+                  <p className="mb-0 small fw-medium" style={{ color: 'var(--color-deep-100)' }}>Nothing scheduled today</p>
+                  <p className="mt-1 mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>Institutional events for today will appear here.</p>
                 </div>
-              </div>
-            ))}
-          </div>
-        </Card>
+              )}
+            </div>
+          </Card>
+        </div>
 
         {/* Group Project Progress */}
-        <Card>
-          <div className="d-flex align-items-center justify-content-between mb-4">
-            <h3 className="fw-bold mb-0 small" style={{ color: 'var(--color-deep-50)' }}>Group Project Progress</h3>
-            <Link to={`/projects${search}`} className="fw-medium text-decoration-none" style={{ fontSize: '0.75rem', color: 'var(--color-accent)' }}>
-              View All &rarr;
-            </Link>
-          </div>
-          <div className="d-flex flex-column gap-4">
-            {groupProjects.map((proj) => (
-              <Link key={proj.id} to={`/projects/${proj.id}${search}`} className="d-block rounded-3 p-2 text-decoration-none" style={{ margin: '0 -0.5rem' }}>
-                <div className="d-flex align-items-center justify-content-between mb-2">
-                  <span className="fw-medium" style={{ fontSize: '0.75rem', color: 'var(--color-deep-100)' }}>{proj.name}</span>
-                  <span style={{ fontSize: '0.6875rem', color: 'var(--color-deep-400)' }}>{proj.progress}%</span>
-                </div>
-                <ProgressBar value={proj.progress} size="sm" color={proj.color} />
-                <div className="mt-2 d-flex align-items-center gap-2">
-                  {proj.members > 0 && (
-                    <AvatarStack members={Array.from({ length: proj.members }, () => ({}))} size="xs" max={4} />
-                  )}
-                  <span className="fw-medium" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>{proj.members} member{proj.members === 1 ? '' : 's'}</span>
-                </div>
+        <div className="col">
+          <Card className="h-100">
+            <div className="d-flex align-items-center justify-content-between mb-4">
+              <h3 className="fw-bold mb-0 small" style={{ color: 'var(--color-deep-50)' }}>Group Project Progress</h3>
+              <Link to={`/projects${search}`} className="fw-medium text-decoration-none" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-accent)' }}>
+                View All &rarr;
               </Link>
-            ))}
-            {groupProjectsLoading ? (
-              <>
-                {[0, 1].map(i => <Skeleton key={i} style={{ height: 64 }} />)}
-              </>
-            ) : groupProjects.length === 0 && (
-              <div className="rounded-3 border border-dashed px-4 py-5 text-center" style={{ borderColor: 'color-mix(in srgb, var(--color-deep-400) 40%, transparent)', backgroundColor: 'var(--color-surface)' }}>
-                <p className="mb-0 small fw-medium" style={{ color: 'var(--color-deep-200)' }}>No course projects yet</p>
-                <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>Joined projects will show progress here.</p>
-              </div>
-            )}
-          </div>
-        </Card>
+            </div>
+            <div className="d-flex flex-column gap-4">
+              {groupProjects.map((proj) => (
+                <Link key={proj.id} to={`/projects/${proj.id}${search}`} className="d-block rounded-3 p-2 text-decoration-none" style={{ margin: '0 -0.5rem' }}>
+                  <div className="d-flex align-items-center justify-content-between mb-2">
+                    <span className="fw-medium" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-100)' }}>{proj.name}</span>
+                    <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>{proj.progress}%</span>
+                  </div>
+                  <ProgressBar value={proj.progress} size="sm" color={proj.color} />
+                  <div className="mt-2 d-flex align-items-center gap-2">
+                    {proj.members > 0 && (
+                      <AvatarStack members={Array.from({ length: proj.members }, () => ({}))} size="xs" max={4} />
+                    )}
+                    <span className="fw-medium" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>{proj.members} member{proj.members === 1 ? '' : 's'}</span>
+                  </div>
+                </Link>
+              ))}
+              {groupProjectsLoading ? (
+                <>
+                  {[0, 1].map(i => <Skeleton key={i} style={{ height: 64 }} />)}
+                </>
+              ) : groupProjects.length === 0 && (
+                <div className="rounded-3 border border-dashed px-4 py-5 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
+                  <p className="mb-0 small fw-medium" style={{ color: 'var(--color-deep-100)' }}>No course projects yet</p>
+                  <p className="mt-1 mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>Joined projects will show progress here.</p>
+                </div>
+              )}
+            </div>
+          </Card>
+        </div>
 
-        <RecentAlertsCard search={search} />
+        <div className="col">
+          <RecentAlertsCard search={search} />
+        </div>
       </div>
     </div>
   )

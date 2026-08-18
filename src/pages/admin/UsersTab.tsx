@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { UserCheck, BookOpen, Settings, Download, Search, Users as UsersIcon, ChevronLeft, ChevronRight, ChevronUp, ChevronDown } from 'lucide-react'
+import { UserCheck, BookOpen, Settings, Download, Search, Users as UsersIcon, ChevronUp, ChevronDown } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card } from '@/components/base/card/card'
 import { Pill } from '@/components/base/badges/pill'
@@ -15,6 +15,7 @@ import {
 } from '@tanstack/react-table/legacy'
 import { flexRender } from '@tanstack/react-table'
 import { Table } from '../../components/application/table/table'
+import { Pagination } from '../../components/application/pagination/pagination'
 
 type ProfileRow = DecryptedProfile
 type SortState = { column: string; direction: 'asc' | 'desc' } | null
@@ -40,9 +41,11 @@ export default function UsersTab() {
 
   useEffect(() => {
     getAdminProfiles().then(data => setUsers(data as ProfileRow[])).catch(() => setUsers([]))
-    supabase.from('profiles').select('role', { count: 'exact', head: true }).eq('role', 'student').then(({ count }) => setCounts(c => ({ ...c, students: count ?? 0 })))
-    supabase.from('profiles').select('role', { count: 'exact', head: true }).eq('role', 'instructor').then(({ count }) => setCounts(c => ({ ...c, instructors: count ?? 0 })))
-    supabase.from('profiles').select('role', { count: 'exact', head: true }).eq('role', 'admin').then(({ count }) => setCounts(c => ({ ...c, admins: count ?? 0 })))
+    // Counted with GETs (`.limit(1)`) rather than HEAD requests: PostgREST answers a HEAD with
+    // count headers and no body, which Chrome then logs as `net::ERR_ABORTED` on every load.
+    supabase.from('profiles').select('role', { count: 'exact' }).eq('role', 'student').limit(1).then(({ count }) => setCounts(c => ({ ...c, students: count ?? 0 })))
+    supabase.from('profiles').select('role', { count: 'exact' }).eq('role', 'instructor').limit(1).then(({ count }) => setCounts(c => ({ ...c, instructors: count ?? 0 })))
+    supabase.from('profiles').select('role', { count: 'exact' }).eq('role', 'admin').limit(1).then(({ count }) => setCounts(c => ({ ...c, admins: count ?? 0 })))
   }, [])
 
   const filtered = users.filter(u =>
@@ -72,12 +75,12 @@ export default function UsersTab() {
     {
       accessorKey: 'full_name',
       header: 'Name',
-      cell: ({ getValue }) => <span className="fw-medium" style={{ fontSize: '12px', color: 'var(--color-deep-50)' }}>{getValue<string | null>() || '—'}</span>,
+      cell: ({ getValue }) => <span className="fw-medium" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-50)' }}>{getValue<string | null>() || '—'}</span>,
     },
     {
       accessorKey: 'email',
       header: 'Email',
-      cell: ({ getValue }) => <span style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>{getValue<string | null>() || '—'}</span>,
+      cell: ({ getValue }) => <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>{getValue<string | null>() || '—'}</span>,
     },
     {
       accessorKey: 'role',
@@ -92,7 +95,7 @@ export default function UsersTab() {
       id: 'department',
       header: 'Department',
       accessorFn: (row) => departmentLabel(row) || '—',
-      cell: ({ getValue }) => <span style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>{getValue<string>()}</span>,
+      cell: ({ getValue }) => <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>{getValue<string>()}</span>,
     },
   ], [])
 
@@ -132,12 +135,14 @@ export default function UsersTab() {
         {[
           { icon: UsersIcon, value: String(totalUsers), label: 'Total Users', sub: 'Registered', color: 'text-primary', bg: 'bg-primary-subtle' },
           { icon: UserCheck, value: String(counts.students), label: 'Students', sub: 'Enrolled', color: 'text-success', bg: 'bg-success-subtle' },
-          { icon: BookOpen, value: String(counts.instructors), label: 'Instructors', sub: 'Faculty', color: 'text-purple', bg: 'bg-purple' },
-          { icon: Settings, value: String(counts.admins), label: 'Admins', sub: 'System', color: 'text-danger', bg: 'bg-danger-subtle' },
+          // `.bg-purple` and `.text-purple` resolve to the same token in dark mode, so the brand
+          // purple tile needs a mixed-down surface instead of the solid fill.
+          { icon: BookOpen, value: String(counts.instructors), label: 'Instructors', sub: 'Faculty', color: 'text-purple', bg: '', bgStyle: { backgroundColor: 'color-mix(in srgb, var(--color-purple) 22%, transparent)' } },
+          { icon: Settings, value: String(counts.admins), label: 'Admins', sub: 'System', color: 'text-info-emphasis', bg: 'bg-info-subtle' },
         ].map((s, i) => (
           <div key={i} className="col-6 col-lg-3">
             <Card>
-              <div className={`d-flex align-items-center justify-content-center rounded-3 ${s.bg}`} style={{ width: '2.25rem', height: '2.25rem' }}>
+              <div className={`d-flex align-items-center justify-content-center rounded-3 ${s.bg}`} style={{ width: '2.25rem', height: '2.25rem', ...s.bgStyle }}>
                 <s.icon size={18} className={s.color} />
               </div>
               <div className="fs-4 fw-bold mt-3 mb-1" style={{ color: 'var(--color-deep-50)' }}>{s.value}</div>
@@ -163,10 +168,18 @@ export default function UsersTab() {
 
         {filtered.length === 0 ? (
           <div
-            className="rounded-3 border text-center px-4 py-5"
-            style={{ borderStyle: 'dashed', borderWidth: 2, borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-400)', fontSize: '12px' }}
+            className="border border-dashed rounded-3 p-4 text-center"
+            style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}
           >
-            No users found.
+            <UsersIcon size={24} className="d-block mx-auto mb-2" style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
+            <p className="mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-400)' }}>
+              {searchQuery ? `No users match “${searchQuery}”.` : 'No accounts have been registered on this campus yet.'}
+            </p>
+            {searchQuery && (
+              <Button color="tertiary" size="sm" className="mt-3" onClick={() => setSearchQuery('')}>
+                Clear search
+              </Button>
+            )}
           </div>
         ) : (
           <>
@@ -176,16 +189,26 @@ export default function UsersTab() {
                   const columnId = header.column.id
                   const canSort = header.column.getCanSort()
                   const isSorted = sortState?.column === columnId
+                  const headerLabel = header.column.columnDef.header as string
                   return (
                     <Table.Head
                       key={header.id}
-                      onClick={canSort ? () => toggleSort(columnId) : undefined}
-                      style={canSort ? { cursor: 'pointer' } : undefined}
+                      aria-sort={isSorted ? (sortState!.direction === 'asc' ? 'ascending' : 'descending') : canSort ? 'none' : undefined}
                     >
-                      <span className="d-inline-flex align-items-center gap-1">
-                        {header.column.columnDef.header as string}
-                        {isSorted && (sortState!.direction === 'asc' ? <ChevronUp size={12} /> : <ChevronDown size={12} />)}
-                      </span>
+                      {canSort ? (
+                        <button
+                          type="button"
+                          onClick={() => toggleSort(columnId)}
+                          aria-label={`Sort by ${headerLabel}`}
+                          className="btn btn-link border-0 p-0 text-decoration-none d-inline-flex align-items-center gap-1"
+                          style={{ font: 'inherit', letterSpacing: 'inherit', color: 'inherit' }}
+                        >
+                          {headerLabel}
+                          {isSorted && (sortState!.direction === 'asc' ? <ChevronUp size={12} aria-hidden="true" /> : <ChevronDown size={12} aria-hidden="true" />)}
+                        </button>
+                      ) : (
+                        <span className="d-inline-flex align-items-center gap-1">{headerLabel}</span>
+                      )}
                     </Table.Head>
                   )
                 })}
@@ -200,34 +223,12 @@ export default function UsersTab() {
                 ))}
               </Table.Body>
             </Table>
-            <div className="mt-3 d-flex align-items-center justify-content-between gap-3 border-top pt-3">
-              <span style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>
-                Showing {pageRangeStart}–{pageRangeEnd} of {filtered.length} users
-              </span>
-              <div className="d-flex align-items-center gap-2">
-                <button
-                  onClick={() => table.previousPage()}
-                  disabled={!table.getCanPreviousPage()}
-                  aria-label="Previous page"
-                  className="btn btn-sm btn-outline-secondary d-flex align-items-center justify-content-center p-0"
-                  style={{ width: '1.75rem', height: '1.75rem' }}
-                >
-                  <ChevronLeft size={14} />
-                </button>
-                <span className="px-1" style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>
-                  Page {table.getState().pagination.pageIndex + 1} of {Math.max(table.getPageCount(), 1)}
-                </span>
-                <button
-                  onClick={() => table.nextPage()}
-                  disabled={!table.getCanNextPage()}
-                  aria-label="Next page"
-                  className="btn btn-sm btn-outline-secondary d-flex align-items-center justify-content-center p-0"
-                  style={{ width: '1.75rem', height: '1.75rem' }}
-                >
-                  <ChevronRight size={14} />
-                </button>
-              </div>
-            </div>
+            <Pagination
+              page={pageIndex + 1}
+              pageCount={table.getPageCount()}
+              onPageChange={(next) => table.setPageIndex(next - 1)}
+              label={`Showing ${pageRangeStart}–${pageRangeEnd} of ${filtered.length} users`}
+            />
           </>
         )}
       </Card>

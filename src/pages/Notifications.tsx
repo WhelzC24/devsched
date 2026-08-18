@@ -1,6 +1,7 @@
 import useNotifications from '../hooks/useNotifications'
 import { Bell, ExternalLink, CheckCheck } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ListSkeleton } from '../components/Skeleton'
 import TabTransition from '../components/TabTransition'
 import { NOTIFICATION_TYPE_META, DEFAULT_NOTIFICATION_TYPE_META } from '../lib/notificationTypeMeta'
@@ -45,24 +46,17 @@ export default function Notifications() {
 
   return (
     <div className="d-flex flex-column gap-4">
-      {/* Header with actions */}
-      <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
-        <div className="d-flex align-items-center gap-2">
-          <h2 className="fs-4 fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Notifications</h2>
-          {unread.length > 0 && (
-            <Pill color="coral" size="sm">{unread.length} unread</Pill>
-          )}
-        </div>
-        {unread.length > 0 && (
+      {/* The page title and unread count are rendered once by the app shell header (Layout.tsx). */}
+      {unread.length > 0 && (
+        <div className="d-flex justify-content-end">
           <Button size="sm" color="tertiary" iconLeading={CheckCheck} onClick={markAllRead} aria-label="Mark all notifications as read">
             Mark All Read
           </Button>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Filter tabs */}
       <SegmentedControl
-        variant="pill"
         options={TABS.map(t => ({ id: t, label: t }))}
         value={tab}
         onChange={(id) => setTab(id as Tab)}
@@ -90,7 +84,7 @@ export default function Notifications() {
                 interactive={!n.read}
                 onClick={!n.read ? () => markRead(n.id) : undefined}
                 className="p-4"
-                style={!n.read ? { boxShadow: 'inset 0 0 0 1px rgba(var(--bs-primary-rgb), 0.2)' } : { opacity: 0.6 }}
+                style={!n.read ? { boxShadow: 'inset 0 0 0 1px rgba(var(--bs-primary-rgb), 0.2)' } : undefined}
               >
                 <div className="d-flex align-items-start gap-3">
                   <div className={cx('d-flex flex-shrink-0 align-items-center justify-content-center rounded-3', meta.iconBg)} style={{ width: '2.25rem', height: '2.25rem' }}>
@@ -98,15 +92,15 @@ export default function Notifications() {
                   </div>
                   <div style={{ flex: '1 1 0%', minWidth: 0 }}>
                     <div className="d-flex align-items-start justify-content-between gap-2">
-                      <h4 className="small fw-semibold mb-0" style={{ color: !n.read ? 'var(--color-deep-50)' : 'var(--color-deep-300)' }}>
+                      <h4 className="small fw-semibold mb-0" style={{ color: !n.read ? 'var(--color-deep-50)' : 'var(--color-deep-200)' }}>
                         {n.title}
                       </h4>
-                      <span className="flex-shrink-0" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>{formatTime(n.created_at)}</span>
+                      <span className="flex-shrink-0" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-300)' }}>{formatTime(n.created_at)}</span>
                     </div>
                     {n.message && (
                       <p
                         className="mt-1 mb-0"
-                        style={{ fontSize: '0.75rem', color: 'var(--color-deep-300)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
+                        style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
                       >
                         {n.message}
                       </p>
@@ -114,17 +108,17 @@ export default function Notifications() {
                     <div className="d-flex align-items-center gap-2 mt-2">
                       <Pill size="sm" color={meta.pillColor} uppercase>{meta.label}</Pill>
                       {!n.read && (
-                        <span className="rounded-circle bg-primary" aria-hidden="true" style={{ width: '0.375rem', height: '0.375rem' }} />
+                        <Pill size="sm" color="coral" dot>Unread</Pill>
                       )}
                       {n.link && (
-                        <a
-                          href={n.link}
-                          className="ms-auto link-primary text-decoration-none d-flex align-items-center gap-1"
-                          style={{ fontSize: '0.625rem', fontWeight: 500 }}
+                        <Link
+                          to={n.link}
+                          className="ms-auto link-primary text-decoration-none d-flex align-items-center gap-1 fw-medium"
+                          style={{ fontSize: 'var(--text-2xs)' }}
                         >
                           <ExternalLink size={12} />
                           Open
-                        </a>
+                        </Link>
                       )}
                     </div>
                   </div>

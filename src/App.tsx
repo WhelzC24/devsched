@@ -77,6 +77,17 @@ function LazyPage({
   )
 }
 
+/** Shared Suspense fallback for the two unauthenticated (`/auth*`) routes. */
+const AuthRouteFallback = (
+  <div className="d-flex vh-100 align-items-center justify-content-center" style={{ backgroundColor: 'var(--color-canvas)' }}>
+    <div className="d-flex align-items-center gap-3">
+      <div className="spinner-border spinner-border-sm text-primary" role="status" aria-hidden="true" />
+      <span className="small" style={{ color: 'var(--color-deep-300)' }}>Loading…</span>
+    </div>
+  </div>
+)
+
+
 export default function App() {
   return (
     <>
@@ -91,26 +102,12 @@ export default function App() {
           </Suspense>
         } />
         <Route path="/auth" element={
-          <Suspense fallback={
-            <div className="flex h-screen items-center justify-center bg-deep-900">
-              <div className="flex items-center gap-3">
-                <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent border-t-transparent" />
-                <span className="text-sm text-deep-300">Loading...</span>
-              </div>
-            </div>
-          }>
+          <Suspense fallback={AuthRouteFallback}>
             <PageTransition><Auth /></PageTransition>
           </Suspense>
         } />
         <Route path="/auth/forgot-password" element={
-          <Suspense fallback={
-            <div className="flex h-screen items-center justify-center bg-deep-900">
-              <div className="flex items-center gap-3">
-                <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent border-t-transparent" />
-                <span className="text-sm text-deep-300">Loading...</span>
-              </div>
-            </div>
-          }>
+          <Suspense fallback={AuthRouteFallback}>
             <PageTransition><ForgotPassword /></PageTransition>
           </Suspense>
         } />
@@ -155,8 +152,12 @@ export default function App() {
       <Toaster
         position="bottom-right"
         toastOptions={{
-          style: { background: '#30302e', color: '#faf9f5', border: '1px solid #4d4c48' },
-          className: 'text-xs',
+          style: {
+            background: 'var(--color-surface)',
+            color: 'var(--color-deep-100)',
+            border: '1px solid var(--color-border-warm)',
+            fontSize: 'var(--text-sm)',
+          },
         }}
       />
     </>

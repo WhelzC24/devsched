@@ -280,14 +280,16 @@ export default function CoursesOversightTab() {
     }
   }
 
-  async function removeEnrollment(sectionId: string, studentId: string) {
+  async function removeEnrollment(section: SectionRow, student: Profile) {
+    if (!window.confirm(`Remove ${displayName(student)} from ${section.name}? Their enrollment in this course will be deleted.`)) return
+
     setSaving(true)
     try {
       const { error } = await supabase
         .from('enrollments')
         .delete()
-        .eq('section_id', sectionId)
-        .eq('student_id', studentId)
+        .eq('section_id', section.id)
+        .eq('student_id', student.id)
       if (error) throw error
       toast.success('Student removed from section')
       await loadCourses()
@@ -306,7 +308,7 @@ export default function CoursesOversightTab() {
     { icon: BookOpen, value: totals.courses, label: 'Courses', sub: 'Official/workspace sections', tone: 'text-primary bg-primary-subtle' },
     { icon: Users, value: totals.students, label: 'Enrollments', sub: 'Student seats', tone: 'text-success bg-success-subtle' },
     { icon: ClipboardList, value: totals.assignments, label: 'Assignments', sub: 'Course tasks', tone: 'text-warning bg-warning-subtle' },
-    { icon: CheckCircle2, value: totals.submissions, label: 'Submissions', sub: 'Student work', tone: 'text-danger bg-danger-subtle' },
+    { icon: CheckCircle2, value: totals.submissions, label: 'Submissions', sub: 'Student work', tone: 'text-info-emphasis bg-info-subtle' },
   ]
 
   return (
@@ -367,7 +369,12 @@ export default function CoursesOversightTab() {
         </div>
         <div className="row g-3">
           {sections.length === 0 ? (
-            <div className="col-xl-12 rounded-3 border border-2 border-dashed p-4 text-center small" style={{ borderColor: 'var(--color-border-warm)', color: 'var(--color-deep-400)' }}>No courses found. Add the first official course section above or let instructors create handled workspaces.</div>
+            <div className="col-12">
+              <div className="border border-dashed rounded-3 p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
+                <BookOpen size={24} className="d-block mx-auto mb-2" style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
+                <p className="mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-400)' }}>No course sections exist yet. Add the first official section with the form above.</p>
+              </div>
+            </div>
           ) : sections.map(section => {
             const form = editForms[section.id] ?? toForm(section)
             const enrolledIds = new Set(section.roster.map(student => student.id))
@@ -384,12 +391,15 @@ export default function CoursesOversightTab() {
                       <Pill color="neutral" size="sm">{section.year_level || 'No year'}</Pill>
                       <Pill color="neutral" size="sm">{section.section || 'No section'}</Pill>
                       <Pill color="neutral" size="sm">{section.source === 'instructor' ? 'Instructor-created' : 'Admin-created'}</Pill>
-                      <Pill color="coral" size="sm">Class Code: {section.class_code || 'Generating...'}</Pill>
+                      {/* Neutral + mono, not coral: this is a value to read and share, not an action.
+                          A solid brand fill here competed head-on with the "Open Workspace" CTA in the
+                          same card, so nothing in the card read as the obvious next step. */}
+                      <Pill color="neutral" size="sm" className="font-monospace">Class Code: {section.class_code || 'Generating...'}</Pill>
                       <Pill color="neutral" size="sm">Instructor: {displayName(section.instructor)}</Pill>
                     </div>
                   </div>
                   <div className="d-flex gap-2">
-                    <Button href={`/courses/${section.id}`} color="secondary" size="sm">
+                    <Button href={`/courses/${section.id}`} color="primary" size="sm">
                       Open Workspace
                     </Button>
                     <Button color="tertiary-destructive" size="sm" iconLeading={Trash2} onClick={() => void removeSection(section)} isDisabled={saving}>
@@ -482,11 +492,11 @@ export default function CoursesOversightTab() {
                   </div>
                   <div className="mt-3 d-flex flex-column gap-2">
                     {section.roster.length === 0 ? (
-                      <div className="rounded-3 border border-2 border-dashed px-3 py-3 text-center" style={{ borderColor: 'var(--color-border-warm)', fontSize: '11px', color: 'var(--color-deep-400)' }}>No students enrolled yet.</div>
+                      <div className="border border-dashed rounded-3 p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>No students enrolled yet. Use the picker above to add one.</div>
                     ) : section.roster.map(student => (
                       <div key={student.id} className="d-flex align-items-center justify-content-between gap-2 rounded-3 px-3 py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 40%, transparent)', fontSize: '11px' }}>
                         <span className="text-truncate" style={{ color: 'var(--color-deep-200)' }}>{displayName(student)}</span>
-                        <button type="button" onClick={() => void removeEnrollment(section.id, student.id)} disabled={saving} className="btn btn-link btn-sm text-danger fw-medium text-decoration-none p-0">Remove</button>
+                        <button type="button" onClick={() => void removeEnrollment(section, student)} disabled={saving} className="btn btn-link btn-sm text-danger fw-medium text-decoration-none p-0">Remove</button>
                       </div>
                     ))}
                   </div>

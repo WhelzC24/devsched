@@ -631,8 +631,8 @@ export default function ProjectWorkspace() {
             <Pill color={isIndividualProject ? 'purple' : 'coral'} size="sm" uppercase>
               {isIndividualProject ? 'Individual Project Workspace' : 'Group Project Workspace'}
             </Pill>
-            <h1 className="mt-3 fs-3 fw-bold mb-0" style={{ letterSpacing: '-0.025em', color: 'var(--color-deep-50)' }}>{project.name}</h1>
-            <p className="mt-1 mb-0" style={{ maxWidth: '42rem', fontSize: '0.875rem', color: 'var(--color-deep-300)' }}>{project.description || (isIndividualProject ? 'Solo project board, milestones, comments, activity, and workload tracking.' : 'Team board, milestones, comments, activity, and workload tracking.')}</p>
+            <h2 className="mt-3 fs-3 fw-bold mb-0" style={{ letterSpacing: 'var(--tracking-display)', color: 'var(--color-deep-50)' }}>{project.name}</h2>
+            <p className="mt-1 mb-0" style={{ maxWidth: '42rem', fontSize: 'var(--text-sm)', color: 'var(--color-deep-300)' }}>{project.description || (isIndividualProject ? 'Solo project board, milestones, comments, activity, and workload tracking.' : 'Team board, milestones, comments, activity, and workload tracking.')}</p>
             <div className="mt-3 d-flex flex-wrap gap-2">
               <Pill size="sm" color="neutral">Type: {isIndividualProject ? 'Individual Project' : 'Group Project'}</Pill>
               {project.profiles?.role !== 'student' && (

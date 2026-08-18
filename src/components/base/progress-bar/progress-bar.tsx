@@ -72,8 +72,8 @@ export const ProgressBar = ({
                 style={{ "--bs-progress-height": trackHeights[size], backgroundColor: "var(--color-surface-warm)" } as CSSProperties}
             >
                 <div
-                    className={cx("progress-bar rounded-pill", fillColors[color], fillClassName)}
-                    style={{ width: `${percentage}%`, transition: "width 300ms ease-out" }}
+                    className={cx("progress-bar progress-anim-fill rounded-pill", fillColors[color], fillClassName)}
+                    style={{ width: `${percentage}%` }}
                 />
             </div>
         </div>

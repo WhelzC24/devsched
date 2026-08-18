@@ -28,6 +28,7 @@ import type { DragEndEvent, DragStartEvent, DraggableAttributes, DraggableSynthe
 import type { Task, TaskStatus, TaskPriority } from '../hooks/useTasks'
 import { taskContextLabel } from './taskContext'
 import { toast } from 'sonner'
+import { KanbanSkeleton } from '../components/Skeleton'
 
 function canEditTask(task: Task, userId: string | undefined) {
   return task.created_by === userId || task.assigned_to === userId
@@ -117,7 +118,7 @@ function DroppableColumn({
 }
 
 export default function Tasks() {
-  const { tasks, createTask, updateTask } = useTasks()
+  const { tasks, createTask, updateTask, loading } = useTasks()
   const { user } = useAuth()
   const location = useLocation()
   const [search, setSearch] = useState('')
@@ -297,26 +298,30 @@ export default function Tasks() {
           />
 
           <div className="row row-cols-2 g-3">
-            <Select
-              label="Status"
-              value={formData.status}
-              onChange={(e) => setFormData(f => ({ ...f, status: e.target.value as TaskStatus }))}
-            >
-              <SelectItem id="todo" label="To Do" />
-              <SelectItem id="in_progress" label="In Progress" />
-              <SelectItem id="under_review" label="Under Review" />
-              <SelectItem id="completed" label="Completed" />
-            </Select>
-            <Select
-              label="Priority"
-              value={formData.priority}
-              onChange={(e) => setFormData(f => ({ ...f, priority: e.target.value as TaskPriority }))}
-            >
-              <SelectItem id="low" label="Low" />
-              <SelectItem id="medium" label="Medium" />
-              <SelectItem id="high" label="High" />
-              <SelectItem id="critical" label="Critical" />
-            </Select>
+            <div className="col">
+              <Select
+                label="Status"
+                value={formData.status}
+                onChange={(e) => setFormData(f => ({ ...f, status: e.target.value as TaskStatus }))}
+              >
+                <SelectItem id="todo" label="To Do" />
+                <SelectItem id="in_progress" label="In Progress" />
+                <SelectItem id="under_review" label="Under Review" />
+                <SelectItem id="completed" label="Completed" />
+              </Select>
+            </div>
+            <div className="col">
+              <Select
+                label="Priority"
+                value={formData.priority}
+                onChange={(e) => setFormData(f => ({ ...f, priority: e.target.value as TaskPriority }))}
+              >
+                <SelectItem id="low" label="Low" />
+                <SelectItem id="medium" label="Medium" />
+                <SelectItem id="high" label="High" />
+                <SelectItem id="critical" label="Critical" />
+              </Select>
+            </div>
           </div>
 
           <div className="d-flex flex-column gap-1 w-100">
@@ -348,77 +353,83 @@ export default function Tasks() {
       </Modal>
 
       {/* Kanban board */}
+      {loading ? (
+        <KanbanSkeleton />
+      ) : (
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
         <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
-        {columns.map((column) => {
-          const columnTasks = getColumnTasks(column.id)
-          return (
-            <div key={column.id} className="kanban-column">
-              {/* Column header */}
-              <div className="d-flex align-items-center justify-content-between mb-3 px-1">
-                <div className="d-flex align-items-center gap-2">
-                  <column.icon style={{ width: 16, height: 16, color: 'var(--color-deep-400)' }} />
-                  <h3 className="fw-bold text-uppercase mb-0" style={{ fontSize: '0.75rem', letterSpacing: '0.05em', color: 'var(--color-deep-50)' }}>{column.title}</h3>
-                </div>
-                <span className="d-flex align-items-center justify-content-center rounded-pill fw-bold" style={{ height: 20, minWidth: 20, padding: '0 6px', fontSize: '0.625rem', backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-400)' }}>
-                  {column.count}
-                </span>
-              </div>
+          {columns.map((column) => {
+            const columnTasks = getColumnTasks(column.id)
+            return (
+              <div key={column.id} className="col">
+                <div className="kanban-column h-100">
+                  {/* Column header */}
+                  <div className="d-flex align-items-center justify-content-between mb-3 px-1">
+                    <div className="d-flex align-items-center gap-2">
+                      <column.icon style={{ width: 16, height: 16, color: 'var(--color-deep-400)' }} />
+                      <h3 className="fw-bold text-uppercase mb-0" style={{ fontSize: 'var(--text-xs)', letterSpacing: 'var(--tracking-label)', color: 'var(--color-deep-50)' }}>{column.title}</h3>
+                    </div>
+                    <span className="d-flex align-items-center justify-content-center rounded-pill fw-bold" style={{ height: 20, minWidth: 20, padding: '0 6px', fontSize: 'var(--text-2xs)', backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-400)' }}>
+                      {column.count}
+                    </span>
+                  </div>
 
-              {/* Task list */}
-              <DroppableColumn id={column.id}>
-                {({ setNodeRef, isOver }) => (
-                  <div
-                    ref={setNodeRef}
-                    className="d-flex flex-column gap-2 rounded-3"
-                    style={{
-                      minHeight: 200,
-                      transition: 'background-color 150ms, box-shadow 150ms',
-                      backgroundColor: isOver ? 'color-mix(in srgb, var(--color-accent) 5%, transparent)' : undefined,
-                      boxShadow: isOver ? '0 0 0 1px color-mix(in srgb, var(--color-accent) 30%, transparent)' : undefined,
-                    }}
-                  >
-                    {columnTasks.map((task) => {
-                      const editable = canEditTask(task, user?.id)
-                      return (
-                        <DraggableTask key={task.id} id={task.id} disabled={!editable}>
-                          {({ setNodeRef, style, attributes, listeners, isDragging }) => (
-                            <Card
-                              ref={setNodeRef}
-                              noPadding
-                              className={`p-3 ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
-                              style={{ ...style, cursor: editable ? 'grab' : 'not-allowed', opacity: editable ? 1 : 0.8 }}
-                              {...attributes}
-                              {...listeners}
-                              title={!editable ? 'Assigned by your instructor — view only' : undefined}
-                            >
-                              <TaskCardBody task={task} editable={editable} />
-                            </Card>
-                          )}
-                        </DraggableTask>
-                      )
-                    })}
-                    {columnTasks.length === 0 && (
-                      <div className="rounded-3 border border-dashed text-center px-3 py-4" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
-                        <p className="fw-semibold mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-300)' }}>No tasks here</p>
-                        <p className="mb-0 mt-1" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-400)' }}>Drag a card into this column or add a new task.</p>
+                  {/* Task list */}
+                  <DroppableColumn id={column.id}>
+                    {({ setNodeRef, isOver }) => (
+                      <div
+                        ref={setNodeRef}
+                        className="d-flex flex-column gap-2 rounded-3"
+                        style={{
+                          minHeight: 200,
+                          transition: 'background-color 150ms, box-shadow 150ms',
+                          backgroundColor: isOver ? 'color-mix(in srgb, var(--color-accent) 5%, transparent)' : undefined,
+                          boxShadow: isOver ? '0 0 0 1px color-mix(in srgb, var(--color-accent) 30%, transparent)' : undefined,
+                        }}
+                      >
+                        {columnTasks.map((task) => {
+                          const editable = canEditTask(task, user?.id)
+                          return (
+                            <DraggableTask key={task.id} id={task.id} disabled={!editable}>
+                              {({ setNodeRef, style, attributes, listeners, isDragging }) => (
+                                <Card
+                                  ref={setNodeRef}
+                                  noPadding
+                                  className={`p-3 ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
+                                  style={{ ...style, cursor: editable ? 'grab' : 'not-allowed', opacity: editable ? 1 : 0.8 }}
+                                  {...attributes}
+                                  {...listeners}
+                                  title={!editable ? 'Assigned by your instructor — view only' : undefined}
+                                >
+                                  <TaskCardBody task={task} editable={editable} />
+                                </Card>
+                              )}
+                            </DraggableTask>
+                          )
+                        })}
+                        {columnTasks.length === 0 && (
+                          <div className="rounded-3 border border-dashed text-center px-3 py-4" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
+                            <p className="fw-semibold mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>No tasks here</p>
+                            <p className="mb-0 mt-1" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>Drag a card into this column or add a new task.</p>
+                          </div>
+                        )}
                       </div>
                     )}
-                  </div>
-                )}
-              </DroppableColumn>
-            </div>
-          )
-        })}
-      </div>
-      <DragOverlay>
-        {activeTask ? (
-          <Card noPadding className="p-3 shadow-lg" style={{ cursor: 'grabbing' }}>
-            <TaskCardBody task={activeTask} />
-          </Card>
-        ) : null}
-      </DragOverlay>
+                  </DroppableColumn>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+        <DragOverlay>
+          {activeTask ? (
+            <Card noPadding className="p-3 shadow-lg" style={{ cursor: 'grabbing' }}>
+              <TaskCardBody task={activeTask} />
+            </Card>
+          ) : null}
+        </DragOverlay>
       </DndContext>
+      )}
     </div>
   )
 }

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { BookOpen, GraduationCap, Plus, UserPlus, Users } from 'lucide-react'
 import useAuth from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
@@ -64,7 +63,6 @@ function initials(name: string) {
 
 export default function Courses() {
   const { user } = useAuth()
-  const navigate = useNavigate()
   const [courses, setCourses] = useState<Course[]>([])
   const [loading, setLoading] = useState(true)
   const [classCode, setClassCode] = useState('')
@@ -179,8 +177,8 @@ export default function Courses() {
     <div className="d-flex flex-column gap-4">
       <header className="d-flex align-items-end justify-content-between gap-3">
         <div>
-          <h1 className="fw-bold mb-0" style={{ fontSize: '1.5rem', color: 'var(--color-deep-50)' }}>My Courses</h1>
-          <p className="mt-1 mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-300)' }}>
+          <h2 className="fs-4 fw-bold mb-0" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)', letterSpacing: 'var(--tracking-display)' }}>My Courses</h2>
+          <p className="mt-1 mb-0" style={{ fontSize: 'var(--text-sm)', color: 'var(--color-deep-300)' }}>
             {loading ? 'Loading course sections...' : `${courses.length} course section${courses.length === 1 ? '' : 's'} · ${totalEnrollments} enrolled student${totalEnrollments === 1 ? '' : 's'}`}
           </p>
         </div>
@@ -321,10 +319,10 @@ export default function Courses() {
                 </div>
 
                 <Button
+                  href={`/courses/${course.id}`}
                   color="primary"
                   size="sm"
-                  className="mt-4 w-100 justify-content-center"
-                  onClick={() => navigate(`/courses/${course.id}`)}
+                  className="mt-4 w-100"
                 >
                   Open Workspace
                 </Button>

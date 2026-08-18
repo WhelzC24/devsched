@@ -6,6 +6,8 @@ import { toast } from 'sonner'
 import { ListSkeleton } from '../components/Skeleton'
 import { Card } from '@/components/base/card/card'
 import { Pill, type PillColor } from '@/components/base/badges/pill'
+import { Button } from '@/components/base/buttons/button'
+import { Modal } from '@/components/base/modal/modal'
 
 interface UploadedFile {
   id: string
@@ -37,6 +39,9 @@ export default function Resources() {
   const [uploading, setUploading] = useState(false)
   const [files, setFiles] = useState<UploadedFile[]>([])
   const [loading, setLoading] = useState(true)
+  /** Name of the file awaiting delete confirmation — deletes are permanent, so never fire on first click. */
+  const [fileToDelete, setFileToDelete] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   const userId = user?.id
 
@@ -98,30 +103,29 @@ export default function Resources() {
     window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
   }
 
-  async function handleDelete(name: string) {
+  async function handleDelete() {
+    const name = fileToDelete
     const userId = user?.id
+    if (!name) return
     if (!userId) {
       toast.error('Please sign in again to delete this file.')
       return
     }
+    setDeleting(true)
     const { error } = await supabase.storage.from('resources').remove([`${userId}/${name}`])
+    setDeleting(false)
     if (error) {
       toast.error('Delete failed', { description: error.message })
-    } else {
-      toast.success('File deleted')
-      setFiles(prev => prev.filter(f => f.name !== name))
+      return
     }
+    toast.success('File deleted')
+    setFiles(prev => prev.filter(f => f.name !== name))
+    setFileToDelete(null)
   }
 
   return (
     <div className="d-flex flex-column gap-4">
-      {/* Header */}
-      <div>
-        <h2 className="fw-bold mb-0" style={{ fontSize: '18px', color: 'var(--color-deep-50)' }}>Resources</h2>
-        <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-300)' }}>Upload and manage your private academic files</p>
-      </div>
-
-      {/* Upload area */}
+      {/* Upload area — the page title/subtitle live in the app shell header (Layout.tsx) */}
       <Card className="border-2 border-dashed text-center" style={{ borderColor: 'var(--color-border-warm)' }}>
         <input
           ref={fileInputRef}
@@ -180,10 +184,20 @@ export default function Resources() {
                         <span className="fw-medium text-truncate" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>{f.name}</span>
                       </div>
                       <div className="d-flex align-items-center gap-1 flex-shrink-0">
-                        <button onClick={() => handleOpen(f.name)} className="btn btn-link p-1 rounded-2" style={{ color: 'var(--color-deep-400)' }} aria-label={`Open ${f.name}`}>
+                        <button
+                          onClick={() => handleOpen(f.name)}
+                          className="btn btn-link p-0 rounded-2 d-inline-flex align-items-center justify-content-center"
+                          style={{ width: 32, height: 32, color: 'var(--color-deep-400)' }}
+                          aria-label={`Open ${f.name}`}
+                        >
                           <ExternalLink size={14} />
                         </button>
-                        <button onClick={() => handleDelete(f.name)} className="btn btn-link p-1 rounded-2 text-danger" aria-label={`Delete ${f.name}`}>
+                        <button
+                          onClick={() => setFileToDelete(f.name)}
+                          className="btn btn-link p-0 rounded-2 text-danger d-inline-flex align-items-center justify-content-center"
+                          style={{ width: 32, height: 32 }}
+                          aria-label={`Delete ${f.name}`}
+                        >
                           <Trash2 size={14} />
                         </button>
                       </div>
@@ -199,6 +213,32 @@ export default function Resources() {
           </div>
         )}
       </div>
+
+      {/* Permanent-delete confirmation */}
+      <Modal
+        isOpen={!!fileToDelete}
+        onClose={() => setFileToDelete(null)}
+        maxWidth={400}
+        ariaLabelledBy="resources-delete-file-title"
+      >
+        <div className="d-flex align-items-start gap-3 mb-4">
+          <div className="d-flex align-items-center justify-content-center rounded-3 flex-shrink-0 bg-danger-subtle" style={{ width: 36, height: 36 }}>
+            <Trash2 size={18} className="text-danger" />
+          </div>
+          <div>
+            <h2 id="resources-delete-file-title" className="h6 mb-1" style={{ color: 'var(--color-deep-50)' }}>Delete &ldquo;{fileToDelete}&rdquo;?</h2>
+            <p className="small mb-0" style={{ color: 'var(--color-deep-300)' }}>
+              This file will be permanently removed from your private storage. This cannot be undone.
+            </p>
+          </div>
+        </div>
+        <div className="d-flex gap-2">
+          <Button type="button" color="secondary" size="sm" className="flex-grow-1" onClick={() => setFileToDelete(null)}>Cancel</Button>
+          <Button type="button" color="primary-destructive" size="sm" className="flex-grow-1" isDisabled={deleting} onClick={handleDelete}>
+            {deleting ? 'Deleting...' : 'Delete File'}
+          </Button>
+        </div>
+      </Modal>
     </div>
   )
 }

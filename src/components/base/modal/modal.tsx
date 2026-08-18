@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 export interface ModalProps {
     /** Whether the modal is open — controls both mount and the entrance/exit animation. */
@@ -23,23 +23,54 @@ const CLOSE_ANIMATION_MS = 200;
  * callers render their own header (title + close button) and body as `children`, matching this
  * codebase's existing hand-rolled modals (`AcademicCalendar`, `Projects`, `Tasks`, …), which this
  * component is designed to eventually replace.
+ *
+ * Focus is moved into the panel on open and restored to the previously-focused element on close.
+ * There is deliberately no focus trap: Escape and the caller's own close button already give
+ * keyboard users a way out, and a partial trap is worse than none.
  */
 export const Modal = ({ isOpen, onClose, children, maxWidth = 420, ariaLabel, ariaLabelledBy }: ModalProps) => {
     const [rendered, setRendered] = useState(isOpen);
     const [visible, setVisible] = useState(false);
+    const panelRef = useRef<HTMLDivElement>(null);
+    /** Element that had focus when the modal opened, so it can be re-focused on close. */
+    const previouslyFocused = useRef<HTMLElement | null>(null);
+    /** Whether the pointer gesture currently in flight *started* on the backdrop itself. A
+     *  text-selection drag that begins inside the panel and releases outside it must not count
+     *  as a dismissal — otherwise selecting a line of text in a form field discards the form. */
+    const pressStartedOnBackdrop = useRef(false);
 
-    // Keep the panel mounted for a moment after `isOpen` flips false so the exit transition
-    // below has a "from" state to animate from, instead of vanishing instantly.
+    // Mount/unmount and opacity are separate phases so the entrance and exit transitions each get
+    // a start frame. Both are adjusted during render rather than from an effect: opening needs the
+    // panel in the tree at `scale(0.96)` *before* the frame that flips it to `scale(1)`, and an
+    // effect round-trip would burn that frame (the previous code papered over this with a
+    // `queueMicrotask` hop). Only the delayed unmount genuinely needs a timer.
+    if (isOpen && !rendered) setRendered(true);
+    if (!isOpen && visible) setVisible(false);
+
     useEffect(() => {
         if (isOpen) {
-            queueMicrotask(() => setRendered(true));
             const frame = requestAnimationFrame(() => setVisible(true));
             return () => cancelAnimationFrame(frame);
         }
-        queueMicrotask(() => setVisible(false));
         const timer = setTimeout(() => setRendered(false), CLOSE_ANIMATION_MS);
         return () => clearTimeout(timer);
     }, [isOpen]);
+
+    // `role="dialog"`/`aria-modal` are a promise that focus lives inside the dialog; move it in
+    // on open and hand it back to the trigger on close so keyboard/AT users aren't left behind
+    // on the (now inert-looking) page underneath.
+    useEffect(() => {
+        if (!isOpen) return;
+        previouslyFocused.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        return () => {
+            previouslyFocused.current?.focus();
+            previouslyFocused.current = null;
+        };
+    }, [isOpen]);
+
+    useEffect(() => {
+        if (visible) panelRef.current?.focus();
+    }, [visible]);
 
     useEffect(() => {
         if (!isOpen) return;
@@ -61,10 +92,21 @@ export const Modal = ({ isOpen, onClose, children, maxWidth = 420, ariaLabel, ar
                 backdropFilter: "blur(4px)",
                 opacity: visible ? 1 : 0,
             }}
-            onClick={onClose}
+            onMouseDown={(event) => {
+                pressStartedOnBackdrop.current = event.target === event.currentTarget;
+            }}
+            onClick={(event) => {
+                // Both halves of the gesture must belong to the backdrop: `event.target` alone is
+                // satisfied by a selection drag that began in the panel and ended out here, since
+                // the click then fires on their common ancestor — this very backdrop.
+                if (pressStartedOnBackdrop.current && event.target === event.currentTarget) onClose();
+                pressStartedOnBackdrop.current = false;
+            }}
         >
             {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events -- stopPropagation guard only, no real interactive action */}
             <div
+                ref={panelRef}
+                tabIndex={-1}
                 role="dialog"
                 aria-modal="true"
                 aria-label={ariaLabelledBy ? undefined : ariaLabel}
@@ -72,6 +114,10 @@ export const Modal = ({ isOpen, onClose, children, maxWidth = 420, ariaLabel, ar
                 className="modal-anim-panel w-100 rounded-4 border p-4 shadow-lg"
                 style={{
                     maxWidth,
+                    // The panel is only ever focused programmatically (tabIndex -1 keeps it out of
+                    // the tab order), so a ring around the whole dialog would be noise — matching
+                    // Bootstrap's own `.modal { outline: 0 }`.
+                    outline: "none",
                     borderColor: "var(--color-border-warm)",
                     backgroundColor: "var(--color-surface)",
                     transformOrigin: "center",

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react'
+import { Users } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { toast } from 'sonner'
 import useAuth from '../../hooks/useAuth'
@@ -9,6 +10,9 @@ import { Card } from '../../components/base/card/card'
 import { Pill, type PillColor } from '../../components/base/badges/pill'
 import { ProgressBar, type ProgressBarColor } from '../../components/base/progress-bar/progress-bar'
 import { Skeleton } from '../../components/Skeleton'
+import { Button } from '../../components/base/buttons/button'
+import { SortableHead } from './sortableColumnHeader'
+import { nextSortState, type SortState } from './sorting'
 
 type SectionRow = {
   id: string
@@ -40,26 +44,8 @@ type OverviewRow = {
 
 type SortColumn = 'name' | 'section' | 'tasksDue7' | 'workload' | 'completion' | 'status'
 
-function SortIcon({ column, sort }: { column: SortColumn; sort: { column: SortColumn; direction: 'asc' | 'desc' } }) {
-  if (sort.column !== column) return <ChevronsUpDown size={12} className="ms-1 opacity-50" aria-hidden="true" />
-  return sort.direction === 'asc' ? <ChevronUp size={12} className="ms-1" aria-hidden="true" /> : <ChevronDown size={12} className="ms-1" aria-hidden="true" />
-}
-
-function SortButton({ column, label, sort, onToggle }: { column: SortColumn; label: string; sort: { column: SortColumn; direction: 'asc' | 'desc' }; onToggle: (column: SortColumn) => void }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onToggle(column)}
-      className="btn btn-link p-0 d-inline-flex align-items-center text-decoration-none text-uppercase small fw-semibold"
-      style={{ color: 'var(--color-deep-400)' }}
-    >
-      {label}
-      <SortIcon column={column} sort={sort} />
-    </button>
-  )
-}
-
 export default function StudentTableOverview() {
+  const navigate = useNavigate()
   const { user } = useAuth()
   const [rows, setRows] = useState<OverviewRow[]>([])
   const [loading, setLoading] = useState(true)
@@ -178,6 +164,7 @@ export default function StudentTableOverview() {
       setRows(computed)
     } catch (err) {
       console.error('Failed to load student overview:', err)
+      toast.error('Failed to load student workload overview')
     } finally {
       setLoading(false)
     }
@@ -190,10 +177,10 @@ export default function StudentTableOverview() {
     })
   }, [loadData, userId])
 
-  const [sort, setSort] = useState<{ column: SortColumn; direction: 'asc' | 'desc' }>({ column: 'name', direction: 'asc' })
+  const [sort, setSort] = useState<SortState<SortColumn>>({ column: 'name', direction: 'asc' })
 
   function toggleSort(column: SortColumn) {
-    setSort(prev => (prev.column === column ? { column, direction: prev.direction === 'asc' ? 'desc' : 'asc' } : { column, direction: 'asc' }))
+    setSort(prev => nextSortState(prev, column))
   }
 
   const sortedRows = useMemo(() => {
@@ -218,32 +205,40 @@ export default function StudentTableOverview() {
     return copy
   }, [rows, sort])
 
-
   return (
     <Card id="student-workload-overview">
       <div className="d-flex align-items-center justify-content-between mb-4">
         <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Student Workload Overview</h3>
-        <button onClick={handleExportCSV} className="btn btn-link p-0 fw-medium text-decoration-none" style={{ fontSize: '0.75rem', color: 'var(--color-accent-light)' }}>Export CSV</button>
+        <button onClick={handleExportCSV} className="btn btn-link p-0 fw-semibold text-decoration-none" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-accent)' }}>Export CSV</button>
       </div>
       {loading ? (
         <div className="d-flex flex-column gap-2">
-          <Skeleton className="rounded-1" style={{ height: 40, width: '100%' }} />
-          <Skeleton className="rounded-1" style={{ height: 40, width: '100%' }} />
-          <Skeleton className="rounded-1" style={{ height: 40, width: '100%' }} />
-          <Skeleton className="rounded-1" style={{ height: 40, width: '100%' }} />
+          <Skeleton style={{ height: 40, width: '100%' }} />
+          <Skeleton style={{ height: 40, width: '100%' }} />
+          <Skeleton style={{ height: 40, width: '100%' }} />
+          <Skeleton style={{ height: 40, width: '100%' }} />
         </div>
       ) : rows.length === 0 ? (
-        <div className="rounded-3 border border-dashed px-4 py-5 text-center small" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-400)' }}>No students found in your handled sections.</div>
+        <div className="rounded-3 border border-dashed p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
+          <Users className="mb-3" size={32} style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
+          <p className="small fw-semibold mb-0" style={{ color: 'var(--color-deep-100)' }}>No students in your handled sections</p>
+          <p className="mt-1 mb-3" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>
+            Workload and completion appear here once an admin enrols students in a section you handle.
+          </p>
+          <Button size="sm" color="secondary" onClick={() => navigate('/courses')}>
+            Go to Courses
+          </Button>
+        </div>
       ) : (
-        <div className="overflow-y-auto rounded-1 border" style={{ maxHeight: 420, borderColor: 'var(--color-border-cream)' }}>
+        <div className="overflow-y-auto rounded-3 border" style={{ maxHeight: 420, borderColor: 'var(--color-border-cream)' }}>
           <Table aria-label="Student workload overview">
             <Table.Header>
-              <Table.Head><SortButton column="name" label="Student" sort={sort} onToggle={toggleSort} /></Table.Head>
-              <Table.Head><SortButton column="section" label="Section" sort={sort} onToggle={toggleSort} /></Table.Head>
-              <Table.Head className="text-center"><SortButton column="tasksDue7" label="Tasks Due (7D)" sort={sort} onToggle={toggleSort} /></Table.Head>
-              <Table.Head><SortButton column="workload" label="Workload" sort={sort} onToggle={toggleSort} /></Table.Head>
-              <Table.Head><SortButton column="completion" label="Completion" sort={sort} onToggle={toggleSort} /></Table.Head>
-              <Table.Head><SortButton column="status" label="Status" sort={sort} onToggle={toggleSort} /></Table.Head>
+              <SortableHead column="name" label="Student" sort={sort} onToggle={toggleSort} />
+              <SortableHead column="section" label="Section" sort={sort} onToggle={toggleSort} />
+              <SortableHead column="tasksDue7" label="Tasks Due (7D)" sort={sort} onToggle={toggleSort} className="text-center" />
+              <SortableHead column="workload" label="Workload" sort={sort} onToggle={toggleSort} />
+              <SortableHead column="completion" label="Completion" sort={sort} onToggle={toggleSort} />
+              <SortableHead column="status" label="Status" sort={sort} onToggle={toggleSort} />
             </Table.Header>
             <Table.Body>
               {sortedRows.map(row => (
@@ -252,7 +247,7 @@ export default function StudentTableOverview() {
                     <span className="fw-medium" style={{ color: 'var(--color-deep-100)' }}>{row.name}</span>
                   </Table.Cell>
                   <Table.Cell>
-                    <span style={{ color: 'var(--color-deep-300)' }}>{row.section}</span>
+                    <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>{row.section}</span>
                   </Table.Cell>
                   <Table.Cell className="text-center">{row.tasksDue7}</Table.Cell>
                   <Table.Cell>
@@ -260,7 +255,7 @@ export default function StudentTableOverview() {
                       <div style={{ width: 64 }}>
                         <ProgressBar value={row.workload} size="sm" color={row.workloadColor} />
                       </div>
-                      <span style={{ fontSize: '0.625rem', color: 'var(--color-deep-300)' }}>{row.workload}%</span>
+                      <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-300)' }}>{row.workload}%</span>
                     </div>
                   </Table.Cell>
                   <Table.Cell>
@@ -268,7 +263,7 @@ export default function StudentTableOverview() {
                       <div style={{ width: 48 }}>
                         <ProgressBar value={row.completion} size="sm" color="success" />
                       </div>
-                      <span style={{ fontSize: '0.625rem', color: 'var(--color-deep-300)' }}>{row.completion}%</span>
+                      <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-300)' }}>{row.completion}%</span>
                     </div>
                   </Table.Cell>
                   <Table.Cell>

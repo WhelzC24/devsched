@@ -7,11 +7,3 @@
 export function cx(...classes: Array<string | false | null | undefined>): string {
     return classes.filter(Boolean).join(" ");
 }
-
-/**
- * Identity helper retained for call sites that group class-name maps by key
- * (role → variant → className) for readability; does not sort or transform.
- */
-export function sortCx<T extends Record<string, string | number | Record<string, string | number | Record<string, string | number>>>>(classes: T): T {
-    return classes;
-}

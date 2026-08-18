@@ -65,7 +65,6 @@ const DropdownTrigger = ({ children, className, onClick, ...props }: DropdownTri
             type="button"
             {...props}
             aria-expanded={isOpen}
-            aria-haspopup="menu"
             className={className}
             onClick={(event) => {
                 onClick?.(event);
@@ -111,13 +110,19 @@ const DropdownPopover = ({ children, className, placement = "bottom right" }: Dr
     const [rendered, setRendered] = useState(isOpen);
     const [visible, setVisible] = useState(false);
 
+    // Mount/unmount and opacity are separate phases so the entrance and exit transitions each get
+    // a start frame. Both are adjusted during render rather than from an effect: opening needs the
+    // popover in the tree at `scale(0.95)` *before* the frame that flips it to `scale(1)`, and an
+    // effect round-trip would burn that frame (the previous code papered over this with a
+    // `queueMicrotask` hop). Only the delayed unmount genuinely needs a timer.
+    if (isOpen && !rendered) setRendered(true);
+    if (!isOpen && visible) setVisible(false);
+
     useEffect(() => {
         if (isOpen) {
-            queueMicrotask(() => setRendered(true));
             const frame = requestAnimationFrame(() => setVisible(true));
             return () => cancelAnimationFrame(frame);
         }
-        queueMicrotask(() => setVisible(false));
         const timer = setTimeout(() => setRendered(false), CLOSE_ANIMATION_MS);
         return () => clearTimeout(timer);
     }, [isOpen]);
@@ -125,7 +130,7 @@ const DropdownPopover = ({ children, className, placement = "bottom right" }: Dr
     if (!rendered) return null;
     return (
         <div
-            className={cx("dropdown-menu shadow-lg position-absolute d-block", placementClass[placement], className)}
+            className={cx("dropdown-menu dropdown-anim-popover shadow-lg position-absolute d-block", placementClass[placement], className)}
             style={{
                 minWidth: "16rem",
                 maxHeight: "min(24rem, calc(100vh - 5rem))",
@@ -133,7 +138,6 @@ const DropdownPopover = ({ children, className, placement = "bottom right" }: Dr
                 transformOrigin: transformOrigin[placement],
                 opacity: visible ? 1 : 0,
                 transform: visible ? "scale(1)" : "scale(0.95)",
-                transition: "transform 160ms cubic-bezier(0.23, 1, 0.32, 1), opacity 160ms ease-out",
             }}
         >
             {children}
@@ -154,9 +158,13 @@ interface DropdownMenuContextValue {
 }
 const DropdownMenuContext = createContext<DropdownMenuContextValue>({});
 
+/** Deliberately NOT `role="menu"`/`menuitem` (and the trigger carries no `aria-haspopup="menu"`):
+ *  that contract promises arrow-key roving focus, which this component does not implement. The
+ *  items are real `<button>`s inside a popover, so plain Tab navigation is the honest, complete
+ *  interaction model — and it's what actually works. */
 const DropdownMenu = ({ children, onAction, className }: DropdownMenuProps) => (
     <DropdownMenuContext.Provider value={{ onAction }}>
-        <div role="menu" className={cx("py-1", className)}>
+        <div className={cx("py-1", className)}>
             {children}
         </div>
     </DropdownMenuContext.Provider>
@@ -178,7 +186,6 @@ const DropdownItem = ({ id, icon: Icon, children, isDisabled, isSelected, classN
     return (
         <button
             type="button"
-            role="menuitem"
             disabled={isDisabled}
             className={cx("dropdown-item d-flex align-items-center gap-2", className)}
             onClick={() => {

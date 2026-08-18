@@ -19,7 +19,7 @@ describe('native project workspace', () => {
     expect(app).toContain("const ProjectWorkspace = lazy(() => import('./pages/ProjectWorkspace'))")
     expect(app).toContain('path="projects/:projectId"')
     expect(studentProjects).toContain('Open Workspace')
-    expect(studentProjects).toContain('to={`/projects/${project.id}`}')
+    expect(studentProjects).toContain('href={`/projects/${project.id}`}')
     expect(courseWorkspace).toContain('to={`/projects/${project.id}`}')
   })
 

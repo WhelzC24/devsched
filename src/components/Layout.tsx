@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, memo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef, memo } from 'react'
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import useAuth from '../hooks/useAuth'
 import useNotifications from '../hooks/useNotifications'
@@ -30,7 +30,7 @@ const ACADEMIC_LINKS = [
 const INSTRUCTOR_LINKS = [
   { to: '/instructor-dashboard?tab=dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/courses', label: 'Courses', icon: BookOpen },
-  { to: '/instructor-dashboard?tab=students', label: 'My Students', icon: BookOpen },
+  { to: '/instructor-dashboard?tab=students', label: 'My Students', icon: Users },
   { to: '/calendar', label: 'Calendar', icon: CalendarDays },
   { to: '/instructor-dashboard?tab=schedule', label: 'Course Schedule', icon: Calendar },
 ]
@@ -225,14 +225,20 @@ export default function Layout() {
   const [studentSection, setStudentSection] = useState<CourseSection | null>(null)
   const [missingStudentId, setMissingStudentId] = useState(false)
   const search = location.search
-  const mainLinks = MAIN_LINKS.map(link =>
-    link.to === '/tasks' ? { ...link, badge: taskCount } : link
+  const mainLinks = useMemo(
+    () => MAIN_LINKS.map(link => (link.to === '/tasks' ? { ...link, badge: taskCount } : link)),
+    [taskCount],
   )
+  const offcanvasRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     let cancelled = false
     if (!user?.id) return
-    const query = supabase.from('tasks').select('id', { count: 'exact', head: true })
+    // `.limit(1)` instead of `{ head: true }`: PostgREST answers a HEAD with the
+    // count headers and no body, which Chrome reports as net::ERR_ABORTED on every
+    // page load. The count is identical either way; this just keeps the network
+    // panel clean by returning a one-row body.
+    const query = supabase.from('tasks').select('id', { count: 'exact' }).limit(1)
     query.then(({ count, error }) => {
       if (cancelled || error) return
       if (count !== null) setTaskCount(count)
@@ -344,6 +350,15 @@ export default function Layout() {
     return () => window.removeEventListener('keydown', handleEscape)
   }, [sidebarOpen])
 
+  // Move focus into the offcanvas panel as soon as it mounts, so keyboard users
+  // land inside the menu rather than tabbing through the page behind it. Keyed on
+  // `sidebarRendered` (mount) rather than `sidebarVisible` (a rAF-driven transition
+  // flag that never flips in a backgrounded tab).
+  useEffect(() => {
+    if (!sidebarOpen || !sidebarRendered) return
+    offcanvasRef.current?.focus()
+  }, [sidebarOpen, sidebarRendered])
+
   const role: Role = (user?.role as Role) || 'student'
   const currentTab = getCurrentTab(location.pathname, location.search)
 
@@ -377,7 +392,6 @@ export default function Layout() {
 
   const handleSignOut = useCallback(async () => {
     setSigningOut(true)
-    await new Promise<void>((resolve) => setTimeout(resolve, 1200))
     await logout()
   }, [logout])
 
@@ -407,6 +421,7 @@ export default function Layout() {
           style={{ minWidth: 40, minHeight: 40 }}
           onClick={() => setSidebarOpen(true)}
           aria-label="Open navigation menu"
+          aria-expanded={sidebarOpen}
           type="button"
         >
           <Menu size={20} />
@@ -437,7 +452,7 @@ export default function Layout() {
 
       <div className="d-flex flex-grow-1 overflow-hidden" style={{ marginTop: 56 }}>
         {/* Desktop sidebar — fixed width, always shows icon+label (no hover/collapse complexity) */}
-        <aside data-role={role} aria-label="Primary navigation" className="d-none d-md-flex flex-column bg-dark overflow-y-auto flex-shrink-0 p-2" style={{ width: 240 }}>
+        <aside aria-label="Primary navigation" className="d-none d-md-flex flex-column bg-dark overflow-y-auto flex-shrink-0 p-2" style={{ width: 240 }}>
           {navSections()}
         </aside>
 
@@ -451,6 +466,7 @@ export default function Layout() {
               style={{ zIndex: 1045, opacity: sidebarVisible ? 0.5 : 0, transition: `opacity ${SIDEBAR_CLOSE_ANIMATION_MS}ms ease-in-out` }}
             />
             <div
+              ref={offcanvasRef}
               className="offcanvas offcanvas-start d-md-none bg-dark text-white"
               tabIndex={-1}
               style={{ visibility: 'visible', zIndex: 1046, width: 280, transform: sidebarVisible ? 'translateX(0)' : 'translateX(-100%)' }}
@@ -493,13 +509,13 @@ export default function Layout() {
 
         {/* Main content */}
         <div className="d-flex flex-column flex-grow-1 overflow-auto">
-          {/* Per-page header: title/subtitle (desktop only, mobile shows it in the top navbar's page context via this same header) */}
+          {/* Per-page header: title/subtitle — the single source of truth for the page heading. */}
           <header className="border-bottom bg-body px-3 px-md-4 py-3">
             <h1 className="h5 mb-0 text-truncate">{currentPage.title}</h1>
             {currentPage.subtitle && <p className="text-secondary small mb-0 mt-1">{currentPage.subtitle}</p>}
           </header>
 
-          <main className="flex-grow-1 px-3 px-md-4 py-4" style={{ paddingBottom: '5rem' }}>
+          <main className="flex-grow-1 px-3 px-md-4 pt-4 pb-4">
             {role === 'student' && missingStudentId && (
               <div className="alert alert-warning d-flex flex-column flex-sm-row gap-3 align-items-sm-center justify-content-sm-between mb-4">
                 <div className="d-flex align-items-start gap-2">
@@ -520,12 +536,14 @@ export default function Layout() {
                 BISU Calape Campus · BSCS Thesis 2025–2026 · Laniba & Magallen
               </p>
             </footer>
+            {/* Clearance for the fixed mobile bottom nav; at md+ the nav isn't rendered, so neither is this. */}
+            <div className="d-md-none" aria-hidden="true" style={{ height: 'calc(4.5rem + env(safe-area-inset-bottom))' }} />
           </main>
         </div>
       </div>
 
       {/* Mobile bottom nav */}
-      <BottomNav role={role} taskCount={taskCount} onOpenMore={() => setSidebarOpen(true)} />
+      <BottomNav role={role} taskCount={taskCount} moreOpen={sidebarOpen} onOpenMore={() => setSidebarOpen(true)} />
 
       {/* Sign-out loading overlay */}
       {signingOut && (

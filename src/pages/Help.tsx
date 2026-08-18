@@ -46,11 +46,8 @@ const shortcuts = [
 export default function Help() {
   return (
     <div className="d-flex flex-column gap-4">
-      <header className="d-flex align-items-end justify-content-between gap-4 flex-wrap">
-        <div>
-          <h1 className="fs-2 fw-bold" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)' }}>Help & FAQ</h1>
-          <p className="mt-1 small mb-0" style={{ color: 'var(--color-deep-300)' }}>Common questions and how-to guides for DevSched</p>
-        </div>
+      <header>
+        <h2 className="fs-4 fw-bold mb-0" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)', letterSpacing: 'var(--tracking-display)' }}>Help &amp; FAQ</h2>
       </header>
 
       <Accordion>

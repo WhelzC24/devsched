@@ -3,7 +3,12 @@ import { cx } from "@/utils/cx";
 
 /** Background/border color per variant — driven by inline style since none of these have a
  *  matching Bootstrap class (the deep-N, surface, and border tokens are CSS custom properties
- *  only, and the coral/purple/gold tints use fixed rgba mixes, matching the app-wide convention). */
+ *  only, and the coral/purple/gold tints use fixed rgba mixes, matching the app-wide convention).
+ *
+ *  Elevation deliberately lives in `.card-surface` (index.scss) rather than here: it composes
+ *  `--edge-highlight` with `--card-elevation`, and `.card-interactive:hover` escalates that
+ *  custom property. Setting either `boxShadow` or `--card-elevation` inline would win over the
+ *  hover rule and kill the lift, so this component supplies neither. */
 const variantStyles: Record<string, CSSProperties> = {
     /** White/dark-surface panel — the default `.glass-card`-equivalent surface. */
     default: { backgroundColor: "var(--color-surface)", borderColor: "var(--color-border-warm)" },
@@ -54,7 +59,7 @@ export const Card = ({ variant = "default", interactive, noPadding, className, s
                 }
             }}
             className={cx(
-                "rounded-3 shadow border",
+                "card-surface rounded-3 border",
                 !noPadding && "p-4",
                 interactive && "card-interactive",
                 interactive && Boolean(onClick) && "cursor-pointer",
@@ -67,23 +72,3 @@ export const Card = ({ variant = "default", interactive, noPadding, className, s
     );
 };
 Card.displayName = "Card";
-
-export interface CardHeaderProps extends ComponentPropsWithRef<"div"> {}
-
-/** Optional header row — title/description on the left, actions on the right. */
-export const CardHeader = ({ className, ...props }: CardHeaderProps) => (
-    <div {...props} className={cx("mb-4 d-flex align-items-start justify-content-between gap-3", className)} />
-);
-CardHeader.displayName = "CardHeader";
-
-export interface CardFooterProps extends ComponentPropsWithRef<"div"> {}
-
-/** Optional footer row, separated from the body by a hairline border. */
-export const CardFooter = ({ className, style, ...props }: CardFooterProps) => (
-    <div
-        {...props}
-        className={cx("mt-4 d-flex align-items-center justify-content-between gap-3 border-top pt-4", className)}
-        style={{ borderColor: "var(--color-border-cream)", ...style }}
-    />
-);
-CardFooter.displayName = "CardFooter";

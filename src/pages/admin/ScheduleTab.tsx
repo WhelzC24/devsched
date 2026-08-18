@@ -128,9 +128,12 @@ export default function ScheduleTab({
         <Card>
           <h3 className="small fw-bold mb-4" style={{ color: 'var(--color-deep-50)' }}>Recently Added Events</h3>
           {recentEvents.length === 0 ? (
-            <div className="rounded-3 border border-2 border-dashed px-4 py-5 text-center" style={{ borderColor: 'var(--color-border-warm)' }}>
-              <CalendarDays size={24} className="mx-auto mb-2" style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} />
-              <p className="small mb-0" style={{ color: 'var(--color-deep-400)' }}>No institutional events yet. Upload a CSV to add them.</p>
+            <div className="border border-dashed rounded-3 p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
+              <CalendarDays size={24} className="d-block mx-auto mb-2" style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
+              <p className="mb-3" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-400)' }}>No institutional events yet. Upload a CSV to publish them to every calendar.</p>
+              <Button color="tertiary" size="sm" iconLeading={Upload} onClick={() => fileInputRef.current?.click()} isDisabled={importing}>
+                Choose CSV File
+              </Button>
             </div>
           ) : (
             <div className="d-flex flex-column gap-2">

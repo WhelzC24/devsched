@@ -16,6 +16,7 @@ import type { CardProps } from '../components/base/card/card'
 import { Pill } from '../components/base/badges/pill'
 import { SegmentedControl } from '../components/application/tabs/segmented-control'
 import { taskContextLabel } from './taskContext'
+import { Skeleton } from '../components/Skeleton'
 
 type QuadrantKey = 'q1' | 'q2' | 'q3' | 'q4'
 
@@ -105,6 +106,24 @@ function TaskCard({ task }: { task: { title: string; context: string; priority: 
   )
 }
 
+function QuadrantSkeleton({ def }: { def: QuadrantDef }) {
+  return (
+    <Card variant={def.cardVariant} className="position-relative d-flex flex-column">
+      <div className="mb-3 d-flex align-items-center justify-content-between">
+        <div className="d-flex align-items-center gap-2">
+          <span className="d-flex rounded-circle" style={{ width: 12, height: 12, backgroundColor: def.dotColor }} />
+          <Skeleton style={{ height: 10, width: 96 }} />
+        </div>
+        <Skeleton className="rounded-pill" style={{ height: 18, width: 56 }} />
+      </div>
+      <Skeleton className="mb-2" style={{ height: 10, width: '60%' }} />
+      <div className="flex-grow-1 d-flex flex-column gap-2">
+        {[0, 1].map(i => <Skeleton key={i} style={{ height: 56, borderRadius: 'var(--bs-border-radius)' }} />)}
+      </div>
+    </Card>
+  )
+}
+
 function Quadrant({ def, tasks }: { def: QuadrantDef; tasks: { title: string; context: string; priority: string; due_date: string | null }[] }) {
   const Icon = def.icon
 
@@ -113,16 +132,16 @@ function Quadrant({ def, tasks }: { def: QuadrantDef; tasks: { title: string; co
       <div className="mb-3 d-flex align-items-center justify-content-between">
         <div className="d-flex align-items-center gap-2">
           <span className="d-flex rounded-circle" style={{ width: 12, height: 12, backgroundColor: def.dotColor }} />
-          <span className="fw-bold text-uppercase" style={{ fontSize: '11px', letterSpacing: '0.08em', color: 'var(--color-deep-100)' }}>
+          <span className="fw-bold text-uppercase" style={{ fontSize: 'var(--text-2xs)', letterSpacing: 'var(--tracking-label)', color: 'var(--color-deep-100)' }}>
             {def.label}
           </span>
         </div>
-        <span className="rounded-pill bg-body-secondary px-2 py-1 fw-semibold" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>
+        <span className="rounded-pill bg-body-secondary px-2 py-1 fw-semibold" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>
           {tasks.length} TASK{tasks.length !== 1 ? 'S' : ''}
         </span>
       </div>
 
-      <p className={`mb-2 fw-medium text-uppercase ${def.accentColor}`} style={{ fontSize: '10px', letterSpacing: '0.1em' }}>
+      <p className={`mb-2 fw-medium text-uppercase ${def.accentColor}`} style={{ fontSize: 'var(--text-2xs)', letterSpacing: 'var(--tracking-label)' }}>
         <Icon className="me-1 d-inline-block" size={12} />
         {def.subtitle}
       </p>
@@ -130,7 +149,7 @@ function Quadrant({ def, tasks }: { def: QuadrantDef; tasks: { title: string; co
       <div className="flex-grow-1 d-flex flex-column gap-2">
         {tasks.length === 0 ? (
           <div className="rounded-3 border border-dashed py-4 text-center" style={{ borderColor: 'var(--color-border-warm)' }}>
-            <span style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>No tasks in this quadrant</span>
+            <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>No tasks in this quadrant</span>
           </div>
         ) : (
           tasks.map((task, i) => (
@@ -143,7 +162,7 @@ function Quadrant({ def, tasks }: { def: QuadrantDef; tasks: { title: string; co
 }
 
 export default function PriorityMatrix() {
-  const { tasks } = useTasks()
+  const { tasks, loading } = useTasks()
   const [activeFilter, setActiveFilter] = useState('All Tasks')
 
   const myTasks = useMemo(() =>
@@ -178,9 +197,9 @@ export default function PriorityMatrix() {
   return (
     <div className="d-flex flex-column gap-4">
       <div className="d-flex align-items-center justify-content-between gap-3">
-        <div className="d-flex align-items-center gap-2" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>
+        <div className="d-flex align-items-center gap-2" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>
           <Zap size={12} className="text-warning" />
-          {filteredTasks.length} tasks analyzed
+          {loading ? 'Analyzing tasks…' : `${filteredTasks.length} tasks analyzed`}
         </div>
       </div>
 
@@ -213,10 +232,18 @@ export default function PriorityMatrix() {
                 </span>
               </div>
               <div className="row row-cols-1 row-cols-sm-2 g-3 flex-grow-1">
-                <div className="col"><Quadrant def={quadrantDefs[0]} tasks={tasksByQuadrant.q1} /></div>
-                <div className="col"><Quadrant def={quadrantDefs[1]} tasks={tasksByQuadrant.q2} /></div>
-                <div className="col"><Quadrant def={quadrantDefs[2]} tasks={tasksByQuadrant.q3} /></div>
-                <div className="col"><Quadrant def={quadrantDefs[3]} tasks={tasksByQuadrant.q4} /></div>
+                {loading ? (
+                  quadrantDefs.map((def) => (
+                    <div className="col" key={def.key}><QuadrantSkeleton def={def} /></div>
+                  ))
+                ) : (
+                  <>
+                    <div className="col"><Quadrant def={quadrantDefs[0]} tasks={tasksByQuadrant.q1} /></div>
+                    <div className="col"><Quadrant def={quadrantDefs[1]} tasks={tasksByQuadrant.q2} /></div>
+                    <div className="col"><Quadrant def={quadrantDefs[2]} tasks={tasksByQuadrant.q3} /></div>
+                    <div className="col"><Quadrant def={quadrantDefs[3]} tasks={tasksByQuadrant.q4} /></div>
+                  </>
+                )}
               </div>
             </div>
 

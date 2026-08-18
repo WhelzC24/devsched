@@ -31,6 +31,6 @@ export function getCurrentTab(pathname: string, search: string) {
  */
 export const ROLE_ACCENT: Record<Role, { solidBg: string; solidFg: string; softBg: string; softFg: string }> = {
   student: { solidBg: 'bg-primary', solidFg: 'text-white', softBg: 'bg-primary bg-opacity-10', softFg: 'text-primary' },
-  instructor: { solidBg: 'bg-warning', solidFg: 'text-dark', softBg: 'bg-warning bg-opacity-10', softFg: 'text-warning' },
+  instructor: { solidBg: 'bg-warning', solidFg: 'text-dark', softBg: 'bg-warning bg-opacity-10', softFg: 'text-warning-emphasis' },
   admin: { solidBg: 'bg-success', solidFg: 'text-white', softBg: 'bg-success bg-opacity-10', softFg: 'text-success' },
 }

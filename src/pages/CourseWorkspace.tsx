@@ -788,11 +788,11 @@ export default function CourseWorkspace() {
         <div className="d-flex flex-column flex-lg-row align-items-lg-end justify-content-lg-between gap-4">
           <div>
             <Pill color="coral" size="sm" uppercase>{course.code || 'COURSE'}</Pill>
-            <h1 className="mt-3 fw-bold mb-0" style={{ fontSize: '1.5rem', color: 'var(--color-deep-50)' }}>{course.name}</h1>
+            <h2 className="mt-3 fs-3 fw-bold mb-0" style={{ letterSpacing: 'var(--tracking-display)', color: 'var(--color-deep-50)' }}>{course.name}</h2>
             <div className="mt-3 d-flex flex-wrap gap-2">
               <Pill size="sm" color="neutral">Year: {course.year_level || 'No year level'}</Pill>
               <Pill size="sm" color="neutral">Section: {course.section || 'No section'}</Pill>
-              {canTeach && <Pill size="sm" color="coral">Class Code: {course.class_code || 'Generating...'}</Pill>}
+              {canTeach && <Pill size="sm" color="neutral" className="font-monospace">Class Code: {course.class_code || 'Generating...'}</Pill>}
               <Pill size="sm" color="neutral">Instructor: {course.profiles?.full_name || 'Not assigned'}</Pill>
             </div>
           </div>
@@ -1045,7 +1045,7 @@ export default function CourseWorkspace() {
                 ) : (
                   <div className="d-flex flex-column gap-2">
                     {instructorPriorityItems.map(item => (
-                      <Link key={item.id} to={item.href} className="d-block rounded-3 px-3 py-3 text-decoration-none priority-matrix-link" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+                      <Link key={item.id} to={item.href} className="d-block rounded-3 px-3 py-3 text-decoration-none" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
                         <div className="d-flex align-items-start justify-content-between gap-3">
                           <div>
                             <p className="fw-semibold mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>{item.title}</p>
@@ -1130,7 +1130,7 @@ export default function CourseWorkspace() {
                 {materials.length === 0 ? (
                   <div className="rounded-3 border border-dashed px-4 py-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', fontSize: '12px', color: 'var(--color-deep-400)' }}>No materials yet.</div>
                 ) : materials.map(material => (
-                  <a key={material.id} href={material.url || '#'} target="_blank" rel="noopener noreferrer" className="d-block rounded-3 px-3 py-3 text-decoration-none priority-matrix-link" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+                  <a key={material.id} href={material.url || '#'} target="_blank" rel="noopener noreferrer" className="d-block rounded-3 px-3 py-3 text-decoration-none" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
                     <div className="d-flex align-items-start justify-content-between gap-2">
                       <div>
                         <p className="fw-semibold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-100)' }}>{material.title}</p>
@@ -1258,7 +1258,7 @@ export default function CourseWorkspace() {
               ) : (
                 <div className="d-flex flex-column gap-2">
                   {projects.map(project => (
-                    <Link key={project.id} to={`/projects/${project.id}`} className="d-block rounded-3 px-3 py-3 text-decoration-none priority-matrix-link" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+                    <Link key={project.id} to={`/projects/${project.id}`} className="d-block rounded-3 px-3 py-3 text-decoration-none" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
                       <div className="d-flex align-items-start justify-content-between gap-3">
                         <div style={{ minWidth: 0 }}>
                           <p className="text-truncate fw-semibold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-100)' }}>{project.name}</p>
