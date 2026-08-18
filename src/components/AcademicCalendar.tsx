@@ -3,15 +3,13 @@ import { useNavigate } from 'react-router-dom'
 import {
   DndContext,
   DragOverlay,
-  PointerSensor,
   pointerWithin,
   useDraggable,
   useDroppable,
-  useSensor,
-  useSensors,
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core'
+import { useDragSensors, DRAG_TOUCH_STYLE } from '../hooks/useDragSensors'
 import { supabase } from '../lib/supabase'
 import useTasks from '../hooks/useTasks'
 import useAuth from '../hooks/useAuth'
@@ -405,7 +403,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
   }
 
   // Drag-to-reschedule (own tasks only)
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
+  const sensors = useDragSensors()
   const [activeDragTitle, setActiveDragTitle] = useState<string | null>(null)
 
   function handleDragStart(event: DragStartEvent) {
@@ -1000,7 +998,7 @@ function DraggableChip({ id, className, style, title, onClick, children }: { id:
       role="button"
       tabIndex={0}
       className={className}
-      style={{ ...style, opacity: isDragging ? 0.4 : 1, cursor: isDragging ? 'grabbing' : 'grab' }}
+      style={{ ...DRAG_TOUCH_STYLE, ...style, opacity: isDragging ? 0.4 : 1, cursor: isDragging ? 'grabbing' : 'grab' }}
       title={title}
       onClick={onClick}
       onKeyDown={(e) => {

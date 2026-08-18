@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import AuthLoading from '../components/AuthLoading'
+import { consumeOAuthRedirectError } from '../lib/oauthRedirectError'
 import DevSchedIcon from '../components/DevSchedIcon'
 import { Button } from '@/components/base/buttons/button'
 import { InputBase } from '@/components/base/input/input'
@@ -39,7 +40,9 @@ export default function Auth() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  // Seeded lazily so a failed Google redirect surfaces on the very first paint
+  // rather than flashing an empty form and then an error.
+  const [error, setError] = useState(() => consumeOAuthRedirectError() ?? '')
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [showPassword, setShowPassword] = useState(false)
   const [fullName, setFullName] = useState('')
