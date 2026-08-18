@@ -277,6 +277,19 @@ thead th .btn {
   color: inherit;
 }
 
+// ── Toast description contrast ────────────────────────────────────────
+// `<Toaster toastOptions.style>` only reaches the toast ROOT, so sonner's
+// `[data-description]` kept its own `--normal-text` (sonner's light-theme
+// default, hsl(0 0% 9%)) while the root background was overridden to the app's
+// dark surface. That left the description at a 1.26:1 contrast ratio —
+// effectively invisible, including on the "Update available" PWA toast.
+// Deriving it from the toast's own foreground keeps it legible in both themes
+// no matter what the root background is set to.
+[data-sonner-toast] [data-description] {
+  color: inherit;
+  opacity: 0.75;
+}
+
 // ── Dashed border utility (not a stock Bootstrap class — empty states,
 //    CSV drop-zones). `!important` matches Bootstrap's own `.border`
 //    utility so it reliably overrides the base `.border`'s solid style. ──
