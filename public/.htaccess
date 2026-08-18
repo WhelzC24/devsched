@@ -1,0 +1,75 @@
+# ════════════════════════════════════════════════════════════════════
+# DevSched — Apache config for Hostinger (and any cPanel/Apache host).
+#
+# Lives in `public/`, so Vite copies it to `dist/` on every build. Deploy
+# by uploading the CONTENTS of dist/ into public_html/ — this file must
+# land next to index.html, not one level above it.
+# ════════════════════════════════════════════════════════════════════
+
+# ── SPA routing ─────────────────────────────────────────────────────
+# React Router owns every path, but Apache looks for a real file first and
+# 404s on /dashboard, /tasks, etc. Rewrite anything that is not an existing
+# file or directory to index.html so deep links and refreshes work.
+#
+# The service worker's navigateFallback masks this once installed, which is
+# exactly why it must be fixed here too: without it the app works for anyone
+# with a warm cache and 404s for every first-time visitor.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Never rewrite the service worker or manifest — they must resolve to the
+  # real files, or the SW silently serves index.html and offline support dies.
+  RewriteRule ^(sw\.js|push-sw\.js|manifest\.webmanifest|registerSW\.js)$ - [L]
+
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  RewriteRule ^ index.html [L]
+</IfModule>
+
+# ── MIME types ──────────────────────────────────────────────────────
+# Apache ships no mapping for .webmanifest; without this the browser rejects
+# the manifest and the app is not installable.
+<IfModule mod_mime.c>
+  AddType application/manifest+json .webmanifest
+  AddType text/javascript          .js
+  AddType image/svg+xml            .svg
+  AddType font/woff2               .woff2
+</IfModule>
+
+# ── Caching ─────────────────────────────────────────────────────────
+<IfModule mod_headers.c>
+  # Vite fingerprints these filenames, so a changed file always has a changed
+  # URL and can be cached permanently.
+  <FilesMatch "\.(js|css|woff2|png|svg|ico)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+
+  # The service worker and the HTML shell must NOT be cached. A stale sw.js is
+  # a trap: the browser keeps reusing the old worker, so users never receive
+  # another update no matter how many times you redeploy. These rules come
+  # after the block above deliberately, so they win for these specific files.
+  <FilesMatch "^(sw\.js|push-sw\.js|registerSW\.js|index\.html|manifest\.webmanifest)$">
+    Header set Cache-Control "public, max-age=0, must-revalidate"
+  </FilesMatch>
+
+  Header set X-Content-Type-Options "nosniff"
+  Header set X-Frame-Options "SAMEORIGIN"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# ── Compression ─────────────────────────────────────────────────────
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/json image/svg+xml application/manifest+json
+</IfModule>
+
+# ── HTTPS ───────────────────────────────────────────────────────────
+# Service workers only run on HTTPS (localhost excepted), so without this the
+# PWA silently degrades to a plain website: no install prompt, no offline.
+# Enable Hostinger's free SSL first, then uncomment.
+# <IfModule mod_rewrite.c>
+#   RewriteCond %{HTTPS} off
+#   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+# </IfModule>
