@@ -1,14 +1,11 @@
 import {
   DndContext,
-  KeyboardSensor,
-  PointerSensor,
   closestCenter,
   useDraggable,
   useDroppable,
-  useSensor,
-  useSensors,
 } from '@dnd-kit/core'
 import type { DragEndEvent, DraggableAttributes, DraggableSyntheticListeners } from '@dnd-kit/core'
+import { useDragSensors, DRAG_TOUCH_STYLE } from '../hooks/useDragSensors'
 import { Card } from './base/card/card'
 
 export type BoardTask = {
@@ -41,9 +38,10 @@ type DraggableCardRenderArgs = {
 /** Thin render-prop wrapper around `useDraggable` so the hook can be called per-card inside a `.map()`. */
 function DraggableCard({ id, children }: { id: string; children: (args: DraggableCardRenderArgs) => React.ReactNode }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id })
-  const style: React.CSSProperties = transform
-    ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, opacity: isDragging ? 0.4 : 1 }
-    : {}
+  const style: React.CSSProperties = {
+    ...DRAG_TOUCH_STYLE,
+    ...(transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, opacity: isDragging ? 0.4 : 1 } : {}),
+  }
   return <>{children({ setNodeRef, style, attributes, listeners, isDragging })}</>
 }
 
@@ -69,10 +67,7 @@ function DroppableColumn({
 export default function ProjectBoard({ tasks, columns, onStatusChange, renderTaskDetails }: Props) {
   const columnTasks = (columnId: string) => tasks.filter((t) => (t.status ?? 'todo') === columnId)
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor)
-  )
+  const sensors = useDragSensors()
 
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event

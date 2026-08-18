@@ -16,15 +16,12 @@ import { Plus, Search, Clock, AlertCircle, CheckCircle2, User, X } from 'lucide-
 import {
   DndContext,
   DragOverlay,
-  KeyboardSensor,
-  PointerSensor,
   closestCenter,
   useDraggable,
   useDroppable,
-  useSensor,
-  useSensors,
 } from '@dnd-kit/core'
 import type { DragEndEvent, DragStartEvent, DraggableAttributes, DraggableSyntheticListeners } from '@dnd-kit/core'
+import { useDragSensors, DRAG_TOUCH_STYLE } from '../hooks/useDragSensors'
 import type { Task, TaskStatus, TaskPriority } from '../hooks/useTasks'
 import { taskContextLabel } from './taskContext'
 import { toast } from 'sonner'
@@ -99,9 +96,10 @@ type DraggableTaskRenderArgs = {
 /** Thin render-prop wrapper around `useDraggable` so the hook can be called per-card inside a `.map()`. */
 function DraggableTask({ id, disabled, children }: { id: string; disabled: boolean; children: (args: DraggableTaskRenderArgs) => React.ReactNode }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id, disabled })
-  const style: React.CSSProperties = transform
-    ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, opacity: isDragging ? 0.4 : 1 }
-    : {}
+  const style: React.CSSProperties = {
+    ...DRAG_TOUCH_STYLE,
+    ...(transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, opacity: isDragging ? 0.4 : 1 } : {}),
+  }
   return <>{children({ setNodeRef, style, attributes, listeners, isDragging })}</>
 }
 
@@ -137,10 +135,7 @@ export default function Tasks() {
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null)
   const titleRef = useRef<HTMLInputElement>(null)
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor)
-  )
+  const sensors = useDragSensors()
 
   useEffect(() => {
     if (new URLSearchParams(location.search).has('new')) {
