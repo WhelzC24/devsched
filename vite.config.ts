@@ -3,6 +3,19 @@ import path from 'path'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { loadEnv } from 'vite'
+
+// The service worker's Supabase runtime-cache rule (below) needs the project
+// origin at build time. Reading it from the environment keeps deploys portable:
+// with the ref hardcoded, pointing the app at a different Supabase project
+// silently stops matching and API responses quietly stop being cached for
+// offline use, with no error anywhere to notice. Mode is fixed here because the
+// repo has a single `.env` and no mode-specific overrides, so `loadEnv` would
+// resolve identically either way.
+const SUPABASE_URL = loadEnv('production', process.cwd(), '').VITE_SUPABASE_URL?.replace(/\/+$/, '')
+const supabaseCachePattern = SUPABASE_URL
+  ? new RegExp(`^${SUPABASE_URL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/.*`, 'i')
+  : /^https:\/\/[a-z0-9-]+\.supabase\.co\/.*/i
 
 export default defineConfig({
   test: {
@@ -52,7 +65,7 @@ export default defineConfig({
         importScripts: ['push-sw.js'],
         runtimeCaching: [
           {
-            urlPattern: /^https?:\/\/iklqdixtskocmvvqfxnb\.supabase\.co\/.*/i,
+            urlPattern: supabaseCachePattern,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'api-cache',
