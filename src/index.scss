@@ -242,6 +242,18 @@
 // AcademicCalendar.tsx but defined nowhere, so day cells had no hover feedback
 // and the per-day "add task" button — clearly meant to be hover-revealed —
 // rendered permanently in all 35-42 month cells, filling the grid with noise.
+// Month cell height lives here rather than inline so it can respond to viewport.
+// At 92px a phone shows five rows of mostly-empty boxes and the grid runs past the
+// fold; the cells only need to fit a date roundel and a row of dots below lg.
+.calendar-month-cell {
+  min-height: 92px;
+}
+@media (max-width: 991.98px) {
+  .calendar-month-cell {
+    min-height: 58px;
+  }
+}
+
 .calendar-add-btn {
   opacity: 0;
   transition: opacity 150ms ease-out;
