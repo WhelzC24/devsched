@@ -1,4 +1,7 @@
 import { AlertCircle, CalendarDays, CheckCircle2, Upload, Loader2 } from 'lucide-react'
+import { Card } from '@/components/base/card/card'
+import { Button } from '@/components/base/buttons/button'
+import { Pill } from '@/components/base/badges/pill'
 import type { ImportResult } from '../AdminDashboard'
 
 interface ScheduleTabProps {
@@ -42,19 +45,21 @@ export default function ScheduleTab({
   recentEvents,
 }: ScheduleTabProps) {
   return (
-    <div className="space-y-5">
+    <div className="d-flex flex-column gap-4">
       {/* Bulk Upload Section */}
-      <div className="glass-card p-5">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-bold text-deep-50">Bulk Schedule Upload</h3>
-          <button onClick={onDownloadTemplate} className="text-xs text-accent-light hover:text-accent font-medium">
+      <Card>
+        <div className="d-flex align-items-center justify-content-between mb-4">
+          <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Bulk Schedule Upload</h3>
+          <Button color="tertiary" size="sm" onClick={onDownloadTemplate}>
             Download Template
-          </button>
+          </Button>
         </div>
         <div
-          className={`relative flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-8 transition-all ${
-            uploadDrag ? 'border-accent bg-accent/5' : 'border-border-warm/50 hover:border-deep-400 bg-surface-warm/20'
-          }`}
+          className="position-relative d-flex flex-column align-items-center justify-content-center rounded-3 border border-2 border-dashed p-5"
+          style={{
+            borderColor: uploadDrag ? 'var(--color-accent)' : 'color-mix(in srgb, var(--color-border-warm) 50%, transparent)',
+            backgroundColor: uploadDrag ? 'color-mix(in srgb, var(--color-accent) 5%, transparent)' : 'color-mix(in srgb, var(--color-surface-warm) 20%, transparent)',
+          }}
           onDragEnter={() => setUploadDrag(true)}
           onDragLeave={() => setUploadDrag(false)}
           onDragOver={(e) => e.preventDefault()}
@@ -65,77 +70,85 @@ export default function ScheduleTab({
             if (file) onFileDropped(file)
           }}
         >
-          <label htmlFor="schedule-csv-input" className="sr-only">Schedule CSV file</label>
+          <label htmlFor="schedule-csv-input" className="visually-hidden">Schedule CSV file</label>
           <input
             id="schedule-csv-input"
             ref={fileInputRef}
             type="file"
             accept=".csv,text/csv"
-            className="hidden"
+            className="d-none"
             onChange={onFileSelected}
           />
-          <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-surface-warm/50 mb-4">
-            <Upload className="h-6 w-6 text-accent" />
+          <div className="d-flex align-items-center justify-content-center rounded-3 bg-primary-subtle mb-4" style={{ width: 56, height: 56 }}>
+            <Upload size={24} className="text-primary" />
           </div>
-          <p className="text-sm font-medium text-deep-50 mb-1">Drop your schedule CSV here</p>
-          <p className="text-[11px] text-deep-400 text-center max-w-xs mb-4">
+          <p className="small fw-medium mb-1" style={{ color: 'var(--color-deep-50)' }}>Drop your schedule CSV here</p>
+          <p className="text-center mb-4" style={{ fontSize: '11px', color: 'var(--color-deep-400)', maxWidth: '20rem' }}>
             Columns: Title, Type, Date (YYYY-MM-DD), Start Time, End Time, Location, Description. Imported events appear on every user&apos;s Institutional Calendar.
           </p>
-          <div className="flex gap-2 mb-4">
-            <span className="tag-pill text-[9px] bg-accent/10 text-accent-light border border-accent/20">CSV</span>
+          <div className="d-flex gap-2 mb-4">
+            <Pill color="coral" size="sm" uppercase>CSV</Pill>
           </div>
-          <button
+          <Button
+            color="primary"
+            size="sm"
+            iconLeading={importing ? Loader2 : Upload}
             onClick={() => fileInputRef.current?.click()}
-            disabled={importing}
-            className="btn btn-primary text-xs py-2.5 px-6 disabled:opacity-60"
+            isDisabled={importing}
           >
-            {importing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
             {importing ? 'Importing…' : 'Choose CSV File to Upload'}
-          </button>
+          </Button>
         </div>
 
         {/* Import result */}
         {importResult && (
-          <div className="mt-4 rounded-xl border border-border-cream p-4" role="status" aria-live="polite">
-            <div className="flex items-center gap-2 mb-2">
+          <div className="mt-4 rounded-3 border p-3" style={{ borderColor: 'var(--color-border-cream)' }} role="status" aria-live="polite">
+            <div className="d-flex align-items-center gap-2 mb-2">
               {importResult.imported > 0
-                ? <CheckCircle2 className="h-4 w-4 text-emerald shrink-0" />
-                : <AlertCircle className="h-4 w-4 text-amber shrink-0" />}
-              <span className="text-xs font-bold text-deep-50">
+                ? <CheckCircle2 size={16} className="text-success flex-shrink-0" />
+                : <AlertCircle size={16} className="text-warning flex-shrink-0" />}
+              <span className="small fw-bold" style={{ color: 'var(--color-deep-50)' }}>
                 {importResult.fileName}: {importResult.imported} imported, {importResult.errors.length} skipped
               </span>
             </div>
             {importResult.errors.length > 0 && (
-              <ul className="space-y-1 pl-6 list-disc">
+              <ul className="mb-0 ps-4">
                 {importResult.errors.map((err, i) => (
-                  <li key={i} className="text-[11px] text-deep-400">{err}</li>
+                  <li key={i} style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>{err}</li>
                 ))}
               </ul>
             )}
           </div>
         )}
-      </div>
+      </Card>
 
       {/* Recently Added Events */}
-      <div className="grid grid-cols-1 gap-5">
-        <div className="glass-card p-5">
-          <h3 className="text-sm font-bold text-deep-50 mb-4">Recently Added Events</h3>
+      <div className="row g-4">
+        <div className="col-12">
+        <Card>
+          <h3 className="small fw-bold mb-4" style={{ color: 'var(--color-deep-50)' }}>Recently Added Events</h3>
           {recentEvents.length === 0 ? (
-            <p className="text-xs text-deep-400">No institutional events yet. Upload a CSV to add them.</p>
+            <div className="border border-dashed rounded-3 p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
+              <CalendarDays size={24} className="d-block mx-auto mb-2" style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
+              <p className="mb-3" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-400)' }}>No institutional events yet. Upload a CSV to publish them to every calendar.</p>
+              <Button color="tertiary" size="sm" iconLeading={Upload} onClick={() => fileInputRef.current?.click()} isDisabled={importing}>
+                Choose CSV File
+              </Button>
+            </div>
           ) : (
-            <div className="space-y-2">
+            <div className="d-flex flex-column gap-2">
               {recentEvents.map((ev) => (
                 <div
                   key={ev.id}
-                  className="flex items-center gap-3 px-3 py-3 rounded-lg hover:bg-accent/2 transition-colors"
+                  className="d-flex align-items-center gap-3 px-3 py-3 rounded-2"
                 >
-                  <CalendarDays className="h-5 w-5 text-deep-400 shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <span className="text-xs font-medium text-deep-50">{ev.title}</span>
-                    <div className="flex items-center gap-3 mt-0.5">
-                      <span className="text-[10px] text-deep-400">{formatDate(ev.event_date)}</span>
+                  <CalendarDays size={20} className="flex-shrink-0" style={{ color: 'var(--color-deep-400)' }} />
+                  <div className="flex-grow-1" style={{ minWidth: 0 }}>
+                    <span className="small fw-medium" style={{ color: 'var(--color-deep-50)' }}>{ev.title}</span>
+                    <div className="d-flex align-items-center gap-3 mt-1">
+                      <span style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{formatDate(ev.event_date)}</span>
                       {ev.created_at && (
-                        <span className="text-[10px] text-deep-400">Added {formatDateTime(ev.created_at)}</span>
+                        <span style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>Added {formatDateTime(ev.created_at)}</span>
                       )}
                     </div>
                   </div>
@@ -143,8 +156,8 @@ export default function ScheduleTab({
               ))}
             </div>
           )}
+        </Card>
         </div>
-
       </div>
     </div>
   )

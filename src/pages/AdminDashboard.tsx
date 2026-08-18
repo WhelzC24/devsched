@@ -182,25 +182,23 @@ export default function AdminDashboard() {
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="d-flex flex-column gap-5">
       {/* Top bar */}
-      {tab !== 'calendar' && (
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-2">
-            {(() => {
-              const current = tabs.find(t => t.id === tab)
-              if (!current) return null
-              const Icon = current.icon
-              return (
-                <>
-                  <Icon className="h-5 w-5 text-accent-light" />
-                  <h2 className="text-lg font-bold text-deep-50">{current.label}</h2>
-                </>
-              )
-            })()}
-          </div>
+      <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <div className="d-flex align-items-center gap-2">
+          {(() => {
+            const current = tabs.find(t => t.id === tab)
+            if (!current) return null
+            const Icon = current.icon
+            return (
+              <>
+                <Icon size={20} className="text-success" aria-hidden="true" />
+                <h2 className="fs-5 fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>{current.label}</h2>
+              </>
+            )
+          })()}
         </div>
-      )}
+      </div>
 
       {/* Tab content */}
       <TabTransition tabKey={tab}>

@@ -1,11 +1,15 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
-import { Calendar, Plus, Download } from 'lucide-react'
+import { Calendar, CalendarClock, Plus, Download, Clock, MapPin, RefreshCw } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Skeleton } from '../../components/Skeleton'
+import { Card } from '@/components/base/card/card'
+import { Pill } from '@/components/base/badges/pill'
+import { Button } from '@/components/base/buttons/button'
 
-const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+// Indexed by `Date.prototype.getDay()`, which is Sunday-based (0 = Sunday).
+const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const WEEKDAY_ORDER = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']
 
 type ScheduleEntry = {
@@ -65,7 +69,7 @@ export default function ScheduleTab() {
     async function loadSchedule() {
       try {
         // Fetch class-type events for the current week
-        const { data: classEvents } = await supabase
+        const { data: classEvents, error: classError } = await supabase
           .from('institutional_events')
           .select('*')
           .gte('event_date', week.mondayIso)
@@ -73,15 +77,17 @@ export default function ScheduleTab() {
           .eq('event_type', 'class')
           .order('event_date', { ascending: true })
           .order('start_time', { ascending: true })
+        if (classError) throw classError
 
         // Fetch upcoming deadline-type events
-        const { data: deadlineEvents } = await supabase
+        const { data: deadlineEvents, error: deadlineError } = await supabase
           .from('institutional_events')
           .select('*')
           .gte('event_date', week.todayIso)
           .eq('event_type', 'deadline')
           .order('event_date', { ascending: true })
           .limit(10)
+        if (deadlineError) throw deadlineError
 
         // Build schedule grouped by day of week
         const grouped: Record<string, ScheduleEntry[]> = {}
@@ -113,8 +119,11 @@ export default function ScheduleTab() {
           }))
           setDeadlines(mapped)
         }
+
+        if (refreshKey > 0) toast.success('Schedule refreshed')
       } catch (err) {
         console.error('Failed to load schedule:', err)
+        toast.error(refreshKey > 0 ? 'Failed to refresh schedule' : 'Failed to load schedule')
       } finally {
         setLoading(false)
       }
@@ -123,6 +132,11 @@ export default function ScheduleTab() {
   }, [refreshKey, week])
 
   function handleExportSchedule() {
+    const scheduledEntries = Object.values(scheduleData).flat()
+    if (scheduledEntries.length === 0) {
+      toast.info('No classes to export', { description: 'This week has no scheduled classes yet.' })
+      return
+    }
     const icsLines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//DevSched//Schedule//EN']
     for (const entries of Object.values(scheduleData)) {
       for (const entry of entries) {
@@ -145,120 +159,171 @@ export default function ScheduleTab() {
   }
 
   const weekLabel = week.label
+  const hasAnyClasses = WEEKDAY_ORDER.some(day => (scheduleData[day]?.length ?? 0) > 0)
 
   return (
-    <div className="space-y-5">
+    <div className="d-flex flex-column gap-4">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5">
-          <button onClick={() => { setLoading(true); setRefreshKey(k => k + 1); toast.success('Schedule refreshed') }} className="btn btn-ghost text-xs py-2 px-3">
-            <Calendar className="h-3.5 w-3.5" />
+      <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div className="d-flex align-items-center gap-2">
+          <Button
+            size="sm"
+            color="tertiary"
+            iconLeading={RefreshCw}
+            onClick={() => { setLoading(true); setRefreshKey(k => k + 1) }}
+          >
             This Week
-          </button>
-          <span className="tag-pill text-[10px] bg-accent/20 text-accent-light">{weekLabel}</span>
+          </Button>
+          <Pill color="gold" size="sm">{weekLabel}</Pill>
         </div>
-          <button onClick={() => navigate(`/calendar${search}`)} className="btn btn-primary text-xs py-2 px-3">
-            <Plus className="h-3.5 w-3.5" />
-            Add Schedule
-          </button>
+        <Button size="sm" color="primary" iconLeading={Plus} onClick={() => navigate(`/calendar${search}`)}>
+          Add Schedule
+        </Button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div className="row g-4">
         {/* Weekly schedule */}
-        <div className="lg:col-span-2 glass-card p-5">
-            <h3 className="text-sm font-bold text-deep-50 mb-4">Weekly Class Schedule</h3>
-          {loading ? (
-            <div className="space-y-4">
-              {WEEKDAY_ORDER.map((day) => (
-                <div key={day}>
-                  <Skeleton className="h-4 w-24 mb-2" />
-                  <div className="space-y-2">
-                    <Skeleton className="h-12 w-full rounded-lg" />
-                    <Skeleton className="h-12 w-full rounded-lg" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {WEEKDAY_ORDER.map((day) => (
-                <div key={day}>
-                  <h4 className="text-[11px] font-semibold text-accent-light uppercase tracking-wider mb-2">{day}</h4>
-                  {scheduleData[day]?.length > 0 ? (
-                    <div className="space-y-2">
-                      {scheduleData[day].map((item, i) => (
-                        <div key={i} className="flex items-center gap-4 p-3 rounded-lg bg-deep-600/20 hover:bg-deep-600/40 transition-colors">
-                          <div className="w-28 shrink-0 text-[10px] font-medium text-deep-200">{item.time}</div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs font-semibold text-deep-100">{item.course}</div>
-                            <div className="text-[10px] text-deep-400">{item.room} · {item.section}</div>
-                          </div>
-                          <span className="tag-pill text-[8px] bg-deep-600/30 text-deep-300">{item.section}</span>
-                        </div>
-                      ))}
+        <div className="col-12 col-lg-8">
+          <Card>
+            <h3 className="small fw-bold mb-4" style={{ color: 'var(--color-deep-50)' }}>Weekly Class Schedule</h3>
+            {loading ? (
+              <div className="d-flex flex-column gap-3">
+                {WEEKDAY_ORDER.map((day) => (
+                  <div key={day}>
+                    <Skeleton className="mb-2" style={{ height: 12, width: 96 }} />
+                    <div className="d-flex flex-column gap-2">
+                      <Skeleton style={{ height: 48, width: '100%' }} />
+                      <Skeleton style={{ height: 48, width: '100%' }} />
                     </div>
-                  ) : (
-                    <div className="py-3 text-[11px] text-deep-400 italic">No classes scheduled</div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
+                  </div>
+                ))}
+              </div>
+            ) : !hasAnyClasses ? (
+              <div className="rounded-3 border border-dashed p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
+                <CalendarClock className="mb-3" size={32} style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
+                <p className="small fw-semibold mb-0" style={{ color: 'var(--color-deep-100)' }}>No classes scheduled this week</p>
+                <p className="mt-1 mb-3" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>
+                  Class sessions added to the academic calendar appear here, Monday through Friday.
+                </p>
+                <Button size="sm" color="primary" iconLeading={Plus} onClick={() => navigate(`/calendar${search}`)}>
+                  Add Schedule
+                </Button>
+              </div>
+            ) : (
+              <div className="d-flex flex-column gap-4">
+                {WEEKDAY_ORDER.map((day) => (
+                  <div key={day}>
+                    <h4 className="fw-semibold text-uppercase mb-2" style={{ fontSize: 'var(--text-2xs)', letterSpacing: '0.12em', color: 'var(--color-gold-dark)' }}>{day}</h4>
+                    {scheduleData[day]?.length > 0 ? (
+                      <div className="d-flex flex-column gap-2">
+                        {scheduleData[day].map((item, i) => (
+                          <div
+                            key={i}
+                            className="d-flex align-items-center gap-3 rounded-2 border px-3 py-3"
+                            style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 40%, transparent)' }}
+                          >
+                            <div className="d-flex flex-shrink-0 align-items-center gap-1 fw-semibold" style={{ width: 112, fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>
+                              <Clock size={12} className="flex-shrink-0" aria-hidden="true" />
+                              {item.time}
+                            </div>
+                            <div className="flex-grow-1" style={{ minWidth: 0 }}>
+                              <div className="text-truncate fw-semibold" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-100)' }}>{item.course}</div>
+                              <div className="mt-1 d-flex align-items-center gap-1" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>
+                                <MapPin size={10} className="flex-shrink-0" aria-hidden="true" />
+                                {item.room}
+                              </div>
+                            </div>
+                            <Pill color="gold" size="sm">{item.section}</Pill>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="rounded-2 border border-dashed px-3 py-3" style={{ fontSize: 'var(--text-2xs)', borderColor: 'var(--color-border-warm)', color: 'var(--color-deep-400)' }}>
+                        No classes scheduled
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
         </div>
 
         {/* Sidebar: Upcoming deadlines + quick actions */}
-        <div className="space-y-4">
+        <div className="col-12 col-lg-4 d-flex flex-column gap-4">
           {/* Upcoming deadlines */}
-          <div className="glass-card p-5">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-bold text-deep-50">Upcoming Deadlines</h3>
+          <Card>
+            <div className="d-flex align-items-center justify-content-between mb-3">
+              <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Upcoming Deadlines</h3>
               {deadlines.length > 0 && (
-                <span className="tag-pill text-[8px] bg-rose/15 text-rose">{deadlines.length} upcoming</span>
+                <Pill color="warning" size="sm">{deadlines.length} upcoming</Pill>
               )}
             </div>
             {loading ? (
-              <div className="space-y-2">
-                <Skeleton className="h-16 w-full rounded-lg" />
-                <Skeleton className="h-16 w-full rounded-lg" />
-                <Skeleton className="h-16 w-full rounded-lg" />
+              <div className="d-flex flex-column gap-2">
+                <Skeleton style={{ height: 64, width: '100%' }} />
+                <Skeleton style={{ height: 64, width: '100%' }} />
+                <Skeleton style={{ height: 64, width: '100%' }} />
               </div>
             ) : deadlines.length === 0 ? (
-              <div className="text-center py-6 text-deep-400 text-xs">No upcoming deadlines.</div>
+              <div className="rounded-3 border border-dashed p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
+                <CalendarClock className="mb-3" size={28} style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
+                <p className="small fw-semibold mb-0" style={{ color: 'var(--color-deep-100)' }}>No upcoming deadlines</p>
+                <p className="mt-1 mb-3" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>
+                  Deadline events on the academic calendar will be listed here.
+                </p>
+                <Button size="sm" color="secondary" iconLeading={Calendar} onClick={() => navigate(`/calendar${search}`)}>
+                  Open Calendar
+                </Button>
+              </div>
             ) : (
-              <div className="space-y-3">
+              <div className="d-flex flex-column gap-3">
                 {deadlines.map((d, i) => (
-                  <div key={i} className="p-3 rounded-lg bg-deep-600/20">
-                    <div className="flex items-center justify-between mb-0.5">
-                      <span className="text-xs font-medium text-deep-100">{d.title}</span>
-                      <span className="text-[10px] text-rose font-medium">{d.date}</span>
+                  <div key={i} className="rounded-2 border px-3 py-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 40%, transparent)' }}>
+                    <div className="d-flex align-items-center justify-content-between gap-2 mb-1">
+                      <span className="text-truncate fw-semibold" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-100)' }}>{d.title}</span>
+                      <span className="flex-shrink-0 fw-semibold" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-amber-dark)' }}>{d.date}</span>
                     </div>
-                    <p className="text-[10px] text-deep-400">{d.course}</p>
-                    <div className="flex items-center justify-between mt-1.5">
-                      <span className="text-[9px] text-deep-400">{d.submissions} submitted</span>
-                      <button onClick={() => navigate(`/calendar${search}`)} className="text-[9px] text-accent-light hover:text-accent">View</button>
+                    <p className="mb-0" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>{d.course}</p>
+                    <div className="d-flex align-items-center justify-content-between mt-2">
+                      <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>{d.submissions} submitted</span>
+                      <button
+                        onClick={() => navigate(`/calendar${search}`)}
+                        aria-label={`View ${d.title} on the calendar`}
+                        className="btn btn-link p-0 fw-semibold text-decoration-none"
+                        style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-accent)' }}
+                      >
+                        View
+                      </button>
                     </div>
                   </div>
                 ))}
               </div>
             )}
-          </div>
+          </Card>
 
           {/* Quick actions */}
-          <div className="glass-card p-5">
-            <h3 className="text-sm font-bold text-deep-50 mb-3">Quick Actions</h3>
-            <div className="space-y-2">
+          <Card>
+            <h3 className="small fw-bold mb-3" style={{ color: 'var(--color-deep-50)' }}>Quick Actions</h3>
+            <div className="d-flex flex-column gap-1">
               {[
                 { icon: Plus, label: 'Schedule Make-up Class', action: () => navigate(`/calendar${search}`) },
                 { icon: Calendar, label: 'View Full Calendar', action: () => navigate(`/calendar${search}`) },
                 { icon: Download, label: 'Export Schedule', action: handleExportSchedule },
               ].map((action, i) => (
-                <button key={i} onClick={action.action} className="flex w-full items-center gap-3 p-2.5 rounded-lg text-xs text-deep-200 hover:text-deep-50 hover:bg-accent/5 transition-colors">
-                  <action.icon className="h-3.5 w-3.5 text-deep-400" />
+                <Button
+                  key={i}
+                  size="sm"
+                  color="tertiary"
+                  iconLeading={action.icon}
+                  onClick={action.action}
+                  className="w-100 justify-content-start px-2"
+                >
                   {action.label}
-                </button>
+                </Button>
               ))}
             </div>
-          </div>
+          </Card>
         </div>
       </div>
     </div>

@@ -1,11 +1,38 @@
 import { useState, useEffect, useMemo } from 'react'
-import { UserCheck, BookOpen, Settings, Download, Search, Users as UsersIcon } from 'lucide-react'
+import { UserCheck, BookOpen, Settings, Download, Search, Users as UsersIcon, ChevronUp, ChevronDown } from 'lucide-react'
 import { toast } from 'sonner'
+import { Card } from '@/components/base/card/card'
+import { Pill } from '@/components/base/badges/pill'
+import { Button } from '@/components/base/buttons/button'
+import { Input } from '@/components/base/input/input'
 import { supabase } from '../../lib/supabase'
 import { getAdminProfiles, type DecryptedProfile } from '../../lib/profilePii'
-import { DataGrid, type GridColDef } from '@mui/x-data-grid'
+import {
+  useLegacyTable as useReactTable,
+  getCoreRowModel,
+  getPaginationRowModel,
+  type LegacyColumnDef as ColumnDef,
+} from '@tanstack/react-table/legacy'
+import { flexRender } from '@tanstack/react-table'
+import { Table } from '../../components/application/table/table'
+import { Pagination } from '../../components/application/pagination/pagination'
 
 type ProfileRow = DecryptedProfile
+type SortState = { column: string; direction: 'asc' | 'desc' } | null
+
+function departmentLabel(u: ProfileRow) {
+  return [u.department, u.role === 'student' ? u.year_level : null].filter(Boolean).join(' · ')
+}
+
+function sortValue(row: ProfileRow, column: string): string {
+  switch (column) {
+    case 'full_name': return row.full_name || ''
+    case 'email': return row.email || ''
+    case 'role': return row.role || ''
+    case 'department': return departmentLabel(row) || ''
+    default: return ''
+  }
+}
 
 export default function UsersTab() {
   const [users, setUsers] = useState<ProfileRow[]>([])
@@ -14,9 +41,11 @@ export default function UsersTab() {
 
   useEffect(() => {
     getAdminProfiles().then(data => setUsers(data as ProfileRow[])).catch(() => setUsers([]))
-    supabase.from('profiles').select('role', { count: 'exact', head: true }).eq('role', 'student').then(({ count }) => setCounts(c => ({ ...c, students: count ?? 0 })))
-    supabase.from('profiles').select('role', { count: 'exact', head: true }).eq('role', 'instructor').then(({ count }) => setCounts(c => ({ ...c, instructors: count ?? 0 })))
-    supabase.from('profiles').select('role', { count: 'exact', head: true }).eq('role', 'admin').then(({ count }) => setCounts(c => ({ ...c, admins: count ?? 0 })))
+    // Counted with GETs (`.limit(1)`) rather than HEAD requests: PostgREST answers a HEAD with
+    // count headers and no body, which Chrome then logs as `net::ERR_ABORTED` on every load.
+    supabase.from('profiles').select('role', { count: 'exact' }).eq('role', 'student').limit(1).then(({ count }) => setCounts(c => ({ ...c, students: count ?? 0 })))
+    supabase.from('profiles').select('role', { count: 'exact' }).eq('role', 'instructor').limit(1).then(({ count }) => setCounts(c => ({ ...c, instructors: count ?? 0 })))
+    supabase.from('profiles').select('role', { count: 'exact' }).eq('role', 'admin').limit(1).then(({ count }) => setCounts(c => ({ ...c, admins: count ?? 0 })))
   }, [])
 
   const filtered = users.filter(u =>
@@ -26,9 +55,6 @@ export default function UsersTab() {
     u.role?.toLowerCase().includes(searchQuery.toLowerCase())
   )
 
-  function departmentLabel(u: ProfileRow) {
-    return [u.department, u.role === 'student' ? u.year_level : null].filter(Boolean).join(' · ')
-  }
 
   function csvRow(values: Array<string | null | undefined>) {
     return values.map(v => `"${(v || '').replace(/"/g, '""')}"`).join(',')
@@ -45,105 +71,167 @@ export default function UsersTab() {
     toast.success('Exported', { description: `${users.length} user records.` })
   }
 
-  function roleBadge(role: string) {
-    return role === 'admin' ? 'bg-rose/15 text-rose'
-      : role === 'instructor' ? 'bg-accent-light/15 text-accent-light'
-      : 'bg-emerald/15 text-emerald'
-  }
-
-  const columns: GridColDef<ProfileRow>[] = useMemo(() => [
+  const columns = useMemo<ColumnDef<ProfileRow>[]>(() => [
     {
-      field: 'full_name',
-      headerName: 'Name',
-      flex: 1,
-      minWidth: 160,
-      renderCell: (params) => <span className="font-medium text-deep-50 text-xs">{params.value || '—'}</span>,
+      accessorKey: 'full_name',
+      header: 'Name',
+      cell: ({ getValue }) => <span className="fw-medium" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-50)' }}>{getValue<string | null>() || '—'}</span>,
     },
     {
-      field: 'email',
-      headerName: 'Email',
-      flex: 1.2,
-      minWidth: 200,
-      renderCell: (params) => <span className="text-deep-400 text-[11px]">{params.value || '—'}</span>,
+      accessorKey: 'email',
+      header: 'Email',
+      cell: ({ getValue }) => <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>{getValue<string | null>() || '—'}</span>,
     },
     {
-      field: 'role',
-      headerName: 'Role',
-      width: 130,
-      renderCell: (params) => {
-        const role = (params.value as string) || 'student'
-        return (
-          <span className={`tag-pill text-[8px] ${roleBadge(role)}`}>
-            {role.charAt(0).toUpperCase() + role.slice(1)}
-          </span>
-        )
+      accessorKey: 'role',
+      header: 'Role',
+      cell: ({ getValue }) => {
+        const role = getValue<string | null>() || 'student'
+        const color = role === 'admin' ? 'success' : role === 'instructor' ? 'gold' : 'coral'
+        return <Pill color={color} size="sm" uppercase>{role}</Pill>
       },
     },
     {
-      field: 'department',
-      headerName: 'Department',
-      flex: 1,
-      minWidth: 160,
-      valueGetter: (_value, row) => departmentLabel(row) || '—',
-      renderCell: (params) => <span className="text-deep-400 text-[11px]">{params.value as string}</span>,
+      id: 'department',
+      header: 'Department',
+      accessorFn: (row) => departmentLabel(row) || '—',
+      cell: ({ getValue }) => <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>{getValue<string>()}</span>,
     },
   ], [])
+
+  const [sortState, setSortState] = useState<SortState>(null)
+
+
+  const sortedFiltered = useMemo(() => {
+    if (!sortState) return filtered
+    const { column, direction } = sortState
+    const sorted = [...filtered].sort((a, b) => sortValue(a, column).localeCompare(sortValue(b, column), undefined, { numeric: true, sensitivity: 'base' }))
+    return direction === 'desc' ? sorted.reverse() : sorted
+  }, [filtered, sortState])
+
+  function toggleSort(column: string) {
+    setSortState(prev => (prev?.column === column ? (prev.direction === 'asc' ? { column, direction: 'desc' } : null) : { column, direction: 'asc' }))
+  }
+
+  const table = useReactTable({
+    data: sortedFiltered,
+    columns,
+    getRowId: (row) => row.id,
+    getCoreRowModel: getCoreRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    initialState: { pagination: { pageSize: 25, pageIndex: 0 } },
+  })
+
+  const { pageIndex, pageSize } = table.getState().pagination
+  const pageRangeStart = filtered.length === 0 ? 0 : pageIndex * pageSize + 1
+  const pageRangeEnd = Math.min((pageIndex + 1) * pageSize, filtered.length)
 
   const totalUsers = counts.students + counts.instructors + counts.admins
 
   return (
-    <div className="space-y-5">
+    <div className="d-flex flex-column gap-5">
       {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="row g-3">
         {[
-          { icon: UsersIcon, value: String(totalUsers), label: 'Total Users', sub: 'Registered', color: 'text-accent', bg: 'bg-accent/10' },
-          { icon: UserCheck, value: String(counts.students), label: 'Students', sub: 'Enrolled', color: 'text-emerald', bg: 'bg-emerald/10' },
-          { icon: BookOpen, value: String(counts.instructors), label: 'Instructors', sub: 'Faculty', color: 'text-accent-light', bg: 'bg-accent-light/10' },
-          { icon: Settings, value: String(counts.admins), label: 'Admins', sub: 'System', color: 'text-rose', bg: 'bg-rose/10' },
+          { icon: UsersIcon, value: String(totalUsers), label: 'Total Users', sub: 'Registered', color: 'text-primary', bg: 'bg-primary-subtle' },
+          { icon: UserCheck, value: String(counts.students), label: 'Students', sub: 'Enrolled', color: 'text-success', bg: 'bg-success-subtle' },
+          // `.bg-purple` and `.text-purple` resolve to the same token in dark mode, so the brand
+          // purple tile needs a mixed-down surface instead of the solid fill.
+          { icon: BookOpen, value: String(counts.instructors), label: 'Instructors', sub: 'Faculty', color: 'text-purple', bg: '', bgStyle: { backgroundColor: 'color-mix(in srgb, var(--color-purple) 22%, transparent)' } },
+          { icon: Settings, value: String(counts.admins), label: 'Admins', sub: 'System', color: 'text-info-emphasis', bg: 'bg-info-subtle' },
         ].map((s, i) => (
-          <div key={i} className="stat-card">
-            <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${s.bg}`}>
-              <s.icon className={`h-[18px] w-[18px] ${s.color}`} />
-            </div>
-            <div className="text-2xl font-bold text-deep-50 mt-3 mb-0.5">{s.value}</div>
-            <div className="text-[11px] text-deep-300">{s.label}</div>
-            <div className="text-[10px] text-deep-400 mt-1">{s.sub}</div>
+          <div key={i} className="col-6 col-lg-3">
+            <Card>
+              <div className={`d-flex align-items-center justify-content-center rounded-3 ${s.bg}`} style={{ width: '2.25rem', height: '2.25rem', ...s.bgStyle }}>
+                <s.icon size={18} className={s.color} />
+              </div>
+              <div className="fs-4 fw-bold mt-3 mb-1" style={{ color: 'var(--color-deep-50)' }}>{s.value}</div>
+              <div style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>{s.label}</div>
+              <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{s.sub}</div>
+            </Card>
           </div>
         ))}
       </div>
 
       {/* User table */}
-      <div className="glass-card p-5">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-bold text-deep-50">User Directory</h3>
-          <button onClick={exportList} className="text-xs text-accent-light hover:text-accent font-medium">
-            <Download className="h-3.5 w-3.5 inline mr-0.5" />
+      <Card>
+        <div className="d-flex align-items-center justify-content-between mb-4">
+          <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>User Directory</h3>
+          <Button color="tertiary" size="sm" iconLeading={Download} onClick={exportList}>
             Export CSV
-          </button>
+          </Button>
         </div>
 
-        <div className="relative mb-4 max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-deep-400" />
-          <input className="input-field pl-9 py-2 text-xs w-full" placeholder="Search users..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+        <div className="mb-4" style={{ maxWidth: '20rem' }}>
+          <Input icon={Search} placeholder="Search users..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
         </div>
 
-        <div style={{ height: 480, width: '100%' }}>
-          <DataGrid
-            rows={filtered}
-            columns={columns}
-            getRowId={(row) => row.id}
-            disableRowSelectionOnClick
-            density="compact"
-            initialState={{ pagination: { paginationModel: { pageSize: 25 } } }}
-            pageSizeOptions={[10, 25, 50, 100]}
-            slots={{
-              noRowsOverlay: () => (
-                <div className="flex h-full items-center justify-center text-xs text-deep-400">No users found.</div>
-              ),
-            }}
-          />
-        </div>
-      </div>
+        {filtered.length === 0 ? (
+          <div
+            className="border border-dashed rounded-3 p-4 text-center"
+            style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}
+          >
+            <UsersIcon size={24} className="d-block mx-auto mb-2" style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
+            <p className="mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-400)' }}>
+              {searchQuery ? `No users match “${searchQuery}”.` : 'No accounts have been registered on this campus yet.'}
+            </p>
+            {searchQuery && (
+              <Button color="tertiary" size="sm" className="mt-3" onClick={() => setSearchQuery('')}>
+                Clear search
+              </Button>
+            )}
+          </div>
+        ) : (
+          <>
+            <Table aria-label="User directory">
+              <Table.Header>
+                {table.getHeaderGroups()[0].headers.map((header) => {
+                  const columnId = header.column.id
+                  const canSort = header.column.getCanSort()
+                  const isSorted = sortState?.column === columnId
+                  const headerLabel = header.column.columnDef.header as string
+                  return (
+                    <Table.Head
+                      key={header.id}
+                      aria-sort={isSorted ? (sortState!.direction === 'asc' ? 'ascending' : 'descending') : canSort ? 'none' : undefined}
+                    >
+                      {canSort ? (
+                        <button
+                          type="button"
+                          onClick={() => toggleSort(columnId)}
+                          aria-label={`Sort by ${headerLabel}`}
+                          className="btn btn-link border-0 p-0 text-decoration-none d-inline-flex align-items-center gap-1"
+                          style={{ font: 'inherit', letterSpacing: 'inherit', color: 'inherit' }}
+                        >
+                          {headerLabel}
+                          {isSorted && (sortState!.direction === 'asc' ? <ChevronUp size={12} aria-hidden="true" /> : <ChevronDown size={12} aria-hidden="true" />)}
+                        </button>
+                      ) : (
+                        <span className="d-inline-flex align-items-center gap-1">{headerLabel}</span>
+                      )}
+                    </Table.Head>
+                  )
+                })}
+              </Table.Header>
+              <Table.Body>
+                {table.getRowModel().rows.map((row) => (
+                  <Table.Row key={row.id}>
+                    {row.getVisibleCells().map((cell) => (
+                      <Table.Cell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</Table.Cell>
+                    ))}
+                  </Table.Row>
+                ))}
+              </Table.Body>
+            </Table>
+            <Pagination
+              page={pageIndex + 1}
+              pageCount={table.getPageCount()}
+              onPageChange={(next) => table.setPageIndex(next - 1)}
+              label={`Showing ${pageRangeStart}–${pageRangeEnd} of ${filtered.length} users`}
+            />
+          </>
+        )}
+      </Card>
     </div>
   )
 }

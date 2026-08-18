@@ -1,0 +1,518 @@
+// ═══════════════════════════════════════════════════════════════════
+// DevSched — global stylesheet (Bootstrap 5)
+//
+// Warm off-white canvas, near-black ink, and a playful coral / purple /
+// gold brand trio on a single rounded geometric sans (Kodchasan) for
+// both display and body copy, with mono reserved for course codes/IDs
+// (Source Code Pro). Built on plain Bootstrap 5 — no Tailwind, no
+// react-aria-components — so every class here is either a stock
+// Bootstrap utility/component class or a small hand-written rule for
+// something Bootstrap doesn't ship (brand accents beyond its 8 theme
+// colors, the deep-* text/surface scale, the ambient background).
+// ═══════════════════════════════════════════════════════════════════
+
+@import "./styles/bootstrap-overrides";
+@import "bootstrap/scss/bootstrap";
+
+// ── Brand & surface tokens (things Bootstrap's own variables don't
+//    model) — plain CSS custom properties, swapped per data-bs-theme
+//    the same way Bootstrap swaps its own --bs-* variables. ──────────
+:root,
+[data-bs-theme="light"] {
+  --color-canvas: #f7f7f5;
+  --color-surface: #ffffff;
+  --color-surface-warm: #efeee9;
+
+  // deep-* — light-to-dark text/surface scale (post-v2 compat naming:
+  // deep-900 = lightest/background, deep-50 = darkest/ink)
+  --color-deep-900: #f7f7f5;
+  --color-deep-800: #ffffff;
+  --color-deep-700: #efeee9;
+  --color-deep-600: #ded9d0;
+  --color-deep-500: #c7c0b3;
+  --color-deep-400: #766c5f;
+  --color-deep-300: #5c554b;
+  --color-deep-200: #362f28;
+  --color-deep-100: #221f1a;
+  --color-deep-50: #151313;
+
+  --color-ink: #151313; // always-dark surface (icon rail, sidebar), independent of theme
+
+  --color-accent: #ff5734;
+  --color-accent-light: #ff8f73;
+  --color-accent-dark: #c23417;
+
+  --color-purple: #be94f5;
+  --color-purple-dark: #7c3fd9;
+
+  --color-gold: #fccc42;
+  --color-gold-dark: #8a6608;
+
+  --color-rose: #e5484d;
+  --color-rose-dark: #c22a3e;
+  --color-cyan: #3b7cf6;
+  --color-emerald: #1f9d55;
+  --color-emerald-dark: #15803d;
+  --color-amber: #e8920a;
+  --color-amber-dark: #96590a;
+
+  --color-border-cream: #e9e4da;
+  --color-border-warm: #d8cfbd;
+
+  // ── Typography ──────────────────────────────────────────────────────
+  // `--font-display` was referenced by 18 headings across 5 pages but never
+  // defined, so every one silently inherited the body stack. Both tiers
+  // deliberately resolve to the same Kodchasan stack (the brand uses one face
+  // for display and body) — declaring them separately keeps the intent legible
+  // and gives a single lever if a display face is ever introduced.
+  --font-display: "Kodchasan", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-body: "Kodchasan", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: "Source Code Pro", ui-monospace, "JetBrains Mono", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+
+  // Sub-`small` type scale. The app had been hand-rolling these inline as a
+  // drift of ad-hoc values (0.625/0.65/0.6875/0.7/0.75rem and bare `11px`),
+  // which is the main reason small labels look inconsistent between screens.
+  --text-2xs: 0.6875rem; // 11px — dense table meta, timestamps
+  --text-xs: 0.75rem; //   12px — secondary labels, hints
+  --text-sm: 0.8125rem; // 13px — matches $small-font-size
+
+  // Display tracking: large rounded type needs negative tracking to stop it
+  // reading loose; small caps labels need positive tracking to stay legible.
+  --tracking-display: -0.02em;
+  --tracking-label: 0.06em;
+
+  // Crisp top highlight for raised surfaces — the "machined edge" that reads as
+  // considered rather than flat. Inverted (and much weaker) in dark mode below.
+  --edge-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+
+  --ease-devsched: cubic-bezier(0.2, 0, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-bs-theme="dark"] {
+  color-scheme: dark;
+
+  --color-canvas: #151313;
+  --color-surface: #221f1a;
+  --color-surface-warm: #2a2724;
+
+  --color-deep-900: #151313;
+  --color-deep-800: #221f1a;
+  --color-deep-700: #2a2724;
+  --color-deep-600: #3a352e;
+  --color-deep-500: #4d4740;
+  --color-deep-400: #a89d8c;
+  --color-deep-300: #cbc2b3;
+  --color-deep-200: #e5e0d5;
+  --color-deep-100: #f0ece3;
+  --color-deep-50: #f7f7f5;
+
+  --color-accent: #ff7a5c;
+  --color-accent-light: #ffab94;
+  --color-accent-dark: #c23417;
+
+  --color-purple: #cdb0f8;
+  --color-purple-dark: #9b6ef0;
+
+  --color-gold: #fdd873;
+  --color-gold-dark: #a3790a;
+
+  --color-rose: #ff8992;
+  --color-rose-dark: #ff8992;
+  --color-cyan: #8fb4ff;
+  --color-emerald: #5ee08a;
+  --color-emerald-dark: #5ee08a;
+  --color-amber: #ffc94d;
+  --color-amber-dark: #ffc94d;
+
+  // Borders must step *lighter* than the surface on dark, the mirror of how
+  // they step darker on light (#ffffff surface → #e9e4da hairline). The old
+  // value here was #2a2724 — byte-identical to --color-surface-warm and only
+  // ~8/255 off --color-surface (#221f1a), so every hairline silently vanished
+  // in dark mode and nested surfaces dissolved into their parent card.
+  --color-border-cream: #332f28;
+  --color-border-warm: #443e35;
+
+  // A white inner highlight is wrong on dark surfaces — it reads as a seam.
+  // Keep the same "machined edge" cue at a fraction of the strength.
+  --edge-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+// ── Brand-color utility classes (gold/purple sit outside Bootstrap's
+//    8 default theme colors, so they get plain utility classes instead
+//    of the full .btn-gold/.text-gold auto-generated family). ────────
+.text-gold { color: var(--color-gold-dark); }
+.bg-gold { background-color: var(--color-gold); }
+.text-purple { color: var(--color-purple-dark); }
+.bg-purple { background-color: var(--color-purple); }
+[data-bs-theme="dark"] .text-gold { color: var(--color-gold); }
+[data-bs-theme="dark"] .text-purple { color: var(--color-purple); }
+// Bootstrap generates `.text-bg-light` from `$theme-colors` and ships no dark variant
+// (`_variables-dark.scss` has no `$light-dark`), so the default `Pill color="neutral"`
+// and every `Pill dot` would render as a near-white chip on a dark card without this.
+[data-bs-theme="dark"] .text-bg-light {
+  color: var(--color-deep-100) !important;
+  background-color: var(--color-surface-warm) !important;
+}
+
+// ── Card surface elevation ────────────────────────────────────────────
+// `Card` sets NO shadow-related inline style; it just wears `.card-surface`.
+// The `var(--card-elevation, …)` fallback is load-bearing: it supplies the
+// resting elevation without any inline declaration, which is what lets the
+// `:hover` rule below swap the variable and actually escalate. (Setting the
+// variable inline instead would lose to the hover rule by the same specificity
+// mechanism that made the old `box-shadow` hover rule dead.)
+.card-surface {
+  box-shadow: var(--edge-highlight), var(--card-elevation, var(--bs-box-shadow));
+}
+
+// ── Interactive card lift (Card's `interactive` prop — no Bootstrap
+//    hover/press utility exists for this, so it's one hand-written rule). ──
+.card-interactive {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+// `hover`/`pointer: fine` gate keeps the lift a mouse-only affordance — without it, touch
+// taps leave the card visually "stuck" lifted since touchscreens have no real hover state.
+@media (hover: hover) and (pointer: fine) {
+  .card-interactive:hover {
+    transform: translateY(-2px);
+    --card-elevation: var(--bs-box-shadow-lg);
+  }
+}
+.card-interactive:active {
+  transform: scale(0.99);
+}
+
+// ── Button press feedback (Bootstrap ships no active-state transform). The
+//    colour/background/border/box-shadow legs replicate Bootstrap's own
+//    `$btn-transition` — this rule sits after the Bootstrap import at equal
+//    specificity, so omitting them would silently delete every button's hover easing. ──
+.btn {
+  transition:
+    color 0.15s ease-in-out,
+    background-color 0.15s ease-in-out,
+    border-color 0.15s ease-in-out,
+    box-shadow 0.15s ease-in-out,
+    transform 120ms ease-out;
+}
+.btn:active:not(:disabled):not(.disabled) {
+  transform: scale(0.97);
+}
+
+// ── Pointer cursor (Bootstrap 5 ships no cursor utilities, so the
+//    `cursor-pointer` class Card applies for its clickable variant was a
+//    no-op — clickable cards showed a text caret instead of a hand). ──
+.cursor-pointer {
+  cursor: pointer;
+}
+
+// ── Ghost/tertiary button hover fill (DESIGN.md's `--color-surface-warm`
+//    "hover fills" token). Scoped to `:not(.p-0)` so the p-0 link-color/
+//    link-gray/link-destructive variants stay chromeless as intended. ──
+.btn-link:not(.p-0):hover,
+.btn-link:not(.p-0):focus-visible {
+  background-color: var(--color-surface-warm);
+  border-radius: var(--bs-border-radius);
+}
+
+// Dark-chrome surfaces (top navbar, mobile offcanvas) hold white-on-ink controls
+// that would vanish against the cream fill above, so they get a light wash instead.
+// Equal specificity to the rule above, declared later — source order wins.
+.navbar .btn-link:hover,
+.navbar .btn-link:focus-visible,
+.offcanvas .btn-link:hover,
+.offcanvas .btn-link:focus-visible {
+  background-color: rgba(255, 255, 255, 0.12);
+  border-radius: var(--bs-border-radius);
+}
+
+// ── Sidebar / offcanvas nav-link hover ────────────────────────────────
+// Inactive rows carry `text-white-50`, which Bootstrap emits with `!important`,
+// so Bootstrap's own `.nav-link:hover` colour rule is dead — inactive rows had
+// literally no hover feedback. A translucent white wash plus a full-opacity
+// label is the affordance; both need `!important` to beat `.text-white-50`.
+.bg-dark .nav-link:not(.active):hover,
+.bg-dark .nav-link:not(.active):focus-visible {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #fff !important;
+}
+
+// ── Academic calendar day cells ───────────────────────────────────────
+// `.calendar-day-cell` and `.calendar-add-btn` were referenced by
+// AcademicCalendar.tsx but defined nowhere, so day cells had no hover feedback
+// and the per-day "add task" button — clearly meant to be hover-revealed —
+// rendered permanently in all 35-42 month cells, filling the grid with noise.
+.calendar-add-btn {
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+}
+.calendar-add-btn:focus-visible {
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .calendar-day-cell:hover {
+    background-color: var(--color-surface-warm);
+  }
+  .calendar-day-cell:hover .calendar-add-btn {
+    opacity: 1;
+  }
+}
+// Touch devices have no hover, so the button must stay visible there.
+@media (hover: none) {
+  .calendar-add-btn {
+    opacity: 1;
+  }
+}
+
+// ── Sortable column headers ───────────────────────────────────────────
+// Bootstrap's `.btn` hard-sets `text-transform: none` plus its own font-size and
+// weight, so a sort button nested in a `th` ignored the header treatment entirely:
+// sortable columns rendered title-case at 13px next to plain columns in SMALL CAPS
+// at 11px, inside the same table head. Inheriting instead means `Table.Head` stays
+// the only place column-header typography is defined.
+thead th .btn {
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+
+// ── Toast description contrast ────────────────────────────────────────
+// `<Toaster toastOptions.style>` only reaches the toast ROOT, so sonner's
+// `[data-description]` kept its own `--normal-text` (sonner's light-theme
+// default, hsl(0 0% 9%)) while the root background was overridden to the app's
+// dark surface. That left the description at a 1.26:1 contrast ratio —
+// effectively invisible, including on the "Update available" PWA toast.
+// Deriving it from the toast's own foreground keeps it legible in both themes
+// no matter what the root background is set to.
+[data-sonner-toast] [data-description] {
+  color: inherit;
+  opacity: 0.75;
+}
+
+// ── Dashed border utility (not a stock Bootstrap class — empty states,
+//    CSV drop-zones). `!important` matches Bootstrap's own `.border`
+//    utility so it reliably overrides the base `.border`'s solid style. ──
+.border-dashed {
+  border-style: dashed !important;
+}
+
+// ── Shared stacking container for PWA chrome banners (InstallPrompt,
+//    NotificationPermissionPrompt) — keeps both fixed-position, non-overlapping,
+//    and clear of the mobile bottom nav instead of each hand-rolling its own offsets. ──
+.pwa-banner-stack {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  z-index: 1040;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.75rem;
+  max-width: 384px;
+}
+@media (max-width: 767.98px) {
+  .pwa-banner-stack {
+    left: 1rem;
+    right: 1rem;
+    max-width: none;
+    bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+// ── Modal shell animation (base Modal component's backdrop fade + panel
+//    scale — dropdown/tooltip reuse Bootstrap's own `.fade`, but the modal's
+//    exact rgba/blur backdrop treatment doesn't map onto Bootstrap's own
+//    `.modal-backdrop`, so it gets its own small transition classes). ──
+.modal-anim-backdrop {
+  transition: opacity 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.modal-anim-panel {
+  transition: opacity 200ms cubic-bezier(0.23, 1, 0.32, 1), transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+// Dropdown popover and ProgressBar fill previously carried their transitions as
+// inline styles, which made them unreachable from the reduced-motion block below
+// (unlike Modal). Hoisting them into classes closes that gap.
+.dropdown-anim-popover {
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), opacity 160ms ease-out;
+}
+.progress-anim-fill {
+  transition: width 300ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+// ── Base ──────────────────────────────────────────────────────────────
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-canvas);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent-dark);
+  outline-offset: 2px;
+}
+
+// ── Scrollbar ─────────────────────────────────────────────────────────
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-warm);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-deep-500);
+}
+
+// ── Kanban column (Tasks board / Project board — no Bootstrap equivalent) ──
+.kanban-column {
+  background: var(--color-surface-warm);
+  border: 1px solid var(--color-border-cream);
+  border-radius: 1.25rem;
+  padding: 12px;
+  min-height: 400px;
+}
+
+// ── Auth page — soft coral grid background ─────────────────────────────
+.auth-bg {
+  background:
+    radial-gradient(ellipse 80% 60% at 50% -20%, rgba(255, 87, 52, 0.06), transparent),
+    linear-gradient(rgba(255, 87, 52, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 87, 52, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 48px 48px, 48px 48px;
+}
+
+// ── Ambient background — idle-drifting gradient blobs ──────────────────
+// Fixed, full-viewport, mounted once at the App root (persists across
+// route changes). z-index -1 so it paints above <body> but below every
+// app surface; opaque surfaces simply occlude it.
+.ambient-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ambient-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  opacity: 0.16;
+  // No `will-change: transform` here on purpose: these three 30-44vw elements
+  // animate infinitely, so the running `animation` already promotes them to
+  // their own compositor layer. Declaring `will-change` as well just pins three
+  // large blurred layers in memory permanently for zero additional benefit.
+}
+
+.ambient-blob-maroon {
+  top: -12%;
+  left: -8%;
+  width: 44vw;
+  height: 44vw;
+  background: #ff5734;
+  animation: ambientDriftA 46s ease-in-out infinite alternate;
+}
+
+.ambient-blob-gold {
+  bottom: -14%;
+  right: -6%;
+  width: 38vw;
+  height: 38vw;
+  background: #fccc42;
+  animation: ambientDriftB 54s ease-in-out infinite alternate;
+}
+
+.ambient-blob-navy {
+  top: 38%;
+  right: 18%;
+  width: 30vw;
+  height: 30vw;
+  background: #6b4fa0;
+  opacity: 0.12;
+  animation: ambientDriftC 62s ease-in-out infinite alternate;
+}
+
+[data-bs-theme="dark"] .ambient-blob {
+  opacity: 0.22;
+}
+[data-bs-theme="dark"] .ambient-blob-navy {
+  opacity: 0.16;
+}
+
+// ── Reduced motion ───────────────────────────────────────────────────
+// Reduced motion means *less and gentler*, not none: colour/opacity changes
+// that aid comprehension are kept, while movement and scaling are removed.
+@media (prefers-reduced-motion: reduce) {
+  .badge-pulse,
+  .skeleton-pulse {
+    animation: none;
+    opacity: 1;
+  }
+  .ambient-blob {
+    animation: none;
+  }
+  // Buttons keep their colour easing (comprehension) but lose the press scale.
+  .btn {
+    transition:
+      color 0.15s ease-in-out,
+      background-color 0.15s ease-in-out,
+      border-color 0.15s ease-in-out,
+      box-shadow 0.15s ease-in-out;
+  }
+  .btn:active:not(:disabled):not(.disabled),
+  .card-interactive,
+  .card-interactive:hover,
+  .card-interactive:active,
+  .modal-anim-backdrop,
+  .modal-anim-panel,
+  .dropdown-anim-popover,
+  .progress-anim-fill,
+  .calendar-add-btn {
+    transition: none;
+    transform: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+// ── Animations (keyframes) ──────────────────────────────────────────
+@keyframes ambientDriftA {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(6vw, 8vh) scale(1.15); }
+}
+
+@keyframes ambientDriftB {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(-7vw, -6vh) scale(1.1); }
+}
+
+@keyframes ambientDriftC {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(-5vw, 7vh) scale(1.2); }
+}
+
+@keyframes badge-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0.45); }
+  50% { box-shadow: 0 0 0 5px rgba(229, 72, 77, 0); }
+}
+.badge-pulse {
+  animation: badge-glow 2.2s ease-in-out infinite;
+}
+
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+.skeleton-pulse {
+  animation: skeleton-pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}

@@ -1,5 +1,15 @@
-import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd'
-import type { DropResult } from '@hello-pangea/dnd'
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core'
+import type { DragEndEvent, DraggableAttributes, DraggableSyntheticListeners } from '@dnd-kit/core'
+import { Card } from './base/card/card'
 
 export type BoardTask = {
   id: string
@@ -20,73 +30,122 @@ type Props = {
   renderTaskDetails: (task: BoardTask) => React.ReactNode
 }
 
+type DraggableCardRenderArgs = {
+  setNodeRef: (element: HTMLElement | null) => void
+  style: React.CSSProperties
+  attributes: DraggableAttributes
+  listeners: DraggableSyntheticListeners
+  isDragging: boolean
+}
+
+/** Thin render-prop wrapper around `useDraggable` so the hook can be called per-card inside a `.map()`. */
+function DraggableCard({ id, children }: { id: string; children: (args: DraggableCardRenderArgs) => React.ReactNode }) {
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id })
+  const style: React.CSSProperties = transform
+    ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, opacity: isDragging ? 0.4 : 1 }
+    : {}
+  return <>{children({ setNodeRef, style, attributes, listeners, isDragging })}</>
+}
+
+/** Thin render-prop wrapper around `useDroppable` so the hook can be called per-column inside a `.map()`. */
+function DroppableColumn({
+  id,
+  children,
+}: {
+  id: string
+  children: (args: { setNodeRef: (element: HTMLElement | null) => void; isOver: boolean }) => React.ReactNode
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id })
+  return <>{children({ setNodeRef, isOver })}</>
+}
+
+/**
+ * Four-column kanban board (Monday-style task flow). Shares the `.kanban-column`
+ * chrome and `Card` task tiles with the Tasks.tsx kanban so every board surface in
+ * the app reads consistently. Drag/drop wiring (`@dnd-kit/core`) is unchanged in
+ * capability from the prior library: cross-column drops call `onStatusChange`,
+ * same-column drops are a no-op (no within-column reordering is persisted).
+ */
 export default function ProjectBoard({ tasks, columns, onStatusChange, renderTaskDetails }: Props) {
   const columnTasks = (columnId: string) => tasks.filter((t) => (t.status ?? 'todo') === columnId)
 
-  async function handleDragEnd(result: DropResult) {
-    const { source, destination, draggableId } = result
-    if (!destination) return
-    if (source.droppableId === destination.droppableId && source.index === destination.index) return
-    if (source.droppableId !== destination.droppableId) {
-      onStatusChange(draggableId, destination.droppableId)
-    }
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor)
+  )
+
+  function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event
+    if (!over) return
+    const taskId = String(active.id)
+    const targetStatus = String(over.id)
+    const task = tasks.find((t) => t.id === taskId)
+    const sourceStatus = task?.status ?? 'todo'
+    if (sourceStatus === targetStatus) return
+    onStatusChange(taskId, targetStatus)
   }
 
   return (
-    <DragDropContext onDragEnd={handleDragEnd}>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+      <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
         {columns.map((column) => {
           const tasksInColumn = columnTasks(column.id)
           return (
-            <div key={column.id}>
-              <div className="mb-3 flex items-center justify-between px-1">
-                <div>
-                  <h3 className="text-xs font-bold text-deep-50 uppercase tracking-wider">{column.label}</h3>
-                  {column.hint && <p className="text-[10px] text-deep-400">{column.hint}</p>}
+            <div key={column.id} className="col">
+              <div className="kanban-column h-100">
+                {/* Column header */}
+                <div className="mb-3 d-flex align-items-center justify-content-between px-1">
+                  <div style={{ minWidth: 0 }}>
+                    <h3 className="fw-bold text-uppercase mb-0" style={{ fontSize: 'var(--text-xs)', letterSpacing: 'var(--tracking-label)', color: 'var(--color-deep-50)' }}>{column.label}</h3>
+                    {column.hint && <p className="text-truncate mb-0 mt-1" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>{column.hint}</p>}
+                  </div>
+                  <span className="d-flex align-items-center justify-content-center rounded-pill fw-bold" style={{ height: 20, minWidth: 20, padding: '0 6px', fontSize: 'var(--text-2xs)', backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-400)' }}>
+                    {tasksInColumn.length}
+                  </span>
                 </div>
-                <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-surface-warm px-1.5 text-[10px] font-bold text-deep-400">
-                  {tasksInColumn.length}
-                </span>
-              </div>
-              <Droppable droppableId={column.id}>
-                {(provided) => (
-                  <div
-                    ref={provided.innerRef}
-                    className="space-y-2 min-h-[120px] rounded-xl bg-surface-warm/30 p-2"
-                    {...provided.droppableProps}
-                  >
-                    {tasksInColumn.map((task, index) => (
-                      <Draggable key={task.id} draggableId={task.id} index={index}>
-                        {(provided, snapshot) => {
-                          const { style, ...draggableProps } = provided.draggableProps
-                          return (
-                            <div
-                              ref={provided.innerRef}
-                              className={`glass-card !p-3 !rounded-lg transition-all hover:border-accent/30 cursor-grab ${snapshot.isDragging ? 'ring-2 ring-accent/40 cursor-grabbing' : ''}`}
-                              {...draggableProps}
-                              {...provided.dragHandleProps}
-                              style={style as React.CSSProperties}
+
+                {/* Task list */}
+                <DroppableColumn id={column.id}>
+                  {({ setNodeRef, isOver }) => (
+                    <div
+                      ref={setNodeRef}
+                      className="d-flex flex-column gap-2 rounded-3"
+                      style={{
+                        minHeight: 200,
+                        transition: 'background-color 150ms, box-shadow 150ms',
+                        backgroundColor: isOver ? 'color-mix(in srgb, var(--color-accent) 5%, transparent)' : undefined,
+                        boxShadow: isOver ? '0 0 0 1px color-mix(in srgb, var(--color-accent) 30%, transparent)' : undefined,
+                      }}
+                    >
+                      {tasksInColumn.map((task) => (
+                        <DraggableCard key={task.id} id={task.id}>
+                          {({ setNodeRef, style, attributes, listeners, isDragging }) => (
+                            <Card
+                              ref={setNodeRef}
+                              noPadding
+                              className={`p-3 ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
+                              style={{ ...style, cursor: isDragging ? 'grabbing' : 'grab' }}
+                              {...attributes}
+                              {...listeners}
                             >
                               {renderTaskDetails(task)}
-                            </div>
-                          )
-                        }}
-                      </Draggable>
-                    ))}
-                    {tasksInColumn.length === 0 && (
-                      <div className="rounded-xl border border-dashed border-border-warm bg-surface px-3 py-6 text-center">
-                        <p className="text-xs font-semibold text-deep-300">No tasks here</p>
-                        <p className="mt-1 text-[11px] text-deep-400">Drag a card into this column or add a new task.</p>
-                      </div>
-                    )}
-                    {provided.placeholder}
-                  </div>
-                )}
-              </Droppable>
+                            </Card>
+                          )}
+                        </DraggableCard>
+                      ))}
+                      {tasksInColumn.length === 0 && (
+                        <div className="rounded-3 border border-dashed text-center px-3 py-4" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
+                          <p className="fw-semibold mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>No cards</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </DroppableColumn>
+              </div>
             </div>
           )
         })}
       </div>
-    </DragDropContext>
+    </DndContext>
   )
 }

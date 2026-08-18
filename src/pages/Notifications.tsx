@@ -1,38 +1,15 @@
 import useNotifications from '../hooks/useNotifications'
-import { Bell, Calendar, CheckSquare, AlertTriangle, UserPlus, Info, ShieldAlert, ExternalLink, CheckCheck, Megaphone } from 'lucide-react'
+import { Bell, ExternalLink, CheckCheck } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ListSkeleton } from '../components/Skeleton'
 import TabTransition from '../components/TabTransition'
-
-const TYPE_ICONS: Record<string, React.ElementType> = {
-  task_assigned: CheckSquare,
-  task_completed: CheckSquare,
-  task_due_soon: AlertTriangle,
-  project_update: Bell,
-  new_enrollment: UserPlus,
-  new_event: Calendar,
-  system_alert: ShieldAlert,
-  urgent_admin: ShieldAlert,
-  info: Info,
-  announcement: Megaphone,
-  emergency: ShieldAlert,
-  holiday: Calendar,
-}
-
-const TYPE_COLORS: Record<string, string> = {
-  task_assigned: 'text-accent-light bg-accent-light/8',
-  task_completed: 'text-emerald bg-emerald/8',
-  task_due_soon: 'text-rose bg-rose/8',
-  project_update: 'text-accent bg-accent/8',
-  new_enrollment: 'text-accent-dark bg-accent/6',
-  new_event: 'text-amber bg-amber/8',
-  system_alert: 'text-amber bg-amber/8',
-  urgent_admin: 'text-rose bg-rose/10',
-  info: 'text-deep-300 bg-surface-warm/50',
-  announcement: 'text-accent bg-accent/8',
-  emergency: 'text-rose bg-rose/10',
-  holiday: 'text-emerald bg-emerald/8',
-}
+import { NOTIFICATION_TYPE_META, DEFAULT_NOTIFICATION_TYPE_META } from '../lib/notificationTypeMeta'
+import { Card } from '@/components/base/card/card'
+import { Pill } from '@/components/base/badges/pill'
+import { Button } from '@/components/base/buttons/button'
+import { SegmentedControl } from '@/components/application/tabs/segmented-control'
+import { cx } from '@/utils/cx'
 
 const TABS = ['All', 'Deadlines', 'Collaborative', 'System', 'Institutional', 'Read'] as const
 type Tab = typeof TABS[number]
@@ -68,95 +45,85 @@ export default function Notifications() {
   const unread = notifications.filter(n => !n.read)
 
   return (
-    <div className="space-y-5">
-      {/* Header with actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <h2 className="text-lg font-bold text-deep-50">
-            Notifications <span className="text-deep-400 font-normal text-sm">({unread.length} unread)</span>
-          </h2>
+    <div className="d-flex flex-column gap-4">
+      {/* The page title and unread count are rendered once by the app shell header (Layout.tsx). */}
+      {unread.length > 0 && (
+        <div className="d-flex justify-content-end">
+          <Button size="sm" color="tertiary" iconLeading={CheckCheck} onClick={markAllRead} aria-label="Mark all notifications as read">
+            Mark All Read
+          </Button>
         </div>
-        <div className="flex items-center gap-2">
-          {unread.length > 0 && (
-            <button onClick={markAllRead} className="btn btn-ghost text-xs py-2 px-3" aria-label="Mark all notifications as read">
-              <CheckCheck className="h-3.5 w-3.5" />
-              Mark All Read
-            </button>
-          )}
-        </div>
-      </div>
+      )}
 
       {/* Filter tabs */}
-      <div className="flex items-center gap-1.5 p-1 rounded-lg bg-surface-warm/50 border border-border-cream flex-wrap">
-        {TABS.map(t => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={`px-3 py-1.5 text-[11px] font-medium rounded-md transition-all ${
-              tab === t
-                ? 'bg-surface shadow-sm text-deep-100'
-                : 'text-deep-400 hover:text-deep-200'
-            }`}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl
+        options={TABS.map(t => ({ id: t, label: t }))}
+        value={tab}
+        onChange={(id) => setTab(id as Tab)}
+      />
 
       {/* Notification list */}
       <TabTransition tabKey={tab}>
       {loading ? (
         <ListSkeleton items={5} />
       ) : filtered.length === 0 ? (
-        <div className="text-center py-12 text-deep-400">
-          <Bell className="h-12 w-12 mx-auto mb-3 opacity-30" />
-          <p>No notifications{tab !== 'All' ? ` in ${tab}` : ''}</p>
-          <p className="text-xs text-deep-300 mt-1">New ones will appear here in real-time</p>
-        </div>
+        <Card className="border-2 border-dashed text-center py-5" style={{ borderColor: 'var(--color-border-warm)' }}>
+          <Bell size={40} className="mx-auto mb-3" style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} />
+          <p className="small fw-semibold mb-0" style={{ color: 'var(--color-deep-100)' }}>No notifications{tab !== 'All' ? ` in ${tab}` : ''}</p>
+          <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-300)' }}>New ones will appear here in real-time.</p>
+        </Card>
       ) : (
-        <div className="space-y-2">
+        <div className="d-flex flex-column gap-2">
           {filtered.map((n) => {
-            const Icon = TYPE_ICONS[n.type] || Bell
-            const colorClass = TYPE_COLORS[n.type] || 'text-deep-300 bg-surface-warm/50'
+            const meta = NOTIFICATION_TYPE_META[n.type] || DEFAULT_NOTIFICATION_TYPE_META
+            const Icon = meta.icon
             return (
-              <div
+              <Card
                 key={n.id}
-                onClick={() => !n.read && markRead(n.id)}
-                className={`glass-card p-4 transition-all cursor-pointer hover:border-accent/20 ${
-                  !n.read ? 'ring-1 ring-accent/15' : 'opacity-60'
-                }`}
+                noPadding
+                interactive={!n.read}
+                onClick={!n.read ? () => markRead(n.id) : undefined}
+                className="p-4"
+                style={!n.read ? { boxShadow: 'inset 0 0 0 1px rgba(var(--bs-primary-rgb), 0.2)' } : undefined}
               >
-                <div className="flex items-start gap-3">
-                  <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${colorClass}`}>
-                    <Icon className="h-[18px] w-[18px]" />
+                <div className="d-flex align-items-start gap-3">
+                  <div className={cx('d-flex flex-shrink-0 align-items-center justify-content-center rounded-3', meta.iconBg)} style={{ width: '2.25rem', height: '2.25rem' }}>
+                    <Icon className={meta.iconColor} size={18} />
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-2">
-                      <h4 className={`text-sm font-semibold ${!n.read ? 'text-deep-50' : 'text-deep-300'}`}>
+                  <div style={{ flex: '1 1 0%', minWidth: 0 }}>
+                    <div className="d-flex align-items-start justify-content-between gap-2">
+                      <h4 className="small fw-semibold mb-0" style={{ color: !n.read ? 'var(--color-deep-50)' : 'var(--color-deep-200)' }}>
                         {n.title}
                       </h4>
-                      <span className="text-[10px] text-deep-400 shrink-0">{formatTime(n.created_at)}</span>
+                      <span className="flex-shrink-0" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-300)' }}>{formatTime(n.created_at)}</span>
                     </div>
                     {n.message && (
-                      <p className="text-xs text-deep-300 mt-0.5 line-clamp-2">{n.message}</p>
+                      <p
+                        className="mt-1 mb-0"
+                        style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
+                      >
+                        {n.message}
+                      </p>
                     )}
-                    <div className="flex items-center gap-2 mt-2">
-                      <span className="tag-pill text-[8px] uppercase bg-surface-warm/50 text-deep-400">
-                        {n.type.replace(/_/g, ' ')}
-                      </span>
+                    <div className="d-flex align-items-center gap-2 mt-2">
+                      <Pill size="sm" color={meta.pillColor} uppercase>{meta.label}</Pill>
                       {!n.read && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-accent" />
+                        <Pill size="sm" color="coral" dot>Unread</Pill>
                       )}
                       {n.link && (
-                        <a href={n.link} className="ml-auto text-[10px] text-accent hover:text-accent-dark flex items-center gap-0.5">
-                          <ExternalLink className="h-3 w-3" />
+                        <Link
+                          to={n.link}
+                          className="ms-auto link-primary text-decoration-none d-flex align-items-center gap-1 fw-medium"
+                          style={{ fontSize: 'var(--text-2xs)' }}
+                        >
+                          <ExternalLink size={12} />
                           Open
-                        </a>
+                        </Link>
                       )}
                     </div>
                   </div>
                 </div>
-              </div>
+              </Card>
             )
           })}
         </div>

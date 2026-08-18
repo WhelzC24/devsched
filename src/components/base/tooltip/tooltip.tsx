@@ -1,107 +1,133 @@
-import type { ReactNode } from "react";
-import type {
-    ButtonProps as AriaButtonProps,
-    TooltipProps as AriaTooltipProps,
-    TooltipTriggerComponentProps as AriaTooltipTriggerComponentProps,
-} from "react-aria-components";
-import { Button as AriaButton, OverlayArrow as AriaOverlayArrow, Tooltip as AriaTooltip, TooltipTrigger as AriaTooltipTrigger } from "react-aria-components";
+import { createContext, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { cx } from "@/utils/cx";
 
-interface TooltipProps extends AriaTooltipTriggerComponentProps, Omit<AriaTooltipProps, "children"> {
-    /**
-     * The title of the tooltip.
-     */
-    title: ReactNode;
-    /**
-     * The description of the tooltip.
-     */
-    description?: ReactNode;
-    /**
-     * Whether to show the arrow on the tooltip.
-     *
-     * @default false
-     */
-    arrow?: boolean;
-    /**
-     * Delay in milliseconds before the tooltip is shown.
-     *
-     * @default 300
-     */
-    delay?: number;
+interface TooltipTriggerContextValue {
+    /** True from mount until the hide transition finishes — drives whether the bubble is in the tree. */
+    rendered: boolean;
+    /** True only while the bubble should be at full opacity — drives the `.fade`/`.show` transition. */
+    visible: boolean;
+    /** Id shared between the bubble's `id` and the trigger's `aria-describedby`. */
+    tooltipId: string;
+}
+const TooltipTriggerContext = createContext<TooltipTriggerContextValue>({ rendered: false, visible: false, tooltipId: "" });
+
+interface TooltipTriggerProps {
+    children: ReactNode;
+    className?: string;
+    isDisabled?: boolean;
 }
 
-export const Tooltip = ({
-    title,
-    description,
-    children,
-    arrow = false,
-    delay = 300,
-    closeDelay = 0,
-    trigger,
-    isDisabled,
-    isOpen,
-    defaultOpen,
-    offset = 6,
-    crossOffset,
-    placement = "top",
-    onOpenChange,
-    ...tooltipProps
-}: TooltipProps) => {
-    const isTopOrBottomLeft = ["top left", "top end", "bottom left", "bottom end"].includes(placement);
-    const isTopOrBottomRight = ["top right", "top start", "bottom right", "bottom start"].includes(placement);
-    // Set negative cross offset for left and right placement to visually balance the tooltip.
-    const calculatedCrossOffset = isTopOrBottomLeft ? -12 : isTopOrBottomRight ? 12 : 0;
+/** Show delay — long enough that a cursor sweeping across a row of icon buttons doesn't
+ *  strobe a tooltip per button, short enough to still feel responsive on a deliberate hover. */
+const SHOW_DELAY_MS = 350;
 
+/** How long the fade-out gets to play before the bubble actually leaves the tree. Matches
+ *  Bootstrap's `$transition-fade` (`opacity .15s linear`). */
+const HIDE_TRANSITION_MS = 150;
+
+/** Wraps a reference element + its `Tooltip` sibling; shows the tooltip on hover/focus. Hover
+ *  is delayed (see `SHOW_DELAY_MS`); focus and hide are both instant.
+ *
+ *  Mount and opacity are two separate phases: Bootstrap's `.fade` transition needs the bubble to
+ *  exist for one frame at `opacity: 0` before `.show` is added, otherwise there is no start value
+ *  to animate from and the fade is skipped entirely. On hide the bubble outlives `visible` by
+ *  `HIDE_TRANSITION_MS` so the fade-out has somewhere to land. */
+export const TooltipTrigger = ({ children, className, isDisabled }: TooltipTriggerProps) => {
+    const [rendered, setRendered] = useState(false);
+    const [visible, setVisible] = useState(false);
+    const showTimer = useRef<number | undefined>(undefined);
+    const hideTimer = useRef<number | undefined>(undefined);
+    const tooltipId = useId();
+
+    const clearShowTimer = () => {
+        window.clearTimeout(showTimer.current);
+        showTimer.current = undefined;
+    };
+    useEffect(
+        () => () => {
+            window.clearTimeout(showTimer.current);
+            window.clearTimeout(hideTimer.current);
+        },
+        [],
+    );
+
+    // Phase the bubble in a frame after it mounts, so `.fade` has an opacity-0 start frame.
+    useEffect(() => {
+        if (!rendered) return;
+        const frame = requestAnimationFrame(() => setVisible(true));
+        return () => cancelAnimationFrame(frame);
+    }, [rendered]);
+
+    const show = () => {
+        window.clearTimeout(hideTimer.current);
+        hideTimer.current = undefined;
+        // Re-entering mid fade-out: the bubble is still mounted and painted, so flip it straight
+        // back to visible. The mount effect above won't re-run, since `rendered` never changed.
+        if (rendered) setVisible(true);
+        else setRendered(true);
+    };
+    const hide = () => {
+        clearShowTimer();
+        setVisible(false);
+        window.clearTimeout(hideTimer.current);
+        hideTimer.current = window.setTimeout(() => setRendered(false), HIDE_TRANSITION_MS);
+    };
+
+    if (isDisabled) return <>{children}</>;
     return (
-        <AriaTooltipTrigger {...{ trigger, delay, closeDelay, isDisabled, isOpen, defaultOpen, onOpenChange }}>
-            {children}
-
-            <AriaTooltip
-                {...tooltipProps}
-                offset={offset}
-                placement={placement}
-                crossOffset={crossOffset ?? calculatedCrossOffset}
-                className={({ isEntering, isExiting }) => cx(isEntering && "ease-out animate-in", isExiting && "ease-in animate-out")}
-            >
-                {({ isEntering, isExiting }) => (
-                    <div
-                        className={cx(
-                            "z-50 flex max-w-xs origin-(--trigger-anchor-point) flex-col items-start gap-1 rounded-lg bg-primary-solid px-3 shadow-lg will-change-transform",
-                            description ? "py-3" : "py-2",
-
-                            isEntering &&
-                                "ease-out animate-in fade-in zoom-in-95 in-placement-left:slide-in-from-right-0.5 in-placement-right:slide-in-from-left-0.5 in-placement-top:slide-in-from-bottom-0.5 in-placement-bottom:slide-in-from-top-0.5",
-                            isExiting &&
-                                "ease-in animate-out fade-out zoom-out-95 in-placement-left:slide-out-to-right-0.5 in-placement-right:slide-out-to-left-0.5 in-placement-top:slide-out-to-bottom-0.5 in-placement-bottom:slide-out-to-top-0.5",
-                        )}
-                    >
-                        <span className="text-xs font-semibold text-white">{title}</span>
-
-                        {description && <span className="text-xs font-medium text-tooltip-supporting-text">{description}</span>}
-
-                        {arrow && (
-                            <AriaOverlayArrow>
-                                <svg
-                                    viewBox="0 0 100 100"
-                                    className="size-2.5 fill-bg-primary-solid in-placement-left:-rotate-90 in-placement-right:rotate-90 in-placement-top:rotate-0 in-placement-bottom:rotate-180"
-                                >
-                                    <path d="M0,0 L35.858,35.858 Q50,50 64.142,35.858 L100,0 Z" />
-                                </svg>
-                            </AriaOverlayArrow>
-                        )}
-                    </div>
-                )}
-            </AriaTooltip>
-        </AriaTooltipTrigger>
+        <span
+            className={cx("position-relative d-inline-flex", className)}
+            aria-describedby={visible ? tooltipId : undefined}
+            onMouseEnter={() => {
+                clearShowTimer();
+                showTimer.current = window.setTimeout(show, SHOW_DELAY_MS);
+            }}
+            onMouseLeave={hide}
+            onFocus={show}
+            onBlur={hide}
+        >
+            <TooltipTriggerContext.Provider value={{ rendered, visible, tooltipId }}>{children}</TooltipTriggerContext.Provider>
+        </span>
     );
 };
+TooltipTrigger.displayName = "TooltipTrigger";
 
-interface TooltipTriggerProps extends AriaButtonProps {}
+interface TooltipProps {
+    title: ReactNode;
+    description?: ReactNode;
+    placement?: "top" | "bottom" | "left" | "right";
+    className?: string;
+}
 
-export const TooltipTrigger = ({ children, className, ...buttonProps }: TooltipTriggerProps) => {
+const placementClass: Record<NonNullable<TooltipProps["placement"]>, string> = {
+    top: "bottom-100 start-50 translate-middle-x mb-2",
+    bottom: "top-100 start-50 translate-middle-x mt-2",
+    left: "end-100 top-50 translate-middle-y me-2",
+    right: "start-100 top-50 translate-middle-y ms-2",
+};
+
+/** The floating bubble — mounted while its parent `TooltipTrigger` is hovered/focused, plus a
+ *  brief window on either side so Bootstrap's `.fade` transition has both a start and an end
+ *  frame (`.show` is only applied once `visible` flips). */
+export const Tooltip = ({ title, description, placement = "top", className }: TooltipProps) => {
+    const { rendered, visible, tooltipId } = useContext(TooltipTriggerContext);
+    if (!rendered) return null;
     return (
-        <AriaButton {...buttonProps} className={(values) => cx("h-max w-max outline-hidden", typeof className === "function" ? className(values) : className)}>
-            {children}
-        </AriaButton>
+        <span
+            id={tooltipId}
+            role="tooltip"
+            className={cx("tooltip fade position-absolute bs-tooltip-auto", visible && "show", placementClass[placement], className)}
+            style={{ zIndex: 1080, pointerEvents: "none" }}
+        >
+            <span className="tooltip-inner text-start">
+                <span className="d-block fw-semibold">{title}</span>
+                {description && <span className="d-block small">{description}</span>}
+            </span>
+        </span>
     );
 };
+Tooltip.displayName = "Tooltip";
+
+export interface TooltipButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+    children: ReactNode;
+}

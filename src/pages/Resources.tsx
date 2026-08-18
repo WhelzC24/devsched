@@ -1,9 +1,13 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import useAuth from '../hooks/useAuth'
-import { Upload, FileText, ExternalLink, Trash2, Loader2 } from 'lucide-react'
+import { Upload, FileText, ExternalLink, Trash2, Loader2, Image, Archive, FileSpreadsheet } from 'lucide-react'
 import { toast } from 'sonner'
 import { ListSkeleton } from '../components/Skeleton'
+import { Card } from '@/components/base/card/card'
+import { Pill, type PillColor } from '@/components/base/badges/pill'
+import { Button } from '@/components/base/buttons/button'
+import { Modal } from '@/components/base/modal/modal'
 
 interface UploadedFile {
   id: string
@@ -19,12 +23,25 @@ function formatSize(bytes: number) {
   return (bytes / 1048576).toFixed(1) + ' MB'
 }
 
+/** Categorizes an uploaded file by its stored MIME type — a lightweight, data-driven stand-in
+ * for a resource "library" grouping since files carry no separate category metadata. */
+function categorize(mimeType: string): { label: string; color: PillColor; icon: typeof FileText } {
+  if (mimeType.startsWith('image/')) return { label: 'Image', color: 'gold', icon: Image }
+  if (mimeType.includes('zip') || mimeType.includes('compressed')) return { label: 'Archive', color: 'coral', icon: Archive }
+  if (mimeType.includes('csv') || mimeType.includes('json') || mimeType.includes('sheet')) return { label: 'Data', color: 'info', icon: FileSpreadsheet }
+  if (mimeType.includes('pdf') || mimeType.includes('word') || mimeType.includes('text')) return { label: 'Document', color: 'purple', icon: FileText }
+  return { label: 'File', color: 'neutral', icon: FileText }
+}
+
 export default function Resources() {
   const { user } = useAuth()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
   const [files, setFiles] = useState<UploadedFile[]>([])
   const [loading, setLoading] = useState(true)
+  /** Name of the file awaiting delete confirmation — deletes are permanent, so never fire on first click. */
+  const [fileToDelete, setFileToDelete] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   const userId = user?.id
 
@@ -86,89 +103,142 @@ export default function Resources() {
     window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
   }
 
-  async function handleDelete(name: string) {
+  async function handleDelete() {
+    const name = fileToDelete
     const userId = user?.id
+    if (!name) return
     if (!userId) {
       toast.error('Please sign in again to delete this file.')
       return
     }
+    setDeleting(true)
     const { error } = await supabase.storage.from('resources').remove([`${userId}/${name}`])
+    setDeleting(false)
     if (error) {
       toast.error('Delete failed', { description: error.message })
-    } else {
-      toast.success('File deleted')
-      setFiles(prev => prev.filter(f => f.name !== name))
+      return
     }
+    toast.success('File deleted')
+    setFiles(prev => prev.filter(f => f.name !== name))
+    setFileToDelete(null)
   }
 
   return (
-    <div className="space-y-6">
-      {/* Upload area */}
-      <div className="rounded-2xl border-2 border-dashed border-border-warm bg-surface p-6 text-center transition-colors hover:border-accent/40">
+    <div className="d-flex flex-column gap-4">
+      {/* Upload area — the page title/subtitle live in the app shell header (Layout.tsx) */}
+      <Card className="border-2 border-dashed text-center" style={{ borderColor: 'var(--color-border-warm)' }}>
         <input
           ref={fileInputRef}
           type="file"
           accept=".pdf,.doc,.docx,.txt,.zip,.csv,.json,.png,.jpg,.svg"
-          className="hidden"
+          className="d-none"
           onChange={handleUpload}
         />
         <button
           onClick={() => fileInputRef.current?.click()}
           disabled={uploading}
           aria-label="Upload a resource file"
-          className="flex flex-col items-center gap-2 mx-auto text-deep-400 hover:text-deep-100 transition-colors"
+          className="d-flex flex-column align-items-center gap-2 mx-auto btn btn-link text-decoration-none"
+          style={{ color: 'var(--color-deep-400)' }}
         >
           {uploading ? (
-            <Loader2 className="h-8 w-8 animate-spin text-accent" />
+            <Loader2 size={32} className="text-primary" style={{ animation: 'spinner-border 0.75s linear infinite' }} />
           ) : (
-            <Upload className="h-8 w-8" />
+            <div className="d-flex align-items-center justify-content-center rounded-circle bg-primary-subtle" style={{ width: 56, height: 56 }}>
+              <Upload size={24} className="text-primary" />
+            </div>
           )}
-          <span className="text-sm font-medium">{uploading ? 'Uploading...' : 'Upload a file (PDF, Docs, ZIP, CSV, JSON...)'}</span>
-          <span className="text-[11px] text-deep-400">Files are stored privately in your own space — only you can open them.</span>
+          <span className="fw-semibold" style={{ fontSize: '14px', color: 'var(--color-deep-100)' }}>{uploading ? 'Uploading...' : 'Upload a file'}</span>
+          <span style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>PDF, Docs, ZIP, CSV, JSON, or images</span>
+          <span style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>Files are stored privately in your own space — only you can open them.</span>
         </button>
-      </div>
+      </Card>
 
       {/* Uploaded files */}
       <div>
-        <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-deep-400 mb-3">
-          <FileText className="h-3.5 w-3.5" />
-          Uploaded Files ({files.length})
-        </h3>
+        <div className="d-flex align-items-center gap-2 mb-3">
+          <h3 className="d-flex align-items-center gap-2 fw-bold text-uppercase mb-0" style={{ fontSize: '11px', letterSpacing: '0.06em', color: 'var(--color-deep-400)' }}>
+            <FileText size={14} />
+            Uploaded Files
+          </h3>
+          <Pill size="sm" color="neutral">{files.length}</Pill>
+        </div>
         {loading ? (
           <ListSkeleton items={3} />
         ) : files.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border-warm bg-surface px-4 py-6 text-center">
-            <p className="text-xs text-deep-300">No files uploaded yet</p>
-            <p className="text-[11px] text-deep-400 mt-1">Upload PDFs, documents, and other academic resources above.</p>
-          </div>
+          <Card className="border-2 border-dashed text-center py-4" style={{ borderColor: 'var(--color-border-warm)' }}>
+            <p className="fw-semibold mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>No files uploaded yet</p>
+            <p className="mt-1 mb-0" style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>Upload PDFs, documents, and other academic resources above.</p>
+          </Card>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {files.map((f) => (
-              <div key={f.id} className="group rounded-xl border border-border-cream bg-surface p-3 hover:border-accent/30 transition-colors">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <FileText className="h-4 w-4 shrink-0 text-accent-dark" />
-                    <span className="text-xs font-medium text-deep-100 truncate">{f.name}</span>
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button onClick={() => handleOpen(f.name)} className="p-1 rounded text-deep-400 hover:text-deep-100 hover:bg-surface-warm" aria-label={`Open ${f.name}`}>
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </button>
-                    <button onClick={() => handleDelete(f.name)} className="p-1 rounded text-deep-400 hover:text-rose hover:bg-surface-warm" aria-label={`Delete ${f.name}`}>
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
+          <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3">
+            {files.map((f) => {
+              const category = categorize(f.type)
+              const CategoryIcon = category.icon
+              return (
+                <div className="col" key={f.id}>
+                  <Card noPadding interactive className="p-3">
+                    <div className="d-flex align-items-start justify-content-between gap-2">
+                      <div className="d-flex align-items-center gap-2 text-truncate" style={{ minWidth: 0 }}>
+                        <CategoryIcon size={16} className="flex-shrink-0 text-primary" />
+                        <span className="fw-medium text-truncate" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>{f.name}</span>
+                      </div>
+                      <div className="d-flex align-items-center gap-1 flex-shrink-0">
+                        <button
+                          onClick={() => handleOpen(f.name)}
+                          className="btn btn-link p-0 rounded-2 d-inline-flex align-items-center justify-content-center"
+                          style={{ width: 32, height: 32, color: 'var(--color-deep-400)' }}
+                          aria-label={`Open ${f.name}`}
+                        >
+                          <ExternalLink size={14} />
+                        </button>
+                        <button
+                          onClick={() => setFileToDelete(f.name)}
+                          className="btn btn-link p-0 rounded-2 text-danger d-inline-flex align-items-center justify-content-center"
+                          style={{ width: 32, height: 32 }}
+                          aria-label={`Delete ${f.name}`}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </div>
+                    <div className="mt-2 d-flex align-items-center gap-2">
+                      <Pill size="sm" color={category.color}>{category.label}</Pill>
+                      <span style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{formatSize(f.size)}</span>
+                    </div>
+                  </Card>
                 </div>
-                <div className="mt-1.5 flex items-center gap-2">
-                  <span className="text-[10px] text-deep-400">{formatSize(f.size)}</span>
-                  <span className="text-[10px] text-deep-400">·</span>
-                  <span className="text-[10px] text-deep-400 truncate">{f.type}</span>
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </div>
+
+      {/* Permanent-delete confirmation */}
+      <Modal
+        isOpen={!!fileToDelete}
+        onClose={() => setFileToDelete(null)}
+        maxWidth={400}
+        ariaLabelledBy="resources-delete-file-title"
+      >
+        <div className="d-flex align-items-start gap-3 mb-4">
+          <div className="d-flex align-items-center justify-content-center rounded-3 flex-shrink-0 bg-danger-subtle" style={{ width: 36, height: 36 }}>
+            <Trash2 size={18} className="text-danger" />
+          </div>
+          <div>
+            <h2 id="resources-delete-file-title" className="h6 mb-1" style={{ color: 'var(--color-deep-50)' }}>Delete &ldquo;{fileToDelete}&rdquo;?</h2>
+            <p className="small mb-0" style={{ color: 'var(--color-deep-300)' }}>
+              This file will be permanently removed from your private storage. This cannot be undone.
+            </p>
+          </div>
+        </div>
+        <div className="d-flex gap-2">
+          <Button type="button" color="secondary" size="sm" className="flex-grow-1" onClick={() => setFileToDelete(null)}>Cancel</Button>
+          <Button type="button" color="primary-destructive" size="sm" className="flex-grow-1" isDisabled={deleting} onClick={handleDelete}>
+            {deleting ? 'Deleting...' : 'Delete File'}
+          </Button>
+        </div>
+      </Modal>
     </div>
   )
 }

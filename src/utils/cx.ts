@@ -1,24 +1,9 @@
-import { extendTailwindMerge } from "tailwind-merge";
-
-const twMerge = extendTailwindMerge({
-    extend: {
-        theme: {
-            text: ["display-xs", "display-sm", "display-md", "display-lg", "display-xl", "display-2xl"],
-        },
-    },
-});
-
 /**
- * This function is a wrapper around the twMerge function.
- * It is used to merge the classes inside style objects.
+ * Joins conditional class names into a single string, skipping falsy values.
+ * Plain classnames-style joiner — Bootstrap classes don't need Tailwind's
+ * conflict-resolving merge behavior, since they rarely collide the way
+ * utility classes like `p-2 p-4` do.
  */
-export const cx = twMerge;
-
-/**
- * This function does nothing besides helping us to be able to
- * sort the classes inside style objects which is not supported
- * by the Tailwind IntelliSense by default.
- */
-export function sortCx<T extends Record<string, string | number | Record<string, string | number | Record<string, string | number>>>>(classes: T): T {
-    return classes;
+export function cx(...classes: Array<string | false | null | undefined>): string {
+    return classes.filter(Boolean).join(" ");
 }

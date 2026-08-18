@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from 'react'
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   DndContext,
@@ -20,6 +20,13 @@ import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh'
 import { format, startOfWeek, addDays, isSameDay, isToday, parseISO } from 'date-fns'
 import { ChevronLeft, ChevronRight, Plus, X, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { Card } from '@/components/base/card/card'
+import { Button } from '@/components/base/buttons/button'
+import { Input } from '@/components/base/input/input'
+import { Textarea } from '@/components/base/textarea/textarea'
+import { Select, SelectItem } from '@/components/base/select/select'
+import { SegmentedControl } from '@/components/application/tabs/segmented-control'
+import { Modal } from '@/components/base/modal/modal'
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December']
 
@@ -31,12 +38,17 @@ const EVENT_TYPES: string[] = ['class', 'exam', 'deadline', 'thesis', 'instituti
 
 const TYPE_ORDER: Record<string, number> = { class: 0, exam: 1, deadline: 2, thesis: 3, institutional: 4 }
 
+/** Per-type color values, applied via inline style — the app's brand palette for the two
+ *  types outside Bootstrap's default theme colors (thesis=purple, institutional=gold) has
+ *  no Bootstrap-native subtle/emphasis utility family, so every type uses the same raw
+ *  hex/rgba approach for consistency instead of mixing Bootstrap utility classes for three
+ *  types and inline styles for the other two. */
 const MOCKUP_COLORS: Record<string, { dot: string; bg: string; text: string; border: string }> = {
-  class:         { dot: 'bg-accent',          bg: 'bg-accent/8',  text: 'text-accent-dark',  border: 'border-accent/25' },
-  exam:          { dot: 'bg-accent-light',            bg: 'bg-accent-light/8',    text: 'text-accent-light',          border: 'border-accent-light/25' },
-  deadline:      { dot: 'bg-amber',           bg: 'bg-amber/8',   text: 'text-amber-dark',    border: 'border-amber/25' },
-  thesis:        { dot: 'bg-emerald',         bg: 'bg-emerald/8', text: 'text-emerald-dark',  border: 'border-emerald/25' },
-  institutional: { dot: 'bg-rose',            bg: 'bg-rose/8',    text: 'text-rose',          border: 'border-rose/25' },
+  class:         { dot: '#3b7cf6', bg: 'rgba(59, 124, 246, 0.08)',  text: '#3b7cf6',  border: 'rgba(59, 124, 246, 0.25)' },
+  exam:          { dot: '#e5484d', bg: 'rgba(229, 72, 77, 0.08)',   text: '#c22a3e',  border: 'rgba(229, 72, 77, 0.25)' },
+  deadline:      { dot: '#e8920a', bg: 'rgba(232, 146, 10, 0.08)',  text: '#96590a',  border: 'rgba(232, 146, 10, 0.25)' },
+  thesis:        { dot: '#be94f5', bg: 'rgba(190, 148, 245, 0.10)', text: '#7c3fd9',  border: 'rgba(190, 148, 245, 0.25)' },
+  institutional: { dot: '#fccc42', bg: 'rgba(252, 204, 66, 0.10)',  text: '#8a6608',  border: 'rgba(252, 204, 66, 0.25)' },
 }
 
 const LEGEND_LABELS: Record<string, string> = {
@@ -109,10 +121,23 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
   const [saving, setSaving] = useState(false)
   const [eventError, setEventError] = useState('')
 
+  // Deleting a campus-wide event is confirmed in a dialog rather than on first click:
+  // the trigger is a tiny inline glyph and the blast radius is every student and
+  // instructor who sees the academic calendar.
+  const [eventPendingDelete, setEventPendingDelete] = useState<{ id: string; title: string } | null>(null)
+  const [deletingEvent, setDeletingEvent] = useState(false)
+
   // Student quick-create personal task modal state
   const [quickCreateDate, setQuickCreateDate] = useState<string | null>(null)
   const [quickTitle, setQuickTitle] = useState('')
   const [quickSaving, setQuickSaving] = useState(false)
+  const quickTitleRef = useRef<HTMLInputElement>(null)
+
+  // Focus the title field when this modal first opens — equivalent to
+  // autoFocus but triggered post-mount (jsx-a11y/no-autofocus).
+  useEffect(() => {
+    if (quickCreateDate) quickTitleRef.current?.focus()
+  }, [quickCreateDate])
 
   // Local task state layered on top of useTasks (which does not refetch itself):
   // tasks created here appear immediately, drag reschedules are optimistic.
@@ -153,12 +178,17 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
     onEventAdded?.()
   }
 
-  async function handleDeleteEvent(id: string, title: string) {
+  async function handleDeleteEvent() {
+    if (!eventPendingDelete) return
+    const { id, title } = eventPendingDelete
+    setDeletingEvent(true)
     const { error } = await supabase.from('institutional_events').delete().eq('id', id)
+    setDeletingEvent(false)
     if (error) {
       toast.error('Failed to delete event', { description: error.message })
       return
     }
+    setEventPendingDelete(null)
     toast.success(`"${title}" deleted`)
     fetchCalendarData()
   }
@@ -368,6 +398,12 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
     navigate(ev.link)
   }
 
+  const handleChipKeyDown = (ev: CalendarEvent) => (e: React.KeyboardEvent) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return
+    e.preventDefault()
+    handleChipClick(ev)(e as unknown as React.MouseEvent)
+  }
+
   // Drag-to-reschedule (own tasks only)
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
   const [activeDragTitle, setActiveDragTitle] = useState<string | null>(null)
@@ -406,75 +442,55 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
   }
 
   return (
-    <div className="space-y-0">
+    <div>
       {/* Header — only shown when not embedded */}
       {!embedded && (
-        <header className="flex items-start justify-end gap-4 flex-wrap">
-          <div className="flex items-center gap-2">
-            {/* View mode toggle */}
-            <div className="flex rounded-lg border border-border-warm bg-surface overflow-hidden text-xs font-medium">
-              {(['day', 'week', 'month'] as const).map(v => (
-                <button
-                  key={v}
-                  onClick={() => setView(v)}
-                  className={`px-3 py-2 transition-all active:scale-95 ${
-                    view === v
-                      ? 'bg-accent text-white shadow-sm'
-                      : 'text-muted hover:text-ink hover:bg-surface-warm/60'
-                  }`}
-                >
-                  {v.charAt(0).toUpperCase() + v.slice(1)}
-                </button>
-              ))}
-            </div>
+        <header className="d-flex align-items-start justify-content-end gap-3 flex-wrap">
+          <div className="d-flex align-items-center gap-2">
+            <SegmentedControl
+              options={[
+                { id: 'day', label: 'Day' },
+                { id: 'week', label: 'Week' },
+                { id: 'month', label: 'Month' },
+              ]}
+              value={view}
+              onChange={(id) => setView(id as 'day' | 'week' | 'month')}
+            />
             {user?.role !== 'student' && (
-              <button
-                onClick={() => setShowEventModal(true)}
-                className="flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-dark hover:-translate-y-0.5 active:scale-95 hover:shadow-md transition-all shadow-sm"
-              >
-                <Plus className="h-3.5 w-3.5" />
+              <Button size="sm" color="primary" iconLeading={Plus} onClick={() => setShowEventModal(true)}>
                 {user?.role === 'instructor' ? 'Add Class' : 'Add Event'}
-              </button>
+              </Button>
             )}
           </div>
         </header>
       )}
 
-      <div className={`${embedded ? '' : 'mt-5'} grid gap-5 lg:grid-cols-[minmax(0,1fr)_260px]`}>
+      <div className={`row g-4 ${embedded ? '' : 'mt-1'}`}>
         {/* ===== CALENDAR GRID ===== */}
-        <div>
+        <div className="col-12 col-lg-9">
           {/* Month navigation */}
-          <div className="flex items-center justify-between mb-3">
-            <button onClick={prevMonth} className="rounded-lg border border-border-warm bg-surface p-2 text-deep-400 hover:text-deep-100 hover:bg-surface-warm hover:scale-105 active:scale-95 transition-all">
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <div className="flex items-center gap-3">
-              <h2 className="text-sm font-semibold text-ink">{MONTHS[month]} {year}</h2>
-              <button
-                onClick={goToday}
-                className="rounded-lg border border-border-warm bg-surface px-3 py-1.5 text-[11px] font-medium text-deep-400 hover:text-deep-100 hover:bg-surface-warm active:scale-95 transition-all"
-              >
-                Today
-              </button>
+          <div className="d-flex align-items-center justify-content-between mb-3">
+            <Button size="sm" color="secondary" iconLeading={ChevronLeft} aria-label="Previous month" onClick={prevMonth} />
+            <div className="d-flex align-items-center gap-3">
+              <h2 className="small fw-semibold mb-0" style={{ color: 'var(--color-deep-50)' }}>{MONTHS[month]} {year}</h2>
+              <Button size="sm" color="secondary" onClick={goToday}>Today</Button>
             </div>
-            <button onClick={nextMonth} className="rounded-lg border border-border-warm bg-surface p-2 text-deep-400 hover:text-deep-100 hover:bg-surface-warm hover:scale-105 active:scale-95 transition-all">
-              <ChevronRight className="h-4 w-4" />
-            </button>
+            <Button size="sm" color="secondary" iconLeading={ChevronRight} aria-label="Next month" onClick={nextMonth} />
           </div>
 
           <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
           {/* ========== MONTH VIEW ========== */}
           {view === 'month' && (
-            <section className="rounded-2xl border border-border-cream bg-surface shadow-sm overflow-hidden">
+            <section className="rounded-3 border shadow-sm overflow-hidden" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
               {/* Day headers */}
-              <div className="grid grid-cols-7 border-b border-border-cream text-center">
+              <div className="d-grid text-center border-bottom" style={{ gridTemplateColumns: 'repeat(7, 1fr)', borderColor: 'var(--color-border-cream)' }}>
                 {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(h => (
-                  <div key={h} className="py-2 text-[11px] font-semibold text-deep-400 uppercase tracking-wider">{h}</div>
+                  <div key={h} className="py-2 fw-semibold text-uppercase" style={{ fontSize: '0.65rem', letterSpacing: '0.06em', color: 'var(--color-deep-400)' }}>{h}</div>
                 ))}
               </div>
 
               {/* Grid */}
-              <div className="grid grid-cols-7">
+              <div className="d-grid" style={{ gridTemplateColumns: 'repeat(7, 1fr)' }}>
                 {grid.map((cell, idx) => {
                   const sel = isSameDay(cell.date, selectedDate)
                   const tod = isToday(cell.date)
@@ -484,65 +500,95 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                       key={idx}
                       id={dateKey}
                       onClick={() => { setSelectedDate(cell.date); if (!cell.inMonth) setMonth(cell.date.getMonth()) }}
-                      className={`group min-h-[92px] border-b border-r border-border-cream p-2 transition-colors cursor-pointer ${
-                        cell.inMonth ? 'hover:bg-surface-warm/50' : 'opacity-35'
-                      } ${sel ? 'bg-accent/6 ring-1 ring-inset ring-accent/30' : ''}`}
+                      className="calendar-day-cell p-2 border-bottom border-end"
+                      style={{
+                        minHeight: 92,
+                        borderColor: 'var(--color-border-cream)',
+                        cursor: 'pointer',
+                        opacity: cell.inMonth ? 1 : 0.35,
+                        backgroundColor: sel ? 'rgba(255, 87, 52, 0.06)' : undefined,
+                        boxShadow: sel ? 'inset 0 0 0 1px rgba(255, 87, 52, 0.3)' : undefined,
+                      }}
                     >
-                      <div className="flex items-start justify-between">
-                        <div className={`inline-flex items-center justify-center h-6 w-6 rounded-full text-[11px] font-medium mb-0.5 ${
-                          tod ? 'bg-accent text-white font-bold' : sel ? 'text-accent-dark' : cell.inMonth ? 'text-deep-100' : 'text-deep-400'
-                        }`}>
+                      <div className="d-flex align-items-start justify-content-between">
+                        <div
+                          className="d-inline-flex align-items-center justify-content-center rounded-circle fw-medium mb-1"
+                          style={{
+                            height: 24, width: 24, fontSize: '0.7rem',
+                            backgroundColor: tod ? 'var(--color-accent)' : undefined,
+                            color: tod ? '#fff' : sel ? 'var(--color-accent-dark)' : cell.inMonth ? 'var(--color-deep-100)' : 'var(--color-deep-400)',
+                            fontWeight: tod ? 700 : undefined,
+                          }}
+                        >
                           {cell.day}
                         </div>
                         {user?.role === 'student' && cell.inMonth && (
                           <button
                             onClick={(e) => { e.stopPropagation(); setQuickTitle(''); setQuickCreateDate(dateKey) }}
-                            className="opacity-60 group-hover:opacity-100 rounded p-0.5 text-deep-400 hover:text-accent hover:bg-accent/10 transition-opacity"
-                            aria-label={`Add personal task on ${dateKey}`}
+                            className="calendar-add-btn btn btn-link p-0 text-secondary"
+                            aria-label={`Add personal task on ${format(cell.date, 'MMMM d, yyyy')}`}
                             title="Add personal task"
                           >
-                            <Plus className="h-3 w-3" />
+                            <Plus size={12} />
                           </button>
                         )}
                       </div>
 
                       {/* Event blocks */}
-                      <div className="space-y-0.5">
+                      <div className="d-flex flex-column gap-1">
                         {cell.events.slice(0, 3).map((ev: CalendarEvent, i: number) => {
                           const c = MOCKUP_COLORS[ev.type] || MOCKUP_COLORS.class
-                          const cls = `${c.bg} ${c.border} border rounded px-1.5 py-0.5 text-[10px] leading-tight flex items-start gap-1 ${c.text}${ev.link ? ' hover:brightness-95' : ''}`
+                          const chipStyle: React.CSSProperties = {
+                            backgroundColor: c.bg,
+                            borderColor: c.border,
+                            color: c.text,
+                            fontSize: '0.625rem',
+                            lineHeight: 1.2,
+                          }
                           const body = (
                             <>
-                              <span className={`mt-1 inline-block h-1.5 w-1.5 rounded-full shrink-0 ${c.dot}`} />
-                              <span className="flex-1 line-clamp-2 break-words">{compactEventTitle(ev.title)}</span>
+                              <span className="rounded-circle flex-shrink-0 mt-1" style={{ height: 6, width: 6, backgroundColor: c.dot }} />
+                              <span className="flex-grow-1 text-truncate">{compactEventTitle(ev.title)}</span>
                               {showDelete && ev.kind === 'event' && (
                                 <button
-                                  onClick={(e) => { e.stopPropagation(); handleDeleteEvent(String(ev.id), ev.title) }}
-                                  className="ml-0.5 shrink-0 opacity-0 group-hover:opacity-100 hover:text-rose"
+                                  onClick={(e) => { e.stopPropagation(); setEventPendingDelete({ id: String(ev.id), title: ev.title }) }}
+                                  className="btn btn-link p-0 ms-1 flex-shrink-0 text-danger position-relative d-inline-flex align-items-center justify-content-center"
+                                  style={{ width: 14, height: 14 }}
                                   aria-label={`Delete ${ev.title}`}
                                 >
-                                  <Trash2 className="h-2.5 w-2.5" />
+                                  <Trash2 size={10} />
+                                  {/* Hit slop: keeps the glyph visually tiny inside the dense chip while
+                                      giving the button a 32x32 pointer target (absolute, so zero layout cost). */}
+                                  <span
+                                    aria-hidden="true"
+                                    className="position-absolute top-50 start-50"
+                                    style={{ width: 32, height: 32, transform: 'translate(-50%, -50%)' }}
+                                  />
                                 </button>
                               )}
                             </>
                           )
                           return ev.kind === 'task' && ev.createdBy === user?.id ? (
-                            <DraggableChip key={`${ev.id}-${i}`} id={String(ev.id)} className={cls} title={ev.title} onClick={handleChipClick(ev)}>
+                            <DraggableChip key={`${ev.id}-${i}`} id={String(ev.id)} className="border rounded-1 px-1 py-1 d-flex align-items-start gap-1" style={chipStyle} title={ev.title} onClick={handleChipClick(ev)}>
                               {body}
                             </DraggableChip>
                           ) : (
                             <div
                               key={`${ev.id}-${i}`}
-                              className={`${cls}${ev.link ? ' cursor-pointer' : ''}`}
+                              className="border rounded-1 px-1 py-1 d-flex align-items-start gap-1"
+                              style={{ ...chipStyle, cursor: ev.link ? 'pointer' : undefined }}
                               title={ev.title}
                               onClick={handleChipClick(ev)}
+                              role={ev.link ? 'button' : undefined}
+                              tabIndex={ev.link ? 0 : undefined}
+                              onKeyDown={ev.link ? handleChipKeyDown(ev) : undefined}
                             >
                               {body}
                             </div>
                           )
                         })}
                         {cell.events.length > 3 && (
-                          <div className="text-[9px] text-muted pl-1">+{cell.events.length - 3} more</div>
+                          <div className="text-secondary ps-1" style={{ fontSize: '0.55rem' }}>+{cell.events.length - 3} more</div>
                         )}
                       </div>
                     </DroppableDay>
@@ -554,15 +600,17 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
 
           {/* ========== WEEK VIEW ========== */}
           {view === 'week' && (
-            <section className="rounded-2xl border border-border-warm bg-card/70 shadow-sm overflow-hidden">
-              <div className="grid grid-cols-7 border-b border-border-warm text-center">
+            <section className="rounded-3 border shadow-sm overflow-hidden" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+              <div className="d-grid text-center border-bottom" style={{ gridTemplateColumns: 'repeat(7, 1fr)', borderColor: 'var(--color-border-warm)' }}>
                 {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((h, i) => (
-                  <div key={h} className={`py-2 text-[11px] font-semibold uppercase tracking-wider ${
-                    isSameDay(weekDays[i], today) ? 'text-accent' : 'text-muted'
-                  }`}>{h}</div>
+                  <div
+                    key={h}
+                    className="py-2 fw-semibold text-uppercase"
+                    style={{ fontSize: '0.65rem', letterSpacing: '0.06em', color: isSameDay(weekDays[i], today) ? 'var(--color-accent)' : 'var(--color-deep-400)' }}
+                  >{h}</div>
                 ))}
               </div>
-              <div className="grid grid-cols-7 min-h-[300px]">
+              <div className="d-grid" style={{ gridTemplateColumns: 'repeat(7, 1fr)', minHeight: 300 }}>
                 {weekDays.map((d, idx) => {
                   const key = format(d, 'yyyy-MM-dd')
                   const dayEvents = (eventsByDate[key] || []).slice().sort(compareEntries)
@@ -573,43 +621,63 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                       key={idx}
                       id={key}
                       onClick={() => setSelectedDate(d)}
-                      className={`group border-r border-border-cream p-2 min-h-[200px] cursor-pointer transition-colors hover:bg-accent/3 ${
-                        sel ? 'bg-accent/5 ring-1 ring-inset ring-accent/20' : ''
-                      } ${idx === 6 ? 'border-r-0' : ''}`}
+                      className="calendar-day-cell p-2"
+                      style={{
+                        minHeight: 200,
+                        cursor: 'pointer',
+                        borderRight: idx === 6 ? undefined : `1px solid var(--color-border-cream)`,
+                        backgroundColor: sel ? 'rgba(255, 87, 52, 0.05)' : undefined,
+                        boxShadow: sel ? 'inset 0 0 0 1px rgba(255, 87, 52, 0.2)' : undefined,
+                      }}
                     >
-                      <div className="flex items-start justify-between mb-1">
-                        <div className={`inline-flex items-center justify-center h-6 w-6 rounded-full text-[11px] font-medium ${
-                          tod ? 'bg-accent text-white font-bold' : sel ? 'text-accent-dark' : 'text-deep-100'
-                        }`}>
+                      <div className="d-flex align-items-start justify-content-between mb-1">
+                        <div
+                          className="d-inline-flex align-items-center justify-content-center rounded-circle fw-medium"
+                          style={{
+                            height: 24, width: 24, fontSize: '0.7rem',
+                            backgroundColor: tod ? 'var(--color-accent)' : undefined,
+                            color: tod ? '#fff' : sel ? 'var(--color-accent-dark)' : 'var(--color-deep-100)',
+                            fontWeight: tod ? 700 : undefined,
+                          }}
+                        >
                           {d.getDate()}
                         </div>
                         {user?.role === 'student' && (
                           <button
                             onClick={(e) => { e.stopPropagation(); setQuickTitle(''); setQuickCreateDate(key) }}
-                            className="opacity-60 group-hover:opacity-100 rounded p-0.5 text-deep-400 hover:text-accent hover:bg-accent/10 transition-opacity"
-                            aria-label={`Add personal task on ${key}`}
+                            className="calendar-add-btn btn btn-link p-0 text-secondary"
+                            aria-label={`Add personal task on ${format(d, 'MMMM d, yyyy')}`}
                             title="Add personal task"
                           >
-                            <Plus className="h-3 w-3" />
+                            <Plus size={12} />
                           </button>
                         )}
                       </div>
-                      <div className="space-y-0.5">
+                      <div className="d-flex flex-column gap-1">
                         {dayEvents.slice(0, 6).map((ev: CalendarEvent, i: number) => {
                           const c = MOCKUP_COLORS[ev.type] || MOCKUP_COLORS.class
-                          const cls = `${c.bg} ${c.border} border rounded px-1 py-0.5 text-[10px] leading-tight truncate ${c.text}${ev.link ? ' hover:brightness-95' : ''}`
+                          const chipStyle: React.CSSProperties = { backgroundColor: c.bg, borderColor: c.border, color: c.text, fontSize: '0.625rem', lineHeight: 1.2 }
                           const body = (
                             <>
-                              {ev.time && <span className="font-semibold">{ev.time} </span>}
+                              {ev.time && <span className="fw-semibold">{ev.time} </span>}
                               {ev.title}
                             </>
                           )
                           return ev.kind === 'task' && ev.createdBy === user?.id ? (
-                            <DraggableChip key={`${ev.id}-${i}`} id={String(ev.id)} className={cls} title={ev.title} onClick={handleChipClick(ev)}>
+                            <DraggableChip key={`${ev.id}-${i}`} id={String(ev.id)} className="border rounded-1 px-1 py-1 text-truncate" style={chipStyle} title={ev.title} onClick={handleChipClick(ev)}>
                               {body}
                             </DraggableChip>
                           ) : (
-                            <div key={`${ev.id}-${i}`} className={`${cls}${ev.link ? ' cursor-pointer' : ''}`} title={ev.title} onClick={handleChipClick(ev)}>
+                            <div
+                              key={`${ev.id}-${i}`}
+                              className="border rounded-1 px-1 py-1 text-truncate"
+                              style={{ ...chipStyle, cursor: ev.link ? 'pointer' : undefined }}
+                              title={ev.title}
+                              onClick={handleChipClick(ev)}
+                              role={ev.link ? 'button' : undefined}
+                              tabIndex={ev.link ? 0 : undefined}
+                              onKeyDown={ev.link ? handleChipKeyDown(ev) : undefined}
+                            >
                               {body}
                             </div>
                           )
@@ -623,56 +691,61 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
           )}
           <DragOverlay>
             {activeDragTitle ? (
-              <div className="rounded border border-accent/40 bg-surface px-2 py-1 text-[10px] shadow-lg">{activeDragTitle}</div>
+              <div className="rounded-2 border px-2 py-1 shadow-lg" style={{ borderColor: 'rgba(255, 87, 52, 0.4)', backgroundColor: 'var(--color-surface)', fontSize: '0.625rem' }}>{activeDragTitle}</div>
             ) : null}
           </DragOverlay>
           </DndContext>
 
           {/* ========== DAY VIEW ========== */}
           {view === 'day' && (
-            <section className="rounded-2xl border border-border-warm bg-card/70 p-5 shadow-sm">
-              <h3 className="text-sm font-semibold text-ink mb-4">
+            <section className="rounded-3 border p-4 shadow-sm" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+              <h3 className="small fw-semibold mb-4" style={{ color: 'var(--color-deep-50)' }}>
                 {format(selectedDate, 'EEEE, MMMM d, yyyy')}
               </h3>
               {(() => {
                 const key = format(selectedDate, 'yyyy-MM-dd')
                 const dayEvents = eventsByDate[key] || []
-                if (dayEvents.length === 0) return <p className="text-sm text-muted">No events scheduled for this day.</p>
+                if (dayEvents.length === 0) return <p className="small text-secondary">No events scheduled for this day.</p>
                 return (
-                  <div className="space-y-3">
+                  <div className="d-flex flex-column gap-3">
                     {(['class', 'exam', 'deadline', 'thesis', 'institutional'] as const).map(type => {
                       const typeEvents = dayEvents.filter((e: CalendarEvent) => e.type === type)
                       if (typeEvents.length === 0) return null
                       const c = MOCKUP_COLORS[type]
                       return (
                         <div key={type}>
-                          <h4 className="text-[11px] font-semibold uppercase tracking-wider text-muted flex items-center gap-1.5 mb-2">
-                            <span className={`inline-block h-2 w-2 rounded-full ${c.dot}`} />
+                          <h4 className="d-flex align-items-center gap-2 fw-semibold text-uppercase mb-2" style={{ fontSize: '0.65rem', letterSpacing: '0.06em', color: 'var(--color-deep-400)' }}>
+                            <span className="rounded-circle" style={{ height: 8, width: 8, backgroundColor: c.dot }} />
                             {LEGEND_LABELS[type]}
                           </h4>
-                          <div className="space-y-1.5">
+                          <div className="d-flex flex-column gap-2">
                             {typeEvents.map((ev: CalendarEvent) => (
                               <div
                                 key={ev.id}
-                                className={`${c.bg} ${c.border} border rounded-lg px-3 py-2${ev.link ? ' cursor-pointer hover:brightness-95' : ''}`}
+                                className="border rounded-3 px-3 py-2"
+                                style={{ backgroundColor: c.bg, borderColor: c.border, cursor: ev.link ? 'pointer' : undefined }}
                                 onClick={handleChipClick(ev)}
+                                role={ev.link ? 'button' : undefined}
+                                tabIndex={ev.link ? 0 : undefined}
+                                onKeyDown={ev.link ? handleChipKeyDown(ev) : undefined}
                               >
-                                <div className="flex items-start justify-between gap-2">
-                                  <div className="text-xs font-semibold text-ink">{ev.title}</div>
-                                  <div className="flex items-center gap-2">
-                                    <span className={`inline-block h-1.5 w-1.5 rounded-full shrink-0 ${c.dot}`} />
+                                <div className="d-flex align-items-start justify-content-between gap-2">
+                                  <div className="small fw-semibold" style={{ color: 'var(--color-deep-50)' }}>{ev.title}</div>
+                                  <div className="d-flex align-items-center gap-2">
+                                    <span className="rounded-circle flex-shrink-0" style={{ height: 6, width: 6, backgroundColor: c.dot }} />
                                     {showDelete && ev.kind === 'event' && (
                                       <button
-                                        onClick={(e) => { e.stopPropagation(); handleDeleteEvent(String(ev.id), ev.title) }}
-                                        className="text-muted hover:text-rose"
+                                        onClick={(e) => { e.stopPropagation(); setEventPendingDelete({ id: String(ev.id), title: ev.title }) }}
+                                        className="btn btn-link p-0 text-danger d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                                        style={{ width: 32, height: 32 }}
                                         aria-label={`Delete ${ev.title}`}
                                       >
-                                        <Trash2 className="h-3.5 w-3.5" />
+                                        <Trash2 size={14} />
                                       </button>
                                     )}
                                   </div>
                                 </div>
-                                {ev.time && <div className="mt-0.5 text-[10px] text-muted">{ev.time}</div>}
+                                {ev.time && <div className="mt-1 text-secondary" style={{ fontSize: '0.625rem' }}>{ev.time}</div>}
                               </div>
                             ))}
                           </div>
@@ -687,68 +760,68 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
         </div>
 
         {/* ===== RIGHT PANEL ===== */}
-        <div className="space-y-4">
+        <div className="col-12 col-lg-3 d-flex flex-column gap-3">
           {/* Legend */}
-          <section className="rounded-2xl border border-border-warm bg-card/70 p-4 shadow-sm">
-            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-3">Event Legend</h3>
-            <div className="space-y-2.5">
-              <div className="flex items-center gap-2.5 text-xs">
-                <span className="inline-block h-2.5 w-2.5 rounded-full bg-accent shrink-0" />
-                <span className="text-muted">Today</span>
+          <Card noPadding className="p-3">
+            <h3 className="fw-semibold text-uppercase mb-3" style={{ fontSize: '0.65rem', letterSpacing: '0.06em', color: 'var(--color-deep-400)' }}>Event Legend</h3>
+            <div className="d-flex flex-column gap-2">
+              <div className="d-flex align-items-center gap-2 small">
+                <span className="rounded-circle flex-shrink-0" style={{ height: 10, width: 10, backgroundColor: 'var(--color-accent)' }} />
+                <span className="text-secondary">Today</span>
               </div>
               {EVENT_TYPES.map(type => {
                 const c = MOCKUP_COLORS[type]
                 return (
-                  <div key={type} className="flex items-center gap-2.5 text-xs">
-                    <span className={`inline-block h-2.5 w-2.5 rounded-full shrink-0 ${c.dot}`} />
-                    <span className="text-muted">{LEGEND_LABELS[type]}</span>
+                  <div key={type} className="d-flex align-items-center gap-2 small">
+                    <span className="rounded-circle flex-shrink-0" style={{ height: 10, width: 10, backgroundColor: c.dot }} />
+                    <span className="text-secondary">{LEGEND_LABELS[type]}</span>
                   </div>
                 )
               })}
             </div>
-          </section>
+          </Card>
 
           {/* Stats cards */}
-          <section className="space-y-3">
-            <div className="rounded-2xl border border-accent/20 bg-accent/8 p-4 shadow-sm">
-              <div className="text-xl font-bold text-accent-dark">{tasksThisMonth}</div>
-              <div className="text-[11px] text-deep-400 font-medium uppercase tracking-wider">Tasks This Month</div>
+          <section className="d-flex flex-column gap-3">
+            <div className="rounded-3 border p-3 shadow-sm" style={{ borderColor: 'rgba(255, 87, 52, 0.2)', backgroundColor: 'rgba(255, 87, 52, 0.08)' }}>
+              <div className="fs-4 fw-bold" style={{ color: 'var(--color-accent-dark)' }}>{tasksThisMonth}</div>
+              <div className="fw-medium text-uppercase" style={{ fontSize: '0.65rem', letterSpacing: '0.06em', color: 'var(--color-deep-400)' }}>Tasks This Month</div>
             </div>
-            <div className="rounded-2xl border border-accent/30 bg-accent/6 p-4 shadow-sm">
-              <div className="text-xl font-bold text-accent-dark">{examsThisMonth}</div>
-              <div className="text-[11px] text-deep-400 font-medium uppercase tracking-wider">Exams Ahead</div>
+            <div className="rounded-3 border p-3 shadow-sm" style={{ borderColor: 'rgba(229, 72, 77, 0.25)', backgroundColor: 'rgba(229, 72, 77, 0.08)' }}>
+              <div className="fs-4 fw-bold" style={{ color: '#c22a3e' }}>{examsThisMonth}</div>
+              <div className="fw-medium text-uppercase" style={{ fontSize: '0.65rem', letterSpacing: '0.06em', color: 'var(--color-deep-400)' }}>Exams Ahead</div>
             </div>
-            <div className="rounded-2xl border border-emerald/30 bg-emerald/6 p-4 shadow-sm">
-              <div className="text-xl font-bold text-emerald-dark">{totalEventsThisMonth}</div>
-              <div className="text-[11px] text-deep-400 font-medium uppercase tracking-wider">Events This Month</div>
+            <div className="rounded-3 border p-3 shadow-sm" style={{ borderColor: 'rgba(190, 148, 245, 0.25)', backgroundColor: 'rgba(190, 148, 245, 0.10)' }}>
+              <div className="fs-4 fw-bold" style={{ color: 'var(--color-purple-dark)' }}>{totalEventsThisMonth}</div>
+              <div className="fw-medium text-uppercase" style={{ fontSize: '0.65rem', letterSpacing: '0.06em', color: 'var(--color-deep-400)' }}>Events This Month</div>
             </div>
           </section>
 
           {/* Upcoming events */}
-          <section className="rounded-2xl border border-border-cream bg-surface p-4 shadow-sm">
-            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-deep-400 mb-3">Upcoming</h3>
+          <section className="rounded-3 border p-3 shadow-sm" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+            <h3 className="fw-semibold text-uppercase mb-3" style={{ fontSize: '0.65rem', letterSpacing: '0.06em', color: 'var(--color-deep-400)' }}>Upcoming</h3>
             {upcomingEvents.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-border-warm bg-surface px-3 py-4 text-center">
-                <p className="text-xs font-medium text-deep-200">No upcoming events</p>
-                <p className="mt-1 text-[11px] text-deep-300">Deadlines and campus events will appear here.</p>
+              <div className="rounded-4 border border-dashed px-3 py-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
+                <p className="small fw-medium mb-0" style={{ color: 'var(--color-deep-200)' }}>No upcoming events</p>
+                <p className="mt-1 mb-0" style={{ fontSize: '0.65rem', color: 'var(--color-deep-300)' }}>Deadlines and campus events will appear here.</p>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="d-flex flex-column gap-3">
                 {upcomingEvents.map((ev, i) => {
                   const c = MOCKUP_COLORS[ev.type] || MOCKUP_COLORS.class
                   const d = parseISO(ev.date)
                   return (
-                    <div key={`${ev.title}-${i}`} className="flex gap-2.5">
-                      <div className="flex flex-col items-center shrink-0 w-8">
-                        <span className="text-[10px] font-semibold text-ink leading-tight">{format(d, 'MMM')}</span>
-                        <span className="text-sm font-bold text-ink leading-tight">{format(d, 'd')}</span>
+                    <div key={`${ev.title}-${i}`} className="d-flex gap-2">
+                      <div className="d-flex flex-column align-items-center flex-shrink-0" style={{ width: 32 }}>
+                        <span className="fw-semibold" style={{ fontSize: '0.6rem', lineHeight: 1.2, color: 'var(--color-deep-50)' }}>{format(d, 'MMM')}</span>
+                        <span className="small fw-bold" style={{ lineHeight: 1.2, color: 'var(--color-deep-50)' }}>{format(d, 'd')}</span>
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs font-medium text-ink line-clamp-2">{ev.title}</div>
-                        <div className="flex items-center gap-1.5 mt-0.5">
-                          <span className={`inline-block h-1.5 w-1.5 rounded-full ${c.dot}`} />
-                          <span className="text-[10px] text-muted truncate">{LEGEND_LABELS[ev.type]}</span>
-                          {ev.time && <span className="text-[10px] text-muted">· {ev.time}</span>}
+                      <div className="flex-grow-1" style={{ minWidth: 0 }}>
+                        <div className="small fw-medium text-truncate" style={{ color: 'var(--color-deep-50)' }}>{ev.title}</div>
+                        <div className="d-flex align-items-center gap-2 mt-1">
+                          <span className="rounded-circle flex-shrink-0" style={{ height: 6, width: 6, backgroundColor: c.dot }} />
+                          <span className="text-secondary text-truncate" style={{ fontSize: '0.6rem' }}>{LEGEND_LABELS[ev.type]}</span>
+                          {ev.time && <span className="text-secondary" style={{ fontSize: '0.6rem' }}>· {ev.time}</span>}
                         </div>
                       </div>
                     </div>
@@ -761,122 +834,155 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
       </div>
 
       {/* Add Event Modal */}
-      {showEventModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => setShowEventModal(false)}>
-          <div className="w-full max-w-md rounded-2xl border border-border-warm bg-surface p-6 shadow-xl" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-ink">{user?.role === 'instructor' ? 'New Class' : 'New Event'}</h2>
-              <button onClick={() => setShowEventModal(false)} className="p-1 rounded-lg text-deep-400 hover:text-deep-100 hover:bg-surface-warm transition-colors">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <form onSubmit={handleAddEvent} className="space-y-3">
-              <div>
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1 block">Title *</label>
-                <input className="input-field w-full" value={eventForm.title} onChange={e => setEventForm(f => ({ ...f, title: e.target.value }))} placeholder="Event title" required />
-              </div>
-              <div>
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1 block">Description</label>
-                <textarea className="input-field w-full min-h-[60px]" value={eventForm.description} onChange={e => setEventForm(f => ({ ...f, description: e.target.value }))} placeholder="Optional description" />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1 block">Date *</label>
-                  <input className="input-field w-full" type="date" value={eventForm.event_date} onChange={e => setEventForm(f => ({ ...f, event_date: e.target.value }))} required />
-                </div>
-                <div>
-                  <label className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1 block">Type</label>
-                  <select className="input-field w-full" value={eventForm.event_type} onChange={e => setEventForm(f => ({ ...f, event_type: e.target.value }))}>
-                    {user?.role === 'instructor' ? (
-                      <option value="class">Class</option>
-                    ) : (
-                      <>
-                        <option value="institutional">Event</option>
-                        <option value="exam">Exam</option>
-                        <option value="deadline">Deadline</option>
-                        <option value="thesis">Thesis</option>
-                        <option value="class">Class</option>
-                      </>
-                    )}
-                  </select>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1 block">Start Time</label>
-                  <input className="input-field w-full" type="time" value={eventForm.start_time} onChange={e => setEventForm(f => ({ ...f, start_time: e.target.value }))} />
-                </div>
-                <div>
-                  <label className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1 block">End Time</label>
-                  <input className="input-field w-full" type="time" value={eventForm.end_time} onChange={e => setEventForm(f => ({ ...f, end_time: e.target.value }))} />
-                </div>
-              </div>
-              <div>
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1 block">Location</label>
-                <input className="input-field w-full" value={eventForm.location} onChange={e => setEventForm(f => ({ ...f, location: e.target.value }))} placeholder="Room / building" />
-              </div>
-              {eventError && (
-                <div className="rounded-lg bg-rose/8 border border-rose/20 px-4 py-2.5 text-xs text-rose">{eventError}</div>
-              )}
-              <div className="flex gap-2 pt-1">
-                <button type="button" onClick={() => setShowEventModal(false)} className="btn btn-ghost flex-1 py-2.5 text-xs">Cancel</button>
-                <button type="submit" disabled={saving} className="btn btn-primary flex-1 py-2.5 text-xs">
-                  {saving ? 'Saving...' : user?.role === 'instructor' ? 'Create Class' : 'Create Event'}
-                </button>
-              </div>
-            </form>
-          </div>
+      <Modal isOpen={showEventModal} onClose={() => setShowEventModal(false)} ariaLabelledBy="academic-calendar-event-modal-title">
+        <div className="d-flex align-items-center justify-content-between mb-3">
+          <h2 id="academic-calendar-event-modal-title" className="h6 mb-0" style={{ color: 'var(--color-deep-50)' }}>{user?.role === 'instructor' ? 'New Class' : 'New Event'}</h2>
+          <button onClick={() => setShowEventModal(false)} className="btn btn-link p-1 text-secondary" aria-label="Close">
+            <X size={20} />
+          </button>
         </div>
-      )}
+        <form onSubmit={handleAddEvent} className="d-flex flex-column gap-3">
+          <Input
+            label="Title"
+            isRequired
+            value={eventForm.title}
+            onChange={e => setEventForm(f => ({ ...f, title: e.target.value }))}
+            placeholder="Event title"
+          />
+          <Textarea
+            label="Description"
+            value={eventForm.description}
+            onChange={e => setEventForm(f => ({ ...f, description: e.target.value }))}
+            placeholder="Optional description"
+            rows={3}
+          />
+          <div className="row g-3">
+            <div className="col-6">
+              <label htmlFor="academic-calendar-event-date" className="form-label small">Date</label>
+              <input id="academic-calendar-event-date" className="form-control" type="date" required value={eventForm.event_date} onChange={e => setEventForm(f => ({ ...f, event_date: e.target.value }))} />
+            </div>
+            <div className="col-6">
+              <Select
+                label="Type"
+                value={eventForm.event_type}
+                onChange={e => setEventForm(f => ({ ...f, event_type: e.target.value }))}
+              >
+                {user?.role === 'instructor' ? (
+                  <SelectItem id="class" label="Class" />
+                ) : (
+                  <>
+                    <SelectItem id="institutional" label="Event" />
+                    <SelectItem id="exam" label="Exam" />
+                    <SelectItem id="deadline" label="Deadline" />
+                    <SelectItem id="thesis" label="Thesis" />
+                    <SelectItem id="class" label="Class" />
+                  </>
+                )}
+              </Select>
+            </div>
+          </div>
+          <div className="row g-3">
+            <div className="col-6">
+              <label htmlFor="academic-calendar-event-start-time" className="form-label small">Start Time</label>
+              <input id="academic-calendar-event-start-time" className="form-control" type="time" value={eventForm.start_time} onChange={e => setEventForm(f => ({ ...f, start_time: e.target.value }))} />
+            </div>
+            <div className="col-6">
+              <label htmlFor="academic-calendar-event-end-time" className="form-label small">End Time</label>
+              <input id="academic-calendar-event-end-time" className="form-control" type="time" value={eventForm.end_time} onChange={e => setEventForm(f => ({ ...f, end_time: e.target.value }))} />
+            </div>
+          </div>
+          <Input
+            label="Location"
+            value={eventForm.location}
+            onChange={e => setEventForm(f => ({ ...f, location: e.target.value }))}
+            placeholder="Room / building"
+          />
+          {eventError && (
+            <div className="rounded-3 px-3 py-2 small" style={{ backgroundColor: 'rgba(229, 72, 77, 0.08)', border: '1px solid rgba(229, 72, 77, 0.2)', color: '#e5484d' }}>{eventError}</div>
+          )}
+          <div className="d-flex gap-2 pt-1">
+            <Button type="button" color="secondary" size="sm" className="flex-grow-1" onClick={() => setShowEventModal(false)}>Cancel</Button>
+            <Button type="submit" color="primary" size="sm" className="flex-grow-1" isDisabled={saving}>
+              {saving ? 'Saving...' : user?.role === 'instructor' ? 'Create Class' : 'Create Event'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Quick-create personal task modal (students only) */}
-      {quickCreateDate && user?.role === 'student' && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => setQuickCreateDate(null)}>
-          <div className="w-full max-w-sm rounded-2xl border border-border-warm bg-surface p-6 shadow-xl" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-ink">New Personal Task</h2>
-              <button onClick={() => setQuickCreateDate(null)} className="p-1 rounded-lg text-deep-400 hover:text-deep-100 hover:bg-surface-warm transition-colors">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <form onSubmit={handleQuickCreate} className="space-y-3">
-              <div>
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1 block">Title *</label>
-                <input
-                  className="input-field w-full"
-                  autoFocus
-                  value={quickTitle}
-                  onChange={e => setQuickTitle(e.target.value)}
-                  placeholder="e.g. Review Chapter 4"
-                  required
-                />
-              </div>
-              <div>
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1 block">Date</label>
-                <input className="input-field w-full" type="date" value={quickCreateDate} readOnly />
-              </div>
-              <div className="flex gap-2 pt-1">
-                <button type="button" onClick={() => setQuickCreateDate(null)} className="btn btn-ghost flex-1 py-2.5 text-xs">Cancel</button>
-                <button type="submit" disabled={quickSaving} className="btn btn-primary flex-1 py-2.5 text-xs">
-                  {quickSaving ? 'Adding...' : 'Add Task'}
-                </button>
-              </div>
-            </form>
+      <Modal isOpen={!!quickCreateDate && user?.role === 'student'} onClose={() => setQuickCreateDate(null)} maxWidth={360} ariaLabelledBy="academic-calendar-quick-create-title">
+        <div className="d-flex align-items-center justify-content-between mb-3">
+          <h2 id="academic-calendar-quick-create-title" className="h6 mb-0" style={{ color: 'var(--color-deep-50)' }}>New Personal Task</h2>
+          <button onClick={() => setQuickCreateDate(null)} className="btn btn-link p-1 text-secondary" aria-label="Close">
+            <X size={20} />
+          </button>
+        </div>
+        <form onSubmit={handleQuickCreate} className="d-flex flex-column gap-3">
+          <Input
+            label="Title"
+            isRequired
+            ref={quickTitleRef}
+            value={quickTitle}
+            onChange={e => setQuickTitle(e.target.value)}
+            placeholder="e.g. Review Chapter 4"
+          />
+          <div>
+            <label htmlFor="academic-calendar-quick-date" className="form-label small">Date</label>
+            <input id="academic-calendar-quick-date" className="form-control" type="date" readOnly value={quickCreateDate ?? ''} />
+          </div>
+          <div className="d-flex gap-2 pt-1">
+            <Button type="button" color="secondary" size="sm" className="flex-grow-1" onClick={() => setQuickCreateDate(null)}>Cancel</Button>
+            <Button type="submit" color="primary" size="sm" className="flex-grow-1" isDisabled={quickSaving}>
+              {quickSaving ? 'Adding...' : 'Add Task'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Delete-event confirmation (admin only — `showDelete`) */}
+      <Modal
+        isOpen={!!eventPendingDelete}
+        onClose={() => setEventPendingDelete(null)}
+        maxWidth={400}
+        ariaLabelledBy="academic-calendar-delete-event-title"
+      >
+        <div className="d-flex align-items-start gap-3 mb-4">
+          <div className="d-flex align-items-center justify-content-center rounded-3 flex-shrink-0 bg-danger-subtle" style={{ width: 36, height: 36 }}>
+            <Trash2 size={18} className="text-danger" />
+          </div>
+          <div>
+            <h2 id="academic-calendar-delete-event-title" className="h6 mb-1" style={{ color: 'var(--color-deep-50)' }}>Delete &ldquo;{eventPendingDelete?.title}&rdquo;?</h2>
+            <p className="small mb-0" style={{ color: 'var(--color-deep-300)' }}>
+              This campus event will be removed from the academic calendar for every student and instructor. This cannot be undone.
+            </p>
           </div>
         </div>
-      )}
+        <div className="d-flex gap-2">
+          <Button type="button" color="secondary" size="sm" className="flex-grow-1" onClick={() => setEventPendingDelete(null)}>Cancel</Button>
+          <Button type="button" color="primary-destructive" size="sm" className="flex-grow-1" isDisabled={deletingEvent} onClick={handleDeleteEvent}>
+            {deletingEvent ? 'Deleting...' : 'Delete Event'}
+          </Button>
+        </div>
+      </Modal>
     </div>
   )
 }
 
 /** Day cell droppable target (id = yyyy-MM-dd) for drag-to-reschedule. */
-function DroppableDay({ id, className, onClick, children }: { id: string; className: string; onClick?: () => void; children: React.ReactNode }) {
+function DroppableDay({ id, className, style, onClick, children }: { id: string; className: string; style?: React.CSSProperties; onClick?: () => void; children: React.ReactNode }) {
   const { setNodeRef, isOver } = useDroppable({ id })
   return (
     <div
       ref={setNodeRef}
       onClick={onClick}
-      className={`${className}${isOver ? ' bg-accent/10 ring-2 ring-inset ring-accent/40' : ''}`}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } } : undefined}
+      className={className}
+      style={{
+        ...style,
+        ...(isOver ? { backgroundColor: 'rgba(255, 87, 52, 0.1)', boxShadow: 'inset 0 0 0 2px rgba(255, 87, 52, 0.4)' } : null),
+      }}
     >
       {children}
     </div>
@@ -884,17 +990,25 @@ function DroppableDay({ id, className, onClick, children }: { id: string; classN
 }
 
 /** Draggable task chip (id = task id). Only used for tasks owned by the current user. */
-function DraggableChip({ id, className, title, onClick, children }: { id: string; className: string; title: string; onClick?: (e: React.MouseEvent) => void; children: React.ReactNode }) {
+function DraggableChip({ id, className, style, title, onClick, children }: { id: string; className: string; style?: React.CSSProperties; title: string; onClick?: (e: React.MouseEvent) => void; children: React.ReactNode }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id })
   return (
     <div
       ref={setNodeRef}
       {...attributes}
       {...listeners}
-      className={`${className} cursor-grab active:cursor-grabbing`}
-      style={{ opacity: isDragging ? 0.4 : 1 }}
+      role="button"
+      tabIndex={0}
+      className={className}
+      style={{ ...style, opacity: isDragging ? 0.4 : 1, cursor: isDragging ? 'grabbing' : 'grab' }}
       title={title}
       onClick={onClick}
+      onKeyDown={(e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && onClick) {
+          e.preventDefault()
+          onClick(e as unknown as React.MouseEvent)
+        }
+      }}
     >
       {children}
     </div>

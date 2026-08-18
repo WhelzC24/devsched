@@ -1,7 +1,14 @@
 import { useState, useEffect } from 'react'
-import { supabase } from '../../lib/supabase'
 import { useNavigate } from 'react-router-dom'
+import { Users, CalendarDays, FolderKanban } from 'lucide-react'
+import { toast } from 'sonner'
+import { supabase } from '../../lib/supabase'
 import { getProfiles } from '../../lib/profilePii'
+import { Card } from '@/components/base/card/card'
+import { Pill, type PillColor } from '@/components/base/badges/pill'
+import { ProgressBar, type ProgressBarColor } from '@/components/base/progress-bar/progress-bar'
+import { Button } from '@/components/base/buttons/button'
+import { Skeleton } from '../../components/Skeleton'
 
 type ProjectRow = {
   id: string
@@ -20,10 +27,9 @@ type GroupProject = {
   id: string
   name: string
   status: string
-  statusColor: string
-  statusBg: string
+  statusPill: PillColor
   progress: number
-  progressColor: string
+  progressColor: ProgressBarColor
   members: string
   due: string
 }
@@ -31,9 +37,11 @@ type GroupProject = {
 function GroupProjectsOverview() {
   const navigate = useNavigate()
   const [groupProjects, setGroupProjects] = useState<GroupProject[]>([])
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     async function loadGroupProjects() {
+      setLoading(true)
       try {
         const { data: projects } = await supabase
           .from('projects')
@@ -67,31 +75,25 @@ function GroupProjectsOverview() {
             const progress = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0
 
             let displayStatus = 'On Track'
-            let statusColor = 'text-emerald'
-            let statusBg = 'bg-emerald/15'
-            let progressColor = 'bg-emerald'
+            let statusPill: PillColor = 'success'
+            let progressColor: ProgressBarColor = 'success'
             if (p.status === 'delayed' || progress < 30) {
               displayStatus = 'Delayed'
-              statusColor = 'text-rose'
-              statusBg = 'bg-rose/15'
-              progressColor = 'bg-rose'
+              statusPill = 'error'
+              progressColor = 'error'
             } else if (p.status === 'at_risk' || (progress < 50 && progress >= 30)) {
               displayStatus = 'At Risk'
-              statusColor = 'text-amber'
-              statusBg = 'bg-amber/15'
-              progressColor = 'bg-amber'
+              statusPill = 'warning'
+              progressColor = 'warning'
             } else if (progress >= 70) {
-              progressColor = 'bg-accent-light'
-              statusColor = 'text-accent-light'
-              statusBg = 'bg-accent-light/15'
+              progressColor = 'coral'
             }
 
             return {
               id: p.id,
               name: p.name,
               status: displayStatus,
-              statusColor,
-              statusBg,
+              statusPill,
               progress,
               progressColor,
               members: memberNames || '—',
@@ -105,41 +107,63 @@ function GroupProjectsOverview() {
         setGroupProjects(enriched)
       } catch (err) {
         console.error('Failed to load group projects:', err)
+        toast.error('Failed to load group projects')
+      } finally {
+        setLoading(false)
       }
     }
     loadGroupProjects()
   }, [])
 
   return (
-    <div className="glass-card p-5">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-bold text-deep-50">Group Project Status</h3>
-        <button onClick={() => navigate('/instructor-dashboard?tab=projects')} className="text-xs text-accent-light hover:text-accent font-medium">All Groups →</button>
+    <Card>
+      <div className="d-flex align-items-center justify-content-between mb-4">
+        <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Group Project Status</h3>
+        <button onClick={() => navigate('/courses')} className="btn btn-link p-0 fw-semibold text-decoration-none" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-accent)' }}>
+          Manage in Courses →
+        </button>
       </div>
-      {groupProjects.length === 0 ? (
-        <div className="text-center py-8 text-deep-400 text-xs">No group projects yet.</div>
+      {loading ? (
+        <div className="d-flex flex-column gap-3">
+          <Skeleton style={{ height: 84, width: '100%' }} />
+          <Skeleton style={{ height: 84, width: '100%' }} />
+          <Skeleton style={{ height: 84, width: '100%' }} />
+        </div>
+      ) : groupProjects.length === 0 ? (
+        <div className="rounded-3 border border-dashed p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
+          <FolderKanban className="mb-3" size={32} style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
+          <p className="small fw-semibold mb-0" style={{ color: 'var(--color-deep-100)' }}>No group projects yet</p>
+          <p className="mt-1 mb-3" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>
+            Projects your students create inside a course workspace show their status here.
+          </p>
+          <Button size="sm" color="secondary" onClick={() => navigate('/courses')}>
+            Go to Courses
+          </Button>
+        </div>
       ) : (
-        <div className="space-y-4">
+        <div className="d-flex flex-column gap-3">
           {groupProjects.map((proj, i) => (
-            <div key={proj.id || i} className="flex items-start gap-3 p-3 rounded-lg bg-deep-600/20 hover:bg-deep-600/40 transition-colors">
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between mb-0.5">
-                  <span className="text-xs font-semibold text-deep-100">{proj.name}</span>
-                  <span className={`tag-pill text-[8px] ${proj.statusBg} ${proj.statusColor}`}>{proj.status}</span>
-                </div>
-                <div className="flex items-center gap-2 text-[10px] text-deep-400 mb-2">
-                  <span>👥 {proj.members}</span>
-                  <span>📅 {proj.due}</span>
-                </div>
-                <div className="progress-bar">
-                  <div className={`progress-bar-fill ${proj.progressColor}`} style={{ width: `${proj.progress}%` }} />
-                </div>
+            <div key={proj.id || i} className="rounded-2 border px-3 py-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+              <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
+                <span className="fw-semibold text-truncate" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-100)' }}>{proj.name}</span>
+                <Pill color={proj.statusPill} size="sm" uppercase>{proj.status}</Pill>
               </div>
+              <div className="d-flex align-items-center gap-3 mb-2" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>
+                <span className="d-inline-flex align-items-center gap-1" style={{ minWidth: 0 }}>
+                  <Users size={12} className="flex-shrink-0" aria-hidden="true" />
+                  <span className="text-truncate">{proj.members}</span>
+                </span>
+                <span className="d-inline-flex align-items-center gap-1 flex-shrink-0">
+                  <CalendarDays size={12} aria-hidden="true" />
+                  {proj.due}
+                </span>
+              </div>
+              <ProgressBar value={proj.progress} size="sm" color={proj.progressColor} aria-label={`${proj.name} progress`} />
             </div>
           ))}
         </div>
       )}
-    </div>
+    </Card>
   )
 }
 

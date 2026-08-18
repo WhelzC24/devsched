@@ -16,14 +16,14 @@ export type DashboardGroupProject = {
   id: string
   name: string
   progress: number
-  color: string
+  color: 'success' | 'coral' | 'warning'
   members: number
 }
 
-function progressColor(progress: number) {
-  if (progress >= 80) return 'bg-emerald'
-  if (progress >= 50) return 'bg-accent-light'
-  return 'bg-amber'
+function progressColor(progress: number): 'success' | 'coral' | 'warning' {
+  if (progress >= 80) return 'success'
+  if (progress >= 50) return 'coral'
+  return 'warning'
 }
 
 export function getDashboardGroupProjects(

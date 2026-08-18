@@ -6,21 +6,26 @@
         try {
           var raw = localStorage.getItem('devsched-preferences');
           var dark = raw ? !!JSON.parse(raw).dark : false;
-          document.documentElement.classList.toggle('dark', dark);
+          document.documentElement.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
         } catch (e) {}
       })();
     </script>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/DevSchedIcon.png" />
     <link rel="apple-touch-icon" href="/DevSchedIcon.png" />
+    <link rel="apple-touch-startup-image" href="/splash/iphone-se-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/iphone-standard-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/iphone-pro-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/iphone-pro-max-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ipad-11-1668x2388.png" media="(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ipad-pro-12-2048x2732.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Vollkorn:wght@600;700&family=DM+Sans:wght@400;500;600&family=Source+Code+Pro:wght@400;600&display=swap"
-      rel="stylesheet"
-    />
-    <title>devsched</title>
+    <meta name="theme-color" content="#f7f7f5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#151313" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="DevSched" />
+    <title>DevSched</title>
   </head>
   <body>
     <div id="root"></div>

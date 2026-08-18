@@ -19,7 +19,7 @@
 - Use the best model for the task - premium models for complex tasks (like coding) and mid-tier models for simpler tasks, like documentation
 - After completing features (large or small), always run commands like lint, type check and next build to check code quality
 - Never blindly run `npm run dev`: first check whether a dev server is already running (e.g. `hub ps` or a listening port), and reuse it if so; only start one when none is running
-- For browser automation, prefer the playwriter MCP (`xd://mcp__playwriter_execute`) which drives the user's real Chrome; use it before the harness browser device, and fall back only if playwriter reports the extension is not connected
+- For browser automation, prefer the omp browser relay (`xd://browser` with `app: {relay: true}`) which drives the user's real Chrome via the OMP Browser Relay extension; target a specific tab with `app.target` (URL/title substring). Use it before the harness's headless/spawned browser modes.
 
 ## OMP TOOLING (USE THESE, NOT MANUAL EQUIVALENTS)
 
@@ -28,7 +28,7 @@
 - **ast_edit (`xd://ast_edit`)** — use for structural codemods (e.g. renaming a hook signature across many call sites, deleting a deprecated prop everywhere) instead of regex-based find/replace.
 - **graphify (`xd://mcp__graphify_*`, or the `graphify` CLI)** — query the knowledge graph (`graphify-out/graph.json`) before broad exploration; run `graphify update .` after non-trivial edits so the graph doesn't go stale (check `graphify-out/GRAPH_REPORT.md` timestamp if unsure).
 - **hub (`xd://hub`)** — manage the dev server (`devsched-dev`) and any other long-running process through `hub ps` / `hub logs` / `hub restart` instead of raw `npm run dev` in bash; never leave an orphaned untracked `npm run dev` process running (it causes stale-port bugs).
-- **playwriter (`xd://mcp__playwriter_execute`)** — primary browser-automation path for this project (drives the user's real Chrome via the installed extension); use the harness `xd://browser` device only as a fallback when playwriter reports the extension is not connected.
+- **browser relay (`xd://browser` with `app: {relay: true}`)** — primary browser-automation path for this project (drives the user's real Chrome via the installed OMP Browser Relay extension, adopting existing tabs without stealing focus); use `app.target` to pick a tab by URL/title substring, and fall back to headless mode only when the relay extension isn't connected.
 
 ## PONYTAIL / MINIMALISM POLICY
 
@@ -80,7 +80,7 @@ DevSched must remain aligned with the thesis document in `docs/[CHECKED 05.22] L
 - For student-facing flows, reduce cognitive load: show due dates, status, priority, progress, and ownership clearly without requiring users to inspect multiple pages.
 - For instructor/admin flows, keep monitoring and oversight easy: provide direct links to related course/project workspaces, members, submissions, activity, and deadlines.
 - Maintain accessibility basics: associated labels, keyboard-usable controls, readable focus states, meaningful button text, and responsive layouts.
-- For UX-sensitive changes, visually verify with Playwright MCP on the relevant role portal and check browser console/Supabase request failures.
+- For UX-sensitive changes, visually verify with the omp browser relay on the relevant role portal and check browser console/Supabase request failures.
 
 ## graphify
 

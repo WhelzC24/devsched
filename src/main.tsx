@@ -1,29 +1,21 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
-import { StyledEngineProvider, ThemeProvider } from '@mui/material/styles'
-import GlobalStyles from '@mui/material/GlobalStyles'
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
-import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
 import App from './App'
-import './index.css'
-import { initDarkMode, isDarkModeEnabled } from './pages/preferencesStorage'
-import muiTheme from './lib/muiTheme'
-import "@/styles/globals.css";
+import './index.scss'
+import 'bootstrap/dist/js/bootstrap.bundle.min.js'
+import '@fontsource/kodchasan/400.css'
+import '@fontsource/kodchasan/500.css'
+import '@fontsource/kodchasan/600.css'
+import '@fontsource/kodchasan/700.css'
+import { initDarkMode } from './pages/preferencesStorage'
 
 initDarkMode()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <StyledEngineProvider enableCssLayer>
-      <GlobalStyles styles="@layer theme, base, mui, components, utilities;" />
-      <ThemeProvider theme={muiTheme} defaultMode={isDarkModeEnabled() ? 'dark' : 'light'}>
-        <LocalizationProvider dateAdapter={AdapterDateFns}>
-          <BrowserRouter>
-            <App />
-          </BrowserRouter>
-        </LocalizationProvider>
-      </ThemeProvider>
-    </StyledEngineProvider>
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>
   </StrictMode>,
 )

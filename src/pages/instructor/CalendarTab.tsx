@@ -2,7 +2,7 @@ import AcademicCalendar from '../../components/AcademicCalendar'
 
 export default function CalendarTab() {
   return (
-    <div className="space-y-5">
+    <div className="d-flex flex-column gap-4">
       <AcademicCalendar embedded={false} />
     </div>
   )

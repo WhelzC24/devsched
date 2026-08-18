@@ -1,13 +1,28 @@
 import { useEffect, useState } from 'react'
-import { Calendar, BarChart3, Users, CheckCircle2, Megaphone, Upload } from 'lucide-react'
+import { Calendar, BarChart3, Users, CheckCircle2, Megaphone, Upload, type LucideIcon } from 'lucide-react'
+import { Card } from '@/components/base/card/card'
+import { CardSkeleton } from '@/components/Skeleton'
 import { supabase } from '../../lib/supabase'
 
 interface OverviewTabProps {
   switchTab: (id: string) => void
 }
 
+interface MetricCard {
+  icon: LucideIcon
+  iconBg: string
+  iconColor: string
+  value: number
+  label: string
+  sub: string
+  /** Present when the tile navigates — drives the interactive hover lift. */
+  tab?: string
+  ariaLabel?: string
+}
+
 export default function OverviewTab({ switchTab }: OverviewTabProps) {
   const [counts, setCounts] = useState({ students: 0, instructors: 0, admins: 0, events: 0, tasks: 0, enrolledStudents: 0 })
+  const [loading, setLoading] = useState(true)
   const [systemStatus, setSystemStatus] = useState([
     { label: 'PWA Service Worker', value: '—', ok: false },
     { label: 'Database', value: '—', ok: false },
@@ -15,15 +30,22 @@ export default function OverviewTab({ switchTab }: OverviewTabProps) {
   ])
 
   useEffect(() => {
-    supabase.from('profiles').select('role', { count: 'exact', head: true }).eq('role', 'student').then(({ count }) => setCounts(c => ({ ...c, students: count ?? 0 })))
-    supabase.from('profiles').select('role', { count: 'exact', head: true }).eq('role', 'instructor').then(({ count }) => setCounts(c => ({ ...c, instructors: count ?? 0 })))
-    supabase.from('profiles').select('role', { count: 'exact', head: true }).eq('role', 'admin').then(({ count }) => setCounts(c => ({ ...c, admins: count ?? 0 })))
-    supabase.from('institutional_events').select('id', { count: 'exact', head: true }).then(({ count }) => setCounts(c => ({ ...c, events: count ?? 0 })))
-    supabase.from('tasks').select('id', { count: 'exact', head: true }).then(({ count }) => setCounts(c => ({ ...c, tasks: count ?? 0 })))
-    supabase.from('profiles').select('id', { count: 'exact', head: true }).then(({ count }) => setSystemStatus(prev => prev.map(s => s.label === 'Database' ? { ...s, value: count != null ? `${count} users` : '—', ok: count != null } : s)))
-    supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('read', false).then(({ count }) => setSystemStatus(prev => prev.map(s => s.label === 'Notification Queue' ? { ...s, value: count != null ? `${count} pending` : '—', ok: count != null } : s)))
-    // Distinct students with at least one section enrollment (Supabase has no COUNT DISTINCT over REST)
-    supabase.from('enrollments').select('student_id').then(({ data }) => setCounts(c => ({ ...c, enrolledStudents: new Set((data ?? []).map(e => e.student_id)).size })))
+    // Counts are issued as GETs with `.limit(1)`: PostgREST answers a HEAD request with the
+    // count headers and no body, which Chrome then reports as `net::ERR_ABORTED` on every load.
+    // `{ count: 'exact' }` is computed over the filtered set regardless of the row limit.
+    Promise.all([
+      supabase.from('profiles').select('role', { count: 'exact' }).eq('role', 'student').limit(1).then(({ count }) => setCounts(c => ({ ...c, students: count ?? 0 }))),
+      supabase.from('profiles').select('role', { count: 'exact' }).eq('role', 'instructor').limit(1).then(({ count }) => setCounts(c => ({ ...c, instructors: count ?? 0 }))),
+      supabase.from('profiles').select('role', { count: 'exact' }).eq('role', 'admin').limit(1).then(({ count }) => setCounts(c => ({ ...c, admins: count ?? 0 }))),
+      supabase.from('institutional_events').select('id', { count: 'exact' }).limit(1).then(({ count }) => setCounts(c => ({ ...c, events: count ?? 0 }))),
+      supabase.from('tasks').select('id', { count: 'exact' }).limit(1).then(({ count }) => setCounts(c => ({ ...c, tasks: count ?? 0 }))),
+      // Distinct students with at least one section enrollment (Supabase has no COUNT DISTINCT over REST)
+      supabase.from('enrollments').select('student_id').then(({ data }) => setCounts(c => ({ ...c, enrolledStudents: new Set((data ?? []).map(e => e.student_id)).size }))),
+    ])
+      .catch(() => { /* Metrics degrade to zero — the tiles stay readable */ })
+      .finally(() => setLoading(false))
+    supabase.from('profiles').select('id', { count: 'exact' }).limit(1).then(({ count }) => setSystemStatus(prev => prev.map(s => s.label === 'Database' ? { ...s, value: count != null ? `${count} users` : '—', ok: count != null } : s)))
+    supabase.from('notifications').select('id', { count: 'exact' }).eq('read', false).limit(1).then(({ count }) => setSystemStatus(prev => prev.map(s => s.label === 'Notification Queue' ? { ...s, value: count != null ? `${count} pending` : '—', ok: count != null } : s)))
     // Real service worker state — production builds register one; dev legitimately reports "Not detected"
     Promise.resolve('serviceWorker' in navigator ? navigator.serviceWorker.getRegistration() : undefined)
       .then(registration => {
@@ -36,94 +58,103 @@ export default function OverviewTab({ switchTab }: OverviewTabProps) {
   const totalUsers = counts.students + counts.instructors + counts.admins
 
   const quickActions = [
-    { icon: Calendar, label: 'Add Calendar Event', action: () => switchTab('calendar'), color: 'from-accent to-accent-dark' },
-    { icon: Megaphone, label: 'Send Announcement', action: () => switchTab('announcements'), color: 'from-amber to-rose' },
-    { icon: Upload, label: 'Upload Schedule', action: () => switchTab('schedule'), color: 'from-emerald to-emerald-dark' },
+    { icon: Calendar, label: 'Add Calendar Event', action: () => switchTab('calendar'), color: 'bg-primary' },
+    { icon: Megaphone, label: 'Send Announcement', action: () => switchTab('announcements'), color: 'bg-warning' },
+    { icon: Upload, label: 'Upload Schedule', action: () => switchTab('schedule'), color: 'bg-success' },
+  ]
+
+  const metricCards: MetricCard[] = [
+    {
+      icon: Users, iconBg: 'bg-primary-subtle', iconColor: 'text-primary',
+      value: totalUsers, label: 'Registered Users',
+      sub: `${counts.students} students · ${counts.instructors} instructors · ${counts.admins} admins`,
+    },
+    {
+      icon: Calendar, iconBg: 'bg-success-subtle', iconColor: 'text-success',
+      value: counts.events, label: 'Events Published', sub: 'On institutional calendar',
+      tab: 'calendar', ariaLabel: `${counts.events} events published — open the institutional calendar`,
+    },
+    {
+      icon: BarChart3, iconBg: 'bg-warning-subtle', iconColor: 'text-warning',
+      value: counts.tasks, label: 'Tasks Created', sub: 'Across all courses',
+      tab: 'schedule', ariaLabel: `${counts.tasks} tasks created — open schedules`,
+    },
+    {
+      // Enrolment is a healthy signal, so it stays off the danger tint that the rest of the
+      // app reserves for failures and alerts.
+      icon: Users, iconBg: 'bg-info-subtle', iconColor: 'text-info-emphasis',
+      value: counts.enrolledStudents, label: 'Active Students', sub: 'Enrolled in a course section',
+      tab: 'courses', ariaLabel: `${counts.enrolledStudents} students enrolled in at least one course section — open courses`,
+    },
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="d-flex flex-column gap-5">
       {/* Stats row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="stat-card">
-          <div className="flex items-start justify-between mb-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/10">
-              <Users className="h-[18px] w-[18px] text-accent" />
+      <div className="row g-3">
+        {loading
+          ? [0, 1, 2, 3].map(i => (
+            <div key={i} className="col-6 col-lg-3">
+              <CardSkeleton />
             </div>
-          </div>
-          <div className="text-2xl font-bold text-deep-50 mb-0.5">{totalUsers}</div>
-          <div className="text-[11px] text-deep-300">Registered Users</div>
-          <div className="text-[10px] text-deep-400 mt-1">{counts.students} students · {counts.instructors} instructors · {counts.admins} admins</div>
-        </div>
-        <button type="button" className="stat-card cursor-pointer w-full text-left" onClick={() => switchTab('calendar')} aria-label={`${counts.events} events published — open the institutional calendar`}>
-          <div className="flex items-start justify-between mb-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald/10">
-              <Calendar className="h-[18px] w-[18px] text-emerald" />
+          ))
+          : metricCards.map(({ icon: Icon, iconBg, iconColor, value, label, sub, tab, ariaLabel }) => (
+            <div key={label} className="col-6 col-lg-3">
+              <Card
+                interactive={Boolean(tab)}
+                onClick={tab ? () => switchTab(tab) : undefined}
+                aria-label={ariaLabel}
+              >
+                <div className="d-flex align-items-start justify-content-between mb-3">
+                  <div className={`d-flex align-items-center justify-content-center rounded-3 ${iconBg}`} style={{ width: '2.25rem', height: '2.25rem' }}>
+                    <Icon size={18} className={iconColor} />
+                  </div>
+                </div>
+                <div className="fs-4 fw-bold mb-1" style={{ color: 'var(--color-deep-50)' }}>{value}</div>
+                <div style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>{label}</div>
+                <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{sub}</div>
+              </Card>
             </div>
-          </div>
-          <div className="text-2xl font-bold text-deep-50 mb-0.5">{counts.events}</div>
-          <div className="text-[11px] text-deep-300">Events Published</div>
-          <div className="text-[10px] text-deep-400 mt-1">On institutional calendar</div>
-        </button>
-        <button type="button" className="stat-card cursor-pointer w-full text-left" onClick={() => switchTab('schedule')} aria-label={`${counts.tasks} tasks created — open schedules`}>
-          <div className="flex items-start justify-between mb-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber/10">
-              <BarChart3 className="h-[18px] w-[18px] text-amber" />
-            </div>
-          </div>
-          <div className="text-2xl font-bold text-deep-50 mb-0.5">{counts.tasks}</div>
-          <div className="text-[11px] text-deep-300">Tasks Created</div>
-          <div className="text-[10px] text-deep-400 mt-1">Across all courses</div>
-        </button>
-        <button type="button" className="stat-card cursor-pointer w-full text-left" onClick={() => switchTab('courses')} aria-label={`${counts.enrolledStudents} students enrolled in at least one course section — open courses`}>
-          <div className="flex items-start justify-between mb-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose/10">
-              <Users className="h-[18px] w-[18px] text-rose" />
-            </div>
-          </div>
-          <div className="text-2xl font-bold text-deep-50 mb-0.5">{counts.enrolledStudents}</div>
-          <div className="text-[11px] text-deep-300">Active Students</div>
-          <div className="text-[10px] text-deep-400 mt-1">Enrolled in a course section</div>
-        </button>
+          ))}
       </div>
 
       {/* Quick actions */}
       <div>
-        <h3 className="text-sm font-bold text-deep-50 mb-3">Quick Actions</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <h3 className="small fw-bold mb-3" style={{ color: 'var(--color-deep-50)' }}>Quick Actions</h3>
+        <div className="row g-3">
           {quickActions.map((qa, i) => (
-            <button
-              key={i}
-              onClick={qa.action}
-              className="glass-card p-4 flex items-center gap-3 hover:bg-surface-warm/50 transition-all text-left"
-            >
-              <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br ${qa.color}`}>
-                <qa.icon className="h-5 w-5 text-deep-50" />
-              </div>
-              <span className="text-sm font-semibold text-deep-50">{qa.label}</span>
-            </button>
+            <div key={i} className="col-12 col-sm-4">
+              <Card interactive onClick={qa.action} className="d-flex align-items-center gap-3">
+                <div className={`d-flex flex-shrink-0 align-items-center justify-content-center rounded-3 ${qa.color}`} style={{ width: '2.5rem', height: '2.5rem' }}>
+                  <qa.icon size={20} className="text-white" />
+                </div>
+                <span className="small fw-semibold" style={{ color: 'var(--color-deep-50)' }}>{qa.label}</span>
+              </Card>
+            </div>
           ))}
         </div>
       </div>
 
       {/* System Status */}
-      <div className="glass-card p-5">
-        <h3 className="text-sm font-bold text-deep-50 mb-4 flex items-center gap-2">
-          <CheckCircle2 className="h-4 w-4 text-deep-400" />
+      <Card>
+        <h3 className="small fw-bold mb-4 d-flex align-items-center gap-2" style={{ color: 'var(--color-deep-50)' }}>
+          <CheckCircle2 size={16} style={{ color: 'var(--color-deep-400)' }} />
           System Status
         </h3>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="row g-4">
           {systemStatus.map((item, i) => (
-            <div key={i} className="flex items-center gap-3 px-3 py-3 rounded-lg bg-surface-warm/20">
-              <div className={`h-2.5 w-2.5 rounded-full ${item.ok ? 'bg-emerald' : 'bg-deep-300'}`} />
-              <div>
-                <div className="text-[10px] text-deep-400">{item.label}</div>
-                <div className={`text-xs font-medium ${item.ok ? 'text-emerald' : 'text-deep-400'}`}>{item.value}</div>
+            <div key={i} className="col-6 col-lg-3">
+              <div className="d-flex align-items-center gap-3 rounded-3 px-3 py-3" style={{ backgroundColor: 'var(--color-surface-warm)' }}>
+                <div className="rounded-circle flex-shrink-0" style={{ width: '0.625rem', height: '0.625rem', backgroundColor: item.ok ? 'var(--color-emerald)' : 'var(--color-deep-300)' }} />
+                <div>
+                  <div style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{item.label}</div>
+                  <div className="fw-medium small" style={{ color: item.ok ? 'var(--color-emerald)' : 'var(--color-deep-400)' }}>{item.value}</div>
+                </div>
               </div>
             </div>
           ))}
         </div>
-      </div>
+      </Card>
     </div>
   )
 }

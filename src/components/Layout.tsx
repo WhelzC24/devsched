@@ -1,5 +1,4 @@
-import { useState, useEffect, useCallback, memo } from 'react'
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
+import { useState, useEffect, useCallback, useMemo, useRef, memo } from 'react'
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import useAuth from '../hooks/useAuth'
 import useNotifications from '../hooks/useNotifications'
@@ -7,12 +6,13 @@ import { supabase } from '../lib/supabase'
 import { getCurrentProfile } from '../lib/profilePii'
 import AuthLoading from './AuthLoading'
 import DevSchedIcon from './DevSchedIcon'
-import AnimateHeight from './AnimateHeight'
-import { AlertTriangle, BellDot, Calendar, CalendarDays, LayoutDashboard, CheckSquare, Briefcase, BookOpen, BarChart3, Grid3X3, Settings, LogOut, Folder, HelpCircle, Menu, Megaphone, Users, Shield, Upload, User } from 'lucide-react'
+import BottomNav from './BottomNav'
+import { Dropdown } from './base/dropdown/dropdown'
+import { Button } from './base/buttons/button'
+import { AlertTriangle, Bell, Calendar, CalendarDays, LayoutDashboard, CheckSquare, Briefcase, BookOpen, BarChart3, Grid3X3, Settings, LogOut, Folder, HelpCircle, Menu, Megaphone, Users, Shield, Upload, User } from 'lucide-react'
+import { type Role, resolveNavTo, getCurrentTab } from './navConfig'
 
-const MotionNavLink = motion(NavLink)
-
-// Navigation config matching mockup sidebar exactly
+// Navigation config, per role.
 const MAIN_LINKS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/tasks', label: 'My Tasks', icon: CheckSquare },
@@ -27,16 +27,10 @@ const ACADEMIC_LINKS = [
   { to: '/resources', label: 'Resources', icon: Folder },
 ]
 
-const SETTINGS_LINKS = [
-  { to: '/profile', label: 'Profile', icon: User },
-  { to: '/preferences', label: 'Preferences', icon: Settings },
-  { to: '/help', label: 'Help', icon: HelpCircle },
-]
-
 const INSTRUCTOR_LINKS = [
   { to: '/instructor-dashboard?tab=dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/courses', label: 'Courses', icon: BookOpen },
-  { to: '/instructor-dashboard?tab=students', label: 'My Students', icon: BookOpen },
+  { to: '/instructor-dashboard?tab=students', label: 'My Students', icon: Users },
   { to: '/calendar', label: 'Calendar', icon: CalendarDays },
   { to: '/instructor-dashboard?tab=schedule', label: 'Course Schedule', icon: Calendar },
 ]
@@ -52,27 +46,29 @@ const ADMIN_LINKS = [
   { to: '/admin-dashboard?tab=audit', label: 'Audit Log', icon: Shield },
 ]
 
-type StudentSectionRow = {
-  course_sections: {
-    name: string
-    code: string | null
-    year_level: string | null
-    section: string | null
-  } | Array<{
-    name: string
-    code: string | null
-    year_level: string | null
-    section: string | null
-  }> | null
+/** How long the offcanvas transform/backdrop-opacity transitions get to play before the panel actually unmounts (matches Bootstrap's own --bs-offcanvas-transition duration). */
+const SIDEBAR_CLOSE_ANIMATION_MS = 300
+
+type CourseSection = {
+  name: string
+  code: string | null
+  year_level: string | null
+  section: string | null
 }
 
-function singleSection(section: StudentSectionRow['course_sections']) {
+type StudentSectionRow = {
+  course_sections: CourseSection | CourseSection[] | null
+}
+
+function singleSection(section: StudentSectionRow['course_sections']): CourseSection | null {
   return Array.isArray(section) ? section[0] ?? null : section
 }
 
-function courseName(section: NonNullable<ReturnType<typeof singleSection>>) {
+function courseName(section: CourseSection) {
   return section.code ? `${section.code} - ${section.name}` : section.name
 }
+
+// ── Sidebar nav link (shared by the desktop sidebar and the mobile offcanvas) ──
 
 interface SidebarLinkProps {
   to: string;
@@ -87,64 +83,34 @@ interface SidebarLinkProps {
 
 function SidebarLink_({ to, label, icon: Icon, badge, search, currentPathname, onClick, currentTab }: SidebarLinkProps) {
   const navigate = useNavigate()
-  const prefersReduced = useReducedMotion()
-  const linkPath = to.split('?')[0]
-  const sameBase = linkPath === currentPathname
-  const finalTo = to.includes('?') ? to : (sameBase ? `${to}${search}` : to)
+  const finalTo = resolveNavTo(to, currentPathname, search)
+  const linkTab = to.includes('?') ? new URLSearchParams(to.split('?')[1]).get('tab') : null
 
   const handleClick = useCallback((e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) {
+      onClick?.()
+      return
+    }
     e.preventDefault()
     navigate(finalTo)
     onClick?.()
   }, [navigate, finalTo, onClick])
 
-  const LinkComponent = prefersReduced ? NavLink : MotionNavLink
-  const motionProps = !prefersReduced ? { whileHover: { x: 2 }, transition: { duration: 0.12, ease: [0.2, 0, 0, 1] as const } } : {}
-
   return (
-    <LinkComponent
+    <NavLink
       to={finalTo}
       onClick={handleClick}
-      {...motionProps}
       className={({ isActive }) => {
-        const linkTab = to.includes('?') ? new URLSearchParams(to.split('?')[1]).get('tab') : null
         const displayActive = linkTab ? linkTab === currentTab : isActive
-        return `sidebar-link group relative flex items-center gap-3 px-4 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 ${
-          displayActive
-            ? 'bg-[var(--sidebar-accent)]/10 text-[var(--sidebar-accent-dark)]'
-            : 'text-deep-300 hover:text-deep-100 hover:bg-surface-warm/50'
-        }`
+        return `nav-link d-flex align-items-center gap-2 px-3 py-2 rounded-2 mb-1 ${displayActive ? 'active bg-primary text-white' : 'text-white-50'}`
       }}
     >
-      {({ isActive }) => {
-        const linkTab = to.includes('?') ? new URLSearchParams(to.split('?')[1]).get('tab') : null
-        const displayActive = linkTab ? linkTab === currentTab : isActive
-        return (
-          <>
-            {displayActive && (
-              <motion.div
-                layoutId="sidebar-active-indicator"
-                className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] bg-[var(--sidebar-accent)] rounded-r-full"
-                transition={prefersReduced ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 35, mass: 0.8 }}
-              />
-            )}
-            <motion.span
-              className="h-[18px] w-[18px] shrink-0 flex items-center justify-center"
-              animate={{ scale: displayActive && !prefersReduced ? 1.08 : 1 }}
-              transition={{ duration: 0.15 }}
-            >
-              <Icon className="h-full w-full" />
-            </motion.span>
-            <span className="flex-1">{label}</span>
-            {badge !== undefined && badge > 0 && (
-              <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--sidebar-accent)]/10 px-1.5 text-[11px] font-bold text-[var(--sidebar-accent-dark)] leading-none">
-                {badge}
-              </span>
-            )}
-          </>
-        )
-      }}
-    </LinkComponent>
+      <Icon size={18} className="flex-shrink-0" />
+      <span className="flex-grow-1 text-truncate">{label}</span>
+      {badge !== undefined && badge > 0 && (
+        <span className="badge rounded-pill bg-white bg-opacity-25 text-white">{badge}</span>
+      )}
+    </NavLink>
   )
 }
 
@@ -161,21 +127,81 @@ interface SidebarSectionProps {
 
 function SidebarSection_({ title, links, search, currentPathname, onClick, currentTab }: SidebarSectionProps) {
   return (
-    <div>
-      <div className="flex items-center gap-2 px-4 py-2">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-deep-400">{title}</span>
-        <div className="flex-1 h-px bg-gradient-to-r from-border-warm/60 to-transparent" />
-      </div>
-      <div className="mt-0.5 space-y-0.5 px-2">
-        {links.map((link) => (
-          <SidebarLink key={link.to} {...link} search={search} currentPathname={currentPathname} currentTab={currentTab} onClick={onClick} />
-        ))}
-      </div>
+    <div className="mb-3">
+      <div className="text-uppercase text-white-50 small fw-semibold px-3 mb-1" style={{ fontSize: '0.7rem', letterSpacing: '0.06em' }}>{title}</div>
+      {links.map((link) => (
+        <SidebarLink key={link.to} {...link} search={search} currentPathname={currentPathname} currentTab={currentTab} onClick={onClick} />
+      ))}
     </div>
   )
 }
 
 const SidebarSection = memo(SidebarSection_)
+
+/** Notifications bell + unread badge — rendered once in the top navbar. */
+function NotificationsButton({ unreadCount, onClick }: { unreadCount: number; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      type="button"
+      className="btn btn-link position-relative text-white p-2 d-flex align-items-center justify-content-center"
+      style={{ minWidth: 40, minHeight: 40 }}
+      aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
+    >
+      <Bell size={18} />
+      {unreadCount > 0 && (
+        <span className="badge-pulse position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style={{ fontSize: '0.6rem' }}>
+          {unreadCount > 99 ? '99+' : unreadCount}
+        </span>
+      )}
+    </button>
+  )
+}
+
+/** Profile avatar + dropdown account menu — rendered once in the top navbar. */
+function ProfileMenu({ displayName, roleSubtitle, initials, email, onNavigate, onSignOut, signingOut }: {
+  displayName: string;
+  roleSubtitle: string;
+  initials: string;
+  email?: string;
+  onNavigate: (path: string) => void;
+  onSignOut: () => void;
+  signingOut: boolean;
+}) {
+  return (
+    <Dropdown.Root>
+      <Dropdown.Trigger className="btn btn-link d-flex align-items-center gap-2 text-white text-decoration-none" aria-label={`Open profile menu — ${displayName}, ${roleSubtitle}`}>
+        <span className="rounded-circle bg-primary text-white fw-bold d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 32, height: 32, fontSize: '0.75rem' }}>
+          {initials}
+        </span>
+        <span className="d-none d-sm-flex flex-column align-items-start lh-sm">
+          <span className="small fw-semibold">{displayName}</span>
+          <span className="text-white-50 text-uppercase" style={{ fontSize: '0.65rem' }}>{roleSubtitle}</span>
+        </span>
+      </Dropdown.Trigger>
+      <Dropdown.Popover placement="bottom right">
+        <div className="px-3 py-2 border-bottom">
+          <p className="mb-0 small fw-semibold text-truncate">{displayName}</p>
+          <p className="mb-0 text-secondary small text-truncate">{email}</p>
+        </div>
+        <Dropdown.Menu
+          onAction={(key) => {
+            if (key === 'profile') onNavigate('/profile')
+            else if (key === 'preferences') onNavigate('/preferences')
+            else if (key === 'help') onNavigate('/help')
+            else if (key === 'signout') onSignOut()
+          }}
+        >
+          <Dropdown.Item id="profile" icon={User}>Profile</Dropdown.Item>
+          <Dropdown.Item id="preferences" icon={Settings}>Preferences</Dropdown.Item>
+          <Dropdown.Item id="help" icon={HelpCircle}>Help</Dropdown.Item>
+          <Dropdown.Separator />
+          <Dropdown.Item id="signout" icon={LogOut} isDisabled={signingOut}>Sign out</Dropdown.Item>
+        </Dropdown.Menu>
+      </Dropdown.Popover>
+    </Dropdown.Root>
+  )
+}
 
 function getInitials(name: string) {
   return name
@@ -191,21 +217,28 @@ export default function Layout() {
   const { unreadCount } = useNotifications()
   const location = useLocation()
   const navigate = useNavigate()
-  const prefersReduced = useReducedMotion()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [sidebarRendered, setSidebarRendered] = useState(false)
+  const [sidebarVisible, setSidebarVisible] = useState(false)
   const [taskCount, setTaskCount] = useState(0)
   const [signingOut, setSigningOut] = useState(false)
-  const [studentSection, setStudentSection] = useState<ReturnType<typeof singleSection>>(null)
+  const [studentSection, setStudentSection] = useState<CourseSection | null>(null)
   const [missingStudentId, setMissingStudentId] = useState(false)
   const search = location.search
-  const mainLinks = MAIN_LINKS.map(link =>
-    link.to === '/tasks' ? { ...link, badge: taskCount } : link
+  const mainLinks = useMemo(
+    () => MAIN_LINKS.map(link => (link.to === '/tasks' ? { ...link, badge: taskCount } : link)),
+    [taskCount],
   )
+  const offcanvasRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     let cancelled = false
     if (!user?.id) return
-    const query = supabase.from('tasks').select('id', { count: 'exact', head: true })
+    // `.limit(1)` instead of `{ head: true }`: PostgREST answers a HEAD with the
+    // count headers and no body, which Chrome reports as net::ERR_ABORTED on every
+    // page load. The count is identical either way; this just keeps the network
+    // panel clean by returning a one-row body.
+    const query = supabase.from('tasks').select('id', { count: 'exact' }).limit(1)
     query.then(({ count, error }) => {
       if (cancelled || error) return
       if (count !== null) setTaskCount(count)
@@ -289,10 +322,45 @@ export default function Layout() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [navigate, search])
 
-  const role = user?.role || 'student'
-  const rawTab = new URLSearchParams(location.search).get('tab')
-  const tabbedPaths = ['/admin-dashboard', '/instructor-dashboard']
-  const currentTab = rawTab || (tabbedPaths.includes(location.pathname) ? 'dashboard' : null)
+  // Close the mobile offcanvas nav on route change
+  useEffect(() => {
+    queueMicrotask(() => setSidebarOpen(false))
+  }, [location.pathname, location.search])
+
+  // Sync the offcanvas panel's mount/visibility with `sidebarOpen`, keeping it mounted
+  // briefly after close so the transform/opacity transitions have something to animate from.
+  useEffect(() => {
+    if (sidebarOpen) {
+      queueMicrotask(() => setSidebarRendered(true))
+      const frame = requestAnimationFrame(() => setSidebarVisible(true))
+      return () => cancelAnimationFrame(frame)
+    }
+    queueMicrotask(() => setSidebarVisible(false))
+    const timer = setTimeout(() => setSidebarRendered(false), SIDEBAR_CLOSE_ANIMATION_MS)
+    return () => clearTimeout(timer)
+  }, [sidebarOpen])
+
+  // Close the mobile offcanvas nav on Escape
+  useEffect(() => {
+    if (!sidebarOpen) return
+    function handleEscape(e: KeyboardEvent) {
+      if (e.key === 'Escape') setSidebarOpen(false)
+    }
+    window.addEventListener('keydown', handleEscape)
+    return () => window.removeEventListener('keydown', handleEscape)
+  }, [sidebarOpen])
+
+  // Move focus into the offcanvas panel as soon as it mounts, so keyboard users
+  // land inside the menu rather than tabbing through the page behind it. Keyed on
+  // `sidebarRendered` (mount) rather than `sidebarVisible` (a rAF-driven transition
+  // flag that never flips in a backgrounded tab).
+  useEffect(() => {
+    if (!sidebarOpen || !sidebarRendered) return
+    offcanvasRef.current?.focus()
+  }, [sidebarOpen, sidebarRendered])
+
+  const role: Role = (user?.role as Role) || 'student'
+  const currentTab = getCurrentTab(location.pathname, location.search)
 
   const displayName = user?.full_name || user?.email?.split('@')[0] || 'User'
   const initials = getInitials(displayName)
@@ -308,198 +376,180 @@ export default function Layout() {
     '/priority-matrix': { title: 'Priority Matrix', subtitle: 'Eisenhower method sorting' },
     '/instructor-dashboard': { title: 'Instructor Dashboard' },
     '/admin-dashboard': { title: 'Admin Panel', subtitle: 'BISU Calape Campus' },
-    '/resources': { title: 'Resources'},
-    '/courses': { title: 'My Courses'},
-    '/progress': { title: 'Progress'},
+    '/resources': { title: 'Resources' },
+    '/courses': { title: 'My Courses' },
+    '/progress': { title: 'Progress' },
     '/profile': { title: 'Profile', subtitle: 'Account settings' },
     '/preferences': { title: 'Preferences', subtitle: 'Customize your DevSched experience' },
     '/help': { title: 'Help & FAQ', subtitle: 'Common questions and how-to guides' },
   }
 
-  const currentPage = pageTitles[location.pathname] || { title: 'DevSched' }
+  const currentPage = location.pathname.startsWith('/projects/')
+    ? { title: 'Project Workspace' }
+    : location.pathname.startsWith('/courses/')
+      ? { title: 'Course Workspace' }
+      : pageTitles[location.pathname] || { title: 'DevSched' }
+
+  const handleSignOut = useCallback(async () => {
+    setSigningOut(true)
+    await logout()
+  }, [logout])
+
+  const navSections = (onLinkClick?: () => void) => (
+    <>
+      {role === 'student' && (
+        <>
+          <SidebarSection title="Main" links={mainLinks} search={search} currentPathname={location.pathname} onClick={onLinkClick} />
+          <SidebarSection title="Academic" links={ACADEMIC_LINKS} search={search} currentPathname={location.pathname} onClick={onLinkClick} />
+        </>
+      )}
+      {role === 'instructor' && (
+        <SidebarSection title="Instructor" links={INSTRUCTOR_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} onClick={onLinkClick} />
+      )}
+      {role === 'admin' && (
+        <SidebarSection title="Admin" links={ADMIN_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} onClick={onLinkClick} />
+      )}
+    </>
+  )
 
   return (
-    <div className="flex h-screen overflow-hidden bg-canvas">
-      {/* Mobile overlay */}
-      {sidebarOpen && (
-        <div className="fixed inset-0 z-40 bg-black/20 md:hidden" onClick={() => setSidebarOpen(false)} />
-      )}
-
-      {/* Sidebar — warm ivory */}
-      <aside
-        data-role={role}
-        style={{
-          '--sidebar-accent': role === 'admin' ? 'var(--color-emerald)' : role === 'instructor' ? 'var(--color-amber)' : 'var(--color-accent)',
-          '--sidebar-accent-dark': role === 'admin' ? 'var(--color-emerald-dark)' : role === 'instructor' ? 'var(--color-amber-dark)' : 'var(--color-accent-dark)',
-        } as React.CSSProperties}
-        className={`
-        fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-surface border-r border-border-cream
-        transition-transform duration-300 md:relative md:translate-x-0
-        ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
-      `}>
-        {/* Logo */}
-        <div className="flex items-center gap-3 px-5 pt-5 pb-4 border-b-2 border-[var(--sidebar-accent)]/20">
-          <DevSchedIcon size={40} variant={role as 'student' | 'instructor' | 'admin'} />
-          <div>
-            <div className="text-base font-bold text-deep-50 tracking-tight">
-              Dev<span className="text-accent">Sched</span>
-            </div>
-            {role === 'instructor' && (
-              <span className="tag-pill text-[10px] bg-[var(--sidebar-accent)]/10 text-[var(--sidebar-accent-dark)] mt-0.5">INSTRUCTOR</span>
-            )}
-            {role === 'admin' && (
-              <span className="tag-pill text-[10px] bg-[var(--sidebar-accent)]/10 text-[var(--sidebar-accent-dark)] mt-0.5">ADMIN</span>
-            )}
-          </div>
+    <div className="d-flex flex-column vh-100 bg-body">
+      {/* Top navbar — full-width, fixed, always visible */}
+      <nav className="navbar navbar-dark bg-dark fixed-top px-3" style={{ height: 56, zIndex: 1040 }}>
+        <button
+          className="btn btn-link text-white d-md-none p-2 d-flex align-items-center justify-content-center"
+          style={{ minWidth: 40, minHeight: 40 }}
+          onClick={() => setSidebarOpen(true)}
+          aria-label="Open navigation menu"
+          aria-expanded={sidebarOpen}
+          type="button"
+        >
+          <Menu size={20} />
+        </button>
+        <button
+          onClick={() => navigate('/dashboard' + search)}
+          aria-label="DevSched home"
+          className="btn btn-link text-decoration-none d-flex align-items-center gap-2"
+        >
+          <DevSchedIcon size={24} variant="white" />
+          <span className="fw-bold text-white d-none d-sm-inline">
+            Dev<span className="text-primary">Sched</span>
+          </span>
+        </button>
+        <div className="ms-auto d-flex align-items-center gap-1">
+          <NotificationsButton unreadCount={unreadCount} onClick={() => navigate('/notifications' + search)} />
+          <ProfileMenu
+            displayName={displayName}
+            roleSubtitle={roleSubtitle}
+            initials={initials}
+            email={user?.email}
+            onNavigate={navigate}
+            onSignOut={() => void handleSignOut()}
+            signingOut={signingOut}
+          />
         </div>
+      </nav>
 
-        {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto py-4 space-y-2 px-2 pb-24">
-          {role === 'student' && (
-            <>
-              <SidebarSection title="Main" links={mainLinks} search={search} currentPathname={location.pathname} onClick={() => setSidebarOpen(false)} />
-              <SidebarSection title="Academic" links={ACADEMIC_LINKS} search={search} currentPathname={location.pathname} onClick={() => setSidebarOpen(false)} />
-              <SidebarSection title="Settings" links={SETTINGS_LINKS} search={search} currentPathname={location.pathname} onClick={() => setSidebarOpen(false)} />
-            </>
-          )}
-          {role === 'instructor' && (
-            <>
-              <SidebarSection title="Instructor" links={INSTRUCTOR_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} onClick={() => setSidebarOpen(false)} />
-              <SidebarSection title="Settings" links={SETTINGS_LINKS} search={search} currentPathname={location.pathname} onClick={() => setSidebarOpen(false)} />
-            </>
-          )}
-          {role === 'admin' && (
-            <>
-              <SidebarSection title="Admin" links={ADMIN_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} onClick={() => setSidebarOpen(false)} />
-              <SidebarSection title="Settings" links={SETTINGS_LINKS} search={search} currentPathname={location.pathname} onClick={() => setSidebarOpen(false)} />
-            </>
-          )}
-        </nav>
+      <div className="d-flex flex-grow-1 overflow-hidden" style={{ marginTop: 56 }}>
+        {/* Desktop sidebar — fixed width, always shows icon+label (no hover/collapse complexity) */}
+        <aside aria-label="Primary navigation" className="d-none d-md-flex flex-column bg-dark overflow-y-auto flex-shrink-0 p-2" style={{ width: 240 }}>
+          {navSections()}
+        </aside>
 
-        {/* User profile — warm surface */}
-        <div className="p-3 mx-3 mb-3 rounded-xl bg-surface-warm/50 border border-border-cream">
-          <button
-            onClick={() => { navigate('/profile'); setSidebarOpen(false) }}
-            className="flex items-center gap-3 w-full text-left group"
-          >
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-white text-sm font-bold shrink-0 group-hover:ring-2 group-hover:ring-accent/30 transition-all">
-              {initials}
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="text-sm font-semibold text-deep-100 truncate group-hover:text-accent transition-colors">{displayName}</div>
-              <div className="text-[11px] text-deep-300 truncate">{roleSubtitle}</div>
-              {role === 'student' && studentSection && (
-                <div className="mt-1 space-y-0.5 text-[10px] text-deep-400">
-                  <div className="truncate">Course: {courseName(studentSection)}</div>
-                  <div className="flex gap-1">
-                    <span>Year: {studentSection.year_level || 'No year'}</span>
-                    <span>Section: {studentSection.section || 'No section'}</span>
+        {/* Mobile offcanvas nav */}
+        {sidebarRendered && (
+          <>
+            {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- decorative backdrop; mouse-only convenience close, keyboard/AT users have the equivalent close button in the offcanvas panel */}
+            <div
+              className="offcanvas-backdrop d-md-none"
+              onClick={() => setSidebarOpen(false)}
+              style={{ zIndex: 1045, opacity: sidebarVisible ? 0.5 : 0, transition: `opacity ${SIDEBAR_CLOSE_ANIMATION_MS}ms ease-in-out` }}
+            />
+            <div
+              ref={offcanvasRef}
+              className="offcanvas offcanvas-start d-md-none bg-dark text-white"
+              tabIndex={-1}
+              style={{ visibility: 'visible', zIndex: 1046, width: 280, transform: sidebarVisible ? 'translateX(0)' : 'translateX(-100%)' }}
+            >
+              <div className="offcanvas-header border-bottom border-secondary">
+                <div className="d-flex align-items-center gap-2">
+                  <DevSchedIcon size={28} variant="white" />
+                  <div>
+                    <div className="fw-bold">Dev<span className="text-primary">Sched</span></div>
+                    <span className="badge bg-white bg-opacity-25">{roleSubtitle}</span>
                   </div>
                 </div>
-              )}
-            </div>
-          </button>
-          <button
-            onClick={async () => {
-              setSigningOut(true)
-              await new Promise(r => setTimeout(r, 1200))
-              await logout()
-            }}
-            disabled={signingOut}
-            aria-label="Sign out of DevSched"
-            className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-deep-400 hover:text-rose hover:bg-rose/5 transition-all disabled:opacity-50"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            Sign Out
-          </button>
-        </div>
-      </aside>
-
-      {/* Main area */}
-      <div className="flex flex-1 flex-col min-w-0">
-        {/* Top bar — parchment */}
-        <header className="flex items-center justify-between border-b border-border-cream bg-canvas/90 backdrop-blur-sm px-4 py-3 md:px-8">
-          <div className="flex items-center gap-3">
-            <button
-              className="md:hidden p-2 -ml-2 rounded-lg text-deep-300 hover:text-deep-100 hover:bg-surface-warm/50 hover:scale-105 active:scale-95 transition-all"
-              onClick={() => setSidebarOpen(true)}
-              aria-label="Open navigation menu"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-            <div>
-              <h1 className="text-base font-bold text-deep-50 tracking-tight">{currentPage.title}</h1>
-              {currentPage.subtitle && (
-                <p className="text-xs text-deep-300 mt-0.5">{currentPage.subtitle}</p>
-              )}
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => navigate('/notifications' + search)}
-              className="relative p-2 rounded-lg text-deep-300 hover:text-deep-100 hover:bg-surface-warm/50 hover:scale-105 active:scale-95 transition-all"
-              aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
-            >
-              <BellDot className="h-[18px] w-[18px]" />
-              {unreadCount > 0 && (
-                <span className="badge-pulse absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-rose text-[10px] font-bold text-white leading-none px-1">
-                  {unreadCount > 99 ? '99+' : unreadCount}
-                </span>
-              )}
-            </button>
-          </div>
-        </header>
-
-        {/* Page content */}
-        <main className="flex-1 overflow-y-auto">
-          <div className="min-h-full px-4 py-5 pb-8 md:px-8 md:py-6 md:pb-10">
-            {role === 'student' && missingStudentId && (
-              <div className="mb-5 flex flex-col gap-3 rounded-xl border border-amber/30 bg-amber/8 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-start gap-3">
-                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber" />
-                  <div className="space-y-1">
-                    <p className="text-sm font-semibold text-amber">Set up your Student ID</p>
-                    <p className="text-xs leading-relaxed text-amber/80">
-                      Add your official 6-digit Student ID in Profile so your account is ready for course and data-gathering workflows.
-                    </p>
-                  </div>
-                </div>
+                <button type="button" className="btn-close btn-close-white" aria-label="Close navigation menu" onClick={() => setSidebarOpen(false)} />
+              </div>
+              <div className="offcanvas-body d-flex flex-column">
+                <nav className="flex-grow-1">{navSections(() => setSidebarOpen(false))}</nav>
                 <button
-                  type="button"
-                  onClick={() => navigate('/profile')}
-                  className="btn btn-secondary shrink-0 justify-center text-xs"
+                  onClick={() => { navigate('/profile'); setSidebarOpen(false) }}
+                  className="btn btn-outline-light d-flex align-items-center gap-2 text-start mt-2"
                 >
-                  Open Profile
+                  <span className="rounded-circle bg-primary text-white fw-bold d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 36, height: 36 }}>
+                    {initials}
+                  </span>
+                  <span className="text-truncate">
+                    <span className="d-block small fw-semibold">{displayName}</span>
+                    <span className="d-block text-white-50" style={{ fontSize: '0.7rem' }}>{roleSubtitle}</span>
+                    {role === 'student' && studentSection && (
+                      <>
+                        <span className="d-block text-white-50" style={{ fontSize: '0.65rem' }}>Course: {courseName(studentSection)}</span>
+                        <span className="d-block text-white-50" style={{ fontSize: '0.65rem' }}>Year: {studentSection.year_level || 'No year'}</span>
+                        <span className="d-block text-white-50" style={{ fontSize: '0.65rem' }}>Section: {studentSection.section || 'No section'}</span>
+                      </>
+                    )}
+                  </span>
                 </button>
               </div>
+            </div>
+          </>
+        )}
+
+        {/* Main content */}
+        <div className="d-flex flex-column flex-grow-1 overflow-auto">
+          {/* Per-page header: title/subtitle — the single source of truth for the page heading. */}
+          <header className="border-bottom bg-body px-3 px-md-4 py-3">
+            <h1 className="h5 mb-0 text-truncate">{currentPage.title}</h1>
+            {currentPage.subtitle && <p className="text-secondary small mb-0 mt-1">{currentPage.subtitle}</p>}
+          </header>
+
+          <main className="flex-grow-1 px-3 px-md-4 pt-4 pb-4">
+            {role === 'student' && missingStudentId && (
+              <div className="alert alert-warning d-flex flex-column flex-sm-row gap-3 align-items-sm-center justify-content-sm-between mb-4">
+                <div className="d-flex align-items-start gap-2">
+                  <AlertTriangle size={20} className="flex-shrink-0 mt-1" />
+                  <div>
+                    <p className="fw-semibold mb-1">Set up your Student ID</p>
+                    <p className="small mb-0">Add your official 6-digit Student ID in Profile so your account is ready for course and data-gathering workflows.</p>
+                  </div>
+                </div>
+                <Button color="secondary" size="sm" onClick={() => navigate('/profile')} className="flex-shrink-0">
+                  Open Profile
+                </Button>
+              </div>
             )}
-            <AnimateHeight>
-              <AnimatePresence mode="popLayout" initial={false}>
-                <motion.div
-                  key={location.pathname}
-                  initial={prefersReduced ? false : { opacity: 0, scale: 0.985 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={prefersReduced ? undefined : { opacity: 0, scale: 1.01 }}
-                  transition={{ duration: prefersReduced ? 0 : 0.28, ease: [0.2, 0, 0, 1] }}
-                >
-                  <Outlet />
-                </motion.div>
-              </AnimatePresence>
-            </AnimateHeight>
-            <footer className="mt-8 rounded-xl border border-border-cream bg-surface px-4 py-3">
-              <p className="text-center text-[11px] font-medium text-deep-400">
+            <Outlet />
+            <footer className="mt-5 border rounded-3 bg-body-tertiary px-3 py-3">
+              <p className="text-center text-secondary small mb-0">
                 BISU Calape Campus · BSCS Thesis 2025–2026 · Laniba & Magallen
               </p>
             </footer>
-          </div>
-        </main>
+            {/* Clearance for the fixed mobile bottom nav; at md+ the nav isn't rendered, so neither is this. */}
+            <div className="d-md-none" aria-hidden="true" style={{ height: 'calc(4.5rem + env(safe-area-inset-bottom))' }} />
+          </main>
+        </div>
       </div>
+
+      {/* Mobile bottom nav */}
+      <BottomNav role={role} taskCount={taskCount} moreOpen={sidebarOpen} onOpenMore={() => setSidebarOpen(true)} />
 
       {/* Sign-out loading overlay */}
       {signingOut && (
         <AuthLoading messages={[
-          'Signing you out\u2026',
-          'Clearing your session\u2026',
+          'Signing you out…',
+          'Clearing your session…',
         ]} />
       )}
     </div>

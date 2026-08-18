@@ -1,0 +1,43 @@
+import { ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react'
+import { Table } from '../../components/application/table/table'
+import type { SortState } from './sorting'
+
+interface SortableHeadProps<TColumn extends string> {
+  column: TColumn
+  label: string
+  sort: SortState<TColumn>
+  onToggle: (column: TColumn) => void
+  className?: string
+}
+
+/**
+ * The one sortable `<th>` treatment shared by every instructor table — `aria-sort` lives on the
+ * header cell (the only element screen readers consult for sort state) while the affordance is a
+ * real `<button>`, so the two instructor tables can no longer drift apart in weight, size,
+ * tracking, colour, or a11y semantics.
+ */
+export function SortableHead<TColumn extends string>({ column, label, sort, onToggle, className }: SortableHeadProps<TColumn>) {
+  const isActive = sort.column === column
+  const Icon = !isActive ? ChevronsUpDown : sort.direction === 'asc' ? ChevronUp : ChevronDown
+
+  return (
+    <Table.Head
+      className={className}
+      aria-sort={isActive ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}
+    >
+      <button
+        type="button"
+        onClick={() => onToggle(column)}
+        aria-label={`Sort by ${label}${isActive ? (sort.direction === 'asc' ? ', currently ascending' : ', currently descending') : ''}`}
+        className="btn btn-link p-0 d-inline-flex align-items-center gap-1 text-decoration-none"
+        // Typography is deliberately absent: `thead th .btn` in index.scss inherits it
+        // from Table.Head, so sortable and plain headers cannot drift. Only the
+        // active/inactive colour shift is this component's own concern.
+        style={{ color: isActive ? 'var(--color-deep-100)' : undefined }}
+      >
+        {label}
+        <Icon size={12} className={isActive ? undefined : 'opacity-50'} aria-hidden="true" />
+      </button>
+    </Table.Head>
+  )
+}

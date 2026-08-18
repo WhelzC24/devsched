@@ -1,132 +1,57 @@
-import type { FC, ReactElement, ReactNode } from "react";
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, CSSProperties, FC, ReactElement, ReactNode } from "react";
 import { isValidElement } from "react";
-import type { ButtonProps as AriaButtonProps, LinkProps as AriaLinkProps } from "react-aria-components";
-import { Button as AriaButton, Link as AriaLink } from "react-aria-components";
-import { cx, sortCx } from "@/utils/cx";
+import { Link as RouterLink } from "react-router-dom";
+import { cx } from "@/utils/cx";
 import { isReactComponent } from "@/utils/is-react-component";
 
-export const styles = sortCx({
-    common: {
-        root: [
-            "group relative inline-flex h-max cursor-pointer items-center justify-center whitespace-nowrap outline-brand transition duration-100 ease-linear before:absolute focus-visible:outline-2 focus-visible:outline-offset-2",
-            // When button is used within `InputGroup`
-            "in-data-input-wrapper:shadow-xs in-data-input-wrapper:focus:!z-50 in-data-input-wrapper:in-data-leading:-mr-px in-data-input-wrapper:in-data-leading:rounded-r-none in-data-input-wrapper:in-data-leading:before:rounded-r-none in-data-input-wrapper:in-data-trailing:-ml-px in-data-input-wrapper:in-data-trailing:rounded-l-none in-data-input-wrapper:in-data-trailing:before:rounded-l-none",
-            // Disabled styles
-            "disabled:cursor-not-allowed disabled:opacity-50 in-data-input-wrapper:disabled:opacity-100",
-            // Same as `icon` but for SSR icons that cannot be passed to the client as functions.
-            "*:data-icon:pointer-events-none *:data-icon:size-5 *:data-icon:shrink-0 *:data-icon:transition-inherit-all",
-        ].join(" "),
-        icon: "pointer-events-none size-5 shrink-0 transition-inherit-all",
-    },
-    sizes: {
-        xs: {
-            root: [
-                "gap-1 rounded-lg px-2.5 py-1.5 text-sm font-semibold before:rounded-[7px] data-icon-only:p-2",
-                "in-data-input-wrapper:px-3.5 in-data-input-wrapper:py-2.5 in-data-input-wrapper:data-icon-only:p-2.5",
-                "*:data-icon:size-4 *:data-icon:stroke-[2.25px]",
-            ].join(" "),
-            linkRoot: "gap-1 *:data-text:underline-offset-3",
-        },
-        sm: {
-            root: [
-                "gap-1 rounded-lg px-3 py-2 text-sm font-semibold before:rounded-[7px] data-icon-only:p-2",
-                "in-data-input-wrapper:px-3.5 in-data-input-wrapper:py-2.5 in-data-input-wrapper:data-icon-only:p-2.5",
-            ].join(" "),
-            linkRoot: "gap-1 *:data-text:underline-offset-3",
-        },
-        md: {
-            root: [
-                "gap-1 rounded-lg px-3.5 py-2.5 text-sm font-semibold before:rounded-[7px] data-icon-only:p-2.5",
-                "in-data-input-wrapper:gap-1.5 in-data-input-wrapper:px-4 in-data-input-wrapper:text-md in-data-input-wrapper:data-icon-only:p-3",
-            ].join(" "),
-            linkRoot: "gap-1 *:data-text:underline-offset-4",
-        },
-        lg: {
-            root: "gap-1.5 rounded-lg px-4 py-2.5 text-md font-semibold before:rounded-[7px] data-icon-only:p-3",
-            linkRoot: "gap-1.5 *:data-text:underline-offset-4",
-        },
-        xl: {
-            root: "gap-1.5 rounded-lg px-4.5 py-3 text-md font-semibold before:rounded-[7px] data-icon-only:p-3.5",
-            linkRoot: "gap-1.5 *:data-text:underline-offset-4",
-        },
-    },
+/** The color variant of the button — mirrors the pre-migration Untitled-UI naming so callers don't need renaming. */
+export type ButtonColor =
+    | "primary"
+    | "secondary"
+    | "tertiary"
+    | "ghost"
+    | "link-color"
+    | "link-gray"
+    | "primary-destructive"
+    | "secondary-destructive"
+    | "tertiary-destructive"
+    | "link-destructive";
 
-    colors: {
-        primary: {
-            root: [
-                "bg-brand-solid text-white shadow-xs-skeuomorphic ring-1 ring-transparent ring-inset hover:bg-brand-solid_hover data-loading:bg-brand-solid_hover",
-                // Inner border gradient
-                "before:absolute before:inset-px before:border before:border-white/12 before:mask-b-from-0%",
-                // Icon styles
-                "*:data-icon:text-white/60 hover:*:data-icon:text-white/70",
-            ].join(" "),
-        },
-        secondary: {
-            root: [
-                "bg-primary text-secondary shadow-xs-skeuomorphic ring-1 ring-primary ring-inset hover:bg-primary_hover hover:text-secondary_hover data-loading:bg-primary_hover",
-                // Icon styles
-                "*:data-icon:text-fg-quaternary hover:*:data-icon:text-fg-quaternary_hover",
-            ].join(" "),
-        },
-        tertiary: {
-            root: [
-                "text-tertiary hover:bg-primary_hover hover:text-tertiary_hover data-loading:bg-primary_hover",
-                // Icon styles
-                "*:data-icon:text-fg-quaternary hover:*:data-icon:text-fg-quaternary_hover",
-            ].join(" "),
-        },
-        "link-color": {
-            root: [
-                "justify-normal rounded p-0! text-brand-secondary hover:text-brand-secondary_hover",
-                // Inner text underline
-                "*:data-text:underline *:data-text:decoration-transparent hover:*:data-text:decoration-fg-brand-secondary_alt",
-                // Icon styles
-                "*:data-icon:text-fg-brand-secondary_alt hover:*:data-icon:text-fg-brand-secondary_hover",
-            ].join(" "),
-        },
-        "link-gray": {
-            root: [
-                "justify-normal rounded p-0! text-tertiary hover:text-tertiary_hover",
-                // Inner text underline
-                "*:data-text:underline *:data-text:decoration-transparent hover:*:data-text:decoration-fg-quaternary",
-                // Icon styles
-                "*:data-icon:text-fg-quaternary hover:*:data-icon:text-fg-quaternary_hover",
-            ].join(" "),
-        },
-        "primary-destructive": {
-            root: [
-                "bg-error-solid text-white shadow-xs-skeuomorphic ring-1 ring-transparent outline-error ring-inset hover:bg-error-solid_hover data-loading:bg-error-solid_hover",
-                // Inner border gradient
-                "before:absolute before:inset-px before:border before:border-white/12 before:mask-b-from-0%",
-                // Icon styles
-                "*:data-icon:text-white/60 hover:*:data-icon:text-white/70",
-            ].join(" "),
-        },
-        "secondary-destructive": {
-            root: [
-                "bg-primary text-error-primary shadow-xs-skeuomorphic ring-1 ring-error_subtle outline-error ring-inset hover:bg-error-primary hover:text-error-primary_hover data-loading:bg-error-primary",
-                // Icon styles
-                "*:data-icon:text-fg-error-secondary hover:*:data-icon:text-fg-error-primary",
-            ].join(" "),
-        },
-        "tertiary-destructive": {
-            root: [
-                "text-error-primary outline-error hover:bg-error-primary hover:text-error-primary_hover data-loading:bg-error-primary",
-                // Icon styles
-                "*:data-icon:text-fg-error-secondary hover:*:data-icon:text-fg-error-primary",
-            ].join(" "),
-        },
-        "link-destructive": {
-            root: [
-                "justify-normal rounded p-0! text-error-primary outline-error hover:text-error-primary_hover",
-                // Inner text underline
-                "*:data-text:underline *:data-text:decoration-transparent *:data-text:underline-offset-2 hover:*:data-text:decoration-current",
-                // Icon styles
-                "*:data-icon:text-fg-error-secondary hover:*:data-icon:text-fg-error-primary",
-            ].join(" "),
-        },
-    },
-});
+/** The size variant of the button. Bootstrap only ships `sm`/default/`lg`, so `xs` collapses onto `sm` and `xl` collapses onto `lg`. */
+export type ButtonSize = "xs" | "sm" | "md" | "lg" | "xl";
+
+/** Bootstrap class(es) for each color variant. */
+const colorClasses: Record<ButtonColor, string> = {
+    primary: "btn-primary",
+    secondary: "btn-outline-secondary",
+    tertiary: "btn-link text-decoration-none text-body-secondary",
+    // Alias of `tertiary` — transparent, text-only button matching the brief's "ghost" naming.
+    ghost: "btn-link text-decoration-none text-body-secondary",
+    "link-color": "btn-link p-0 align-baseline",
+    "link-gray": "btn-link p-0 align-baseline text-body-secondary",
+    "primary-destructive": "btn-danger",
+    "secondary-destructive": "btn-outline-danger",
+    "tertiary-destructive": "btn-link text-decoration-none text-danger",
+    "link-destructive": "btn-link p-0 align-baseline text-danger",
+};
+
+/** Bootstrap size class for each size variant. */
+const sizeClasses: Record<ButtonSize, string> = {
+    xs: "btn-sm",
+    sm: "btn-sm",
+    md: "",
+    lg: "btn-lg",
+    xl: "btn-lg",
+};
+
+/** Icon/text gap — slightly tighter on the two small sizes. */
+const gapClasses: Record<ButtonSize, string> = {
+    xs: "gap-1",
+    sm: "gap-1",
+    md: "gap-2",
+    lg: "gap-2",
+    xl: "gap-2",
+};
 
 /**
  * Common props shared between button and anchor variants
@@ -136,10 +61,10 @@ export interface CommonProps {
     isDisabled?: boolean;
     /** Shows a loading spinner and disables the button */
     isLoading?: boolean;
-    /** The size variant of the button */
-    size?: keyof typeof styles.sizes;
-    /** The color variant of the button */
-    color?: keyof typeof styles.colors;
+    /** The size variant of the button. @default "sm" */
+    size?: ButtonSize;
+    /** The color variant of the button. @default "primary" */
+    color?: ButtonColor;
     /** Icon component or element to show before the text */
     iconLeading?: FC<{ className?: string }> | ReactNode;
     /** Icon component or element to show after the text */
@@ -156,20 +81,30 @@ export interface CommonProps {
 /**
  * Props for the button variant (non-link)
  */
-export interface ButtonProps extends CommonProps, Omit<AriaButtonProps, "children" | "className"> {}
+export interface ButtonProps extends CommonProps, Omit<ButtonHTMLAttributes<HTMLButtonElement>, "color" | "className" | "children" | "disabled"> {
+    href?: undefined;
+}
+
 /**
- * Props for the link variant (anchor tag)
+ * Props for the link variant (anchor tag) — rendered via react-router's `Link` for internal
+ * paths, or a plain `<a>` for absolute/external URLs (http(s)/mailto/tel).
  */
-interface LinkProps extends CommonProps, Omit<AriaLinkProps, "children" | "className"> {
-    href: NonNullable<AriaLinkProps["href"]>;
+export interface LinkProps extends CommonProps, Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "color" | "className" | "children" | "href"> {
+    href: string;
 }
 
 /** Union type of button and link props */
 export type Props = ButtonProps | LinkProps;
 
+/**
+ * Bootstrap 5 button. Renders a native `<button>`, or — when `href` is passed — a react-router
+ * `Link` (internal paths) or plain `<a>` (external URLs), styled identically via the `btn`
+ * classes so callers can swap between the two without a visual change.
+ */
 export const Button: {
     (props: LinkProps): ReactElement<LinkProps>;
     (props: ButtonProps): ReactElement<ButtonProps>;
+    displayName?: string;
 } = ({
     size = "sm",
     color = "primary",
@@ -182,76 +117,83 @@ export const Button: {
     isLoading: loading,
     showTextWhileLoading,
     ...props
-}) => {
+}: Props) => {
     const href = "href" in props ? props.href : undefined;
 
-    const isIcon = (IconLeading || IconTrailing) && !children;
-    const isLinkType = ["link-gray", "link-color", "link-destructive"].includes(color);
+    const isIconOnly = !!((IconLeading || IconTrailing) && !children);
+    const isPureLink = color === "link-color" || color === "link-gray" || color === "link-destructive";
 
-    noTextPadding = isLinkType || noTextPadding;
+    noTextPadding = isPureLink || noTextPadding;
 
-    const commonChildren = (
+    // While loading: icons are always dropped from view. Text stays visible only when
+    // `showTextWhileLoading` is set — otherwise it (and the icons) go `invisible` so the
+    // button keeps its footprint instead of collapsing around the spinner.
+    const hideIcons = loading;
+    const hideText = loading && !showTextWhileLoading;
+
+    const content = (
         <>
-            {/* Leading icon */}
             {isValidElement(IconLeading) && IconLeading}
-            {isReactComponent(IconLeading) && <IconLeading data-icon="leading" className={styles.common.icon} />}
+            {isReactComponent(IconLeading) && <IconLeading aria-hidden="true" className={cx("flex-shrink-0", hideIcons && (showTextWhileLoading ? "d-none" : "invisible"))} />}
 
             {loading && (
-                <svg
-                    fill="none"
-                    data-icon="loading"
-                    viewBox="0 0 20 20"
-                    className={cx(styles.common.icon, !showTextWhileLoading && "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2")}
-                >
-                    {/* Background circle */}
-                    <circle className="stroke-current opacity-30" cx="10" cy="10" r="8" fill="none" strokeWidth="2" />
-                    {/* Spinning circle */}
-                    <circle
-                        className="origin-center animate-spin stroke-current"
-                        cx="10"
-                        cy="10"
-                        r="8"
-                        fill="none"
-                        strokeWidth="2"
-                        strokeDasharray="12.5 50"
-                        strokeLinecap="round"
-                    />
-                </svg>
+                <span
+                    role="status"
+                    aria-hidden="true"
+                    className={cx("spinner-border spinner-border-sm", !showTextWhileLoading && "position-absolute top-50 start-50 translate-middle")}
+                />
             )}
 
-            {children && (
-                <span data-text className={cx("transition-inherit-all", !noTextPadding && "px-0.5")}>
-                    {children}
-                </span>
-            )}
+            {children && <span className={cx(!noTextPadding && "px-1", hideText && "invisible")}>{children}</span>}
 
-            {/* Trailing icon */}
             {isValidElement(IconTrailing) && IconTrailing}
-            {isReactComponent(IconTrailing) && <IconTrailing data-icon="trailing" className={styles.common.icon} />}
+            {isReactComponent(IconTrailing) && <IconTrailing aria-hidden="true" className={cx("flex-shrink-0", hideIcons && (showTextWhileLoading ? "d-none" : "invisible"))} />}
         </>
     );
 
-    const commonProps = {
-        "data-loading": loading ? true : undefined,
-        "data-icon-only": isIcon ? true : undefined,
-        ...props,
-        isDisabled: disabled,
-        className: cx(
-            styles.common.root,
-            styles.sizes[size].root,
-            styles.colors[color].root,
-            isLinkType && styles.sizes[size].linkRoot,
-            (loading || (href && (disabled || loading))) && "pointer-events-none",
-            // If in `loading` state, hide everything except the loading icon (and text if `showTextWhileLoading` is true).
-            loading && (showTextWhileLoading ? "[&>*:not([data-icon=loading]):not([data-text])]:hidden" : "[&>*:not([data-icon=loading])]:invisible"),
-            className,
-        ),
-        children: commonChildren,
-    };
+    const rootClassName = cx(
+        "btn position-relative d-inline-flex align-items-center justify-content-center",
+        gapClasses[size],
+        colorClasses[color],
+        sizeClasses[size],
+        noTextPadding && "p-0",
+        isIconOnly && "px-2",
+        className,
+    );
+    const pointerEventsStyle: CSSProperties | undefined = loading ? { pointerEvents: "none" } : undefined;
 
-    if ("href" in commonProps) {
-        return <AriaLink {...commonProps} href={disabled ? undefined : href} />;
+    if (href !== undefined) {
+        const linkProps = props as Omit<LinkProps, "href" | keyof CommonProps>;
+
+        if (disabled) {
+            return (
+                <span role="link" aria-disabled="true" className={cx(rootClassName, "disabled")} style={{ ...linkProps.style, ...pointerEventsStyle }}>
+                    {content}
+                </span>
+            );
+        }
+
+        if (/^(https?:)?\/\//.test(href) || href.startsWith("mailto:") || href.startsWith("tel:")) {
+            return (
+                <a {...linkProps} href={href} className={rootClassName} style={{ ...linkProps.style, ...pointerEventsStyle }}>
+                    {content}
+                </a>
+            );
+        }
+
+        return (
+            <RouterLink {...linkProps} to={href} className={rootClassName} style={{ ...linkProps.style, ...pointerEventsStyle }}>
+                {content}
+            </RouterLink>
+        );
     }
 
-    return <AriaButton {...commonProps} type={commonProps.type || "button"} isPending={loading} />;
+    const buttonProps = props as Omit<ButtonProps, "href" | keyof CommonProps>;
+
+    return (
+        <button {...buttonProps} type={buttonProps.type || "button"} disabled={disabled || loading} aria-busy={loading || undefined} className={rootClassName} style={{ ...buttonProps.style, ...pointerEventsStyle }}>
+            {content}
+        </button>
+    );
 };
+Button.displayName = "Button";

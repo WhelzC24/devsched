@@ -41,5 +41,5 @@ export function isDarkModeEnabled(): boolean {
 }
 
 export function initDarkMode() {
-  document.documentElement.classList.toggle('dark', isDarkModeEnabled())
+  document.documentElement.setAttribute('data-bs-theme', isDarkModeEnabled() ? 'dark' : 'light')
 }

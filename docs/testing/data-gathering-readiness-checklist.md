@@ -20,11 +20,11 @@ Run these before every formal rehearsal:
 - `npx vitest run`
 - `npx tsc --noEmit`
 - `npm run build`
-- Browser smoke with Playwriter across Student, Instructor, and Admin demo accounts
+- Browser smoke with the omp browser relay across Student, Instructor, and Admin demo accounts
 - Supabase failed request check: must be `0`
 - Browser console error check: must be `0`
 - Realtime smoke for Project Workspace and Course Workspace
-- Production PWA artifact check: `manifest.webmanifest`, `registerSW.js`, and `sw.js`
+- Production PWA artifact check: `manifest.webmanifest` and `sw.js` (service worker registers client-side via `useRegisterSW`; no `registerSW.js` file is generated)
 
 ## Demo Accounts
 

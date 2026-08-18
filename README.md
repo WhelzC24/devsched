@@ -67,23 +67,22 @@ Public registration creates **student accounts only**. Instructor and admin acco
 - React 19
 - TypeScript 6
 - Vite 8
-- Tailwind CSS 4
+- Bootstrap 5 (plain CSS classes, no `react-bootstrap` wrapper)
 - Supabase Auth, Database, RLS, Realtime, Vault, and RPC functions
 - Vite PWA plugin
 - Vitest
-- Playwriter for browser verification
+- OMP browser relay for browser verification
 - Graphify for codebase graph updates
 
 ## Design System
 
-DevSched uses the **CampusKit** design system documented in `DESIGN.md`: a collegiate, structured interface for university portals, built on a maroon-and-gold palette (`#7f1d1d` maroon, `#ca8a04` gold) that echoes BISU's institutional seal.
+DevSched uses the **Learnify** design system documented in `DESIGN.md`: a warm, playful, high-energy interface for an approachable academic scheduling product, built on a coral/purple/gold palette (`#ff5734` coral, `#be94f5` purple, `#fccc42` gold) over an off-white canvas.
 
-- cool slate-white canvas
-- crisp bordered surface cards
-- maroon primary actions and nav highlights
-- serif display headings (Vollkorn) with small uppercase utility labels
-- semantic status colors: navy (info), emerald (success), amber (warning), rose (error)
-- compact academic dashboards
+- warm off-white canvas with white surface cards
+- coral primary actions and nav highlights
+- rounded geometric sans display and body headings (Kodchasan) with uppercase utility labels
+- semantic status colors: cyan (info), emerald (success), amber (warning), rose (error)
+- heavily rounded cards, pills, and avatar clusters
 - clear Course, Year, and Section labels
 - user-facing labels such as Student, Instructor, Administrator, Group Leader, Owner, Assignment, and Submission
 
@@ -140,12 +139,50 @@ graphify update .
 
 Additional checks used during readiness testing:
 
-- Playwriter browser smoke across Student, Instructor, and Admin demo accounts.
+- Browser smoke (omp browser relay driving Chrome) across Student, Instructor, and Admin demo accounts.
 - Supabase failed request check must be `0`.
 - Browser console error check must be `0`.
 - Course Workspace realtime smoke.
 - Project Workspace realtime smoke.
-- Production PWA artifact check for `manifest.webmanifest`, `registerSW.js`, and `sw.js`.
+- Production PWA artifact check for `manifest.webmanifest` and `sw.js` (service worker is registered client-side via `useRegisterSW` from `virtual:pwa-register/react`, so no standalone `registerSW.js` is emitted).
+
+## Deployment
+
+The app is a static SPA plus a Supabase backend, so any static host works. Two
+things must be true on every host, or the app breaks in ways that are easy to
+miss because they don't fail locally:
+
+1. **Deep links must fall back to `index.html`.** React Router owns every path;
+   the server must not 404 on `/dashboard`. The service worker's
+   `navigateFallback` hides a missing rule once installed, so the bug only shows
+   up for first-time visitors — test in a fresh private window.
+2. **`sw.js` must not be cached.** A stale service worker is sticky: the browser
+   keeps reusing the old one and users stop receiving updates entirely, no
+   matter how many times you redeploy.
+
+### Vercel
+
+`vercel.json` (repo root) covers both, plus long-lived caching for the
+fingerprinted files in `assets/`. Vercel resolves the filesystem before
+rewrites, so the catch-all rewrite never shadows a real asset. Set
+`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_VAPID_PUBLIC_KEY` in
+the project's environment settings. Leave `VITE_SHOW_DEMO_CREDENTIALS` unset so
+the demo autofill buttons stay hidden in production.
+
+### Hostinger / cPanel (FTP)
+
+`public/.htaccess` is the Apache equivalent, and Vite copies it into `dist/` on
+every build. Deploy by uploading the **contents** of `dist/` into
+`public_html/` — `.htaccess` has to land beside `index.html`, not one level
+above it. Many FTP clients hide dotfiles by default, so confirm it actually
+transferred.
+
+Because there is no build step on the server, the environment variables above
+are baked into the bundle at build time — rebuild locally after changing any of
+them, then re-upload. Enable Hostinger's free SSL before testing: service
+workers only run over HTTPS, so on plain HTTP the PWA silently degrades to an
+ordinary website with no install prompt and no offline support. Once SSL is on,
+uncomment the HTTPS redirect block at the bottom of `.htaccess`.
 
 ## Data-Gathering Readiness
 

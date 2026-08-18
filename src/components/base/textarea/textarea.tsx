@@ -1,0 +1,48 @@
+import { useId, type ReactNode, type Ref, type TextareaHTMLAttributes } from "react";
+import { cx } from "@/utils/cx";
+import { HintText } from "@/components/base/input/hint-text";
+import { Label } from "@/components/base/input/label";
+
+export interface TextareaBaseProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "className"> {
+    isInvalid?: boolean;
+    className?: string;
+    ref?: Ref<HTMLTextAreaElement>;
+}
+
+/** The bare textarea field — use directly, or reach for `Textarea` below. */
+export const TextareaBase = ({ isInvalid, className, ref, rows = 4, ...props }: TextareaBaseProps) => {
+    return <textarea {...props} ref={ref} rows={rows} className={cx("form-control", isInvalid && "is-invalid", className)} />;
+};
+TextareaBase.displayName = "TextareaBase";
+
+export interface TextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "className"> {
+    label?: string;
+    hint?: ReactNode;
+    isInvalid?: boolean;
+    isRequired?: boolean;
+    rows?: number;
+    className?: string;
+    textareaClassName?: string;
+    ref?: Ref<HTMLTextAreaElement>;
+}
+
+/**
+ * Multi-line text input with an optional label and hint/error text.
+ * Bootstrap `.form-control` — matches `Input`.
+ */
+export const Textarea = ({ label, hint, isInvalid, isRequired, rows, className, textareaClassName, ref, id, required, ...props }: TextareaProps) => {
+    const generatedId = useId();
+    const fieldId = id ?? generatedId;
+    return (
+        <div className={cx("d-flex flex-column gap-1 w-100", className)}>
+            {label && (
+                <Label htmlFor={fieldId} isRequired={isRequired ?? required} isInvalid={isInvalid}>
+                    {label}
+                </Label>
+            )}
+            <TextareaBase {...props} id={fieldId} ref={ref} rows={rows} isInvalid={isInvalid} required={isRequired ?? required} className={textareaClassName} />
+            {hint && <HintText isInvalid={isInvalid}>{hint}</HintText>}
+        </div>
+    );
+};
+Textarea.displayName = "Textarea";

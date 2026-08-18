@@ -1,9 +1,18 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
+import { Users } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { toast } from 'sonner'
 import useAuth from '../../hooks/useAuth'
 import { getProfiles } from '../../lib/profilePii'
-import { DataGrid, type GridColDef } from '@mui/x-data-grid'
+import { Table } from '../../components/application/table/table'
+import { Card } from '../../components/base/card/card'
+import { Pill, type PillColor } from '../../components/base/badges/pill'
+import { ProgressBar, type ProgressBarColor } from '../../components/base/progress-bar/progress-bar'
+import { Skeleton } from '../../components/Skeleton'
+import { Button } from '../../components/base/buttons/button'
+import { SortableHead } from './sortableColumnHeader'
+import { nextSortState, type SortState } from './sorting'
 
 type SectionRow = {
   id: string
@@ -27,14 +36,16 @@ type OverviewRow = {
   section: string
   tasksDue7: string
   workload: number
-  workloadColor: string
+  workloadColor: ProgressBarColor
   completion: number
   status: string
-  statusColor: string
-  statusBg: string
+  statusPill: PillColor
 }
 
+type SortColumn = 'name' | 'section' | 'tasksDue7' | 'workload' | 'completion' | 'status'
+
 export default function StudentTableOverview() {
+  const navigate = useNavigate()
   const { user } = useAuth()
   const [rows, setRows] = useState<OverviewRow[]>([])
   const [loading, setLoading] = useState(true)
@@ -124,20 +135,17 @@ export default function StudentTableOverview() {
         const completion = taskStats.total > 0 ? Math.round((taskStats.completed / taskStats.total) * 100) : 0
 
         let status = 'On Track'
-        let statusColor = 'text-emerald'
-        let statusBg = 'bg-emerald/15'
-        let workloadColor = 'bg-accent'
+        let statusPill: PillColor = 'success'
+        let workloadColor: ProgressBarColor = 'coral'
         if (workload > 80) {
           status = 'Heavy Week'
-          statusColor = 'text-amber-dark'
-          statusBg = 'bg-amber/15'
-          workloadColor = 'bg-amber'
+          statusPill = 'warning'
+          workloadColor = 'warning'
         } else if (workload > 60) {
           status = 'Busy'
-          statusColor = 'text-accent-dark'
-          statusBg = 'bg-accent/15'
+          statusPill = 'coral'
         } else if (workload < 30) {
-          workloadColor = 'bg-emerald'
+          workloadColor = 'success'
         }
 
         return {
@@ -149,14 +157,14 @@ export default function StudentTableOverview() {
           workloadColor,
           completion,
           status,
-          statusColor,
-          statusBg,
+          statusPill,
         }
       })
 
       setRows(computed)
     } catch (err) {
       console.error('Failed to load student overview:', err)
+      toast.error('Failed to load student workload overview')
     } finally {
       setLoading(false)
     }
@@ -169,89 +177,104 @@ export default function StudentTableOverview() {
     })
   }, [loadData, userId])
 
-  const columns: GridColDef<OverviewRow>[] = useMemo(() => [
-    {
-      field: 'name',
-      headerName: 'Student',
-      flex: 1,
-      minWidth: 160,
-      renderCell: (params) => <span className="font-medium text-deep-100">{params.value as string}</span>,
-    },
-    {
-      field: 'section',
-      headerName: 'Section',
-      width: 130,
-      renderCell: (params) => <span className="text-deep-300">{params.value as string}</span>,
-    },
-    {
-      field: 'tasksDue7',
-      headerName: 'Tasks Due (7D)',
-      width: 140,
-      align: 'center',
-      headerAlign: 'center',
-    },
-    {
-      field: 'workload',
-      headerName: 'Workload',
-      width: 140,
-      sortable: true,
-      renderCell: (params) => (
-        <div className="flex items-center gap-2">
-          <div className="w-16 progress-bar">
-            <div className={`progress-bar-fill ${params.row.workloadColor}`} style={{ width: `${params.row.workload}%` }} />
-          </div>
-          <span className="text-[10px] text-deep-300">{params.row.workload}%</span>
-        </div>
-      ),
-    },
-    {
-      field: 'completion',
-      headerName: 'Completion',
-      width: 130,
-      sortable: true,
-      renderCell: (params) => (
-        <div className="flex items-center gap-2">
-          <div className="w-12 progress-bar">
-            <div className="progress-bar-fill bg-emerald" style={{ width: `${params.row.completion}%` }} />
-          </div>
-          <span className="text-[10px] text-deep-300">{params.row.completion}%</span>
-        </div>
-      ),
-    },
-    {
-      field: 'status',
-      headerName: 'Status',
-      width: 130,
-      renderCell: (params) => (
-        <span className={`tag-pill text-[9px] ${params.row.statusColor} ${params.row.statusBg}`}>
-          {params.row.status}
-        </span>
-      ),
-    },
-  ], [])
+  const [sort, setSort] = useState<SortState<SortColumn>>({ column: 'name', direction: 'asc' })
+
+  function toggleSort(column: SortColumn) {
+    setSort(prev => nextSortState(prev, column))
+  }
+
+  const sortedRows = useMemo(() => {
+    const copy = [...rows]
+    copy.sort((a, b) => {
+      let cmp: number
+      switch (sort.column) {
+        case 'tasksDue7':
+          cmp = Number(a.tasksDue7) - Number(b.tasksDue7)
+          break
+        case 'workload':
+          cmp = a.workload - b.workload
+          break
+        case 'completion':
+          cmp = a.completion - b.completion
+          break
+        default:
+          cmp = a[sort.column].localeCompare(b[sort.column])
+      }
+      return sort.direction === 'asc' ? cmp : -cmp
+    })
+    return copy
+  }, [rows, sort])
 
   return (
-    <div id="student-workload-overview" className="glass-card p-5">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-bold text-deep-50">Student Workload Overview</h3>
-        <button onClick={handleExportCSV} className="text-xs text-accent-light hover:text-accent font-medium">Export CSV</button>
+    <Card id="student-workload-overview">
+      <div className="d-flex align-items-center justify-content-between mb-4">
+        <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Student Workload Overview</h3>
+        <button onClick={handleExportCSV} className="btn btn-link p-0 fw-semibold text-decoration-none" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-accent)' }}>Export CSV</button>
       </div>
-      <div style={{ height: 420, width: '100%' }}>
-        <DataGrid
-          rows={rows}
-          columns={columns}
-          loading={loading}
-          getRowId={(row) => row.id}
-          disableRowSelectionOnClick
-          density="compact"
-          hideFooter
-          slots={{
-            noRowsOverlay: () => (
-              <div className="flex h-full items-center justify-center text-sm text-deep-400">No students found in your handled sections.</div>
-            ),
-          }}
-        />
-      </div>
-    </div>
+      {loading ? (
+        <div className="d-flex flex-column gap-2">
+          <Skeleton style={{ height: 40, width: '100%' }} />
+          <Skeleton style={{ height: 40, width: '100%' }} />
+          <Skeleton style={{ height: 40, width: '100%' }} />
+          <Skeleton style={{ height: 40, width: '100%' }} />
+        </div>
+      ) : rows.length === 0 ? (
+        <div className="rounded-3 border border-dashed p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
+          <Users className="mb-3" size={32} style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
+          <p className="small fw-semibold mb-0" style={{ color: 'var(--color-deep-100)' }}>No students in your handled sections</p>
+          <p className="mt-1 mb-3" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>
+            Workload and completion appear here once an admin enrols students in a section you handle.
+          </p>
+          <Button size="sm" color="secondary" onClick={() => navigate('/courses')}>
+            Go to Courses
+          </Button>
+        </div>
+      ) : (
+        <div className="overflow-y-auto rounded-3 border" style={{ maxHeight: 420, borderColor: 'var(--color-border-cream)' }}>
+          <Table aria-label="Student workload overview">
+            <Table.Header>
+              <SortableHead column="name" label="Student" sort={sort} onToggle={toggleSort} />
+              <SortableHead column="section" label="Section" sort={sort} onToggle={toggleSort} />
+              <SortableHead column="tasksDue7" label="Tasks Due (7D)" sort={sort} onToggle={toggleSort} className="text-center" />
+              <SortableHead column="workload" label="Workload" sort={sort} onToggle={toggleSort} />
+              <SortableHead column="completion" label="Completion" sort={sort} onToggle={toggleSort} />
+              <SortableHead column="status" label="Status" sort={sort} onToggle={toggleSort} />
+            </Table.Header>
+            <Table.Body>
+              {sortedRows.map(row => (
+                <Table.Row key={row.id}>
+                  <Table.Cell>
+                    <span className="fw-medium" style={{ color: 'var(--color-deep-100)' }}>{row.name}</span>
+                  </Table.Cell>
+                  <Table.Cell>
+                    <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>{row.section}</span>
+                  </Table.Cell>
+                  <Table.Cell className="text-center">{row.tasksDue7}</Table.Cell>
+                  <Table.Cell>
+                    <div className="d-flex align-items-center gap-2">
+                      <div style={{ width: 64 }}>
+                        <ProgressBar value={row.workload} size="sm" color={row.workloadColor} />
+                      </div>
+                      <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-300)' }}>{row.workload}%</span>
+                    </div>
+                  </Table.Cell>
+                  <Table.Cell>
+                    <div className="d-flex align-items-center gap-2">
+                      <div style={{ width: 48 }}>
+                        <ProgressBar value={row.completion} size="sm" color="success" />
+                      </div>
+                      <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-300)' }}>{row.completion}%</span>
+                    </div>
+                  </Table.Cell>
+                  <Table.Cell>
+                    <Pill color={row.statusPill} size="sm" uppercase>{row.status}</Pill>
+                  </Table.Cell>
+                </Table.Row>
+              ))}
+            </Table.Body>
+          </Table>
+        </div>
+      )}
+    </Card>
   )
 }

@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Activity, BarChart3, Briefcase, CheckCircle2, Clock, Loader2, MessageSquare, Users } from 'lucide-react'
+import { Activity, BarChart3, Briefcase, CheckCircle2, Clock, MessageSquare, Users } from 'lucide-react'
 import { toast } from 'sonner'
+import { Card } from '@/components/base/card/card'
+import { Pill } from '@/components/base/badges/pill'
+import { Button } from '@/components/base/buttons/button'
+import { ProgressBar } from '@/components/base/progress-bar/progress-bar'
+import { DashboardSkeleton } from '@/components/Skeleton'
 import { supabase } from '../../lib/supabase'
 import { getProfiles } from '../../lib/profilePii'
 
@@ -136,68 +140,109 @@ export default function ProjectsOversightTab() {
   }), { projects: 0, archived: 0, members: 0, tasks: 0, completed: 0 }), [projects])
 
   if (loading) {
-    return <div className="glass-card flex items-center gap-2 p-5 text-sm text-deep-300"><Loader2 className="h-4 w-4 animate-spin" /> Loading project oversight...</div>
+    return <DashboardSkeleton />
   }
 
+  const statCards = [
+    { icon: Briefcase, value: totals.projects, label: 'Projects', sub: `${totals.archived} archived`, tone: 'text-primary bg-primary-subtle' },
+    { icon: Users, value: totals.members, label: 'Members', sub: 'Team seats', tone: 'text-success bg-success-subtle' },
+    { icon: BarChart3, value: totals.tasks, label: 'Tasks', sub: 'Board cards', tone: 'text-warning bg-warning-subtle' },
+    { icon: CheckCircle2, value: totals.completed, label: 'Done', sub: 'Completed cards', tone: 'text-info-emphasis bg-info-subtle' },
+  ]
+
   return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[
-          { icon: Briefcase, value: totals.projects, label: 'Projects', sub: `${totals.archived} archived`, tone: 'text-accent bg-accent/10' },
-          { icon: Users, value: totals.members, label: 'Members', sub: 'Team seats', tone: 'text-emerald bg-emerald/10' },
-          { icon: BarChart3, value: totals.tasks, label: 'Tasks', sub: 'Board cards', tone: 'text-amber bg-amber/10' },
-          { icon: CheckCircle2, value: totals.completed, label: 'Done', sub: 'Completed cards', tone: 'text-rose bg-rose/10' },
-        ].map(stat => (
-          <div key={stat.label} className="stat-card">
-            <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${stat.tone}`}><stat.icon className="h-[18px] w-[18px]" /></div>
-            <div className="mt-3 text-2xl font-bold text-deep-50">{stat.value}</div>
-            <div className="text-[11px] text-deep-300">{stat.label}</div>
-            <div className="mt-1 text-[10px] text-deep-400">{stat.sub}</div>
+    <div className="d-flex flex-column gap-4">
+      <div className="row g-3">
+        {statCards.map(stat => (
+          <div key={stat.label} className="col-6 col-lg-3">
+            <Card>
+              <div className={`d-flex align-items-center justify-content-center rounded-3 ${stat.tone}`} style={{ width: 36, height: 36 }}>
+                <stat.icon size={18} />
+              </div>
+              <div className="mt-3 fs-3 fw-bold" style={{ color: 'var(--color-deep-50)' }}>{stat.value}</div>
+              <div style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>{stat.label}</div>
+              <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{stat.sub}</div>
+            </Card>
           </div>
         ))}
       </div>
 
-      <div className="glass-card p-5">
+      <Card>
         <div className="mb-4">
-          <h3 className="text-sm font-bold text-deep-50">Project Oversight</h3>
-          <p className="mt-1 text-xs text-deep-400">Administrative visibility into collaborative boards, workload, comments, and activity.</p>
+          <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Project Oversight</h3>
+          <p className="mt-1 small mb-0" style={{ color: 'var(--color-deep-400)' }}>Administrative visibility into collaborative boards, workload, comments, and activity.</p>
         </div>
-        <div className="grid gap-3 xl:grid-cols-2">
+        <div className="row g-3">
           {projects.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border-cream p-6 text-center text-xs text-deep-400 xl:col-span-2">No projects found.</div>
+            <div className="col-12">
+              <div className="border border-dashed rounded-3 p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
+                <Briefcase size={24} className="d-block mx-auto mb-2" style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
+                <p className="mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-400)' }}>No project boards have been created yet. Students and instructors create them from their own workspaces.</p>
+              </div>
+            </div>
           ) : projects.map(project => {
             const progress = project.tasks > 0 ? Math.round((project.completedTasks / project.tasks) * 100) : 0
             return (
-              <article key={project.id} className="rounded-xl border border-border-cream bg-surface-warm/20 p-4">
-                <div className="flex items-start justify-between gap-3">
+              <div key={project.id} className="col-xl-6">
+              <Card style={{ backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 20%, transparent)' }}>
+                <div className="d-flex align-items-start justify-content-between gap-3">
                   <div>
-                    <div className="text-sm font-bold text-deep-50">{project.name}</div>
-                    <div className="mt-1 text-[11px] text-deep-400">Owner: {project.owner?.full_name || project.owner?.email || 'Unassigned'} · {project.archived_at ? 'Archived' : project.status || 'active'}</div>
-                    <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-deep-400">
-                      <span className="rounded bg-surface px-2 py-1">Course: {project.courseName || 'Not assigned'}</span>
-                      <span className="rounded bg-surface px-2 py-1">Type: {project.project_type === 'individual' ? 'Individual Project' : 'Group Project'}</span>
-                      <span className="rounded bg-surface px-2 py-1">Year: {project.yearLevel || 'No year'}</span>
-                      <span className="rounded bg-surface px-2 py-1">Section: {project.sectionName || 'No section'}</span>
+                    <div className="small fw-bold" style={{ color: 'var(--color-deep-50)' }}>{project.name}</div>
+                    <div className="mt-1" style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>Owner: {project.owner?.full_name || project.owner?.email || 'Unassigned'} · {project.archived_at ? 'Archived' : project.status || 'active'}</div>
+                    <div className="mt-2 d-flex flex-wrap gap-2">
+                      <Pill color="neutral" size="sm">{project.courseName || 'Not assigned'}</Pill>
+                      <Pill color={project.project_type === 'individual' ? 'purple' : 'coral'} size="sm">{project.project_type === 'individual' ? 'Individual Project' : 'Group Project'}</Pill>
+                      <Pill color="neutral" size="sm">{project.yearLevel || 'No year'}</Pill>
+                      <Pill color="neutral" size="sm">{project.sectionName || 'No section'}</Pill>
                     </div>
                   </div>
-                  <Link to={`/projects/${project.id}`} className="btn btn-ghost px-3 py-2 text-xs">Open Workspace</Link>
+                  <Button href={`/projects/${project.id}`} color="primary" size="sm">
+                    Open Workspace
+                  </Button>
                 </div>
-                {project.description && <p className="mt-3 line-clamp-2 text-xs text-deep-300">{project.description}</p>}
-                <div className="mt-4 h-2 rounded-full bg-surface">
-                  <div className="h-2 rounded-full bg-accent" style={{ width: `${progress}%` }} />
+                {project.description && (
+                  <p
+                    className="mt-3 small mb-0"
+                    style={{ color: 'var(--color-deep-300)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
+                  >
+                    {project.description}
+                  </p>
+                )}
+                <div className="mt-4">
+                  <ProgressBar value={progress} showValue label={`Next due: ${formatDate(project.nextDueDate)}`} />
                 </div>
-                <div className="mt-2 text-[11px] font-medium text-deep-400">{progress}% complete · Next due: {formatDate(project.nextDueDate)}</div>
-                <div className="mt-4 grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
-                  <div className="rounded-lg bg-surface px-3 py-2"><Users className="mb-1 h-3.5 w-3.5 text-emerald" />{project.members} members</div>
-                  <div className="rounded-lg bg-surface px-3 py-2"><Clock className="mb-1 h-3.5 w-3.5 text-amber" />{project.tasks} tasks</div>
-                  <div className="rounded-lg bg-surface px-3 py-2"><MessageSquare className="mb-1 h-3.5 w-3.5 text-accent" />{project.comments} comments</div>
-                  <div className="rounded-lg bg-surface px-3 py-2"><Activity className="mb-1 h-3.5 w-3.5 text-rose" />{project.activity} updates</div>
+                <div className="mt-4 row row-cols-2 row-cols-sm-4 g-2" style={{ fontSize: '11px' }}>
+                  <div className="col">
+                    <div className="rounded-3 px-3 py-2" style={{ backgroundColor: 'var(--color-surface)' }}>
+                      <Users size={14} className="mb-1 text-success" />
+                      <div>{project.members} members</div>
+                    </div>
+                  </div>
+                  <div className="col">
+                    <div className="rounded-3 px-3 py-2" style={{ backgroundColor: 'var(--color-surface)' }}>
+                      <Clock size={14} className="mb-1 text-warning" />
+                      <div>{project.tasks} tasks</div>
+                    </div>
+                  </div>
+                  <div className="col">
+                    <div className="rounded-3 px-3 py-2" style={{ backgroundColor: 'var(--color-surface)' }}>
+                      <MessageSquare size={14} className="mb-1 text-primary" />
+                      <div>{project.comments} comments</div>
+                    </div>
+                  </div>
+                  <div className="col">
+                    <div className="rounded-3 px-3 py-2" style={{ backgroundColor: 'var(--color-surface)' }}>
+                      <Activity size={14} className="mb-1 text-danger" />
+                      <div>{project.activity} updates</div>
+                    </div>
+                  </div>
                 </div>
-              </article>
+              </Card>
+              </div>
             )
           })}
         </div>
-      </div>
+      </Card>
     </div>
   )
 }

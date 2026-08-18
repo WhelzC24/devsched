@@ -1,10 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
-import { Search } from 'lucide-react'
+import { Search, Users, AlertTriangle, BookOpen } from 'lucide-react'
 import { toast } from 'sonner'
 import useAuth from '../../hooks/useAuth'
 import { getProfiles } from '../../lib/profilePii'
-import { DataGrid, type GridColDef } from '@mui/x-data-grid'
+import { Table } from '../../components/application/table/table'
+import { Skeleton } from '../../components/Skeleton'
+import { Card } from '../../components/base/card/card'
+import { Pill } from '../../components/base/badges/pill'
+import { Input } from '../../components/base/input/input'
+import { SegmentedControl } from '../../components/application/tabs/segmented-control'
+import { Button } from '../../components/base/buttons/button'
+import { SortableHead } from './sortableColumnHeader'
+import { nextSortState, type SortState } from './sorting'
 
 type Student = {
   id: string
@@ -28,6 +36,8 @@ type EnrollmentRow = {
 type TaskRow = {
   assigned_to: string | null
 }
+
+type SortColumn = 'full_name' | 'email' | 'section' | 'overdue'
 
 export default function StudentsTab() {
   const { user } = useAuth()
@@ -96,6 +106,7 @@ export default function StudentsTab() {
       })))
     } catch (err) {
       console.error('Failed to load students:', err)
+      toast.error('Failed to load students')
     } finally {
       setLoading(false)
     }
@@ -117,124 +128,193 @@ export default function StudentsTab() {
   const sections = ['All Sections', ...Array.from(new Set(students.map(student => student.section).filter(section => section !== '—')))]
   const needsAttention = students.filter(s => s.overdue > 0).length
 
-  const columns: GridColDef<Student>[] = useMemo(() => [
-    {
-      field: 'full_name',
-      headerName: 'Student',
-      flex: 1,
-      minWidth: 160,
-      renderCell: (params) => <span className="font-medium text-deep-50">{params.value || '—'}</span>,
-    },
-    {
-      field: 'email',
-      headerName: 'Email',
-      flex: 1,
-      minWidth: 180,
-      renderCell: (params) => <span className="text-deep-400 text-[11px]">{params.value as string}</span>,
-    },
-    {
-      field: 'section',
-      headerName: 'Section',
-      width: 140,
-      renderCell: (params) => <span className="text-deep-400 text-[11px]">{params.value as string}</span>,
-    },
-    {
-      field: 'overdue',
-      headerName: 'Status',
-      width: 140,
-      renderCell: (params) => (
-        params.row.overdue > 0 ? (
-          <span className="tag-pill text-[9px] bg-amber/15 text-amber-dark">
-            {params.row.overdue} overdue
-          </span>
-        ) : (
-          <span className="tag-pill text-[9px] bg-emerald/15 text-emerald">
-            Active
-          </span>
-        )
-      ),
-    },
-  ], [])
+  const [sort, setSort] = useState<SortState<SortColumn>>({ column: 'full_name', direction: 'asc' })
+
+  function toggleSort(column: SortColumn) {
+    setSort(prev => nextSortState(prev, column))
+  }
+
+  const sortedStudents = useMemo(() => {
+    const copy = [...filtered]
+    copy.sort((a, b) => {
+      let cmp: number
+      if (sort.column === 'overdue') {
+        cmp = a.overdue - b.overdue
+      } else {
+        cmp = (a[sort.column] || '').localeCompare(b[sort.column] || '')
+      }
+      return sort.direction === 'asc' ? cmp : -cmp
+    })
+    return copy
+  }, [filtered, sort])
+
+  function handleExportCSV() {
+    if (filtered.length === 0) {
+      toast.info('No students to export')
+      return
+    }
+    const rows = [['Name', 'Email', 'Section', 'Overdue Tasks']]
+    for (const s of filtered) {
+      rows.push([s.full_name || '', s.email || '', s.section || '', String(s.overdue)])
+    }
+    const csv = rows.map(r => r.map(c => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n')
+    const blob = new Blob([csv], { type: 'text/csv' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'student_list.csv'
+    a.click()
+    URL.revokeObjectURL(url)
+    toast.success('CSV exported', { description: 'student_list.csv' })
+  }
 
   return (
-    <div className="space-y-5">
+    <div className="d-flex flex-column gap-4">
       {/* Header actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <div className="relative">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-deep-400" />
-            <input
-              type="text"
+      <div className="d-flex flex-column flex-lg-row gap-3 align-items-lg-center justify-content-lg-between">
+        <div className="d-flex flex-column flex-sm-row flex-wrap gap-2 align-items-sm-center">
+          <div style={{ width: '100%', maxWidth: 256 }}>
+            <Input
+              icon={Search}
               placeholder="Search students..."
-              className="input-field pl-8 py-2 w-56"
+              aria-label="Search students"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
             />
           </div>
-          <div className="flex items-center gap-1.5">
-            {sections.map((s) => (
-              <button key={s} onClick={() => setActiveSection(s)} className={`tag-pill text-[10px] ${s === activeSection ? 'bg-accent/20 text-accent-light' : 'bg-surface-warm/30 text-deep-400 hover:text-deep-50'}`}>
-                {s}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            options={sections.map((s) => ({ id: s, label: s }))}
+            value={activeSection}
+            onChange={id => setActiveSection(String(id))}
+            aria-label="Filter by section"
+          />
         </div>
-        <span className="rounded-lg border border-border-cream bg-surface px-3 py-2 text-[11px] text-deep-400">Admins manage official enrollments</span>
+        <p className="mb-0 text-lg-end" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>Admins manage official enrollments</p>
       </div>
 
       {/* Stats row */}
-      <div className="grid grid-cols-3 gap-3">
-        <div className="stat-card">
-          <div className="text-2xl font-bold text-deep-50">{filtered.length}</div>
-          <div className="text-[11px] text-deep-300">Total Students</div>
+      <div className="row row-cols-1 row-cols-sm-3 g-3">
+        <div className="col">
+          <Card className="h-100">
+            <div className="d-flex align-items-center justify-content-center rounded-3" style={{ width: 36, height: 36, backgroundColor: 'color-mix(in srgb, var(--color-cyan) 12%, transparent)' }}>
+              <Users size={18} style={{ color: 'var(--color-cyan)' }} aria-hidden="true" />
+            </div>
+            {loading ? (
+              <Skeleton className="mt-3 mb-1" style={{ height: 30, width: '40%' }} />
+            ) : (
+              <div className="mt-3 fs-3 fw-bold mb-1" style={{ color: 'var(--color-deep-50)' }}>{filtered.length}</div>
+            )}
+            <div className="fw-medium" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-300)' }}>Total Students</div>
+          </Card>
         </div>
-        <div className="stat-card">
-          <div className="text-2xl font-bold text-amber">{needsAttention}</div>
-          <div className="text-[11px] text-deep-300">Needs Attention</div>
+        <div className="col">
+          <Card className="h-100">
+            <div className="d-flex align-items-center justify-content-center rounded-3" style={{ width: 36, height: 36, backgroundColor: 'color-mix(in srgb, var(--color-amber) 12%, transparent)' }}>
+              <AlertTriangle size={18} style={{ color: 'var(--color-amber-dark)' }} aria-hidden="true" />
+            </div>
+            {loading ? (
+              <Skeleton className="mt-3 mb-1" style={{ height: 30, width: '40%' }} />
+            ) : (
+              <div className="mt-3 fs-3 fw-bold mb-1" style={{ color: 'var(--color-amber-dark)' }}>{needsAttention}</div>
+            )}
+            <div className="fw-medium" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-300)' }}>Needs Attention</div>
+          </Card>
         </div>
-        <div className="stat-card">
-          <div className="text-2xl font-bold text-emerald">{sectionCount}</div>
-          <div className="text-[11px] text-deep-300">Handled Sections</div>
+        <div className="col">
+          <Card className="h-100">
+            <div className="d-flex align-items-center justify-content-center rounded-3" style={{ width: 36, height: 36, backgroundColor: 'color-mix(in srgb, var(--color-gold) 12%, transparent)' }}>
+              <BookOpen size={18} className="text-gold" aria-hidden="true" />
+            </div>
+            {loading ? (
+              <Skeleton className="mt-3 mb-1" style={{ height: 30, width: '40%' }} />
+            ) : (
+              <div className="mt-3 fs-3 fw-bold mb-1" style={{ color: 'var(--color-deep-50)' }}>{sectionCount}</div>
+            )}
+            <div className="fw-medium" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-300)' }}>Handled Sections</div>
+          </Card>
         </div>
       </div>
 
       {/* Student table */}
-      <div className="glass-card p-5">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-bold text-deep-50">Handled Students</h3>
-          <button onClick={() => {
-            const rows = [['Name', 'Email', 'Section', 'Overdue Tasks']]
-            for (const s of filtered) {
-              rows.push([s.full_name || '', s.email || '', s.section || '', String(s.overdue)])
-            }
-            const csv = rows.map(r => r.map(c => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n')
-            const blob = new Blob([csv], { type: 'text/csv' })
-            const url = URL.createObjectURL(blob)
-            const a = document.createElement('a')
-            a.href = url
-            a.download = 'student_list.csv'
-            a.click()
-            URL.revokeObjectURL(url)
-            toast.success('CSV exported', { description: 'student_list.csv' })
-          }} className="text-xs text-accent-light hover:text-accent font-medium">Export CSV</button>
+      <Card>
+        <div className="d-flex align-items-center justify-content-between mb-4">
+          <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Handled Students</h3>
+          <button
+            onClick={handleExportCSV}
+            className="btn btn-link p-0 fw-semibold text-decoration-none"
+            style={{ fontSize: 'var(--text-xs)', color: 'var(--color-accent)' }}
+          >
+            Export CSV
+          </button>
         </div>
-        <div style={{ height: 420, width: '100%' }}>
-          <DataGrid
-            rows={filtered}
-            columns={columns}
-            loading={loading}
-            getRowId={(row) => row.id}
-            disableRowSelectionOnClick
-            density="compact"
-            hideFooter
-            slots={{
-              noRowsOverlay: () => (
-                <div className="flex h-full items-center justify-center text-deep-400">No students found</div>
-              ),
-            }}
-          />
-        </div>
-      </div>
+        {loading ? (
+          <div className="d-flex flex-column gap-2">
+            <Skeleton style={{ height: 40, width: '100%' }} />
+            <Skeleton style={{ height: 40, width: '100%' }} />
+            <Skeleton style={{ height: 40, width: '100%' }} />
+            <Skeleton style={{ height: 40, width: '100%' }} />
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="rounded-3 border border-dashed p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
+            <Users className="mb-3" size={32} style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
+            {students.length === 0 ? (
+              <>
+                <p className="small fw-semibold mb-0" style={{ color: 'var(--color-deep-100)' }}>No students enrolled yet</p>
+                <p className="mt-1 mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>
+                  Students appear here once an admin enrols them in a section you handle.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="small fw-semibold mb-0" style={{ color: 'var(--color-deep-100)' }}>No students match your filters</p>
+                <p className="mt-1 mb-3" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>
+                  Try a different search term or section filter.
+                </p>
+                <Button
+                  size="sm"
+                  color="secondary"
+                  onClick={() => { setSearchQuery(''); setActiveSection('All Sections') }}
+                >
+                  Clear filters
+                </Button>
+              </>
+            )}
+          </div>
+        ) : (
+          <div className="overflow-y-auto rounded-3 border" style={{ maxHeight: 420, borderColor: 'var(--color-border-cream)' }}>
+            <Table aria-label="Handled students">
+              <Table.Header>
+                <SortableHead column="full_name" label="Student" sort={sort} onToggle={toggleSort} />
+                <SortableHead column="email" label="Email" sort={sort} onToggle={toggleSort} />
+                <SortableHead column="section" label="Section" sort={sort} onToggle={toggleSort} />
+                <SortableHead column="overdue" label="Status" sort={sort} onToggle={toggleSort} />
+              </Table.Header>
+              <Table.Body>
+                {sortedStudents.map(student => (
+                  <Table.Row key={student.id}>
+                    <Table.Cell>
+                      <span className="fw-medium" style={{ color: 'var(--color-deep-100)' }}>{student.full_name || '—'}</span>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>{student.email}</span>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>{student.section}</span>
+                    </Table.Cell>
+                    <Table.Cell>
+                      {student.overdue > 0 ? (
+                        <Pill color="warning" size="sm" uppercase>{student.overdue} overdue</Pill>
+                      ) : (
+                        <Pill color="success" size="sm" uppercase>Active</Pill>
+                      )}
+                    </Table.Cell>
+                  </Table.Row>
+                ))}
+              </Table.Body>
+            </Table>
+          </div>
+        )}
+      </Card>
     </div>
   )
 }
