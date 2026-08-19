@@ -11,7 +11,7 @@ export interface TextareaBaseProps extends Omit<TextareaHTMLAttributes<HTMLTextA
 
 /** The bare textarea field — use directly, or reach for `Textarea` below. */
 export const TextareaBase = ({ isInvalid, className, ref, rows = 4, ...props }: TextareaBaseProps) => {
-    return <textarea {...props} ref={ref} rows={rows} className={cx("form-control", isInvalid && "is-invalid", className)} />;
+    return <textarea aria-invalid={isInvalid || undefined} {...props} ref={ref} rows={rows} className={cx("form-control", isInvalid && "is-invalid", className)} />;
 };
 TextareaBase.displayName = "TextareaBase";
 
@@ -30,9 +30,24 @@ export interface TextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaE
  * Multi-line text input with an optional label and hint/error text.
  * Bootstrap `.form-control` — matches `Input`.
  */
-export const Textarea = ({ label, hint, isInvalid, isRequired, rows, className, textareaClassName, ref, id, required, ...props }: TextareaProps) => {
+export const Textarea = ({
+    label,
+    hint,
+    isInvalid,
+    isRequired,
+    rows,
+    className,
+    textareaClassName,
+    ref,
+    id,
+    required,
+    "aria-describedby": ariaDescribedby,
+    ...props
+}: TextareaProps) => {
     const generatedId = useId();
     const fieldId = id ?? generatedId;
+    const hintId = hint ? `${fieldId}-hint` : undefined;
+    const describedby = [ariaDescribedby, hintId].filter(Boolean).join(" ") || undefined;
     return (
         <div className={cx("d-flex flex-column gap-1 w-100", className)}>
             {label && (
@@ -40,8 +55,21 @@ export const Textarea = ({ label, hint, isInvalid, isRequired, rows, className, 
                     {label}
                 </Label>
             )}
-            <TextareaBase {...props} id={fieldId} ref={ref} rows={rows} isInvalid={isInvalid} required={isRequired ?? required} className={textareaClassName} />
-            {hint && <HintText isInvalid={isInvalid}>{hint}</HintText>}
+            <TextareaBase
+                {...props}
+                id={fieldId}
+                ref={ref}
+                rows={rows}
+                isInvalid={isInvalid}
+                required={isRequired ?? required}
+                aria-describedby={describedby}
+                className={textareaClassName}
+            />
+            {hint && (
+                <HintText id={hintId} isInvalid={isInvalid}>
+                    {hint}
+                </HintText>
+            )}
         </div>
     );
 };

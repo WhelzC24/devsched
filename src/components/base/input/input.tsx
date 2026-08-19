@@ -30,6 +30,7 @@ export const InputBase = ({ size = "md", isInvalid, icon: Icon, className, wrapp
                 />
             )}
             <input
+                aria-invalid={isInvalid || undefined}
                 {...props}
                 ref={ref}
                 className={cx(
@@ -61,9 +62,25 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
  * Single-line text input with an optional label, leading icon, and hint/error text.
  * Bootstrap `.form-control`, coral focus ring via the app's global `:focus-visible` rule.
  */
-export const Input = ({ size = "md", label, hint, icon, isInvalid, isRequired, className, inputClassName, ref, id, required, ...props }: InputProps) => {
+export const Input = ({
+    size = "md",
+    label,
+    hint,
+    icon,
+    isInvalid,
+    isRequired,
+    className,
+    inputClassName,
+    ref,
+    id,
+    required,
+    "aria-describedby": ariaDescribedby,
+    ...props
+}: InputProps) => {
     const generatedId = useId();
     const fieldId = id ?? generatedId;
+    const hintId = hint ? `${fieldId}-hint` : undefined;
+    const describedby = [ariaDescribedby, hintId].filter(Boolean).join(" ") || undefined;
     return (
         <div className={cx("d-flex flex-column gap-1 w-100", className)}>
             {label && (
@@ -71,9 +88,19 @@ export const Input = ({ size = "md", label, hint, icon, isInvalid, isRequired, c
                     {label}
                 </Label>
             )}
-            <InputBase {...props} id={fieldId} ref={ref} size={size} icon={icon} isInvalid={isInvalid} required={isRequired ?? required} className={inputClassName} />
+            <InputBase
+                {...props}
+                id={fieldId}
+                ref={ref}
+                size={size}
+                icon={icon}
+                isInvalid={isInvalid}
+                required={isRequired ?? required}
+                aria-describedby={describedby}
+                className={inputClassName}
+            />
             {hint && (
-                <HintText isInvalid={isInvalid} size={size}>
+                <HintText id={hintId} isInvalid={isInvalid} size={size}>
                     {hint}
                 </HintText>
             )}

@@ -11,6 +11,7 @@ import OfflineIndicator from './components/OfflineIndicator'
 import NotificationPermissionPrompt from './components/NotificationPermissionPrompt'
 import useAuth from './hooks/useAuth'
 import { DashboardSkeleton, KanbanSkeleton, CalendarSkeleton } from './components/Skeleton'
+import RouteErrorBoundary from './components/RouteErrorBoundary'
 
 // Lazy loaded pages — each becomes its own chunk
 const Dashboard = lazy(() => import('./pages/Dashboard'))
@@ -62,18 +63,29 @@ function ChromeOverlays() {
   )
 }
 
-/** Page-level Suspense wrapper with per-route fallbacks */
+/**
+ * Page-level wrapper: `Suspense` covers the lazy chunk loading, `RouteErrorBoundary`
+ * covers it throwing once loaded. Keying the boundary on the current pathname is what
+ * clears a stuck error when the user navigates away and back — without it React would
+ * reuse this same `LazyPage`/boundary instance across sibling routes and keep the
+ * recovery panel on screen.
+ */
 function LazyPage({
   component: Component,
   skeleton,
+  surface,
 }: {
   component: React.LazyExoticComponent<React.ComponentType>
   skeleton: React.ReactNode
+  surface: string
 }) {
+  const { pathname } = useLocation()
   return (
-    <Suspense fallback={skeleton}>
-      <Component />
-    </Suspense>
+    <RouteErrorBoundary key={pathname} surface={surface}>
+      <Suspense fallback={skeleton}>
+        <Component />
+      </Suspense>
+    </RouteErrorBoundary>
   )
 }
 
@@ -102,14 +114,18 @@ export default function App() {
           </Suspense>
         } />
         <Route path="/auth" element={
-          <Suspense fallback={AuthRouteFallback}>
-            <PageTransition><Auth /></PageTransition>
-          </Suspense>
+          <RouteErrorBoundary key="/auth" surface="the sign-in page">
+            <Suspense fallback={AuthRouteFallback}>
+              <PageTransition><Auth /></PageTransition>
+            </Suspense>
+          </RouteErrorBoundary>
         } />
         <Route path="/auth/forgot-password" element={
-          <Suspense fallback={AuthRouteFallback}>
-            <PageTransition><ForgotPassword /></PageTransition>
-          </Suspense>
+          <RouteErrorBoundary key="/auth/forgot-password" surface="the password reset page">
+            <Suspense fallback={AuthRouteFallback}>
+              <PageTransition><ForgotPassword /></PageTransition>
+            </Suspense>
+          </RouteErrorBoundary>
         } />
         <Route
           path="/"
@@ -120,31 +136,31 @@ export default function App() {
           }
         >
           <Route index element={<IndexRedirect />} />
-          <Route path="dashboard" element={<LazyPage component={Dashboard} skeleton={<DashboardSkeleton />} />} />
-          <Route path="tasks" element={<LazyPage component={Tasks} skeleton={<KanbanSkeleton />} />} />
-          <Route path="projects" element={<LazyPage component={Projects} skeleton={<DashboardSkeleton />} />} />
-          <Route path="projects/:projectId" element={<LazyPage component={ProjectWorkspace} skeleton={<DashboardSkeleton />} />} />
-          <Route path="calendar" element={<LazyPage component={Calendar} skeleton={<CalendarSkeleton />} />} />
-          <Route path="notifications" element={<LazyPage component={Notifications} skeleton={<KanbanSkeleton />} />} />
-          <Route path="courses" element={<LazyPage component={Courses} skeleton={<DashboardSkeleton />} />} />
-          <Route path="courses/:courseId" element={<LazyPage component={CourseWorkspace} skeleton={<DashboardSkeleton />} />} />
-          <Route path="priority-matrix" element={<LazyPage component={PriorityMatrix} skeleton={<DashboardSkeleton />} />} />
-          <Route path="resources" element={<LazyPage component={Resources} skeleton={<DashboardSkeleton />} />} />
-          <Route path="preferences" element={<LazyPage component={Preferences} skeleton={<DashboardSkeleton />} />} />
-          <Route path="help" element={<LazyPage component={Help} skeleton={<DashboardSkeleton />} />} />
-          <Route path="profile" element={<LazyPage component={Profile} skeleton={<DashboardSkeleton />} />} />
+          <Route path="dashboard" element={<LazyPage component={Dashboard} skeleton={<DashboardSkeleton />} surface="Dashboard" />} />
+          <Route path="tasks" element={<LazyPage component={Tasks} skeleton={<KanbanSkeleton />} surface="My Tasks" />} />
+          <Route path="projects" element={<LazyPage component={Projects} skeleton={<DashboardSkeleton />} surface="Projects" />} />
+          <Route path="projects/:projectId" element={<LazyPage component={ProjectWorkspace} skeleton={<DashboardSkeleton />} surface="this project" />} />
+          <Route path="calendar" element={<LazyPage component={Calendar} skeleton={<CalendarSkeleton />} surface="the Academic Calendar" />} />
+          <Route path="notifications" element={<LazyPage component={Notifications} skeleton={<KanbanSkeleton />} surface="Notifications" />} />
+          <Route path="courses" element={<LazyPage component={Courses} skeleton={<DashboardSkeleton />} surface="My Courses" />} />
+          <Route path="courses/:courseId" element={<LazyPage component={CourseWorkspace} skeleton={<DashboardSkeleton />} surface="this course" />} />
+          <Route path="priority-matrix" element={<LazyPage component={PriorityMatrix} skeleton={<DashboardSkeleton />} surface="the Priority Matrix" />} />
+          <Route path="resources" element={<LazyPage component={Resources} skeleton={<DashboardSkeleton />} surface="Resources" />} />
+          <Route path="preferences" element={<LazyPage component={Preferences} skeleton={<DashboardSkeleton />} surface="Preferences" />} />
+          <Route path="help" element={<LazyPage component={Help} skeleton={<DashboardSkeleton />} surface="Help" />} />
+          <Route path="profile" element={<LazyPage component={Profile} skeleton={<DashboardSkeleton />} surface="your Profile" />} />
           <Route path="instructor-dashboard" element={
             <ProtectedRoute roles={['instructor', 'admin']}>
-              <LazyPage component={InstructorDashboard} skeleton={<DashboardSkeleton />} />
+              <LazyPage component={InstructorDashboard} skeleton={<DashboardSkeleton />} surface="the Instructor Dashboard" />
             </ProtectedRoute>
           } />
           <Route path="admin-dashboard" element={
             <ProtectedRoute roles={['admin']}>
-              <LazyPage component={AdminDashboard} skeleton={<DashboardSkeleton />} />
+              <LazyPage component={AdminDashboard} skeleton={<DashboardSkeleton />} surface="the Admin Panel" />
             </ProtectedRoute>
           } />
           <Route path="progress" element={
-            <LazyPage component={Progress} skeleton={<DashboardSkeleton />} />
+            <LazyPage component={Progress} skeleton={<DashboardSkeleton />} surface="Progress" />
           } />
         </Route>
         <Route path="*" element={<CatchAllRedirect />} />
