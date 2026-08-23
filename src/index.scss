@@ -41,6 +41,13 @@
   --color-accent: #ff5734;
   --color-accent-light: #ff8f73;
   --color-accent-dark: #c23417;
+  // Focus ring is its own token, not `--color-accent-dark`. That value is pinned
+  // identically across both themes, and at 2.97:1 on the dark card surface and
+  // 2.69:1 on dark surface-warm it fell below WCAG 2.2 SC 1.4.11's 3:1 floor for
+  // non-text contrast — the same theme-pinned-token failure as `--color-ink` and
+  // `--color-border-cream`. Splitting it lets dark mode lighten the ring without
+  // disturbing accent-dark's use as a text colour.
+  --color-focus-ring: #c23417; // 5.53:1 on white, 5.16:1 on canvas
 
   --color-purple: #be94f5;
   --color-purple-dark: #7c3fd9;
@@ -110,6 +117,7 @@
   --color-accent: #ff7a5c;
   --color-accent-light: #ffab94;
   --color-accent-dark: #c23417;
+  --color-focus-ring: #ff7a5c; // 6.40:1 on dark card, 7.22:1 on dark canvas
 
   --color-purple: #cdb0f8;
   --color-purple-dark: #9b6ef0;
@@ -401,8 +409,11 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+// `outline-offset` matters as much as the colour: the ring is drawn outside the
+// border box, so it is judged against the surface BEHIND the control, not the
+// control's own fill. That is why a coral button does not need a special case.
 :focus-visible {
-  outline: 2px solid var(--color-accent-dark);
+  outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
 

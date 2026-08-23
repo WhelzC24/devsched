@@ -47,9 +47,24 @@ export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement
  *   <SelectItem id="cs101" label="CS 101" />
  * </Select>
  */
-export const Select = ({ size = "md", label, hint, isInvalid, isRequired, className, children, ref, id, required, ...props }: SelectProps) => {
+export const Select = ({
+    size = "md",
+    label,
+    hint,
+    isInvalid,
+    isRequired,
+    className,
+    children,
+    ref,
+    id,
+    required,
+    "aria-describedby": ariaDescribedby,
+    ...props
+}: SelectProps) => {
     const generatedId = useId();
     const fieldId = id ?? generatedId;
+    const hintId = hint ? `${fieldId}-hint` : undefined;
+    const describedby = [ariaDescribedby, hintId].filter(Boolean).join(" ") || undefined;
     return (
         <div className={cx("d-flex flex-column gap-1 w-100", className)}>
             {label && (
@@ -62,11 +77,13 @@ export const Select = ({ size = "md", label, hint, isInvalid, isRequired, classN
                 id={fieldId}
                 ref={ref}
                 required={isRequired ?? required}
+                aria-invalid={isInvalid || undefined}
+                aria-describedby={describedby}
                 className={cx("form-select", size === "sm" && "form-select-sm", isInvalid && "is-invalid")}
             >
                 {children}
             </select>
-            {hint && <HintText isInvalid={isInvalid}>{hint}</HintText>}
+            {hint && <HintText id={hintId} isInvalid={isInvalid}>{hint}</HintText>}
         </div>
     );
 };
