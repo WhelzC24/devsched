@@ -1,99 +1,117 @@
-# CRITICAL RULES - MUST FOLLOW
+# DevSched — Working Agreement
 
-## RESPONSES
+These are **strong defaults with reasons attached**, not absolutes. Follow them unless you have a
+concrete reason not to, and when you deviate, say so and say why. A rule you can explain is a rule
+you can correctly break; the reason matters more than the rule.
 
-- Keep responses concise and to the point - unless the user asks otherwise
+Two things are not negotiable, because they are about respecting the user rather than about taste:
 
-## PLANNING MODE
+1. **Do not assume scope.** Build what was asked. Do not infer extra work — retries, validation,
+   telemetry, refactors, "while I'm in here" improvements — and do not silently shrink a request
+   either. If the ask is ambiguous and the repo cannot settle it, ask.
+2. **Do not claim work you did not verify.** No "should work", no invented file contents, no
+   asserting a test passed without running it.
 
-- Always ask clarifying questions
-- Never assume design, tech stack or features
-- Use deep-dive sub-agents to assist with research
-- Use deep-dive sub-agents to review the different aspects of your plan before presenting to the user
+Everything below is judgement, informed by what this project has already learned the hard way.
 
-## CHANGE / EDIT MODE
+## Responses
 
-- Never implement features yourself when possible - use sub-agents!
-- Identify changes from the plan that can be implemented in parallel, and use sub-agents to implement the features efficiently
-- When using sub-agents to implement features, act as a coordinator only
-- Use the best model for the task - premium models for complex tasks (like coding) and mid-tier models for simpler tasks, like documentation
-- After completing features (large or small), always run commands like lint, type check and next build to check code quality
-- Never blindly run `npm run dev`: first check whether a dev server is already running (e.g. `hub ps` or a listening port), and reuse it if so; only start one when none is running
-- For browser automation, prefer the omp browser relay (`xd://browser` with `app: {relay: true}`) which drives the user's real Chrome via the OMP Browser Relay extension; target a specific tab with `app.target` (URL/title substring). Use it before the harness's headless/spawned browser modes.
+- Concise and direct. Lead with the answer, then the evidence.
+- Flag risk plainly. Disagreeing with a bad plan is more useful than executing it politely.
+- Correct yourself out loud when you get something wrong. A silent correction teaches nothing.
 
-## OMP TOOLING (USE THESE, NOT MANUAL EQUIVALENTS)
+## Planning
 
-- **LSP (`xd://lsp`)** — MUST use for any symbol-aware work: `definition`, `type_definition`, `implementation`, `references`, `hover`, `rename`, `rename_file`, `code_actions`, `diagnostics`. Always run `references` before touching an exported symbol/hook/component prop — text search misses re-exports and shadowed names. Prefer `rename`/`rename_file` over hand-editing imports across files.
-- **Debugger (`xd://debug`)** — use instead of scattering `console.log` + rerunning when chasing runtime/state bugs (e.g. stale closures, race conditions, wrong prop values). Supports breakpoints, stepping, and expression evaluation against a running Node/Vite process.
-- **ast_edit (`xd://ast_edit`)** — use for structural codemods (e.g. renaming a hook signature across many call sites, deleting a deprecated prop everywhere) instead of regex-based find/replace.
-- **graphify (`xd://mcp__graphify_*`, or the `graphify` CLI)** — query the knowledge graph (`graphify-out/graph.json`) before broad exploration; run `graphify update .` after non-trivial edits so the graph doesn't go stale (check `graphify-out/GRAPH_REPORT.md` timestamp if unsure).
-- **hub (`xd://hub`)** — manage the dev server (`devsched-dev`) and any other long-running process through `hub ps` / `hub logs` / `hub restart` instead of raw `npm run dev` in bash; never leave an orphaned untracked `npm run dev` process running (it causes stale-port bugs).
-- **browser relay (`xd://browser` with `app: {relay: true}`)** — primary browser-automation path for this project (drives the user's real Chrome via the installed OMP Browser Relay extension, adopting existing tabs without stealing focus); use `app.target` to pick a tab by URL/title substring, and fall back to headless mode only when the relay extension isn't connected.
+- Ask clarifying questions when design, stack, or feature intent is genuinely unclear — not as a
+  reflex on every task.
+- Sub-agents are good for parallel research and for reviewing a plan from angles you are close to.
+  Use them when the work genuinely splits; do not fan out for its own sake.
 
-## PONYTAIL / MINIMALISM POLICY
+## Implementation
 
-- Ponytail is enabled project-locally to encourage smaller diffs, reuse existing code, and avoid over-engineering.
-- If Ponytail guidance conflicts with DevSched's thesis scope, Supabase/RLS safety, PWA requirements, UI design system, accessibility, tests, or visual verification, follow the DevSched-specific rule instead.
-- Minimal means smallest correct production change, not skipping schema migrations, security policies, error handling, tests, or thesis-critical workflows.
+- Delegating to sub-agents scales well for genuinely independent slices. It costs more than it
+  saves for small, precise, or load-bearing edits — those are usually faster and safer done
+  directly. Judge per task.
+- **Verify sub-agent output.** They frequently report `failed (exit 1)` having completed the work
+  correctly, and occasionally report success having done nothing. Always check the files.
+- Run lint, typecheck, tests, and build after non-trivial changes. See the
+  `devsched-quality-gates` skill for the order and the known noise.
+- Check `hub ps` or a listening port before starting a dev server; reuse the tracked `devsched-dev`
+  process rather than spawning an untracked one.
 
-## DATABASE SCHEMA CHANGES
+## Tooling worth reaching for
 
-- This project uses Supabase PostgreSQL migrations, not Drizzle.
-- Whenever you change the database schema, create a new SQL migration under `supabase/migrations/` and apply it through the Supabase migration workflow or Supabase MCP migration tool.
-- Never use Drizzle commands (`drizzle generate`, `drizzle migrate`, or `drizzle push`) for this project.
-- Keep browser data access on `supabase-js`; do not introduce direct Postgres connection strings or server-only database clients into React/Vite code.
+Not mandates — these genuinely beat the manual equivalent in this repo:
 
-## THESIS ALIGNMENT
+- **`xd://lsp`** — for symbol-aware work. Run `references` before changing an exported symbol; text
+  search misses re-exports and shadowed names. `rename`/`rename_file` beat hand-editing imports.
+- **`xd://debug`** — beats scattering `console.log` for state and timing bugs.
+- **`xd://ast_edit`** — for structural codemods across many call sites.
+- **`graphify`** — `graphify query "<question>"` returns a scoped subgraph, usually far cheaper than
+  broad grepping. Run `graphify update .` after edits so it does not go stale.
+- **`xd://hub`** — process management. Note the broker dies sometimes
+  (`ENOENT \\.\pipe\omp-daemon-…`), taking the browser tool with it; see the `omp-session-hygiene`
+  skill for workarounds.
+- **`xd://browser`** — relay mode drives the real Chrome (use `app.target`; the handshake can take
+  35s, so allow 60s). Headless is often more reliable for automated checks.
 
-DevSched must remain aligned with the thesis document in `docs/[CHECKED 05.22] LANIBA & MAGALLEN CHAPTER 1-2.docx`:
+## Minimalism
 
-- Thesis title: `DevSched: A Progressive Web Application for Centralized Academic Workload Optimization and Collaborative Project Tracking`.
-- The system must qualify as a standalone Progressive Web Application for BISU Calape students, instructors, and administrators.
-- The system must use its own centralized Supabase database; real-time API integration with external LMS/registrar systems is outside the thesis scope.
-- Do not reintroduce Google Classroom API, Monday.com API, Moodle/Canvas/Blackboard API, or registrar API integrations unless the thesis scope is explicitly revised.
-- Native Classroom-inspired features are allowed when implemented inside DevSched: courses, course posts, materials, assignments, submissions, grading, feedback, and roster views.
-- Native Monday.com-inspired features are allowed when implemented inside DevSched: project boards, assignees, task statuses, comments, activity feed, member invites, workload, and progress tracking.
-- Core thesis modules to preserve and improve: Administrative Module, Personalized Task Management Module, and Collaborative Module.
-- Administrative Module should support institutional calendar/events, announcements, schedules, users, and centralized schedule/calendar management.
-- Personalized Task Management Module should support task CRUD, deadlines, status tracking, priority matrix/Eisenhower-style prioritization, progress views, reminders/notifications, and calendar visibility.
-- Collaborative Module should support shared project boards, team members/invites, assigned sub-tasks, progress tracking, group alerts/comments/activity, and instructor visibility into student workloads.
-- PWA qualification matters: keep service worker/PWA support, responsive layouts, cross-platform browser use, and basic offline/cached access expectations intact.
-- For thesis defensibility, prefer deterministic prioritization and explicit user-defined inputs over predictive AI/ML unless the thesis is revised.
-- When adding or changing features, describe them as native DevSched modules, not external platform integrations, unless an actual approved integration exists.
+- Smallest correct production change. Reuse what exists. Avoid speculative abstraction.
+- Minimal does not mean skipping migrations, security policies, error handling, or tests when the
+  change actually needs them.
 
-## TESTING
+## Database
 
-- Use any testing tools, libraries available to the project for testing your changes
-- Never assume your changes simply work, always test!
-- If the project does not have any testing tools, scripts, MCP tools, skills, etc. available for testing, ask the user whether testing should be skipped.
+- The project uses **Supabase Postgres migrations** under `supabase/migrations/`, applied via the
+  Supabase workflow or MCP migration tool. Drizzle is not part of this stack — running Drizzle
+  commands against this database would not just be off-style, it would desync the migration
+  history.
+- Browser data access goes through `supabase-js`. Direct Postgres connection strings or
+  server-only clients do not belong in React/Vite code — the app ships to a browser, so a
+  connection string in client code is a credential leak, not a style preference.
+- **RLS is load-bearing.** DevSched has no backend; the browser queries the database directly and
+  is only safe because Postgres enforces 62 policies across 18 tables. Anything that weakens or
+  bypasses RLS needs to be raised explicitly, not decided quietly.
 
-## UI DESIGN
+## Thesis scope
 
-- Always follow the UI design system when creating or reviewing components or pages.
-- Design System: `DESIGN.md`
+Aligned to `docs/[CHECKED 05.22] LANIBA & MAGALLEN CHAPTER 1-2.docx`:
+*DevSched: A Progressive Web Application for Centralized Academic Workload Optimization and
+Collaborative Project Tracking.*
 
-## USER EXPERIENCE / FRIENDLINESS
+This scope is set by the thesis panel, not by preference — so treat changes to it as the user's
+call, and flag rather than assume:
 
-- DevSched must be as user-friendly as possible for BISU Calape students, instructors, and administrators; optimize for clear academic workflows over technical/internal terminology.
-- Every feature should make the next action obvious with plain labels, visible primary actions, helpful empty states, and clear success/error feedback.
-- Avoid exposing raw implementation labels like `manager`, `member_id`, or database-oriented names in the UI when a user-facing label is clearer, such as `Group Leader`, `Instructor`, `Student`, `Assignment`, or `Submission`.
-- For student-facing flows, reduce cognitive load: show due dates, status, priority, progress, and ownership clearly without requiring users to inspect multiple pages.
-- For instructor/admin flows, keep monitoring and oversight easy: provide direct links to related course/project workspaces, members, submissions, activity, and deadlines.
-- Maintain accessibility basics: associated labels, keyboard-usable controls, readable focus states, meaningful button text, and responsive layouts.
-- For UX-sensitive changes, visually verify with the omp browser relay on the relevant role portal and check browser console/Supabase request failures.
+- Standalone PWA for BISU Calape students, instructors, and administrators, on its own centralised
+  Supabase database.
+- External LMS/registrar integrations (Google Classroom, Monday.com, Moodle/Canvas/Blackboard,
+  registrar APIs) are outside the current scope. Classroom-style and Monday-style *features* are
+  welcome when built natively — courses, posts, materials, assignments, submissions, grading,
+  boards, assignees, comments, activity, invites, workload.
+- Three core modules: **Administrative**, **Personalized Task Management**, **Collaborative**.
+- Keep PWA qualification intact: service worker, responsive layouts, offline/cached access.
+- Prefer deterministic prioritisation over predictive AI/ML — the Eisenhower matrix classifies on
+  user-supplied inputs, and copy should not imply inference ("suggested", "smart", "recommended").
+- Describe features as native DevSched modules, not integrations.
 
-## graphify
+## Testing
 
-This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+- Use whatever the project provides. Do not assume a change works — exercise it.
+- Note: all 72 tests are **source-text assertions** running in `environment: 'node'`. Reformatting
+  JSX or swapping a straight apostrophe for a curly one breaks them without any behavioural change.
+- If nothing suitable exists for verifying a change, say so rather than skipping silently.
 
-When the user types `/graphify`, use the installed graphify skill or instructions before doing anything else.
+## UI and UX
 
-- **graphify** (`.omp/skills/graphify/SKILL.md`) - any input to knowledge graph. Trigger: `/graphify`
-
-Rules:
-
-- For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
-- Dirty graphify-out/ files are expected after hooks or incremental updates; dirty graph files are not a reason to skip graphify. Only skip graphify if the task is about stale or incorrect graph output, or the user explicitly says not to use it.
-- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
-- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
-- MANDATORY: run `graphify update .` after every set of file edits, before yielding to the user — never leave graphify-out/ stale at the end of a turn that touched files.
+- `DESIGN.md` is the contract (tables, tokens, component schemas); `DESIGN-RATIONALE.md` is the
+  reasoning. Follow the contract; read the rationale before overriding it.
+- Optimise for BISU Calape users: plain academic labels over database terms (`Group Leader`, not
+  `manager`), obvious next actions, helpful empty states, clear success/error feedback.
+- Students should see due dates, status, priority, progress, and ownership without hunting across
+  pages. Instructors and admins should get direct links into the related workspace, roster,
+  submissions, and deadlines.
+- Accessibility basics are part of "done": associated labels, keyboard-usable controls, visible
+  focus, meaningful button text, responsive layout.
+- Visually verify UX-sensitive changes on the affected role portal, and check the console and
+  Supabase requests for failures.

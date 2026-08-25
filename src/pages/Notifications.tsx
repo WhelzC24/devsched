@@ -73,7 +73,7 @@ export default function Notifications() {
           <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-300)' }}>New ones will appear here in real-time.</p>
         </Card>
       ) : (
-        <div className="d-flex flex-column gap-2">
+        <div className="d-flex flex-column gap-2 stagger-in">
           {filtered.map((n) => {
             const meta = NOTIFICATION_TYPE_META[n.type] || DEFAULT_NOTIFICATION_TYPE_META
             const Icon = meta.icon

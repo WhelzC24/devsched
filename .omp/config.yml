@@ -1,5 +1,62 @@
+# Memory backend trial: mnemopi (project-scoped only — does not affect other projects).
+#
+# Why: the `local` backend gives no structured search. `recall`/`retain`/`reflect`/
+# `memory_edit` are registered ONLY for `hindsight` or `mnemopi`, so with `local`
+# those four tools were never even loaded.
+#
+# TO REVERT: change `backend: mnemopi` back to `backend: local` and drop the
+# `mnemopi:` block. Nothing is destroyed by switching — the local artifacts
+# (MEMORY.md, learned.md, memory_summary.md, 5 generated skills) stay on disk at
+# ~/.omp/agent/memories/--C--Users-WHLZCY-reactjs_projects-devsched--/ and start
+# being injected again the moment `local` is restored. A pre-switch copy also
+# exists at ~/.omp/agent/memories.backup-pre-mnemopi/.
 memory:
-  backend: local
+  backend: mnemopi
+
+mnemopi:
+  # Project-local writes, but recall also sees the shared global bank, so
+  # cross-project lessons (Windows/Bootstrap/Supabase gotchas) still surface.
+  scoping: per-project-tagged
+
+  # Auto-retain OFF. Measured: it stored the whole session transcript as single
+  # rows — 4 rows, largest 327 KB, together 97.9% of all stored memory content
+  # versus 2.1% for the 10 curated lessons. Consolidation never digested any of
+  # it (episodic/triples/facts stayed 0 across two `/memory enqueue` runs with
+  # embeddings and proactiveLinking both enabled), so those rows are pure
+  # ranking noise: one 327 KB blob contains nearly every project term and
+  # matches almost any query weakly. It already pulled an unrelated Supabase
+  # memory into a "subagent hung" search on the shared word "silently".
+  # Explicit `retain` and `learn` are verified working and stay enabled.
+  # Revisit if episodic promotion ever starts producing output.
+  autoRetain: false
+
+  # Embeddings ON. FTS-only proved the plumbing (recall verified on two distinct
+  # queries), but keyword matching alone ranked an unrelated Supabase memory into
+  # a "subagent hung" query on the word "silently". Semantic recall fixes that.
+  # First run downloads BAAI/bge-base-en-v1.5 (768d); there is no HF cache yet.
+  noEmbeddings: false
+
+  # THE setting that was missing. Defaults to false, which is why `/memory enqueue`
+  # ran and produced episodic=0, triples=0, facts=0 — nothing was ever asked to
+  # build the episodic graph. Without it mnemopi is a flat FTS bag of rows and
+  # gives up most of its advantage over the `local` backend.
+  proactiveLinking: true
+
+  # 4-voice recall (vector, graph, fact, temporal) fused with reciprocal rank
+  # fusion. Only meaningful once proactiveLinking has populated the graph.
+  polyphonicRecall: true
+
+  # Tiered cache for repeated/similar recall queries.
+  enhancedRecall: true
+
+  # Uses the already-configured `tiny` role for extraction/consolidation instead
+  # of burning the default model. Resolves via the `omni` provider (1589 models,
+  # authenticated), so LLM-backed work is available.
+  llmMode: smol
+
+  # Surfaces init failures instead of silently running inert — important, because
+  # a failed mnemopi start degrades to NO memory rather than falling back to local.
+  debug: true
 
 autolearn:
   enabled: true
