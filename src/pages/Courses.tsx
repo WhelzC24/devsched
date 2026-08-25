@@ -206,7 +206,7 @@ export default function Courses() {
           </div>
           <div className="col">
             <Card>
-              <div className="d-flex align-items-center justify-content-center rounded-3" style={{ width: 36, height: 36, backgroundColor: 'color-mix(in srgb, var(--color-gold) 15%, transparent)' }}>
+              <div className="d-flex align-items-center justify-content-center rounded-3" style={{ width: 36, height: 36, backgroundColor: 'color-mix(in srgb, var(--color-gold) 12%, transparent)' }}>
                 <GraduationCap size={18} className="text-gold" />
               </div>
               <div className="mt-3 fw-bold" style={{ fontSize: '1.5rem', color: 'var(--color-deep-50)' }}>{averageClassSize}</div>

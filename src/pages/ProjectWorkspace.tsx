@@ -914,8 +914,19 @@ export default function ProjectWorkspace() {
                       <Avatar size="md" initials={initials(name)} className={`${roleAccent.softBg} ${roleAccent.softFg}`} />
                       <div className="flex-grow-1" style={{ minWidth: 0 }}>
                         <p className="text-truncate mb-0 fw-semibold" style={{ fontSize: '0.75rem', color: 'var(--color-deep-100)' }}>{name}</p>
-                        <p className="mb-0" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>{projectRoleLabel(member.role, member.profiles?.role, project.project_type)}</p>
-                        {!isIndividualProject && isGroupLeader(member) && <p className="mb-0 fw-semibold" style={{ fontSize: '0.625rem', color: 'var(--color-accent-dark)' }}>Current Group Leader</p>}
+                        {/* One line, not two. `isGroupLeader` is true exactly when
+                            `projectRoleLabel` already returns "Group Leader", so rendering both
+                            printed "Group Leader" and "Current Group Leader" stacked. Emphasis
+                            carries the distinction instead of a second line of text. */}
+                        <p
+                          className={`mb-0 ${!isIndividualProject && isGroupLeader(member) ? 'fw-semibold' : ''}`}
+                          style={{
+                            fontSize: '0.625rem',
+                            color: !isIndividualProject && isGroupLeader(member) ? 'var(--color-accent-dark)' : 'var(--color-deep-400)',
+                          }}
+                        >
+                          {projectRoleLabel(member.role, member.profiles?.role, project.project_type)}
+                        </p>
                       </div>
                       <div className="d-flex flex-column align-items-end gap-1">
                         <span style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>{done}/{assigned.length}</span>

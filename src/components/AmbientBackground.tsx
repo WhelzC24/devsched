@@ -11,9 +11,9 @@
 export default function AmbientBackground() {
   return (
     <div className="ambient-bg" aria-hidden="true">
-      <div className="ambient-blob ambient-blob-maroon" />
+      <div className="ambient-blob ambient-blob-coral" />
       <div className="ambient-blob ambient-blob-gold" />
-      <div className="ambient-blob ambient-blob-navy" />
+      <div className="ambient-blob ambient-blob-plum" />
     </div>
   )
 }
