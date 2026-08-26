@@ -4,6 +4,10 @@ DevSched is a Progressive Web Application for BISU Calape academic workload mana
 
 The thesis scope is native DevSched functionality: course posts, materials, assignments, submissions, project boards, workload views, notifications, schedules, and admin oversight are implemented inside DevSched with Supabase. It does not depend on Google Classroom, Monday.com, Moodle, Canvas, registrar APIs, or other external LMS/project-management integrations.
 
+That paragraph is a summary for readers. The normative version — module map, scope boundaries, and
+the invariants that must survive a redesign — is [SPEC.md](SPEC.md), which is itself derived from
+the panel-approved thesis document. Change SPEC.md first; this summary follows it.
+
 ## Thesis Title
 
 **DevSched: A Progressive Web Application for Centralized Academic Workload Optimization and Collaborative Project Tracking**
@@ -184,20 +188,12 @@ workers only run over HTTPS, so on plain HTTP the PWA silently degrades to an
 ordinary website with no install prompt and no offline support. Once SSL is on,
 uncomment the HTTPS redirect block at the bottom of `.htaccess`.
 
-## Data-Gathering Readiness
-
-The current freeze-period source of truth is:
-
-- `docs/testing/data-gathering-readiness-checklist.md`
-- `docs/ROADMAP.md`
-- `docs/TASKS.md`
-
-Feature work is frozen for the Aug 3-6, 2026 data-gathering window unless a workflow blocker is found. Fix correctness, security, data, accessibility, visual, and demo-readiness issues first.
-
 ## Useful Documentation
 
-- `AGENTS.md`: project rules, thesis scope, Supabase/RLS requirements, UX rules.
-- `DESIGN.md`: visual system and UI patterns.
+- `SPEC.md`: what the product must do, module map, scope boundaries, and product invariants.
+- `.omp/AGENTS.md`: how to work in this repo — conventions, tooling, verification expectations.
+- `DESIGN.md`: visual system, token index, and component contracts.
+- `DESIGN-RATIONALE.md`: why the design system is the way it is — read before overriding it.
 - `docs/context/CONTEXT.md`: domain glossary.
 - `docs/testing/data-gathering-readiness-checklist.md`: acceptance checklist and role scripts.
 - `docs/open-source-product-references.md`: legal concept references for ClassroomIO and Plane.
