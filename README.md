@@ -184,20 +184,11 @@ workers only run over HTTPS, so on plain HTTP the PWA silently degrades to an
 ordinary website with no install prompt and no offline support. Once SSL is on,
 uncomment the HTTPS redirect block at the bottom of `.htaccess`.
 
-## Data-Gathering Readiness
-
-The current freeze-period source of truth is:
-
-- `docs/testing/data-gathering-readiness-checklist.md`
-- `docs/ROADMAP.md`
-- `docs/TASKS.md`
-
-Feature work is frozen for the Aug 3-6, 2026 data-gathering window unless a workflow blocker is found. Fix correctness, security, data, accessibility, visual, and demo-readiness issues first.
-
 ## Useful Documentation
 
-- `AGENTS.md`: project rules, thesis scope, Supabase/RLS requirements, UX rules.
-- `DESIGN.md`: visual system and UI patterns.
+- `.omp/AGENTS.md`: project rules, thesis scope, Supabase/RLS requirements, UX rules.
+- `DESIGN.md`: visual system, token index, and component contracts.
+- `DESIGN-RATIONALE.md`: why the design system is the way it is — read before overriding it.
 - `docs/context/CONTEXT.md`: domain glossary.
 - `docs/testing/data-gathering-readiness-checklist.md`: acceptance checklist and role scripts.
 - `docs/open-source-product-references.md`: legal concept references for ClassroomIO and Plane.
