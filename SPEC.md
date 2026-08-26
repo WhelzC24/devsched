@@ -12,20 +12,16 @@ two disagree, the thesis document wins — and this file is the one that is wron
 Scope here is set by the panel, not by preference. Treat any change to it as the user's decision:
 flag it, do not assume it.
 
-This file exists because these rules previously lived in two places at once — `.omp/AGENTS.md` and
-`DESIGN.md` each carried their own copy of the module list, the integration ban, and the
-prioritisation rule. Two owners of one decision is how documents drift apart.
-
 ## Routing
 
-| Question | Read |
-| --- | --- |
-| What must the system do, and what is out of bounds | this file |
-| How should it look and behave, component by component | [DESIGN.md](DESIGN.md) |
-| Why the design is the way it is | [DESIGN-RATIONALE.md](DESIGN-RATIONALE.md) |
-| How do I verify a change | [docs/testing/data-gathering-readiness-checklist.md](docs/testing/data-gathering-readiness-checklist.md) |
-| How should I work in this repo | [.omp/AGENTS.md](.omp/AGENTS.md) |
-| What does this domain word mean | [docs/context/CONTEXT.md](docs/context/CONTEXT.md) |
+Read only the documents needed for the task:
+
+- `DESIGN.md` for the visual and interaction contract — tokens, component schemas, states.
+- `DESIGN-RATIONALE.md` before overriding a design decision.
+- `docs/testing/data-gathering-readiness-checklist.md` for acceptance criteria and per-role
+  verification scripts.
+- `docs/context/CONTEXT.md` when a domain term is unclear.
+- `.omp/AGENTS.md` for how to work in this repository.
 
 ## Problem
 

@@ -16,19 +16,18 @@ Everything below is judgement, informed by what this project has already learned
 
 ## Documentation routing
 
-This file is **how to work here**. It is deliberately not the only document, because a single file
-that answers every question is a file nobody rereads and everybody lets rot.
+Read only the documents needed for the task:
 
-| Question | Read |
-| --- | --- |
-| What must the product do; what is out of scope | [SPEC.md](../SPEC.md) |
-| How should it look and behave, component by component | [DESIGN.md](../DESIGN.md) |
-| Why the design is that way, before overriding it | [DESIGN-RATIONALE.md](../DESIGN-RATIONALE.md) |
-| How do I verify a change end to end | [docs/testing/data-gathering-readiness-checklist.md](../docs/testing/data-gathering-readiness-checklist.md) |
-| What does this domain word mean | [docs/context/CONTEXT.md](../docs/context/CONTEXT.md) |
+- `SPEC.md` for product requirements, scope boundaries, and invariants.
+- `DESIGN.md` for the visual and interaction contract — tokens, component schemas, states.
+- `DESIGN-RATIONALE.md` before overriding a design decision.
+- `docs/testing/data-gathering-readiness-checklist.md` for acceptance criteria and per-role
+  verification scripts.
+- `docs/context/CONTEXT.md` when a domain term is unclear.
+- `docs/open-source-product-references.md` when comparing against ClassroomIO or Plane.
 
-When two of these disagree, the more specific one is usually right and the other is stale — say so
-rather than quietly picking one. The panel-approved thesis document outranks all of them.
+`docs/[CHECKED 05.22] LANIBA & MAGALLEN CHAPTER 1-2.docx` is the panel-approved source and
+outranks every file above it. When two documents disagree, say so rather than quietly picking one.
 
 ## Responses
 
@@ -93,13 +92,11 @@ Not mandates — these genuinely beat the manual equivalent in this repo:
 
 ## Thesis scope
 
-Moved to **[SPEC.md](../SPEC.md)** — modules, what is in and out of scope, and the product
-invariants that survive any redesign. It previously lived here *and* in `DESIGN.md`, which meant
-two files could disagree about what the project is.
+Scope is set by the thesis panel, not by preference. Treat any change to it as the user's
+decision — flag it, do not assume it. That applies even when the change looks obviously good, and
+even when the code would clearly allow it.
 
-The working rule is what stays here: **that scope is set by the thesis panel, not by preference.**
-Treat any change to it as the user's decision — flag it, do not assume it. That applies even when
-the change looks obviously good, and even when the code would clearly allow it.
+`SPEC.md` holds the modules, the in/out boundaries, and the invariants themselves.
 
 ## Testing
 

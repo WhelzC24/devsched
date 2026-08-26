@@ -117,14 +117,10 @@ Bootstrap-generated classes (`.bg-primary`, `.text-danger`, `.rounded-3`, `.shad
 
 `deep-*` is a light-to-dark scale under post-v2 compat naming: `deep-900` is the lightest (background) end, `deep-50` the darkest (ink) end. Only the steps with a stated Use have an assigned role. Rationale: [DESIGN-RATIONALE.md#token-index](DESIGN-RATIONALE.md#token-index).
 
-## Thesis Module Map
+## Scope
 
-Moved to **[SPEC.md § Modules](SPEC.md#modules)**, along with the scope rule that used to sit
-underneath it. Both were duplicated in `.omp/AGENTS.md`, and a scope decision with two owners is
-one that eventually disagrees with itself.
-
-This document is the *visual and interaction* contract. What the product must do, and what is out
-of bounds, is [SPEC.md](SPEC.md).
+This document is the *visual and interaction* contract. What the product must do, which thesis
+module a surface belongs to, and what is out of bounds are in [SPEC.md](SPEC.md).
 
 ## Terminology
 
