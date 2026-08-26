@@ -22,7 +22,7 @@ This file is the **contract**: tokens, class strings, prop signatures, states, a
 | Elevation contract (`.card-surface`), focus rings, role accents | [#elevation](#elevation) |
 | Hairline / border rules | [#borders](#borders) |
 | Concentric radius rule | [#radius-usage](#radius-usage) |
-| Component contracts | [#card](#card) · [#button](#button) · [#input](#input) · [#textarea](#textarea) · [#select](#select) · [#checkbox](#checkbox) · [#toggle](#toggle) · [#pill](#pill) · [#modal](#modal) · [#table](#table) · [#pagination](#pagination) |
+| Component contracts | [#card](#card) · [#button](#button) · [#input](#input) · [#textarea](#textarea) · [#select](#select) · [#checkbox](#checkbox) · [#toggle](#toggle) · [#pill](#pill) · [#modal](#modal) · [#table](#table) · [#pagination](#pagination) · [#profilepicturefield](#profilepicturefield) |
 | State coverage per component (rest/hover/focus/disabled/loading/invalid/empty) | [#component-states](#component-states) |
 | Focus ring colour + measured WCAG contrast | [#focus-ring](#focus-ring) |
 | Error boundaries, offline degradation | [#error--offline-states](#error--offline-states) |
@@ -448,6 +448,23 @@ Sort state is owned by each consuming page (`useState` + `.localeCompare()`/nume
 **States** both bounds enabled · first page (Prev `disabled`) · last page (Next `disabled`) · single page (both disabled)
 **A11y** semantic `<nav aria-label="Pagination">`; `aria-label="Previous page"`/`"Next page"` on the icon buttons; `aria-current="page"` on the "Page N of M" label; icons `aria-hidden="true"`
 **Never** hold paging state inside the component — it is purely presentational; the consuming page's table instance owns `page`
+
+### ProfilePictureField
+
+**Import** `../components/ProfilePictureField` — own props only
+**Emits** `.d-flex.align-items-end.gap-3` → `.position-relative` holding an `Avatar` (`size="2xl"`, 4px `--color-surface` ring), a `32px` circular `.position-absolute.bottom-0.end-0` `<button>` on `var(--bs-primary)` with a 3px `--color-surface` ring (`Camera`, 15px), and a `.visually-hidden` `<input type="file">`; a `tertiary` `sm` `Button` (`Trash2`, "Remove") follows only when a picture is set
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `userId` | `string` | — | Owns the storage folder; writes are RLS-scoped to `avatars/<userId>/` |
+| `avatarUrl` | `string \| null \| undefined` | — | Committed picture; a local preview outranks it only while an upload is in flight |
+| `initials` | `string` | — | Fallback shown when no picture is set |
+| `contentClassName` | `string` | — | Applied to the avatar's inner content, and *only* while showing initials, so the role colour never tints a photo |
+| `onChange` | `(avatarUrl: string \| null) => void` | — | Fires after a committed upload or removal; `null` means reverted to initials |
+
+**States** no picture (camera reads "Add a profile picture", no Remove) · picture set ("Change profile picture" + Remove) · uploading (both controls disabled, `cursor: wait`, optimistic preview painted) · removing (Remove shows its spinner) · rejected file (toast; avatar unchanged)
+**A11y** the camera control is a real `<button>`, not a styled `<label>`, so it is keyboard-focusable and announced as a control; its `aria-label` tracks whether a picture exists; the file input is `.visually-hidden` rather than `display: none`, keeping it reachable by assistive tech; `Camera`/`Trash2` are `aria-hidden`
+**Never** render this beside a second copy of the same avatar — the control *is* the avatar; and never point an `<img>` at the provider's CDN, since every avatar is served from the `avatars` bucket (see DESIGN-RATIONALE.md)
 
 ## Component States
 

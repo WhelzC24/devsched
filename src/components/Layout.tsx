@@ -158,11 +158,44 @@ function NotificationsButton({ unreadCount, onClick }: { unreadCount: number; on
   )
 }
 
+/**
+ * Navbar/offcanvas avatar. Falls back to initials when no picture is set.
+ *
+ * `alt=""` is deliberate: every place this renders sits directly beside the user's name,
+ * so a description here would make a screen reader announce the same person twice.
+ */
+function NavAvatar({ initials, avatarUrl, size, fontSize }: {
+  initials: string;
+  avatarUrl?: string | null;
+  size: number;
+  fontSize?: string;
+}) {
+  if (avatarUrl) {
+    return (
+      <img
+        src={avatarUrl}
+        alt=""
+        className="rounded-circle flex-shrink-0"
+        style={{ width: size, height: size, objectFit: 'cover' }}
+      />
+    )
+  }
+  return (
+    <span
+      className="rounded-circle bg-primary text-white fw-bold d-flex align-items-center justify-content-center flex-shrink-0"
+      style={{ width: size, height: size, fontSize }}
+    >
+      {initials}
+    </span>
+  )
+}
+
 /** Profile avatar + dropdown account menu — rendered once in the top navbar. */
-function ProfileMenu({ displayName, roleSubtitle, initials, email, onNavigate, onSignOut, signingOut }: {
+function ProfileMenu({ displayName, roleSubtitle, initials, avatarUrl, email, onNavigate, onSignOut, signingOut }: {
   displayName: string;
   roleSubtitle: string;
   initials: string;
+  avatarUrl?: string | null;
   email?: string;
   onNavigate: (path: string) => void;
   onSignOut: () => void;
@@ -171,9 +204,7 @@ function ProfileMenu({ displayName, roleSubtitle, initials, email, onNavigate, o
   return (
     <Dropdown.Root>
       <Dropdown.Trigger className="btn btn-link d-flex align-items-center gap-2 text-white text-decoration-none" aria-label={`Open profile menu — ${displayName}, ${roleSubtitle}`}>
-        <span className="rounded-circle bg-primary text-white fw-bold d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 32, height: 32, fontSize: '0.75rem' }}>
-          {initials}
-        </span>
+        <NavAvatar initials={initials} avatarUrl={avatarUrl} size={32} fontSize="0.75rem" />
         <span className="d-none d-sm-flex flex-column align-items-start lh-sm">
           <span className="small fw-semibold">{displayName}</span>
           <span className="text-white-50 text-uppercase" style={{ fontSize: '0.65rem' }}>{roleSubtitle}</span>
@@ -442,6 +473,7 @@ export default function Layout() {
             displayName={displayName}
             roleSubtitle={roleSubtitle}
             initials={initials}
+            avatarUrl={user?.avatar_url}
             email={user?.email}
             onNavigate={navigate}
             onSignOut={() => void handleSignOut()}
@@ -487,9 +519,7 @@ export default function Layout() {
                   onClick={() => { navigate('/profile'); setSidebarOpen(false) }}
                   className="btn btn-outline-light d-flex align-items-center gap-2 text-start mt-2"
                 >
-                  <span className="rounded-circle bg-primary text-white fw-bold d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 36, height: 36 }}>
-                    {initials}
-                  </span>
+                  <NavAvatar initials={initials} avatarUrl={user?.avatar_url} size={36} />
                   <span className="text-truncate">
                     <span className="d-block small fw-semibold">{displayName}</span>
                     <span className="d-block text-white-50" style={{ fontSize: '0.7rem' }}>{roleSubtitle}</span>

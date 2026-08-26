@@ -151,10 +151,13 @@ export const Avatar = ({
     style,
     ...rest
 }: AvatarProps) => {
-    const [isFailed, setIsFailed] = useState(false);
+    // Tracks *which* src failed rather than a bare boolean. A user who replaces a broken
+    // picture gets a new URL, and comparing against it means the fresh image is attempted
+    // instead of being suppressed by a stale failure from the previous one.
+    const [failedSrc, setFailedSrc] = useState<string | null>(null);
     const spec = styles[size];
 
-    const canShowImage = src && !isFailed;
+    const canShowImage = src && failedSrc !== src;
 
     const renderMainContent = () => {
         if (canShowImage) {
@@ -165,7 +168,7 @@ export const Avatar = ({
                     style={{ objectFit: "cover" }}
                     src={src}
                     alt={alt}
-                    onError={() => setIsFailed(true)}
+                    onError={() => setFailedSrc(src)}
                 />
             );
         }
