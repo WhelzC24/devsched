@@ -4,7 +4,7 @@ import useAuth from '../hooks/useAuth'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { format, isToday, parseISO, startOfMonth, endOfMonth } from 'date-fns'
 import { supabase } from '../lib/supabase'
-import { getCurrentProfile } from '../lib/profilePii'
+import { getCurrentProfile, getProfiles } from '../lib/profilePii'
 import RecentAlertsCard from './RecentAlertsCard'
 import { getDashboardGroupProjects, type DashboardGroupProject } from './dashboardGroupProjects'
 import { taskContextLabel } from './taskContext'
@@ -180,7 +180,7 @@ export default function Dashboard() {
           .in('project_id', projectIds),
         supabase
           .from('project_members')
-          .select('project_id')
+          .select('project_id, user_id')
           .in('project_id', projectIds),
       ])
 
@@ -190,10 +190,16 @@ export default function Dashboard() {
         return
       }
 
+      const memberRows = (membersResult.data || []) as Array<{ project_id: string | null; user_id: string | null }>
+      // Profiles come from the decryption RPC rather than a join, so the avatar arrives with
+      // the name in one call instead of a second round trip per member.
+      const profilesById = await getProfiles(memberRows.map(member => member.user_id))
+
       setGroupProjects(getDashboardGroupProjects(
         (projectsResult.data || []) as Array<{ id: string; name: string }>,
         (tasksResult.data || []) as Array<{ project_id: string | null; status: string | null }>,
-        (membersResult.data || []) as Array<{ project_id: string | null }>,
+        memberRows,
+        profilesById,
       ))
     } catch (error) {
       console.error('Failed to load course projects:', error)
@@ -514,8 +520,16 @@ export default function Dashboard() {
                   </div>
                   <ProgressBar value={proj.progress} size="sm" color={proj.color} />
                   <div className="mt-2 d-flex align-items-center gap-2">
-                    {proj.members > 0 && (
-                      <AvatarStack members={Array.from({ length: proj.members }, () => ({}))} size="xs" max={4} />
+                    {proj.memberFaces.length > 0 && (
+                      <AvatarStack
+                        members={proj.memberFaces.map(face => ({
+                          initials: face.initials,
+                          alt: face.name,
+                          src: face.avatarUrl ?? undefined,
+                        }))}
+                        size="xs"
+                        max={4}
+                      />
                     )}
                     <span className="fw-medium" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>{proj.members} member{proj.members === 1 ? '' : 's'}</span>
                   </div>
