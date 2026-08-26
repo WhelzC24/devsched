@@ -22,6 +22,7 @@ type Profile = {
   full_name: string | null
   email: string | null
   role?: string | null
+  avatar_url?: string | null
 }
 
 type Project = {
@@ -848,7 +849,7 @@ export default function ProjectWorkspace() {
               ) : comments.map(comment => (
                 <article key={comment.id} className="rounded-3 border px-3 py-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
                   <div className="d-flex align-items-center gap-2">
-                    <Avatar size="xs" initials={initials(comment.profiles?.full_name || comment.profiles?.email || 'Team member')} />
+                    <Avatar size="xs" src={comment.profiles?.avatar_url ?? undefined} alt="" initials={initials(comment.profiles?.full_name || comment.profiles?.email || 'Team member')} />
                     <div>
                       <p className="mb-0 fw-semibold" style={{ fontSize: '0.75rem', color: 'var(--color-deep-100)' }}>{comment.profiles?.full_name || comment.profiles?.email || 'Team member'}</p>
                       <p className="mb-0" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-400)' }}>{formatDateTime(comment.created_at)}</p>
@@ -917,7 +918,16 @@ export default function ProjectWorkspace() {
                 return (
                   <div key={member.id} className="rounded-3 border px-3 py-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
                     <div className="d-flex align-items-center gap-3">
-                      <Avatar size="md" initials={initials(name)} className={`${roleAccent.softBg} ${roleAccent.softFg}`} />
+                      {/* `className` carries the role tint for the initials fallback. It is
+                          dropped when a picture is shown, otherwise the tint would sit behind
+                          a photo that already fills the circle. */}
+                      <Avatar
+                        size="md"
+                        src={member.profiles?.avatar_url ?? undefined}
+                        alt=""
+                        initials={initials(name)}
+                        className={member.profiles?.avatar_url ? undefined : `${roleAccent.softBg} ${roleAccent.softFg}`}
+                      />
                       <div className="flex-grow-1" style={{ minWidth: 0 }}>
                         <p className="text-truncate mb-0 fw-semibold" style={{ fontSize: '0.75rem', color: 'var(--color-deep-100)' }}>{name}</p>
                         {/* One line, not two. `isGroupLeader` is true exactly when

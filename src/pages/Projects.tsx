@@ -60,6 +60,7 @@ type ProjectMemberAggRow = {
 
 type ProjectMemberSummary = {
   initials: string
+  avatarUrl?: string | null
   name: string
 }
 
@@ -107,7 +108,7 @@ function buildProjectSummary(
   row: ProjectRow,
   tasks: ProjectTaskAggRow[],
   members: ProjectMemberAggRow[],
-  profilesById: Map<string, { full_name: string | null; email: string | null }>,
+  profilesById: Map<string, { full_name: string | null; email: string | null; avatar_url?: string | null }>,
 ): ProjectSummary {
   const course = singleCourse(row.course_sections)
   const completedCount = tasks.filter((t) => t.status === 'completed').length
@@ -133,7 +134,7 @@ function buildProjectSummary(
     members: members.map((member) => {
       const profile = profilesById.get(member.user_id)
       const name = profile?.full_name || profile?.email || 'Member'
-      return { initials: initialsOf(name), name }
+      return { initials: initialsOf(name), name, avatarUrl: profile?.avatar_url ?? null }
     }),
     nextDueDate,
   }
@@ -341,7 +342,7 @@ export default function Projects() {
 
                     <div className="mt-3 d-flex flex-grow-1 align-items-end justify-content-between gap-3">
                       {project.members.length > 0 ? (
-                        <AvatarStack members={project.members.map(member => ({ initials: member.initials, alt: member.name }))} size="sm" max={4} />
+                        <AvatarStack members={project.members.map(member => ({ initials: member.initials, alt: member.name, src: member.avatarUrl ?? undefined }))} size="sm" max={4} />
                       ) : (
                         <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>No members yet</span>
                       )}

@@ -21,6 +21,7 @@ type Course = {
   yearLevel: string | null
   section: string | null
   instructorName: string | null
+  instructorAvatarUrl: string | null
   enrollmentCount: number
   source: string | null
   color: CourseColor
@@ -105,6 +106,7 @@ export default function Courses() {
       yearLevel: course.year_level,
       section: course.section,
       instructorName: profileName(profilesById.get(course.instructor_id), 'Not assigned'),
+      instructorAvatarUrl: profilesById.get(course.instructor_id)?.avatar_url ?? null,
       enrollmentCount: Array.isArray(course.enrollments) ? course.enrollments.length : 0,
       source: course.source,
       color: colorCycle[index % colorCycle.length],
@@ -308,7 +310,7 @@ export default function Courses() {
                 <h3 className="mt-3 fw-bold mb-0" style={{ fontSize: '16px', lineHeight: 1.3, color: 'var(--color-deep-50)' }}>{course.name}</h3>
 
                 <div className="mt-3 d-flex align-items-center gap-2">
-                  <Avatar size="xs" initials={initials(course.instructorName || 'NA')} />
+                  <Avatar size="xs" src={course.instructorAvatarUrl ?? undefined} alt="" initials={initials(course.instructorName || 'NA')} />
                   <span className="text-truncate" style={{ fontSize: '12px', color: 'var(--color-deep-300)' }}>{course.instructorName || 'Instructor not assigned'}</span>
                 </div>
 
