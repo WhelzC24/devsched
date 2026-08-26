@@ -1,4 +1,4 @@
-# DevSched — Product Specification
+# DevSched specification
 
 **DevSched: A Progressive Web Application for Centralized Academic Workload Optimization and
 Collaborative Project Tracking.**
@@ -7,10 +7,10 @@ Collaborative Project Tracking.**
 
 The authoritative requirements live in `docs/[CHECKED 05.22] LANIBA & MAGALLEN CHAPTER 1-2.docx`,
 approved by the thesis panel. **This file is derived from it, not a substitute for it.** Where the
-two disagree, the thesis document wins — and this file is the one that is wrong and needs fixing.
+two disagree, the thesis document wins and this file is the one that needs fixing.
 
-Scope here is set by the panel, not by preference. Treat any change to it as the user's decision:
-flag it, do not assume it.
+Scope is set by the panel, not by preference. Treat any change to it as the user's decision: flag
+it, do not assume it.
 
 ## Routing
 
@@ -18,37 +18,83 @@ Read only the documents needed for the task:
 
 - `DESIGN.md` for the visual and interaction contract — tokens, component schemas, states.
 - `DESIGN-RATIONALE.md` before overriding a design decision.
-- `docs/testing/data-gathering-readiness-checklist.md` for acceptance criteria and per-role
-  verification scripts.
+- `docs/testing/data-gathering-readiness-checklist.md` for per-role verification scripts.
 - `docs/context/CONTEXT.md` when a domain term is unclear.
 - `.omp/AGENTS.md` for how to work in this repository.
 
 ## Problem
 
 BISU Calape students track academic work across surfaces that do not know about each other:
-deadlines announced in class, group work coordinated over chat, personal to-dos kept on paper or
-in a phone app, and instructor expectations that live only in the instructor's head. Nothing holds
-the whole picture, so the failure is not forgetting a single task — it is not being able to see
-which of thirty obligations matters next.
+deadlines announced in class, group work coordinated over chat, personal to-dos kept on paper or in
+a phone app, and instructor expectations that live only in the instructor's head. Nothing holds the
+whole picture, so the failure is not forgetting a single task — it is being unable to see which of
+thirty obligations matters next.
 
 Instructors have the mirror-image problem. They can see the work they set, but not the rest of a
 student's load, so they cannot tell whether a deadline lands in a quiet week or on top of four
 other submissions.
 
-DevSched exists to be the single place that holds all of it: personal tasks, course work, and
-group projects, with deadlines and ownership visible without hunting across pages, and with the
-same data legible to instructors and administrators at their own scope.
+DevSched exists to be the single place that holds all of it, with the same data legible to
+students, instructors, and administrators at their own scope.
 
 ## Users
 
-A standalone PWA for **BISU Calape** students, instructors, and administrators, running on its own
-centralised Supabase database. Three roles, and the role determines the portal:
+A standalone PWA for BISU Calape, on its own centralised Supabase database. Role determines portal:
 
-| Role | Portal |
-| --- | --- |
-| Student | `/dashboard` and the student surfaces |
-| Instructor | `/instructor-dashboard` |
-| Administrator | `/admin-dashboard` |
+| Role | Portal | Provisioning |
+| --- | --- | --- |
+| Student | `/dashboard` | Public registration, or Google sign-in |
+| Instructor | `/instructor-dashboard` | Provisioned by the school |
+| Administrator | `/admin-dashboard` | Provisioned by the school |
+
+## Required behavior
+
+A capability is in scope when it is **native to DevSched and backed by this project's own Supabase
+tables**. Classroom-style and Monday-style capabilities are welcome when built that way.
+
+### Access
+
+- Sign in with a Google `@bisu.edu.ph` account (the primary path) or with email and password.
+- Public registration creates **student** accounts only.
+- A Google account's picture and full name are imported on first sign-in; any user can upload,
+  replace, or remove their picture afterwards.
+- Every role sees only what Row Level Security permits, enforced in the database rather than the
+  interface.
+
+### Personalized Task Management
+
+- Create, edit, and delete personal tasks carrying title, description, due date, priority, and
+  status.
+- Move a task between statuses by dragging it; the board reflects the move immediately and persists
+  it, reverting visibly if the write fails.
+- Classify tasks on an Eisenhower matrix from **user-supplied inputs only** — urgency from the due
+  date, importance from the user-set priority.
+- View tasks and institutional events on a month, week, or day calendar, and reschedule by dragging.
+- See completion progress across every task RLS makes visible.
+- Receive due-date reminders in-app, and by Web Push when the user has granted permission.
+
+### Collaborative
+
+- Create a project, individual or group, optionally linked to a course section.
+- A group project has a Group Leader. Transferring leadership requires the recipient to accept.
+- Assign tasks to members on a shared board; record comments and an activity trail.
+- Join a course with a class code.
+- Instructors publish posts, materials, and assignments to a course; students submit; instructors
+  grade and return submissions.
+- A course workspace shows the roster, stream, materials, assignments, and linked projects.
+
+### Administrative
+
+- Manage the institutional calendar, class schedules, and announcements.
+- Oversee course sections and projects across the campus.
+- Manage user records and roles.
+- Record security-relevant events to an audit log.
+
+### Offline and installation
+
+- Install to the home screen as a PWA.
+- Serve previously visited routes from cache while offline, and show a dedicated offline page for
+  routes that were never cached.
 
 ## Modules
 
@@ -58,85 +104,81 @@ traceability link between the two.
 | Thesis module | Surfaces | Primary artefact | Instructor/admin visibility |
 | --- | --- | --- | --- |
 | Administrative | `/admin-dashboard` (Institutional Calendar · Class Schedules · Announcements · Course Oversight · Project Oversight · Overview · Users · Audit Log) | Institutional event, announcement, course section, user record | Full — this *is* the oversight surface |
-| Personalized Task Management | `/tasks` · `/priority-matrix` · `/progress` · `/calendar` | Task with deadline, priority, status | Instructor sees student workload via `/instructor-students` |
+| Personalized Task Management | `/tasks` · `/priority-matrix` · `/progress` · `/calendar` | Task with deadline, priority, status | Instructor sees student workload via the students tab |
 | Collaborative | `/projects` · `/projects/:projectId` · `/courses/:courseId` | Shared board, members, submissions, activity | Instructor sees boards and submissions per course |
 
-## In scope
-
-A feature is in scope when it is **native to DevSched and backed by this project's own Supabase
-tables**. Classroom-style and Monday-style *capabilities* are welcome when built natively: courses,
-posts, materials, assignments, submissions, grading, boards, assignees, comments, activity,
-invites, workload.
-
-## Out of scope
-
-**External LMS and registrar integrations.** Google Classroom, Monday.com, Moodle, Canvas,
-Blackboard, and registrar APIs are all outside the current scope and none may be introduced.
-
-This is a boundary about *integration*, not about capability. Building a course-posts feature is in
-scope; syncing one from Google Classroom is not.
-
-## Architecture and data flow
+## Architecture
 
 **There is no application backend.** The browser talks to Supabase Postgres directly through
 `supabase-js`. There is no server of ours between the two, and no place to put a trusted check.
 
 ```
-React 19 PWA  ──  supabase-js  ──▶  Supabase Postgres
+React 19 PWA  ──  supabase-js  ──▶  Supabase Postgres (18 tables)
 (browser)                            · Row Level Security decides every read and write
                                      · SECURITY DEFINER RPCs decrypt PII
                                      · service worker caches shell + GET responses
 ```
 
-Consequences that constrain every change:
-
-- **Authorisation is the database's job, not the client's.** A check written in React is a hint;
-  the policy in Postgres is the rule. Client-side filtering is presentation, never security.
-- **Anything shipped to the browser is public.** Only the anon key and `VITE_*` build-time values
-  belong in client code. A Postgres connection string or service-role key in the bundle is a
-  credential leak, not a style problem.
-- **Schema changes go through `supabase/migrations/`**, applied via the Supabase workflow. Drizzle
-  is not part of this stack; running it here would desync the migration history.
+- Authorisation is the database's job. A check written in React is a hint; the policy in Postgres
+  is the rule. Client-side filtering is presentation, never security.
+- Anything shipped to the browser is public. Only the anon key and `VITE_*` build-time values
+  belong in client code.
+- Schema changes go through `supabase/migrations/`. Drizzle is not part of this stack; running it
+  here would desync the migration history.
+- Presentation files do not query the database. Queries belong in `src/hooks/use*.ts` or
+  `src/lib/*.ts`, enforced by an ESLint boundary rule so a redesign cannot disturb data access.
 
 ## Security and privacy
 
 | Boundary | Mechanism | Current state |
 | --- | --- | --- |
-| Who may read or write a row | Row Level Security | **62 policies across 18 tables — RLS enabled on all 18** |
+| Who may read or write a row | Row Level Security | **62 policies across 18 tables — enabled on all 18** |
 | Personally identifying profile fields | Encrypted at rest in `bytea` columns | `full_name`, `email`, `student_id`, `department`, `year_level` |
 | Reading those fields | `SECURITY DEFINER` decryption RPCs | `get_current_profile_decrypted`, `get_profiles_decrypted`, `get_admin_profiles_decrypted` — granted to `authenticated` and `service_role`, never `anon` |
-| Sign-in | Supabase Auth, PKCE flow | `flowType: 'pkce'` is set explicitly; the library default is `implicit`, which would put access and refresh tokens in the URL fragment |
+| Sign-in | Supabase Auth, PKCE flow | `flowType: 'pkce'` set explicitly; the library default is `implicit`, which would put access and refresh tokens in the URL fragment |
 | Uploaded files | Bucket policies keyed on the owner's folder | `resources` private; `avatars` public-read, owner-only write |
 
-Rules that follow from the table:
+- Profile PII is **never** read by selecting `public.profiles` directly. Use the RPCs, or the fields
+  come back encrypted.
+- Recreating any of those RPCs re-grants `EXECUTE` to `anon` through Supabase's default privileges.
+  Revoke it explicitly; `revoke ... from public` does not cover a named role.
+- 14 `SECURITY DEFINER` functions exist and that is expected — the decryption RPCs plus operations
+  such as `join_course_by_code` that must bypass RLS deliberately. Adding another is a security
+  decision, not a convenience.
 
-- Profile PII is **never** read by selecting `public.profiles` directly. Use the RPCs, or the
-  fields come back encrypted.
-- Recreating any of those RPCs re-grants `EXECUTE` to `anon` through Supabase's default
-  privileges. Revoke it explicitly; `revoke ... from public` does not cover a named role.
-- 14 `SECURITY DEFINER` functions exist and that is expected — they are the decryption RPCs plus
-  operations like `join_course_by_code` that must bypass RLS deliberately. Adding another is a
-  security decision, not a convenience.
+## Compatibility
+
+- Modern evergreen browsers on desktop and mobile.
+- **HTTPS is required.** Service workers do not run over plain HTTP, so without it the app silently
+  degrades to an ordinary website with no install prompt and no offline support.
+- Layouts are responsive from 390px upward; drag interactions work by touch as well as pointer.
+- `VITE_*` environment variables are baked in at build time, so changing one requires a rebuild and
+  redeploy, not a server restart.
+
+## Non-goals
+
+- **External LMS and registrar integrations.** Google Classroom, Monday.com, Moodle, Canvas,
+  Blackboard, and registrar APIs are out of scope and none may be introduced. This is a boundary
+  about *integration*, not capability: building a course-posts feature is in scope; syncing one from
+  Google Classroom is not.
+- Predictive or machine-learning prioritisation of any kind.
+- Public self-registration for instructor or administrator accounts.
+- A server-side application tier. The browser-to-Postgres architecture is deliberate.
 
 ## Invariants
 
-Rules that hold regardless of how the interface is redesigned.
+Constraints that hold regardless of how the interface is redesigned.
 
 ### PWA qualification must survive every change
 
-A service worker, responsive layouts, and offline/cached access are part of what makes this a PWA
-rather than a website. A change that breaks any of them breaks the thesis claim, not just a
-feature. Note that service workers require HTTPS — on plain HTTP the app silently degrades to an
-ordinary website with no install prompt and no offline support.
+A service worker, responsive layouts, and offline access are what make this a PWA rather than a
+website. Breaking any of them breaks the thesis claim, not just a feature.
 
 ### Prioritisation is deterministic, never predictive
 
-The Eisenhower matrix classifies on **user-supplied inputs only** — urgency from the due date,
-importance from the user-set priority field. No inference, no model, no prediction.
-
-Copy must not imply otherwise. Never "suggested", "recommended for you", "smart", or "predicted".
-This is a thesis requirement, not a style preference, and it constrains wording as strictly as it
-constrains logic.
+The Eisenhower matrix classifies on user-supplied inputs only. Copy must not imply otherwise —
+never "suggested", "recommended for you", "smart", or "predicted". This constrains wording as
+strictly as it constrains logic.
 
 ### Features are described as DevSched modules, never as integrations
 
@@ -145,33 +187,46 @@ the defence itself. The naming follows the architecture: these genuinely are nat
 
 ### Academic language, never database shape
 
-Users see **Group Leader**, not `manager`; **Course Section**, not `section_id`. The full mapping
-is a rendering contract and lives in [DESIGN.md § Terminology](DESIGN.md#terminology).
+Users see **Group Leader**, not `manager`; **Course Section**, not `section_id`. The full mapping is
+a rendering contract in [DESIGN.md § Terminology](DESIGN.md#terminology).
 
 ### Row Level Security is load-bearing
 
 Anything that weakens, bypasses, or works around RLS is a **security change** and must be raised
-explicitly, never decided quietly — including "temporarily" during development. The mechanism and
-its current state are in [Security and privacy](#security-and-privacy) above.
+explicitly, never decided quietly — including "temporarily" during development.
 
 This is also the answer to "why not MySQL": MySQL has no row-level security, so this architecture
 would require a full server-side API plus every access rule reimplemented in application code.
 
+## Acceptance criteria
+
+- Every role's workflow script in
+  [docs/testing/data-gathering-readiness-checklist.md](docs/testing/data-gathering-readiness-checklist.md)
+  passes on the deployed build. That checklist is the executable form of this specification: this
+  file states what must be true, the checklist states how you confirm it.
+- The local gate passes from a clean checkout: lint, typecheck, tests, build.
+- Supabase security advisors report **zero errors**; every remaining warning is listed under Known
+  limitations with a reason.
+- RLS refuses cross-user access when exercised directly against the API, not merely hidden in the
+  interface.
+- User-facing changes are verified visually on the affected role portal, with the browser console
+  and Supabase requests checked for failures.
+- The service worker serves previously visited routes offline, and `/offline` answers routes that
+  were never cached.
+
 ## Known limitations
 
-Accepted, with reasons. Recorded here so they are defended rather than discovered.
+Accepted, with reasons. Recorded so they are defended rather than discovered.
 
 | Limitation | Why it stands |
 | --- | --- |
-| Leaked-password protection is disabled | Supabase gates the HaveIBeenPwned check behind a paid plan. The advisor warning will persist on the free tier; it is a plan limitation, not a defect. |
-| No CI pipeline | GitHub Actions is disabled on this account by an external billing lock. Local gates — lint, typecheck, tests, build — are the active substitute and are run before every commit. |
-| Tests are mostly source-text assertions | Roughly 497 `toContain` checks against file contents versus 11 that call a function and check its result. They catch removed markup and copy, not broken behaviour. Pure modules like `dashboardGroupProjects` show the better pattern. |
+| Leaked-password protection is disabled | Supabase gates the HaveIBeenPwned check behind a paid plan. The advisor warning persists on the free tier; a plan limitation, not a defect. |
+| No CI pipeline | GitHub Actions is disabled on this account by an external billing lock. The local gate is the active substitute and runs before every commit. |
+| Tests are mostly source-text assertions | Roughly 497 `toContain` checks against file contents versus 11 that call a function and check its result. They catch removed markup and copy, not broken behaviour. `dashboardGroupProjects` shows the better pattern. |
 | `pg_net` lives in the `public` schema | Installed there by the Supabase push-notification setup. Moving it risks breaking the webhook path for no functional gain. |
 
-## Acceptance
+## Unresolved questions
 
-Functional acceptance criteria — per-role workflow scripts, security checks, realtime checks, and
-bug severity rules — live in
-[docs/testing/data-gathering-readiness-checklist.md](docs/testing/data-gathering-readiness-checklist.md).
-That file is the executable form of this specification; this file states *what* must be true, and
-the checklist states *how you confirm it*.
+- Whether email and password sign-in should remain after the defence. Google is now the primary
+  path and every student has an `@bisu.edu.ph` account, but the demo logins used during the defence
+  and the school-provisioned instructor and administrator accounts currently depend on it.
