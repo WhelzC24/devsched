@@ -119,7 +119,17 @@ export default function useTasks(projectId?: string): TasksState {
     }
   }
 
+  /**
+   * Applies `updates` locally before the write lands, then reconciles with the row the server
+   * returns. Without this the UI only moved after a full round-trip, so dragging a card between
+   * kanban columns visibly lagged — the calendar felt instant purely because it already did this.
+   * The pre-write snapshot is restored if the write fails, so a rejected update never leaves the
+   * board showing a change the database refused.
+   */
   const updateTask = async (id: string, updates: TaskUpdateInput) => {
+    const previous = tasks
+    setTasks(current => current.map(t => t.id === id ? { ...t, ...updates } as Task : t))
+
     try {
       const { data, error } = await supabase
         .from('tasks')
@@ -130,10 +140,12 @@ export default function useTasks(projectId?: string): TasksState {
 
       if (error) throw error
 
+      // Reconcile: the server row is authoritative (it carries updated_at and any trigger output).
       const updated = data as Task
       setTasks(current => current.map(t => t.id === id ? updated : t))
       return updated
     } catch (err) {
+      setTasks(previous)
       setError((err as Error).message)
       throw err
     }

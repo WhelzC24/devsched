@@ -420,7 +420,13 @@ export default function ProjectWorkspace() {
         description: error instanceof Error ? error.message : 'Please try again.',
       })
     }
-    void loadWorkspace()
+    // `background: true` matters here. The bare `loadWorkspace()` runs
+    // `setLoading(true)` + `clearWorkspace()`, so every drop repainted the optimistic
+    // move and then immediately blanked the whole board to a skeleton before refetching
+    // — which read as "the drag needs a refresh". The refetch is still worth doing (it
+    // picks up derived data like activity and progress), just not at the cost of wiping
+    // state we already updated correctly.
+    void loadWorkspace(true)
   }
 
   async function addComment() {
