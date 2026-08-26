@@ -12,7 +12,7 @@ This file is the **contract**: tokens, class strings, prop signatures, states, a
 
 | Concern | Anchor |
 | --- | --- |
-| Which thesis module a surface belongs to | [#thesis-module-map](#thesis-module-map) |
+| Which thesis module a surface belongs to | [SPEC.md#modules](SPEC.md#modules) |
 | Academic wording, banned DB labels, priority copy | [#terminology](#terminology) |
 | Any token value in either theme — colour, type scale, tracking, radius, shadow, easing, font stacks | [#token-index](#token-index) |
 | Which library provides what | [#component-sourcing](#component-sourcing) |
@@ -37,6 +37,7 @@ This file is the **contract**: tokens, class strings, prop signatures, states, a
 | Admin tabs | [#admin-frontends](#admin-frontends) |
 | Mobile behaviour (390px) | [#responsive-behavior](#responsive-behavior) |
 | Deep links | [#deep-links-observed](#deep-links-observed) |
+| What the product must do, and what is out of bounds | [SPEC.md](SPEC.md) |
 | Why any of this is the way it is | [DESIGN-RATIONALE.md](DESIGN-RATIONALE.md) |
 
 ## Token Index
@@ -118,15 +119,12 @@ Bootstrap-generated classes (`.bg-primary`, `.text-danger`, `.rounded-3`, `.shad
 
 ## Thesis Module Map
 
-DevSched is defended by **module**, but specified by component and route. This table is the traceability link between the two. Every surface listed is implemented natively in DevSched against its own Supabase schema — there are no external LMS, registrar, or project-management integrations, and none may be introduced.
+Moved to **[SPEC.md § Modules](SPEC.md#modules)**, along with the scope rule that used to sit
+underneath it. Both were duplicated in `.omp/AGENTS.md`, and a scope decision with two owners is
+one that eventually disagrees with itself.
 
-| Thesis module | Surfaces | Primary artefact | Instructor/admin visibility |
-| --- | --- | --- | --- |
-| Administrative | `/admin-dashboard` (Institutional Calendar · Class Schedules · Announcements · Course Oversight · Project Oversight · Overview · Users · Audit Log) | Institutional event, announcement, course section, user record | Full — this *is* the oversight surface |
-| Personalized Task Management | `/tasks` · `/priority-matrix` · `/progress` · `/calendar` | Task with deadline, priority, status | Instructor sees student workload via `/instructor-students` |
-| Collaborative | `/projects` · `/projects/:projectId` · `/courses/:courseId` | Shared board, members, submissions, activity | Instructor sees boards and submissions per course |
-
-**Scope rule.** A feature is in scope when it is native to DevSched and backed by the project's own Supabase tables. Describe features as DevSched modules, never as integrations — "Course posts", not "Google Classroom sync".
+This document is the *visual and interaction* contract. What the product must do, and what is out
+of bounds, is [SPEC.md](SPEC.md).
 
 ## Terminology
 
@@ -143,7 +141,7 @@ User-facing copy uses academic language, never the database shape. Rendered copy
 | `profile`, `user_id` | **Student** / **Instructor** / **Administrator** |
 | `status: todo/doing/done` | **To Do** / **In Progress** / **Completed** |
 
-**Priority language is deterministic.** The Eisenhower matrix classifies on user-supplied inputs only — urgency from the due date, importance from the user-set priority field. Copy must not imply inference: never "suggested", "recommended for you", "smart", or "predicted". This is a thesis requirement, not a style preference.
+**Priority language is deterministic.** Copy must never imply inference: no "suggested", "recommended for you", "smart", or "predicted". This is the copy half of a product invariant — the reasoning, and the rule it enforces, are in [SPEC.md § Prioritisation is deterministic, never predictive](SPEC.md#prioritisation-is-deterministic-never-predictive).
 
 ## Visual Identity
 

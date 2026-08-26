@@ -14,6 +14,22 @@ Two things are not negotiable, because they are about respecting the user rather
 
 Everything below is judgement, informed by what this project has already learned the hard way.
 
+## Documentation routing
+
+This file is **how to work here**. It is deliberately not the only document, because a single file
+that answers every question is a file nobody rereads and everybody lets rot.
+
+| Question | Read |
+| --- | --- |
+| What must the product do; what is out of scope | [SPEC.md](../SPEC.md) |
+| How should it look and behave, component by component | [DESIGN.md](../DESIGN.md) |
+| Why the design is that way, before overriding it | [DESIGN-RATIONALE.md](../DESIGN-RATIONALE.md) |
+| How do I verify a change end to end | [docs/testing/data-gathering-readiness-checklist.md](../docs/testing/data-gathering-readiness-checklist.md) |
+| What does this domain word mean | [docs/context/CONTEXT.md](../docs/context/CONTEXT.md) |
+
+When two of these disagree, the more specific one is usually right and the other is stale — say so
+rather than quietly picking one. The panel-approved thesis document outranks all of them.
+
 ## Responses
 
 - Concise and direct. Lead with the answer, then the evidence.
@@ -70,36 +86,29 @@ Not mandates — these genuinely beat the manual equivalent in this repo:
 - Browser data access goes through `supabase-js`. Direct Postgres connection strings or
   server-only clients do not belong in React/Vite code — the app ships to a browser, so a
   connection string in client code is a credential leak, not a style preference.
-- **RLS is load-bearing.** DevSched has no backend; the browser queries the database directly and
-  is only safe because Postgres enforces 62 policies across 18 tables. Anything that weakens or
-  bypasses RLS needs to be raised explicitly, not decided quietly.
+- **RLS is load-bearing** — the browser queries Postgres directly and is only safe because the
+  database enforces access. The invariant itself is in [SPEC.md](../SPEC.md#row-level-security-is-load-bearing);
+  the working rule is that anything weakening or bypassing RLS gets raised explicitly, never
+  decided quietly.
 
 ## Thesis scope
 
-Aligned to `docs/[CHECKED 05.22] LANIBA & MAGALLEN CHAPTER 1-2.docx`:
-*DevSched: A Progressive Web Application for Centralized Academic Workload Optimization and
-Collaborative Project Tracking.*
+Moved to **[SPEC.md](../SPEC.md)** — modules, what is in and out of scope, and the product
+invariants that survive any redesign. It previously lived here *and* in `DESIGN.md`, which meant
+two files could disagree about what the project is.
 
-This scope is set by the thesis panel, not by preference — so treat changes to it as the user's
-call, and flag rather than assume:
-
-- Standalone PWA for BISU Calape students, instructors, and administrators, on its own centralised
-  Supabase database.
-- External LMS/registrar integrations (Google Classroom, Monday.com, Moodle/Canvas/Blackboard,
-  registrar APIs) are outside the current scope. Classroom-style and Monday-style *features* are
-  welcome when built natively — courses, posts, materials, assignments, submissions, grading,
-  boards, assignees, comments, activity, invites, workload.
-- Three core modules: **Administrative**, **Personalized Task Management**, **Collaborative**.
-- Keep PWA qualification intact: service worker, responsive layouts, offline/cached access.
-- Prefer deterministic prioritisation over predictive AI/ML — the Eisenhower matrix classifies on
-  user-supplied inputs, and copy should not imply inference ("suggested", "smart", "recommended").
-- Describe features as native DevSched modules, not integrations.
+The working rule is what stays here: **that scope is set by the thesis panel, not by preference.**
+Treat any change to it as the user's decision — flag it, do not assume it. That applies even when
+the change looks obviously good, and even when the code would clearly allow it.
 
 ## Testing
 
 - Use whatever the project provides. Do not assume a change works — exercise it.
-- Note: all 72 tests are **source-text assertions** running in `environment: 'node'`. Reformatting
-  JSX or swapping a straight apostrophe for a curly one breaks them without any behavioural change.
+- Note: of 73 tests, all but a handful are **source-text assertions** running in
+  `environment: 'node'` — roughly 497 `toContain` checks against file contents versus 11 that call
+  a function and check its result. Reformatting JSX or swapping a straight apostrophe for a curly
+  one breaks them without any behavioural change. `dashboardGroupProjects` is the counter-example
+  worth copying: it tests a pure module by calling it.
 - If nothing suitable exists for verifying a change, say so rather than skipping silently.
 
 ## UI and UX

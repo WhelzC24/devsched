@@ -4,6 +4,10 @@ DevSched is a Progressive Web Application for BISU Calape academic workload mana
 
 The thesis scope is native DevSched functionality: course posts, materials, assignments, submissions, project boards, workload views, notifications, schedules, and admin oversight are implemented inside DevSched with Supabase. It does not depend on Google Classroom, Monday.com, Moodle, Canvas, registrar APIs, or other external LMS/project-management integrations.
 
+That paragraph is a summary for readers. The normative version — module map, scope boundaries, and
+the invariants that must survive a redesign — is [SPEC.md](SPEC.md), which is itself derived from
+the panel-approved thesis document. Change SPEC.md first; this summary follows it.
+
 ## Thesis Title
 
 **DevSched: A Progressive Web Application for Centralized Academic Workload Optimization and Collaborative Project Tracking**
@@ -186,7 +190,8 @@ uncomment the HTTPS redirect block at the bottom of `.htaccess`.
 
 ## Useful Documentation
 
-- `.omp/AGENTS.md`: project rules, thesis scope, Supabase/RLS requirements, UX rules.
+- `SPEC.md`: what the product must do, module map, scope boundaries, and product invariants.
+- `.omp/AGENTS.md`: how to work in this repo — conventions, tooling, verification expectations.
 - `DESIGN.md`: visual system, token index, and component contracts.
 - `DESIGN-RATIONALE.md`: why the design system is the way it is — read before overriding it.
 - `docs/context/CONTEXT.md`: domain glossary.
