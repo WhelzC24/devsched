@@ -60,7 +60,7 @@ type CourseTask = {
 type Enrollment = {
   id: string
   student_id: string
-  profiles: { full_name: string | null; email: string | null } | null
+  profiles: { full_name: string | null; email: string | null; avatar_url?: string | null } | null
 }
 
 type AssignmentSubmission = {
@@ -1160,6 +1160,8 @@ export default function CourseWorkspace() {
                     <div key={enrollment.id} className="d-flex align-items-center gap-3 rounded-3 px-3 py-2" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
                       <Avatar
                         size="sm"
+                        src={enrollment.profiles?.avatar_url ?? undefined}
+                        alt=""
                         initials={enrollment.profiles?.full_name ? initials(enrollment.profiles.full_name) : (enrollment.profiles?.email || 'S').slice(0, 2).toUpperCase()}
                       />
                       <div style={{ minWidth: 0 }}>
