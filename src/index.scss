@@ -163,6 +163,25 @@
   background-color: var(--color-surface-warm) !important;
 }
 
+// Bootstrap's `$secondary` is `$gray-600` (#6c757d) and `_variables-dark.scss` never
+// restates it, so `.btn-outline-secondary` keeps the same mid-grey foreground in both
+// themes. Measured on the auth card: 4.69:1 in light (passes AA) but 3.50:1 in dark,
+// which fails WCAG 2.2 SC 1.4.3 and — worse for a control — reads as disabled.
+// This matters most on the sign-in screen, where the Google button and the email submit
+// are both `secondary`, but it applies to all 29 `color="secondary"` call sites.
+[data-bs-theme="dark"] .btn-outline-secondary {
+  --bs-btn-color: var(--color-deep-50);
+  --bs-btn-border-color: var(--color-border-warm);
+  --bs-btn-hover-color: var(--color-ink);
+  --bs-btn-hover-bg: var(--color-deep-50);
+  --bs-btn-hover-border-color: var(--color-deep-50);
+  --bs-btn-active-color: var(--color-ink);
+  --bs-btn-active-bg: var(--color-deep-50);
+  --bs-btn-active-border-color: var(--color-deep-50);
+  --bs-btn-disabled-color: var(--color-deep-400);
+  --bs-btn-disabled-border-color: var(--color-border-warm);
+}
+
 // ── Card surface elevation ────────────────────────────────────────────
 // `Card` sets NO shadow-related inline style; it just wears `.card-surface`.
 // The `var(--card-elevation, …)` fallback is load-bearing: it supplies the

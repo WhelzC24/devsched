@@ -370,6 +370,44 @@ export default function Auth() {
                       transition={prefersReduced ? { duration: 0.15 } : { duration: 0.2, ease: [0.2, 0, 0, 1] }}
                       style={{ transformStyle: 'preserve-3d', backfaceVisibility: 'hidden' }}
                     >
+                      {/*
+                        Google is the primary path, so it sits above the fold and above the
+                        form. BISU issues every student an @bisu.edu.ph Google account, so
+                        this is one tap with no new password to invent or forget — and the
+                        full name and profile picture arrive with it, which the email path
+                        cannot supply.
+
+                        It keeps the white `secondary` treatment rather than the orange
+                        `primary` fill: the multi-colour G is a brand mark and painting it
+                        onto a saturated button muddies it. Primacy comes from position and
+                        size instead, with the email submit stepped down to match.
+                      */}
+                      <Button
+                        type="button"
+                        color="secondary"
+                        size="lg"
+                        isDisabled={loading}
+                        onClick={handleGoogleSignIn}
+                        iconLeading={<GoogleLogo />}
+                        className="w-100"
+                      >
+                        Continue with Google
+                      </Button>
+                      <p className="text-center mt-2 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>
+                        Use your <span className="fw-semibold" style={{ color: 'var(--color-deep-200)' }}>@bisu.edu.ph</span> account.
+                      </p>
+
+                      <div className="position-relative my-4">
+                        <div className="position-absolute d-flex align-items-center" style={{ inset: 0 }}>
+                          <div className="w-100 border-top" style={{ borderColor: 'var(--color-border-warm)' }} />
+                        </div>
+                        <div className="position-relative d-flex justify-content-center" style={{ fontSize: '0.75rem' }}>
+                          <span className="px-4 fw-medium" style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-400)' }}>
+                            {mode === 'signin' ? 'or sign in with email' : 'or register with email'}
+                          </span>
+                        </div>
+                      </div>
+
                       {/* Demo credentials */}
                       {mode === 'signin' && showDemoCredentials && (
                         <div className="mb-4 d-flex flex-column gap-2">
@@ -517,8 +555,8 @@ export default function Auth() {
 
                         <Button
                           type="submit"
-                          color="primary"
-                          size="lg"
+                          color="secondary"
+                          size="md"
                           isLoading={loading}
                           isDisabled={loading}
                           iconTrailing={ArrowRight}
@@ -527,30 +565,6 @@ export default function Auth() {
                           {mode === 'signin' ? 'Sign In' : 'Create Account'}
                         </Button>
                       </form>
-
-                      {/* Social login */}
-                      <div className="mt-4">
-                        <div className="position-relative mb-4">
-                          <div className="position-absolute d-flex align-items-center" style={{ inset: 0 }}>
-                            <div className="w-100 border-top" style={{ borderColor: 'var(--color-border-warm)' }} />
-                          </div>
-                          <div className="position-relative d-flex justify-content-center" style={{ fontSize: '0.75rem' }}>
-                            <span className="px-4 fw-medium" style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-400)' }}>or continue with</span>
-                          </div>
-                        </div>
-
-                        <Button
-                          type="button"
-                          color="secondary"
-                          size="md"
-                          isDisabled={loading}
-                          onClick={handleGoogleSignIn}
-                          iconLeading={<GoogleLogo />}
-                          className="w-100"
-                        >
-                          Google
-                        </Button>
-                      </div>
 
                       {/* Footer */}
                       <div className="mt-4 pt-4 border-top" style={{ borderColor: 'var(--color-border-cream)' }}>
