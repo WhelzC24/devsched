@@ -8,12 +8,12 @@ import {
   Building2, GraduationCap, AlertTriangle
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Avatar } from '@/components/base/avatar/avatar'
 import { Pill } from '@/components/base/badges/pill'
 import { Button } from '@/components/base/buttons/button'
 import { Input } from '@/components/base/input/input'
 import { Select, SelectItem } from '@/components/base/select/select'
 import { Card } from '@/components/base/card/card'
+import { ProfilePictureField } from '../components/ProfilePictureField'
 
 type StudentSectionRow = {
   course_sections: {
@@ -70,6 +70,9 @@ export default function Profile() {
   const [memberSince, setMemberSince] = useState('')
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  // Mirrors the auth user's avatar so an upload paints immediately, without waiting for
+  // the `devsched-profile-updated` listener in useAuth to refetch the profile.
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(user?.avatar_url ?? null)
 
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -102,6 +105,7 @@ export default function Profile() {
         setStudentId(profileData.student_id || '')
         setYearLevel(profileData.year_level || '')
         setMemberSince(profileData.created_at ? new Date(profileData.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '')
+        setAvatarUrl(profileData.avatar_url ?? null)
       }
 
       const row = (enrollmentResult.data?.[0] ?? null) as unknown as StudentSectionRow | null
@@ -222,12 +226,12 @@ export default function Profile() {
         <div className="px-4 pb-4">
           {/* Avatar + Name */}
           <div className="d-flex align-items-end gap-4 mt-n4">
-            <Avatar
-              size="2xl"
+            <ProfilePictureField
+              userId={user?.id ?? ''}
+              avatarUrl={avatarUrl}
               initials={initials}
-              className="shadow"
-              style={{ boxShadow: '0 0 0 4px var(--color-surface)' }}
               contentClassName={`${avatarBg} text-white`}
+              onChange={setAvatarUrl}
             />
             <div className="pb-1">
               <h2 className="fs-5 fw-bold mb-0" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)' }}>{displayName}</h2>

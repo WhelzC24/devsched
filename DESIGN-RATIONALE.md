@@ -182,6 +182,22 @@ Contract: [DESIGN.md#table](DESIGN.md#table)
 
 Sort state lives on the consuming page rather than in a shared `SortDescriptor` API because the component only renders the markup it is handed.
 
+### ProfilePictureField
+
+Contract: [DESIGN.md#profilepicturefield](DESIGN.md#profilepicturefield)
+
+**Why Google's picture is copied into our bucket instead of hotlinked.** Google hands us a `lh3.googleusercontent.com` URL in `raw_user_meta_data`, and pointing an `<img>` straight at it is the cheaper implementation. It was rejected for three reasons. The picture would break if the Google account changed or was deleted, leaving a dead avatar we cannot repair. Every page view containing an avatar would emit a request to Google, which is a privacy leak the user never agreed to. And the image would not be same-origin, so the service worker could not treat it like any other cached asset — avatars would silently vanish offline, in a PWA whose offline behaviour is a thesis requirement. Copying once at sign-in costs one fetch and one upload, and afterwards there is a single rendering path: every avatar, uploaded or imported, is a public URL in the `avatars` bucket.
+
+**Why the size hint is rewritten.** Google's stored URL ends in `=s96-c`, a 96px image. The profile page renders at `2xl`, so the stored copy is upscaled and soft. `importProviderAvatar` rewrites the suffix to `=s256-c` — same picture, requested at a size that survives a retina profile header (measured: 5.8 KB at s96 versus 29 KB at s256).
+
+**Why the import is fire-and-forget and never throws.** It runs inside the `SIGNED_IN` handler. Awaiting it would hold sign-in behind two network round-trips for something purely cosmetic, and letting it throw would turn a slow CDN into a failed login. It returns `null` on any failure; the user simply keeps their initials and can upload a picture themselves.
+
+**Why it only imports when the profile has no avatar.** Re-importing on every sign-in would silently overwrite a picture the user deliberately uploaded — or restore one they deliberately removed. The absence of an avatar is the signal that the provider's copy is still welcome. A side effect worth noting: users who signed up before this feature existed get their Google picture on their next sign-in automatically, so no backfill migration was needed.
+
+**Why uploads use a timestamped filename rather than a fixed path.** A stable path such as `<uid>/avatar.jpg` would keep serving the previous image from the CDN and the browser cache until those expired, so a user who changed their picture would keep seeing the old one. A fresh name sidesteps cache invalidation entirely; the previous object is deleted on upload so the folder never accumulates.
+
+**Why the bucket is public.** Avatars are shown to other people by design — course rosters, project boards, comment authors. Signed URLs would mean minting and refreshing a URL per avatar per render, which defeats HTTP caching and breaks the offline story, in exchange for protecting something that is not secret. Writes remain owner-only through RLS on `storage.objects`, which is the half that matters.
+
 ## Navigation
 
 Contract: [DESIGN.md#navigation](DESIGN.md#navigation)

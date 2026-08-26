@@ -10,6 +10,7 @@ export type DecryptedProfile = {
   year_level?: string | null
   onboarding_completed?: boolean | null
   created_at?: string | null
+  avatar_url?: string | null
 }
 
 export function profileName(profile: Pick<DecryptedProfile, 'full_name' | 'email'> | null | undefined, fallback = 'User') {
