@@ -165,7 +165,7 @@ describe('native project workspace', () => {
     expect(courseWorkspace).not.toContain('Activity feed coming soon')
   })
 
-  it('keeps projects scoped under official course sections', () => {
+  it('lets projects be course-scoped without forcing it', () => {
     const migration = source('supabase/migrations/20260721_004_course_scoped_projects.sql')
     const studentProjects = source('src/pages/Projects.tsx')
     const workspace = source('src/pages/ProjectWorkspace.tsx')
@@ -175,8 +175,13 @@ describe('native project workspace', () => {
     expect(migration).toContain('add column if not exists section_id')
     expect(migration).toContain('references public.course_sections(id)')
     expect(migration).toContain('Users can create course-scoped projects')
-    expect(studentProjects).toContain('label="Course"\n            isRequired')
-    expect(studentProjects).toContain('section_id: newProjectSectionId')
+    // Course is deliberately optional. The column is nullable, the insert policy's first
+    // clause is `section_id IS NULL`, and the admin oversight column below already renders
+    // 'Not assigned' — the create form was the only layer demanding one, which meant a
+    // personal project could not be made at all. This previously asserted `isRequired`.
+    expect(studentProjects).toContain('label="Course (optional)"')
+    expect(studentProjects).toContain('No course — personal project')
+    expect(studentProjects).toContain('section_id: newProjectSectionId || null')
     expect(courseWorkspace).toContain(".from('projects')")
     expect(courseWorkspace).toContain('section_id: courseId')
     expect(courseWorkspace).toContain('project_type: projectForm.projectType')

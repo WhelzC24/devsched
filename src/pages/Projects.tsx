@@ -231,14 +231,17 @@ export default function Projects() {
   const roleAccent = ROLE_ACCENT[(user?.role as Role) ?? 'student']
 
   async function createProject() {
-    if (!newProjectName.trim() || !newProjectSectionId) return
+    if (!newProjectName.trim()) return
     setCreatingProject(true)
     const { error } = await supabase
       .from('projects')
       .insert({
         name: newProjectName.trim(),
         created_by: user?.id,
-        section_id: newProjectSectionId,
+        // Empty means "no course". The column is nullable and the insert policy's first
+        // clause is `section_id IS NULL`, so a course-less project is something the
+        // database was built to accept, not something being smuggled past it.
+        section_id: newProjectSectionId || null,
         project_type: newProjectType,
       })
       .select('id')
@@ -384,13 +387,14 @@ export default function Projects() {
             ref={newProjectNameRef}
           />
           <Select
-            label="Course"
-            isRequired
+            label="Course (optional)"
             value={newProjectSectionId}
             onChange={(e) => setNewProjectSectionId(e.target.value)}
-            hint={courseOptions.length === 0 ? 'Admin must assign you to a course section before creating a course project.' : undefined}
+            hint={courseOptions.length === 0
+              ? 'You are not in a course section yet, so this will be a personal project.'
+              : 'Link this to a course so your instructor can see it, or leave it as a personal project.'}
           >
-            <option value="">Select course section</option>
+            <option value="">No course — personal project</option>
             {courseOptions.map(course => <SelectItem key={course.id} id={course.id} label={course.label} />)}
           </Select>
           <Select
@@ -409,7 +413,7 @@ export default function Projects() {
               color="primary"
               size="sm"
               onClick={createProject}
-              isDisabled={creatingProject || !newProjectName.trim() || !newProjectSectionId}
+              isDisabled={creatingProject || !newProjectName.trim()}
               isLoading={creatingProject}
             >
               {creatingProject ? 'Creating...' : 'Create Project'}
