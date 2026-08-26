@@ -33,6 +33,52 @@ function categorize(mimeType: string): { label: string; color: PillColor; icon: 
   return { label: 'File', color: 'neutral', icon: FileText }
 }
 
+/**
+ * Picks the storage key for an upload, keeping the name the user recognises.
+ *
+ * Uploads used to be stored as `<timestamp>-<random>.<ext>`, and the list renders the
+ * storage key, so a file sent as `report.pdf` came back as `1787…-x7k2m.pdf`. The name is
+ * now kept verbatim wherever Supabase permits it.
+ *
+ * It does not permit everything. Probing the live bucket, object keys accept spaces,
+ * parentheses, `&`, `+`, `,`, `'`, `=`, `@`, `!`, `;` and `:`, but reject any non-ASCII
+ * character (`í`, `ü`, `ñ`, emoji) with `Invalid key`, along with `[`, `]`, `~`, `%` and
+ * `?`. Accented letters are therefore folded to their base letter — `Señor.pdf` becomes
+ * `Senor.pdf` rather than failing the upload — and anything still unsupported becomes a
+ * hyphen. `#` is dropped too: the bucket accepts it, but it would truncate the retrieval
+ * URL at the fragment.
+ *
+ * A same-named file gets an OS-style ` (2)` suffix instead of overwriting, because these
+ * are the user's only copy and silently replacing one would be data loss.
+ */
+function storageFileName(originalName: string, taken: Set<string>) {
+  const cleaned = originalName
+    // Split accented characters into base letter + combining mark, then drop the marks.
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .replace(/[^A-Za-z0-9 ._\-()&+,'!@=;:$*]/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^[.-]+/, '')
+    || 'file'
+
+  if (!taken.has(cleaned)) {
+    return { name: cleaned, sanitized: cleaned !== originalName, deduped: false }
+  }
+
+  const dot = cleaned.lastIndexOf('.')
+  const base = dot > 0 ? cleaned.slice(0, dot) : cleaned
+  const extension = dot > 0 ? cleaned.slice(dot) : ''
+
+  let counter = 2
+  let candidate = `${base} (${counter})${extension}`
+  while (taken.has(candidate)) {
+    counter += 1
+    candidate = `${base} (${counter})${extension}`
+  }
+  return { name: candidate, sanitized: cleaned !== originalName, deduped: true }
+}
+
 export default function Resources() {
   const { user } = useAuth()
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -74,13 +120,32 @@ export default function Resources() {
     const file = e.target.files?.[0]
     if (!file || !user?.id) return
     setUploading(true)
-    const ext = file.name.split('.').pop()
-    const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
-    const { error } = await supabase.storage.from('resources').upload(path, file)
+
+    // Listing immediately before upload rather than trusting `files` state, which can be
+    // stale if another tab or device added something since this page loaded.
+    const { data: existing } = await supabase.storage.from('resources').list(user.id)
+    const taken = new Set((existing ?? []).map(f => f.name).filter(Boolean))
+    const stored = storageFileName(file.name, taken)
+
+    const { error } = await supabase.storage
+      .from('resources')
+      .upload(`${user.id}/${stored.name}`, file, { contentType: file.type || undefined })
     if (error) {
       toast.error('Upload failed', { description: error.message })
-    } else {
+    } else if (stored.name === file.name) {
       toast.success(`"${file.name}" uploaded`)
+    } else {
+      // Two different reasons the name can change, and saying the wrong one is worse than
+      // saying nothing: a duplicate got a numbered suffix, or file storage refused a
+      // character. Duplicate wins the message when both happened, since it is the one the
+      // user can act on by renaming their copy.
+      toast.success(`"${file.name}" uploaded as "${stored.name}"`, {
+        description: stored.deduped
+          ? 'A file with that name already existed.'
+          : 'Some characters in that name are not supported by file storage.',
+      })
+    }
+    if (!error) {
       await loadFiles()
     }
     setUploading(false)

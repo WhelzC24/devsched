@@ -168,7 +168,11 @@ describe('mockup data removal', () => {
     expect(migration).toContain("(storage.foldername(name))[1] = (select auth.uid())::text")
     expect(resources).toContain("createSignedUrl(")
     expect(resources).toContain(".list(userId")
-    expect(resources).toContain("`${user.id}/${Date.now()}")
+    // Uploads must still land in the signed-in user's own folder, which is what the RLS
+    // policy keys on. This previously asserted a `${Date.now()}` path; that timestamp was
+    // removed because it was what the user saw in the file list — the folder prefix is the
+    // part that actually matters here, and the name after it is now the user's own.
+    expect(resources).toContain("`${user.id}/${stored.name}`")
     expect(resources).not.toContain("toast.success('Link saved'")
     expect(resources).not.toContain('getPublicUrl')
     expect(resources).not.toContain('Link URL to Task')
