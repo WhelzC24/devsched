@@ -100,8 +100,6 @@ These genuinely beat the manual equivalent in this repo — reach for them rathe
 
 ## UI and UX
 
-- `DESIGN.md` is the contract; `DESIGN-RATIONALE.md` is the reasoning. Follow the contract, read
-  the rationale before overriding it.
 - Optimise for BISU Calape users: plain academic labels over database terms (`Group Leader`, not
   `manager`), obvious next actions, helpful empty states, clear success and error feedback.
 - Students should see due dates, status, priority, progress, and ownership without hunting across
@@ -117,8 +115,6 @@ These genuinely beat the manual equivalent in this repo — reach for them rathe
 Read only the documents needed for the task:
 
 - `SPEC.md` for product requirements, scope boundaries, and invariants.
-- `DESIGN.md` for the visual and interaction contract — tokens, component schemas, states.
-- `DESIGN-RATIONALE.md` before overriding a design decision.
 - `docs/testing/data-gathering-readiness-checklist.md` for acceptance criteria and per-role
   verification scripts.
 - `docs/context/CONTEXT.md` when a domain term is unclear.
@@ -153,9 +149,8 @@ outranks every file above it. When two documents disagree, say so rather than qu
 - Keep this file short enough to follow. Add a rule only when it prevents a real repeat mistake or
   records durable project behaviour.
 - Route a correction to the narrowest durable scope: product requirements belong in `SPEC.md`,
-  visual contracts in `DESIGN.md`, reusable procedures in a skill, and only working conventions
-  here. Do not duplicate a rule across scopes — two owners of one decision is how documents drift
-  apart.
+  reusable procedures in a skill, and only working conventions here. Do not duplicate a rule
+  across scopes — two owners of one decision is how documents drift apart.
 - When the user corrects an approach, tighten the relevant rule instead of appending a vague
   warning.
 - State where things are, not where they moved from. Git records history better than prose does.

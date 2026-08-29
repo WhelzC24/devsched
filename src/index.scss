@@ -233,8 +233,8 @@
   cursor: pointer;
 }
 
-// ── Ghost/tertiary button hover fill (DESIGN.md's `--color-surface-warm`
-//    "hover fills" token). Scoped to `:not(.p-0)` so the p-0 link-color/
+// ── Ghost/tertiary button hover fill, using the `--color-surface-warm`
+//    "hover fills" token. Scoped to `:not(.p-0)` so the p-0 link-color/
 //    link-gray/link-destructive variants stay chromeless as intended. ──
 .btn-link:not(.p-0):hover,
 .btn-link:not(.p-0):focus-visible {

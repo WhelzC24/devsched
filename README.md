@@ -80,7 +80,7 @@ Public registration creates **student accounts only**. Instructor and admin acco
 
 ## Design System
 
-DevSched uses the **Learnify** design system documented in `DESIGN.md`: a warm, playful, high-energy interface for an approachable academic scheduling product, built on a coral/purple/gold palette (`#ff5734` coral, `#be94f5` purple, `#fccc42` gold) over an off-white canvas.
+The interface is currently a warm, playful, high-energy design built on a coral/purple/gold palette (`#ff5734` coral, `#be94f5` purple, `#fccc42` gold) over an off-white canvas. A redesign is in progress and the written design contract is being rewritten alongside it.
 
 - warm off-white canvas with white surface cards
 - coral primary actions and nav highlights
@@ -192,8 +192,6 @@ uncomment the HTTPS redirect block at the bottom of `.htaccess`.
 
 - `SPEC.md`: what the product must do, module map, scope boundaries, and product invariants.
 - `.omp/AGENTS.md`: how to work in this repo — conventions, tooling, verification expectations.
-- `DESIGN.md`: visual system, token index, and component contracts.
-- `DESIGN-RATIONALE.md`: why the design system is the way it is — read before overriding it.
 - `docs/context/CONTEXT.md`: domain glossary.
 - `docs/testing/data-gathering-readiness-checklist.md`: acceptance checklist and role scripts.
 - `docs/open-source-product-references.md`: legal concept references for ClassroomIO and Plane.
