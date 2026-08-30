@@ -115,6 +115,8 @@ These genuinely beat the manual equivalent in this repo — reach for them rathe
 Read only the documents needed for the task:
 
 - `SPEC.md` for product requirements, scope boundaries, and invariants.
+- `DESIGN.md` for the visual contract — tokens in front matter are normative. Verify a change
+  with `npm run design:tokens`, which fails if the file and `src/index.scss` disagree.
 - `docs/testing/data-gathering-readiness-checklist.md` for acceptance criteria and per-role
   verification scripts.
 - `docs/context/CONTEXT.md` when a domain term is unclear.

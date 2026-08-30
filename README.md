@@ -200,6 +200,7 @@ uncomment the HTTPS redirect block at the bottom of `.htaccess`.
 ## Useful Documentation
 
 - `SPEC.md`: what the product must do, module map, scope boundaries, and product invariants.
+- `DESIGN.md`: the visual contract in [google-labs-code/design.md](https://github.com/google-labs-code/design.md) format — machine-readable tokens in front matter, rationale in prose.
 - `.omp/AGENTS.md`: how to work in this repo — conventions, tooling, verification expectations.
 - `docs/context/CONTEXT.md`: domain glossary.
 - `docs/testing/data-gathering-readiness-checklist.md`: acceptance checklist and role scripts.
