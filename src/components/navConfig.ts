@@ -24,13 +24,18 @@ export function getCurrentTab(pathname: string, search: string) {
 }
 
 /**
- * Role-scoped accent used for active-route highlighting in the bottom nav
- * (student=coral/primary, instructor=gold/warning, admin=emerald/success —
- * Bootstrap's own generated theme-color utilities, reading off the coral/
- * gold/emerald overrides in src/styles/_bootstrap-overrides.scss).
+ * Role-scoped accent used for active-route highlighting in the bottom nav.
+ *
+ * These deliberately avoid the reserved status trio. The previous map used
+ * `bg-warning` for instructor and `bg-success` for admin, which meant amber
+ * said "due soon" on a task chip and "you are an instructor" in the tab bar,
+ * on the same screen. Role is identity, not status, so it is drawn from the
+ * identity family instead: maroon for student (the DevSched mark's own
+ * colour), plum for instructor, ink for admin. Emerald, amber, and rose are
+ * left free to mean complete, due soon, and overdue and nothing else.
  */
 export const ROLE_ACCENT: Record<Role, { solidBg: string; solidFg: string; softBg: string; softFg: string }> = {
-  student: { solidBg: 'bg-primary', solidFg: 'text-white', softBg: 'bg-primary bg-opacity-10', softFg: 'text-primary' },
-  instructor: { solidBg: 'bg-warning', solidFg: 'text-dark', softBg: 'bg-warning bg-opacity-10', softFg: 'text-warning-emphasis' },
-  admin: { solidBg: 'bg-success', solidFg: 'text-white', softBg: 'bg-success bg-opacity-10', softFg: 'text-success' },
+  student: { solidBg: 'bg-primary', solidFg: 'text-white', softBg: 'bg-brand-soft', softFg: 'text-brand' },
+  instructor: { solidBg: 'bg-purple', solidFg: 'text-white', softBg: 'bg-plum-soft', softFg: 'text-purple' },
+  admin: { solidBg: 'bg-ink', solidFg: 'text-white', softBg: 'bg-slate-soft', softFg: 'text-slate' },
 }

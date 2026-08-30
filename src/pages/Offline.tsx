@@ -20,7 +20,10 @@ export default function Offline() {
       className="d-flex flex-column align-items-center justify-content-center px-4 text-center"
       style={{ minHeight: '100vh', gap: 24, backgroundColor: 'var(--color-canvas)' }}
     >
-      <img src="/DevSchedIcon.png" alt="DevSched" style={{ width: 48, height: 48 }} />
+      {/* The 192px icon, not the 2048px source: this page is the one that has to
+          render from cache on a bad connection, so it should not pull a 105 KB
+          image to draw a 48px mark. */}
+      <img src="/icons/devsched-192.png" alt="DevSched" width={48} height={48} style={{ width: 48, height: 48 }} />
       <Card style={{ maxWidth: 384 }}>
         <div
           className="mx-auto mb-4 d-flex align-items-center justify-content-center rounded-circle"

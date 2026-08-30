@@ -10,6 +10,7 @@ import { getDashboardGroupProjects, type DashboardGroupProject } from './dashboa
 import { taskContextLabel } from './taskContext'
 import { Skeleton } from '../components/Skeleton'
 import { Card } from '@/components/base/card/card'
+import { statusEdgeClass } from '../components/statusEdge'
 import { Pill, type PillColor } from '@/components/base/badges/pill'
 import { ProgressBar } from '@/components/base/progress-bar/progress-bar'
 import { AvatarStack } from '@/components/base/avatar/avatar-stack'
@@ -320,9 +321,12 @@ export default function Dashboard() {
               const action = taskAction(task, search)
               const dueLabel = days === null ? 'No due date' : days < 0 ? `${Math.abs(days)} day${days === -1 ? '' : 's'} overdue` : days === 0 ? 'Due today' : `Due in ${days} day${days === 1 ? '' : 's'}`
               const overdue = days !== null && days < 0
+              // Leading status rule, from the shared helper so the thresholds match
+              // the task board and the project board rather than being restated here.
+              const edge = statusEdgeClass(task.due_date, task.status)
               return (
                 <div className="col" key={task.id}>
-                  <Link to={action.href} className="d-block h-100 rounded-3 border px-4 py-3 text-decoration-none" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+                  <Link to={action.href} className={`d-block h-100 rounded-3 border px-4 py-3 text-decoration-none ${edge}`} style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
                     <div className="d-flex align-items-start justify-content-between gap-3">
                       <div style={{ minWidth: 0 }}>
                         <p className="text-truncate mb-0 small fw-semibold" style={{ color: 'var(--color-deep-100)' }}>{task.title}</p>

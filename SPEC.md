@@ -16,8 +16,6 @@ it, do not assume it.
 
 Read only the documents needed for the task:
 
-- `DESIGN.md` for the visual and interaction contract — tokens, component schemas, states.
-- `DESIGN-RATIONALE.md` before overriding a design decision.
 - `docs/testing/data-gathering-readiness-checklist.md` for per-role verification scripts.
 - `docs/context/CONTEXT.md` when a domain term is unclear.
 - `.omp/AGENTS.md` for how to work in this repository.
@@ -187,8 +185,8 @@ the defence itself. The naming follows the architecture: these genuinely are nat
 
 ### Academic language, never database shape
 
-Users see **Group Leader**, not `manager`; **Course Section**, not `section_id`. The full mapping is
-a rendering contract in [DESIGN.md § Terminology](DESIGN.md#terminology).
+Users see **Group Leader**, not `manager`; **Course Section**, not `section_id`. This applies to
+visible text, `label`, `placeholder`, `title`, and `aria-label`.
 
 ### Row Level Security is load-bearing
 

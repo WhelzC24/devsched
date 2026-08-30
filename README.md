@@ -72,6 +72,7 @@ Public registration creates **student accounts only**. Instructor and admin acco
 - TypeScript 6
 - Vite 8
 - Bootstrap 5 (plain CSS classes, no `react-bootstrap` wrapper)
+- Archivo / IBM Plex Sans / IBM Plex Mono, self-hosted via `@fontsource` (latin subsets)
 - Supabase Auth, Database, RLS, Realtime, Vault, and RPC functions
 - Vite PWA plugin
 - Vitest
@@ -80,15 +81,23 @@ Public registration creates **student accounts only**. Instructor and admin acco
 
 ## Design System
 
-DevSched uses the **Learnify** design system documented in `DESIGN.md`: a warm, playful, high-energy interface for an approachable academic scheduling product, built on a coral/purple/gold palette (`#ff5734` coral, `#be94f5` purple, `#fccc42` gold) over an off-white canvas.
+The interface takes its identity from the DevSched mark: maroon (`#7f1d1d`) on a cool bond-paper
+canvas (`#f1f2f4`), with near-black ink (`#171216`) chrome. It is deliberately institutional — a
+registrar's counter rather than a consumer app.
 
-- warm off-white canvas with white surface cards
-- coral primary actions and nav highlights
-- rounded geometric sans display and body headings (Kodchasan) with uppercase utility labels
-- semantic status colors: cyan (info), emerald (success), amber (warning), rose (error)
-- heavily rounded cards, pills, and avatar clusters
+- maroon identity, used only for identity: chrome, active nav, primary actions, links
+- status hues are reserved and mean one thing each: emerald complete, amber due soon, rose
+  overdue, cyan institutional notice
+- roles are told apart within the identity family, never by a status hue
+- Archivo for headings, IBM Plex Sans for body and data, IBM Plex Mono for codes — self-hosted,
+  so there is no third-party request at load
+- tight radii (4 / 6 / 10 / 14px), hairline rules instead of shadows, square-cornered status cells
+- a 3px leading rule on anything with a deadline, coloured by urgency, so a list can be triaged
+  by shape before any text is read; no rule means no deadline
+- a static ruled grid background echoing the mark, in place of animated ambient shapes
 - clear Course, Year, and Section labels
-- user-facing labels such as Student, Instructor, Administrator, Group Leader, Owner, Assignment, and Submission
+- user-facing labels such as Student, Instructor, Administrator, Group Leader, Owner, Assignment,
+  and Submission
 
 ## Getting Started
 
@@ -191,9 +200,8 @@ uncomment the HTTPS redirect block at the bottom of `.htaccess`.
 ## Useful Documentation
 
 - `SPEC.md`: what the product must do, module map, scope boundaries, and product invariants.
+- `DESIGN.md`: the visual contract in [google-labs-code/design.md](https://github.com/google-labs-code/design.md) format — machine-readable tokens in front matter, rationale in prose.
 - `.omp/AGENTS.md`: how to work in this repo — conventions, tooling, verification expectations.
-- `DESIGN.md`: visual system, token index, and component contracts.
-- `DESIGN-RATIONALE.md`: why the design system is the way it is — read before overriding it.
 - `docs/context/CONTEXT.md`: domain glossary.
 - `docs/testing/data-gathering-readiness-checklist.md`: acceptance checklist and role scripts.
 - `docs/open-source-product-references.md`: legal concept references for ClassroomIO and Plane.

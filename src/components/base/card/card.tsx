@@ -10,14 +10,23 @@ import { cx } from "@/utils/cx";
  *  custom property. Setting either `boxShadow` or `--card-elevation` inline would win over the
  *  hover rule and kill the lift, so this component supplies neither. */
 const variantStyles: Record<string, CSSProperties> = {
-    /** White/dark-surface panel — the default `.glass-card`-equivalent surface. */
-    default: { backgroundColor: "var(--color-surface)", borderColor: "var(--color-border-warm)" },
-    /** Coral-tinted surface for the primary brand accent (e.g. a highlighted/active course card). */
-    coral: { backgroundColor: "rgba(255, 87, 52, 0.08)", borderColor: "rgba(255, 87, 52, 0.2)" },
-    /** Purple-tinted surface for category tagging. */
-    purple: { backgroundColor: "rgba(190, 148, 245, 0.12)", borderColor: "rgba(190, 148, 245, 0.25)" },
-    /** Yellow-tinted surface for category tagging. */
-    gold: { backgroundColor: "rgba(252, 204, 66, 0.12)", borderColor: "rgba(252, 204, 66, 0.25)" },
+    /** Neutral panel — the default surface. */
+    default: { backgroundColor: "var(--color-surface)", borderColor: "var(--color-border-cream)" },
+    /** Brand-tinted surface, for a highlighted or active entry point. */
+    coral: {
+        backgroundColor: "color-mix(in srgb, var(--color-accent) 7%, var(--color-surface))",
+        borderColor: "color-mix(in srgb, var(--color-accent) 28%, transparent)",
+    },
+    /** Plum-tinted surface for category tagging. */
+    purple: {
+        backgroundColor: "color-mix(in srgb, var(--color-purple) 9%, var(--color-surface))",
+        borderColor: "color-mix(in srgb, var(--color-purple) 28%, transparent)",
+    },
+    /** Ochre-tinted surface for category tagging. */
+    gold: {
+        backgroundColor: "color-mix(in srgb, var(--color-gold) 10%, var(--color-surface))",
+        borderColor: "color-mix(in srgb, var(--color-gold) 30%, transparent)",
+    },
 };
 
 export interface CardProps extends ComponentPropsWithRef<"div"> {
@@ -34,9 +43,10 @@ export interface CardProps extends ComponentPropsWithRef<"div"> {
 }
 
 /**
- * The shared elevated-surface primitive — rounded-3 (20px), soft shadow, optional colored
- * tint. Equivalent to the legacy `.glass-card` utility class, but as a typed component so
- * variant/interactive states don't have to be hand-assembled with raw class strings.
+ * The shared surface primitive. Under the "Registrar" direction a card is defined by its
+ * hairline rule rather than by elevation, so the border and resting shadow both live in
+ * `.card-surface` (index.scss) — this component no longer adds Bootstrap's `.border`, which
+ * would double the rule against `.card-surface`'s own.
  */
 export const Card = ({ variant = "default", interactive, noPadding, className, style, children, onClick, onKeyDown, ref, ...props }: CardProps) => {
     // A card only becomes a real keyboard/focus target when it's both marked `interactive` and
@@ -59,8 +69,8 @@ export const Card = ({ variant = "default", interactive, noPadding, className, s
                 }
             }}
             className={cx(
-                "card-surface rounded-3 border",
-                !noPadding && "p-4",
+                "card-surface rounded-3",
+                !noPadding && "p-3 p-md-4",
                 interactive && "card-interactive",
                 interactive && Boolean(onClick) && "cursor-pointer",
                 className,

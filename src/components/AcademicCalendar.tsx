@@ -41,12 +41,17 @@ const TYPE_ORDER: Record<string, number> = { class: 0, exam: 1, deadline: 2, the
  *  no Bootstrap-native subtle/emphasis utility family, so every type uses the same raw
  *  hex/rgba approach for consistency instead of mixing Bootstrap utility classes for three
  *  types and inline styles for the other two. */
+// Driven off the app's tokens rather than raw hex so the calendar follows the
+// theme (including dark mode) instead of holding the light palette's literal
+// values. `text` uses the `-dark` token in each pair — those are the
+// text-safe values; the base tokens are for dots, fills, and edges, where the
+// contrast floor is 3:1 rather than 4.5:1.
 const MOCKUP_COLORS: Record<string, { dot: string; bg: string; text: string; border: string }> = {
-  class:         { dot: '#3b7cf6', bg: 'rgba(59, 124, 246, 0.08)',  text: '#3b7cf6',  border: 'rgba(59, 124, 246, 0.25)' },
-  exam:          { dot: '#e5484d', bg: 'rgba(229, 72, 77, 0.08)',   text: '#c22a3e',  border: 'rgba(229, 72, 77, 0.25)' },
-  deadline:      { dot: '#e8920a', bg: 'rgba(232, 146, 10, 0.08)',  text: '#96590a',  border: 'rgba(232, 146, 10, 0.25)' },
-  thesis:        { dot: '#be94f5', bg: 'rgba(190, 148, 245, 0.10)', text: '#7c3fd9',  border: 'rgba(190, 148, 245, 0.25)' },
-  institutional: { dot: '#fccc42', bg: 'rgba(252, 204, 66, 0.10)',  text: '#8a6608',  border: 'rgba(252, 204, 66, 0.25)' },
+  class:         { dot: 'var(--color-cyan)',    bg: 'color-mix(in srgb, var(--color-cyan) 8%, transparent)',    text: 'var(--color-cyan)',         border: 'color-mix(in srgb, var(--color-cyan) 28%, transparent)' },
+  exam:          { dot: 'var(--color-rose)',    bg: 'color-mix(in srgb, var(--color-rose) 8%, transparent)',    text: 'var(--color-rose-dark)',    border: 'color-mix(in srgb, var(--color-rose) 28%, transparent)' },
+  deadline:      { dot: 'var(--color-amber)',   bg: 'color-mix(in srgb, var(--color-amber) 8%, transparent)',   text: 'var(--color-amber-dark)',   border: 'color-mix(in srgb, var(--color-amber) 28%, transparent)' },
+  thesis:        { dot: 'var(--color-purple)',  bg: 'color-mix(in srgb, var(--color-purple) 10%, transparent)', text: 'var(--color-purple-dark)',  border: 'color-mix(in srgb, var(--color-purple) 28%, transparent)' },
+  institutional: { dot: 'var(--color-gold)',    bg: 'color-mix(in srgb, var(--color-gold) 10%, transparent)',   text: 'var(--color-gold-dark)',    border: 'color-mix(in srgb, var(--color-gold) 28%, transparent)' },
 }
 
 const LEGEND_LABELS: Record<string, string> = {
@@ -541,8 +546,8 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                         borderColor: 'var(--color-border-cream)',
                         cursor: 'pointer',
                         opacity: cell.inMonth ? 1 : 0.35,
-                        backgroundColor: sel ? 'rgba(255, 87, 52, 0.06)' : undefined,
-                        boxShadow: sel ? 'inset 0 0 0 1px rgba(255, 87, 52, 0.3)' : undefined,
+                        backgroundColor: sel ? 'color-mix(in srgb, var(--color-accent) 7%, transparent)' : undefined,
+                        boxShadow: sel ? 'inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 40%, transparent)' : undefined,
                       }}
                     >
                       <div className="d-flex align-items-start justify-content-between">
@@ -551,7 +556,11 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                           style={{
                             height: 24, width: 24, fontSize: '0.7rem',
                             backgroundColor: tod ? 'var(--color-accent)' : undefined,
-                            color: tod ? '#fff' : sel ? 'var(--color-accent-dark)' : cell.inMonth ? 'var(--color-deep-100)' : 'var(--color-deep-400)',
+                            // `--color-canvas` rather than a hard-coded #fff: the accent fill
+                            // inverts between themes (dark maroon on light, lifted red on
+                            // dark), so a fixed white foreground measured 3.57:1 on the dark
+                            // "today" roundel. Canvas inverts with it — 8.94:1 light, 5.34:1 dark.
+                            color: tod ? 'var(--color-canvas)' : sel ? 'var(--color-accent-dark)' : cell.inMonth ? 'var(--color-deep-100)' : 'var(--color-deep-400)',
                             fontWeight: tod ? 700 : undefined,
                           }}
                         >
@@ -682,8 +691,8 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                       className="calendar-day-cell calendar-week-cell p-2"
                       style={{
                         cursor: 'pointer',
-                        backgroundColor: sel ? 'rgba(255, 87, 52, 0.05)' : undefined,
-                        boxShadow: sel ? 'inset 0 0 0 1px rgba(255, 87, 52, 0.2)' : undefined,
+                        backgroundColor: sel ? 'color-mix(in srgb, var(--color-accent) 6%, transparent)' : undefined,
+                        boxShadow: sel ? 'inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 28%, transparent)' : undefined,
                       }}
                     >
                       <div className="d-flex align-items-center justify-content-between mb-1">
@@ -693,7 +702,8 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                             style={{
                               height: 24, width: 24, fontSize: '0.7rem',
                               backgroundColor: tod ? 'var(--color-accent)' : undefined,
-                              color: tod ? '#fff' : sel ? 'var(--color-accent-dark)' : 'var(--color-deep-100)',
+                              // Same theme-inverting foreground as the month-view roundel above.
+                              color: tod ? 'var(--color-canvas)' : sel ? 'var(--color-accent-dark)' : 'var(--color-deep-100)',
                               fontWeight: tod ? 700 : undefined,
                             }}
                           >
@@ -756,7 +766,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
           )}
           <DragOverlay>
             {activeDragTitle ? (
-              <div className="rounded-2 border px-2 py-1 shadow-lg" style={{ borderColor: 'rgba(255, 87, 52, 0.4)', backgroundColor: 'var(--color-surface)', fontSize: '0.625rem' }}>{activeDragTitle}</div>
+              <div className="rounded-2 border px-2 py-1 shadow-lg" style={{ borderColor: 'color-mix(in srgb, var(--color-accent) 45%, transparent)', backgroundColor: 'var(--color-surface)', fontSize: '0.625rem' }}>{activeDragTitle}</div>
             ) : null}
           </DragOverlay>
           </DndContext>
@@ -848,7 +858,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
 
           {/* Stats cards */}
           <section className="d-flex flex-column gap-3">
-            <div className="rounded-3 border p-3 shadow-sm" style={{ borderColor: 'rgba(255, 87, 52, 0.2)', backgroundColor: 'rgba(255, 87, 52, 0.08)' }}>
+            <div className="rounded-3 border p-3 shadow-sm" style={{ borderColor: 'color-mix(in srgb, var(--color-accent) 28%, transparent)', backgroundColor: 'color-mix(in srgb, var(--color-accent) 9%, transparent)' }}>
               <div className="fs-4 fw-bold" style={{ color: 'var(--color-accent-dark)' }}>{tasksThisMonth}</div>
               <div className="fw-medium text-uppercase" style={{ fontSize: '0.65rem', letterSpacing: '0.06em', color: 'var(--color-deep-400)' }}>Tasks This Month</div>
             </div>
@@ -856,7 +866,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
               <div className="fs-4 fw-bold" style={{ color: '#c22a3e' }}>{examsThisMonth}</div>
               <div className="fw-medium text-uppercase" style={{ fontSize: '0.65rem', letterSpacing: '0.06em', color: 'var(--color-deep-400)' }}>Exams Ahead</div>
             </div>
-            <div className="rounded-3 border p-3 shadow-sm" style={{ borderColor: 'rgba(190, 148, 245, 0.25)', backgroundColor: 'rgba(190, 148, 245, 0.10)' }}>
+            <div className="rounded-3 border p-3 shadow-sm" style={{ borderColor: 'color-mix(in srgb, var(--color-purple) 28%, transparent)', backgroundColor: 'color-mix(in srgb, var(--color-purple) 11%, transparent)' }}>
               <div className="fs-4 fw-bold" style={{ color: 'var(--color-purple-dark)' }}>{totalEventsThisMonth}</div>
               <div className="fw-medium text-uppercase" style={{ fontSize: '0.65rem', letterSpacing: '0.06em', color: 'var(--color-deep-400)' }}>Events This Month</div>
             </div>
@@ -1046,7 +1056,7 @@ function DroppableDay({ id, className, style, onClick, children }: { id: string;
       className={className}
       style={{
         ...style,
-        ...(isOver ? { backgroundColor: 'rgba(255, 87, 52, 0.1)', boxShadow: 'inset 0 0 0 2px rgba(255, 87, 52, 0.4)' } : null),
+        ...(isOver ? { backgroundColor: 'color-mix(in srgb, var(--color-accent) 11%, transparent)', boxShadow: 'inset 0 0 0 2px color-mix(in srgb, var(--color-accent) 45%, transparent)' } : null),
       }}
     >
       {children}
