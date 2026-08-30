@@ -6,10 +6,7 @@ The thesis scope is native DevSched functionality: course posts, materials, assi
 
 That paragraph is a summary for readers. The normative version — module map, scope boundaries, and
 the invariants that must survive a redesign — is [SPEC.md](SPEC.md), which is itself derived from
-the panel-approved thesis document. Change SPEC.md first; this summary follows it.
-The current interface direction, the reasoning behind it, and the PWA and accessibility defects it
-corrected are recorded in [REDESIGN.md](REDESIGN.md). That file describes presentation only — it
-changes nothing in SPEC.md, and where the two appear to disagree, SPEC.md wins.
+the panel-approved thesis document. Change SPEC.md first; this summary follows it.
 
 ## Thesis Title
 
@@ -84,15 +81,23 @@ Public registration creates **student accounts only**. Instructor and admin acco
 
 ## Design System
 
-The interface is currently a warm, playful, high-energy design built on a coral/purple/gold palette (`#ff5734` coral, `#be94f5` purple, `#fccc42` gold) over an off-white canvas. A redesign is in progress and the written design contract is being rewritten alongside it.
+The interface takes its identity from the DevSched mark: maroon (`#7f1d1d`) on a cool bond-paper
+canvas (`#f1f2f4`), with near-black ink (`#171216`) chrome. It is deliberately institutional — a
+registrar's counter rather than a consumer app.
 
-- warm off-white canvas with white surface cards
-- coral primary actions and nav highlights
-- rounded geometric sans display and body headings (Kodchasan) with uppercase utility labels
-- semantic status colors: cyan (info), emerald (success), amber (warning), rose (error)
-- heavily rounded cards, pills, and avatar clusters
+- maroon identity, used only for identity: chrome, active nav, primary actions, links
+- status hues are reserved and mean one thing each: emerald complete, amber due soon, rose
+  overdue, cyan institutional notice
+- roles are told apart within the identity family, never by a status hue
+- Archivo for headings, IBM Plex Sans for body and data, IBM Plex Mono for codes — self-hosted,
+  so there is no third-party request at load
+- tight radii (4 / 6 / 10 / 14px), hairline rules instead of shadows, square-cornered status cells
+- a 3px leading rule on anything with a deadline, coloured by urgency, so a list can be triaged
+  by shape before any text is read; no rule means no deadline
+- a static ruled grid background echoing the mark, in place of animated ambient shapes
 - clear Course, Year, and Section labels
-- user-facing labels such as Student, Instructor, Administrator, Group Leader, Owner, Assignment, and Submission
+- user-facing labels such as Student, Instructor, Administrator, Group Leader, Owner, Assignment,
+  and Submission
 
 ## Getting Started
 
