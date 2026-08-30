@@ -67,3 +67,6 @@ Thumbs.db
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+
+# Temporary folders
+/new-design

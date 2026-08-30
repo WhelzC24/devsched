@@ -798,7 +798,7 @@ export default function ProjectWorkspace() {
             )}
 
             <ProjectBoard
-              tasks={tasks.map(t => ({ id: t.id, title: t.title, status: t.status }))}
+              tasks={tasks.map(t => ({ id: t.id, title: t.title, status: t.status, due_date: t.due_date }))}
               columns={boardColumns}
               onStatusChange={handleTaskStatusChange}
               renderTaskDetails={(t) => {

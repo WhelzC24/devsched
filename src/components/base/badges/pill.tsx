@@ -13,8 +13,11 @@ export type PillColor = "neutral" | "coral" | "purple" | "gold" | "success" | "w
 const colorClasses: Record<PillColor, string> = {
     neutral: "text-bg-light",
     coral: "text-bg-primary",
-    purple: "bg-purple text-dark",
-    gold: "bg-gold text-dark",
+    // Plum and ochre invert between themes (dark in light mode, light in dark
+    // mode), so a fixed `text-dark` foreground failed in one of the two. These
+    // two classes carry their own per-theme foreground — see index.scss.
+    purple: "pill-purple",
+    gold: "pill-gold",
     success: "text-bg-success",
     warning: "text-bg-warning",
     error: "text-bg-danger",
@@ -39,7 +42,7 @@ const dotClasses: Record<PillColor, string> = {
 const closeIsWhiteVariant: Record<PillColor, boolean> = {
     neutral: false,
     coral: true,
-    purple: false,
+    purple: true,
     gold: false,
     success: true,
     warning: false,
@@ -70,8 +73,10 @@ export interface PillProps extends Omit<ComponentPropsWithRef<"span">, "color"> 
 }
 
 /**
- * Fully-rounded label for status (enrolled/pending/dropped/priority) and decorative
- * category tagging (coral/purple/gold course colors). Pass `onRemove` for the chip variant.
+ * Compact label for status (enrolled/pending/dropped/priority) and category tagging.
+ * Square-cornered rather than fully rounded: under the "Registrar" direction chips read as
+ * cells in a ruled table, and a pill shape fought every straight edge around it.
+ * Pass `onRemove` for the dismissible chip variant.
  */
 export const Pill = ({ color = "neutral", size = "md", uppercase, dot, onRemove, removeLabel = "Remove", className, children, ref, ...props }: PillProps) => {
     return (
@@ -79,7 +84,7 @@ export const Pill = ({ color = "neutral", size = "md", uppercase, dot, onRemove,
             ref={ref}
             {...props}
             className={cx(
-                "badge rounded-pill d-inline-flex align-items-center fw-semibold text-nowrap",
+                "badge rounded-1 d-inline-flex align-items-center fw-semibold text-nowrap",
                 uppercase ? "text-uppercase" : undefined,
                 sizeClasses[size],
                 dot ? "text-bg-light" : colorClasses[color],

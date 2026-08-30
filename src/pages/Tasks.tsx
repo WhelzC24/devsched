@@ -4,6 +4,7 @@ import useTasks from '../hooks/useTasks'
 import useAuth from '../hooks/useAuth'
 import { formatDistanceToNow, parseISO } from 'date-fns'
 import { Card } from '../components/base/card/card'
+import { statusEdgeClass } from '../components/statusEdge'
 import { Pill } from '../components/base/badges/pill'
 import { Button } from '../components/base/buttons/button'
 import { Input } from '../components/base/input/input'
@@ -395,7 +396,10 @@ export default function Tasks() {
                                 <Card
                                   ref={setNodeRef}
                                   noPadding
-                                  className={`p-3 ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
+                                  // Leading status rule, from the task's own due date and
+                                  // status — the same signal, in the same position, as the
+                                  // dashboard attention list and the project board.
+                                  className={`p-3 ${statusEdgeClass(task.due_date, task.status)} ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
                                   // `...style` last so the drag state wins: it carries the
                                   // dimmed opacity that marks this card as the placeholder the
                                   // DragOverlay was lifted from. Setting opacity after the spread
@@ -427,7 +431,7 @@ export default function Tasks() {
         </div>
         <DragOverlay>
           {activeTask ? (
-            <Card noPadding className="p-3 shadow-lg" style={{ cursor: 'grabbing' }}>
+            <Card noPadding className={`p-3 shadow-lg ${statusEdgeClass(activeTask.due_date, activeTask.status)}`} style={{ cursor: 'grabbing' }}>
               <TaskCardBody task={activeTask} />
             </Card>
           ) : null}

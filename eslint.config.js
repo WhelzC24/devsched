@@ -7,7 +7,10 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  // `new-design` is the redesign working copy, gitignored and kept only until the merge is
+  // signed off. ESLint's flat config does not read `.gitignore`, so without this it lints the
+  // duplicate tree and reports errors for files that are not part of the build.
+  globalIgnores(['dist', 'new-design']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

@@ -7,11 +7,15 @@ import {
 import type { DragEndEvent, DraggableAttributes, DraggableSyntheticListeners } from '@dnd-kit/core'
 import { useDragSensors, DRAG_TOUCH_STYLE } from '../hooks/useDragSensors'
 import { Card } from './base/card/card'
+import { statusEdgeClass } from './statusEdge'
 
 export type BoardTask = {
   id: string
   title: string
   status?: string | null
+  /** Drives the leading status rule on the tile. Optional: a task with no
+   *  deadline carries no edge, which is itself legible — it isn't scheduled. */
+  due_date?: string | null
 }
 
 export type BoardColumn = {
@@ -118,7 +122,7 @@ export default function ProjectBoard({ tasks, columns, onStatusChange, renderTas
                             <Card
                               ref={setNodeRef}
                               noPadding
-                              className={`p-3 ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
+                              className={`p-3 ${statusEdgeClass(task.due_date, task.status)} ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
                               style={{ ...style, cursor: isDragging ? 'grabbing' : 'grab' }}
                               {...attributes}
                               {...listeners}

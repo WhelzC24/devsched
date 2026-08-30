@@ -6,7 +6,10 @@ The thesis scope is native DevSched functionality: course posts, materials, assi
 
 That paragraph is a summary for readers. The normative version — module map, scope boundaries, and
 the invariants that must survive a redesign — is [SPEC.md](SPEC.md), which is itself derived from
-the panel-approved thesis document. Change SPEC.md first; this summary follows it.
+the panel-approved thesis document. Change SPEC.md first; this summary follows it.
+The current interface direction, the reasoning behind it, and the PWA and accessibility defects it
+corrected are recorded in [REDESIGN.md](REDESIGN.md). That file describes presentation only — it
+changes nothing in SPEC.md, and where the two appear to disagree, SPEC.md wins.
 
 ## Thesis Title
 
@@ -72,6 +75,7 @@ Public registration creates **student accounts only**. Instructor and admin acco
 - TypeScript 6
 - Vite 8
 - Bootstrap 5 (plain CSS classes, no `react-bootstrap` wrapper)
+- Archivo / IBM Plex Sans / IBM Plex Mono, self-hosted via `@fontsource` (latin subsets)
 - Supabase Auth, Database, RLS, Realtime, Vault, and RPC functions
 - Vite PWA plugin
 - Vitest

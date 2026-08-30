@@ -62,8 +62,8 @@ export default function ForgotPassword() {
             <div className="d-flex align-items-center gap-3 mb-5">
               <DevSchedIcon size={48} variant="primary" />
               <div>
-                <div className="fs-4 fw-bold" style={{ color: 'var(--color-deep-50)', letterSpacing: '-0.02em', fontFamily: 'var(--font-display)' }}>
-                  Dev<span className="text-primary">Sched</span>
+                <div className="fs-4 fw-bold" style={{ color: 'var(--color-deep-50)', letterSpacing: 'var(--tracking-display)', fontFamily: 'var(--font-display)' }}>
+                  DevSched
                 </div>
                 <Pill color="coral" size="sm" uppercase className="mt-1">BISU Calape Campus</Pill>
               </div>
@@ -86,8 +86,8 @@ export default function ForgotPassword() {
             {/* Mobile logo */}
             <div className="d-flex d-lg-none align-items-center justify-content-center gap-3 mb-4">
               <DevSchedIcon size={40} variant="primary" />
-              <div className="fs-5 fw-bold" style={{ color: 'var(--color-deep-50)', letterSpacing: '-0.02em', fontFamily: 'var(--font-display)' }}>
-                Dev<span className="text-primary">Sched</span>
+              <div className="fs-5 fw-bold" style={{ color: 'var(--color-deep-50)', letterSpacing: 'var(--tracking-display)', fontFamily: 'var(--font-display)' }}>
+                DevSched
               </div>
             </div>
 

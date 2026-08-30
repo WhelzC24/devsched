@@ -53,8 +53,8 @@ export default function AuthLoading({ messages = DEFAULT_MESSAGES }: AuthLoading
         </div>
       </div>
 
-      <h2 className="fw-bold text-center mb-2">
-        Dev<span className="text-primary">Sched</span>
+      <h2 className="fw-bold text-center mb-2" style={{ fontFamily: 'var(--font-display)', letterSpacing: 'var(--tracking-display)' }}>
+        DevSched
       </h2>
 
       <div className="mb-4" style={{ height: 24 }}>

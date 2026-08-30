@@ -102,7 +102,11 @@ function SidebarLink_({ to, label, icon: Icon, badge, search, currentPathname, o
       onClick={handleClick}
       className={({ isActive }) => {
         const displayActive = linkTab ? linkTab === currentTab : isActive
-        return `nav-link d-flex align-items-center gap-2 px-3 py-2 rounded-2 mb-1 ${displayActive ? 'active bg-primary text-white' : 'text-white-50'}`
+        // The active row reads as a tab cut into the rail: a flat wash, a bright
+        // leading rule, and the label at full weight. A filled pill made the
+        // loudest element on the rail a navigation state rather than anything
+        // about the user's work.
+        return `nav-link sidebar-row d-flex align-items-center gap-2 ps-3 pe-2 py-2 mb-1 ${displayActive ? 'active text-white fw-semibold' : 'text-white-50'}`
       }}
     >
       <Icon size={18} className="flex-shrink-0" />
@@ -127,8 +131,8 @@ interface SidebarSectionProps {
 
 function SidebarSection_({ title, links, search, currentPathname, onClick, currentTab }: SidebarSectionProps) {
   return (
-    <div className="mb-3">
-      <div className="text-uppercase text-white-50 small fw-semibold px-3 mb-1" style={{ fontSize: '0.7rem', letterSpacing: '0.06em' }}>{title}</div>
+    <div className="mb-4">
+      <div className="label-eyebrow px-3 mb-2" style={{ color: 'rgba(255,255,255,0.42)' }}>{title}</div>
       {links.map((link) => (
         <SidebarLink key={link.to} {...link} search={search} currentPathname={currentPathname} currentTab={currentTab} onClick={onClick} />
       ))}
@@ -446,7 +450,7 @@ export default function Layout() {
   return (
     <div className="d-flex flex-column vh-100 bg-body">
       {/* Top navbar — full-width, fixed, always visible */}
-      <nav className="navbar navbar-dark bg-dark fixed-top px-3" style={{ height: 56, zIndex: 1040 }}>
+      <nav className="navbar navbar-dark bg-dark fixed-top px-3" style={{ height: 56, zIndex: 1040, borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
         <button
           className="btn btn-link text-white d-md-none p-2 d-flex align-items-center justify-content-center"
           style={{ minWidth: 40, minHeight: 40 }}
@@ -462,9 +466,12 @@ export default function Layout() {
           aria-label="DevSched home"
           className="btn btn-link text-decoration-none d-flex align-items-center gap-2"
         >
-          <DevSchedIcon size={24} variant="white" />
-          <span className="fw-bold text-white d-none d-sm-inline">
-            Dev<span className="text-primary">Sched</span>
+          <DevSchedIcon size={22} variant="white" />
+          <span
+            className="text-white d-none d-sm-inline"
+            style={{ fontFamily: 'var(--font-display)', fontWeight: 700, letterSpacing: '-0.01em' }}
+          >
+            DevSched
           </span>
         </button>
         <div className="ms-auto d-flex align-items-center gap-1">
@@ -484,7 +491,7 @@ export default function Layout() {
 
       <div className="d-flex flex-grow-1 overflow-hidden" style={{ marginTop: 56 }}>
         {/* Desktop sidebar — fixed width, always shows icon+label (no hover/collapse complexity) */}
-        <aside aria-label="Primary navigation" className="d-none d-md-flex flex-column bg-dark overflow-y-auto flex-shrink-0 p-2" style={{ width: 240 }}>
+        <aside aria-label="Primary navigation" className="d-none d-md-flex flex-column bg-dark overflow-y-auto flex-shrink-0 pt-3 pb-2 px-2" style={{ width: 236 }}>
           {navSections()}
         </aside>
 
@@ -503,12 +510,12 @@ export default function Layout() {
               tabIndex={-1}
               style={{ visibility: 'visible', zIndex: 1046, width: 280, transform: sidebarVisible ? 'translateX(0)' : 'translateX(-100%)' }}
             >
-              <div className="offcanvas-header border-bottom border-secondary">
+              <div className="offcanvas-header" style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
                 <div className="d-flex align-items-center gap-2">
-                  <DevSchedIcon size={28} variant="white" />
+                  <DevSchedIcon size={26} variant="white" />
                   <div>
-                    <div className="fw-bold">Dev<span className="text-primary">Sched</span></div>
-                    <span className="badge bg-white bg-opacity-25">{roleSubtitle}</span>
+                    <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, letterSpacing: '-0.01em' }}>DevSched</div>
+                    <span className="label-eyebrow" style={{ color: 'rgba(255,255,255,0.5)' }}>{roleSubtitle}</span>
                   </div>
                 </div>
                 <button type="button" className="btn-close btn-close-white" aria-label="Close navigation menu" onClick={() => setSidebarOpen(false)} />
@@ -540,9 +547,19 @@ export default function Layout() {
         {/* Main content */}
         <div className="d-flex flex-column flex-grow-1 overflow-auto">
           {/* Per-page header: title/subtitle — the single source of truth for the page heading. */}
-          <header className="border-bottom bg-body px-3 px-md-4 py-3">
-            <h1 className="h5 mb-0 text-truncate">{currentPage.title}</h1>
-            {currentPage.subtitle && <p className="text-secondary small mb-0 mt-1">{currentPage.subtitle}</p>}
+          <header
+            className="px-3 px-md-4 py-3"
+            style={{ borderBottom: '1px solid var(--color-border-cream)', background: 'var(--color-surface)' }}
+          >
+            <h1
+              className="mb-0 text-truncate"
+              style={{ fontFamily: 'var(--font-display)', fontSize: '1.0625rem', fontWeight: 650, letterSpacing: 'var(--tracking-display)', color: 'var(--color-deep-50)' }}
+            >
+              {currentPage.title}
+            </h1>
+            {currentPage.subtitle && (
+              <p className="mb-0 mt-1" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-400)' }}>{currentPage.subtitle}</p>
+            )}
           </header>
 
           <main className="flex-grow-1 px-3 px-md-4 pt-4 pb-4">
@@ -561,9 +578,9 @@ export default function Layout() {
               </div>
             )}
             <Outlet />
-            <footer className="mt-5 border rounded-3 bg-body-tertiary px-3 py-3">
-              <p className="text-center text-secondary small mb-0">
-                BISU Calape Campus · BSCS Thesis 2025–2026 · Laniba & Magallen
+            <footer className="mt-5 pt-3" style={{ borderTop: '1px solid var(--color-border-cream)' }}>
+              <p className="label-eyebrow text-center mb-0">
+                BISU Calape Campus · BSCS Thesis 2025–2026 · Laniba &amp; Magallen
               </p>
             </footer>
             {/* Clearance for the fixed mobile bottom nav; at md+ the nav isn't rendered, so neither is this. */}
