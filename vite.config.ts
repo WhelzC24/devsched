@@ -27,6 +27,32 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  css: {
+    preprocessorOptions: {
+      scss: {
+        // Bootstrap 5.3 is still written against Sass's legacy module system: its own
+        // entry point and partials use `@import`, and `_functions.scss`/`_variables.scss`
+        // call `mix()`, `unit()`, `red()`/`green()`/`blue()` and the old `if()` form. That
+        // produces ~330 deprecation warnings per build from files inside node_modules,
+        // none of which this project can fix. `quietDeps` silences dependency warnings
+        // only — anything originating in `src/` still reports.
+        quietDeps: true,
+
+        // The remaining two come from our own `src/index.scss`, which must use `@import`
+        // to load Bootstrap. `@use "bootstrap/scss/bootstrap" with (…)` is the modern
+        // form, but a `with()` configuration cannot reference another variable being
+        // configured in the same block — and `_bootstrap-overrides.scss:39` does exactly
+        // that (`$headings-font-family: "Archivo", $font-family-sans-serif`). Bootstrap
+        // also ships no `@use`-based entry point, so there is nothing to migrate to yet.
+        //
+        // This silence is therefore load-bearing, not cosmetic. Remove it when Bootstrap
+        // publishes a module-system entry point; `@import` stops working entirely in Dart
+        // Sass 3.0.0, and at that point this becomes a real migration rather than a
+        // warning.
+        silenceDeprecations: ['import'],
+      },
+    },
+  },
   plugins: [
     react(),
     VitePWA({
