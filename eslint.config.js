@@ -7,9 +7,15 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  // `new-design` is the redesign working copy, gitignored and kept only until the merge is
-  // signed off. ESLint's flat config does not read `.gitignore`, so without this it lints the
-  // duplicate tree and reports errors for files that are not part of the build.
+  // `new-design` no longer exists — it was the redesign working copy, merged and deleted. The
+  // entry is retained because that workflow is likely to repeat: ESLint's flat config does not
+  // read `.gitignore`, so a full-project copy sitting in the repo root gets linted as if it were
+  // source. It reported 7 errors from the duplicate tree during the last merge.
+  //
+  // `.gitignore` carries the matching `/new-design` rule, which is the one that matters — the
+  // copy is ~29 MB and contains a `.env`. Note that Vitest has no equivalent exclusion: during
+  // the last merge it collected the duplicate's tests too and reported 168 passing when the real
+  // figure was 84. If that folder ever returns, distrust the test count until it is gone.
   globalIgnores(['dist', 'new-design']),
   {
     files: ['**/*.{ts,tsx}'],
