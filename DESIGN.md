@@ -269,11 +269,19 @@ npm run design:tokens   # front matter vs the custom properties in src/index.scs
 npm run verify:design-md  # both
 ```
 
-`design:tokens` is the one that matters most, and it is in `npm run gate`. The linter validates
-this document against *itself*; it has no idea what the stylesheet contains, so a DESIGN.md can
-be perfectly valid and still describe a product that no longer exists. `design:tokens` compares
-the 18 mapped colours against `src/index.scss` in light and dark and exits non-zero on any drift,
-in either direction — a changed value, or a token renamed on one side only.
+Both are in `npm run gate`. `@google/design.md` is a pinned devDependency rather than an `npx`
+call — the format is `alpha` and says it will change, so resolving it fresh on every run would
+let a breaking format change arrive unannounced, and a gate step should not need the network.
+
+`design:tokens` is the one that matters most. The linter validates this document against
+*itself*; it has no idea what the stylesheet contains, so a DESIGN.md can be perfectly valid and
+still describe a product that no longer exists. `design:tokens` compares the 18 mapped colours
+against `src/index.scss` in light and dark and exits non-zero on any drift, in either direction —
+a changed value, or a token renamed on one side only.
+
+Roughly half this file is machine-checked: 135 lines of front matter against 124 of prose. The
+prose is not verified by anything. Prose rots slowly and visibly; a hex value rots instantly and
+invisibly, which is why the pinned half is the one worth automating.
 
 `design:lint` reports **three `orphaned-tokens` warnings, and they are expected**:
 `primary-light`, `border`, and `border-strong`. The `components` schema accepts only
