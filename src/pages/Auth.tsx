@@ -1,4 +1,4 @@
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
+import { motion, AnimatePresence, useReducedMotion, type Variants } from 'framer-motion'
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -29,6 +29,18 @@ const authCardStyle: React.CSSProperties = {
   borderColor: 'var(--color-border-cream)',
   backgroundColor: 'var(--color-surface)',
   padding: '2rem',
+}
+
+const authCardFlipVariants: Variants = {
+  enter: (direction: 1 | -1) => ({ opacity: 0, rotateY: direction * 90 }),
+  active: { opacity: 1, rotateY: 0 },
+  exit: (direction: 1 | -1) => ({ opacity: 0, rotateY: direction * -90 }),
+}
+
+const reducedMotionCardVariants: Variants = {
+  enter: { opacity: 0 },
+  active: { opacity: 1 },
+  exit: { opacity: 0 },
 }
 
 const fieldLabelStyle: React.CSSProperties = { fontSize: '0.6875rem', letterSpacing: '0.05em', color: 'var(--color-deep-400)' }
@@ -321,21 +333,23 @@ export default function Auth() {
               </div>
             )}
 
-            {/* ── Standard auth forms (hidden during onboarding) — header + form flip together; the mode-switcher stays put so it never remounts and never loses keyboard focus ── */}
+            {/* ── Standard auth forms (hidden during onboarding) — the complete card flips between modes as one surface ── */}
             {signupStep === 'form' && (
               <div style={{ perspective: 1200 }}>
-                <div className="rounded-4 border shadow-lg" style={authCardStyle}>
-                  {/* Header */}
-                  <AnimatePresence mode="wait" initial={false}>
-                    <motion.div
-                      key={mode}
-                      initial={prefersReduced ? { opacity: 0 } : { rotateY: flipDirection * 90, opacity: 0 }}
-                      animate={prefersReduced ? { opacity: 1 } : { rotateY: 0, opacity: 1 }}
-                      exit={prefersReduced ? { opacity: 0 } : { rotateY: flipDirection * -90, opacity: 0 }}
-                      transition={prefersReduced ? { duration: 0.15 } : { duration: 0.2, ease: [0.2, 0, 0, 1] }}
-                      className="mb-4 text-center text-lg-start"
-                      style={{ transformStyle: 'preserve-3d', backfaceVisibility: 'hidden' }}
-                    >
+                <AnimatePresence mode="wait" initial={false} custom={flipDirection}>
+                  <motion.div
+                    key={mode}
+                    custom={flipDirection}
+                    variants={prefersReduced ? reducedMotionCardVariants : authCardFlipVariants}
+                    initial="enter"
+                    animate="active"
+                    exit="exit"
+                    transition={prefersReduced ? { duration: 0.15 } : { duration: 0.2, ease: [0.2, 0, 0, 1] }}
+                    className="rounded-4 border shadow-lg"
+                    style={{ ...authCardStyle, transformStyle: 'preserve-3d', backfaceVisibility: 'hidden' }}
+                  >
+                    {/* Header */}
+                    <div className="mb-4 text-center text-lg-start">
                       {mode === 'signin' ? (
                         <>
                           <h2 className="fs-4 fw-bold mb-2" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)' }}>Welcome back</h2>
@@ -347,33 +361,24 @@ export default function Auth() {
                           <p className="small mb-0" style={{ color: 'var(--color-deep-300)' }}>Create a student account. Admin and instructor accounts are provisioned by the school.</p>
                         </>
                       )}
-                    </motion.div>
-                  </AnimatePresence>
+                    </div>
 
-                  {/* Mode switch — rendered once outside the flip animation so it never remounts (and never loses keyboard focus) */}
-                  <SegmentedControl
-                    options={[{ id: 'signin', label: 'Sign In' }, { id: 'signup', label: 'Register' }]}
-                    value={mode}
-                    onChange={(id) => {
-                      const next = id as 'signin' | 'signup'
-                      if (next === mode) return
-                      setFlipDirection(next === 'signup' ? 1 : -1)
-                      setMode(next)
-                      setError('')
-                    }}
-                    className="mb-4 w-100"
-                  />
+                    {/* Mode switch stays inside the animated surface so the shell and controls move together. */}
+                    <SegmentedControl
+                      options={[{ id: 'signin', label: 'Sign In' }, { id: 'signup', label: 'Register' }]}
+                      value={mode}
+                      onChange={(id) => {
+                        const next = id as 'signin' | 'signup'
+                        if (next === mode) return
+                        setFlipDirection(next === 'signup' ? 1 : -1)
+                        setMode(next)
+                        setError('')
+                      }}
+                      className="mb-4 w-100"
+                    />
 
-                  {/* Demo credentials + form — flips together with the header */}
-                  <AnimatePresence mode="wait" initial={false}>
-                    <motion.div
-                      key={mode}
-                      initial={prefersReduced ? { opacity: 0 } : { rotateY: flipDirection * 90, opacity: 0 }}
-                      animate={prefersReduced ? { opacity: 1 } : { rotateY: 0, opacity: 1 }}
-                      exit={prefersReduced ? { opacity: 0 } : { rotateY: flipDirection * -90, opacity: 0 }}
-                      transition={prefersReduced ? { duration: 0.15 } : { duration: 0.2, ease: [0.2, 0, 0, 1] }}
-                      style={{ transformStyle: 'preserve-3d', backfaceVisibility: 'hidden' }}
-                    >
+                    {/* Demo credentials and form */}
+                    <div>
                       {/*
                         Google is the primary path, so it sits above the fold and above the
                         form. BISU issues every student an @bisu.edu.ph Google account, so
@@ -603,9 +608,9 @@ export default function Auth() {
                           DevSched v1.0 — BISU Calape Campus
                         </p>
                       </div>
-                    </motion.div>
-                  </AnimatePresence>
-                </div>
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
               </div>
             )}
           </div>
