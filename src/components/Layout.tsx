@@ -27,6 +27,10 @@ const ACADEMIC_LINKS = [
   { to: '/resources', label: 'Resources', icon: Folder },
 ]
 
+const INFORMATION_LINKS = [
+  { to: '/about', label: 'About', icon: Info },
+]
+
 const INSTRUCTOR_LINKS = [
   { to: '/instructor-dashboard?tab=dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/courses', label: 'Courses', icon: BookOpen },
@@ -447,6 +451,7 @@ export default function Layout() {
       {role === 'admin' && (
         <SidebarSection title="Admin" links={ADMIN_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} onClick={onLinkClick} />
       )}
+      <SidebarSection title="Information" links={INFORMATION_LINKS} search={search} currentPathname={location.pathname} onClick={onLinkClick} />
     </>
   )
 
