@@ -27,10 +27,8 @@ import type { Task, TaskStatus, TaskPriority } from '../hooks/useTasks'
 import { taskContextLabel } from './taskContext'
 import { toast } from 'sonner'
 import { KanbanSkeleton } from '../components/Skeleton'
+import { canDragTask } from '../lib/taskDragPermission'
 
-function canEditTask(task: Task, userId: string | undefined) {
-  return task.created_by === userId || task.assigned_to === userId
-}
 
 const COLUMNS = [
   { id: 'todo', title: 'To Do', icon: Clock, count: 0 },
@@ -62,7 +60,7 @@ function TaskCardBody({ task, editable = true }: { task: Task; editable?: boolea
           <Pill color={PRIORITY_PILL_COLOR[task.priority] || 'neutral'} size="sm" uppercase className={task.priority === 'critical' ? 'fw-bold' : undefined}>
             {task.priority ? task.priority.toUpperCase() : 'NORMAL'}
           </Pill>
-          {!editable && <Pill color="neutral" size="sm">View only</Pill>}
+          <Pill color={editable ? 'success' : 'neutral'} size="sm">{editable ? 'Your task' : 'View only'}</Pill>
         </div>
         {task.due_date && (
           <div className="d-flex align-items-center gap-1" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>
@@ -389,7 +387,7 @@ export default function Tasks() {
                         }}
                       >
                         {columnTasks.map((task) => {
-                          const editable = canEditTask(task, user?.id)
+                          const editable = canDragTask(task, user?.id)
                           return (
                             <DraggableTask key={task.id} id={task.id} disabled={!editable}>
                               {({ setNodeRef, style, attributes, listeners, isDragging }) => (
@@ -407,7 +405,7 @@ export default function Tasks() {
                                   style={{ cursor: editable ? 'grab' : 'not-allowed', opacity: editable ? 1 : 0.8, ...style }}
                                   {...attributes}
                                   {...listeners}
-                                  title={!editable ? 'Assigned by your instructor — view only' : undefined}
+                                  title={!editable ? 'Only the task creator or assignee can move this task.' : undefined}
                                 >
                                   <TaskCardBody task={task} editable={editable} />
                                 </Card>

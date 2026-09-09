@@ -16,6 +16,8 @@ export type BoardTask = {
   /** Drives the leading status rule on the tile. Optional: a task with no
    *  deadline carries no edge, which is itself legible — it isn't scheduled. */
   due_date?: string | null
+  assigned_to: string | null
+  created_by: string | null
 }
 
 export type BoardColumn = {
@@ -27,6 +29,7 @@ export type BoardColumn = {
 type Props = {
   tasks: BoardTask[]
   columns: readonly BoardColumn[]
+  canDragTask: (task: BoardTask) => boolean
   onStatusChange: (taskId: string, newStatus: string) => void
   renderTaskDetails: (task: BoardTask) => React.ReactNode
 }
@@ -40,8 +43,8 @@ type DraggableCardRenderArgs = {
 }
 
 /** Thin render-prop wrapper around `useDraggable` so the hook can be called per-card inside a `.map()`. */
-function DraggableCard({ id, children }: { id: string; children: (args: DraggableCardRenderArgs) => React.ReactNode }) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id })
+function DraggableCard({ id, disabled, children }: { id: string; disabled: boolean; children: (args: DraggableCardRenderArgs) => React.ReactNode }) {
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id, disabled })
   const style: React.CSSProperties = {
     ...DRAG_TOUCH_STYLE,
     ...(transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, opacity: isDragging ? 0.4 : 1 } : {}),
@@ -68,7 +71,7 @@ function DroppableColumn({
  * capability from the prior library: cross-column drops call `onStatusChange`,
  * same-column drops are a no-op (no within-column reordering is persisted).
  */
-export default function ProjectBoard({ tasks, columns, onStatusChange, renderTaskDetails }: Props) {
+export default function ProjectBoard({ tasks, columns, canDragTask, onStatusChange, renderTaskDetails }: Props) {
   const columnTasks = (columnId: string) => tasks.filter((t) => (t.status ?? 'todo') === columnId)
 
   const sensors = useDragSensors()
@@ -79,7 +82,8 @@ export default function ProjectBoard({ tasks, columns, onStatusChange, renderTas
     const taskId = String(active.id)
     const targetStatus = String(over.id)
     const task = tasks.find((t) => t.id === taskId)
-    const sourceStatus = task?.status ?? 'todo'
+    if (!task || !canDragTask(task)) return
+    const sourceStatus = task.status ?? 'todo'
     if (sourceStatus === targetStatus) return
     onStatusChange(taskId, targetStatus)
   }
@@ -116,22 +120,26 @@ export default function ProjectBoard({ tasks, columns, onStatusChange, renderTas
                         boxShadow: isOver ? '0 0 0 1px color-mix(in srgb, var(--color-accent) 30%, transparent)' : undefined,
                       }}
                     >
-                      {tasksInColumn.map((task) => (
-                        <DraggableCard key={task.id} id={task.id}>
-                          {({ setNodeRef, style, attributes, listeners, isDragging }) => (
-                            <Card
-                              ref={setNodeRef}
-                              noPadding
-                              className={`p-3 ${statusEdgeClass(task.due_date, task.status)} ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
-                              style={{ ...style, cursor: isDragging ? 'grabbing' : 'grab' }}
-                              {...attributes}
-                              {...listeners}
-                            >
-                              {renderTaskDetails(task)}
-                            </Card>
-                          )}
-                        </DraggableCard>
-                      ))}
+                      {tasksInColumn.map((task) => {
+                        const draggable = canDragTask(task)
+                        return (
+                          <DraggableCard key={task.id} id={task.id} disabled={!draggable}>
+                            {({ setNodeRef, style, attributes, listeners, isDragging }) => (
+                              <Card
+                                ref={setNodeRef}
+                                noPadding
+                                className={`p-3 ${statusEdgeClass(task.due_date, task.status)} ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
+                                style={{ ...style, cursor: isDragging ? 'grabbing' : draggable ? 'grab' : 'not-allowed', opacity: draggable ? style.opacity : 0.8 }}
+                                {...attributes}
+                                {...listeners}
+                                title={!draggable ? 'Only the task creator or assignee can move this task.' : undefined}
+                              >
+                                {renderTaskDetails(task)}
+                              </Card>
+                            )}
+                          </DraggableCard>
+                        )
+                      })}
                       {tasksInColumn.length === 0 && (
                         <div className="rounded-3 border border-dashed text-center px-3 py-4" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
                           <p className="fw-semibold mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>No cards</p>

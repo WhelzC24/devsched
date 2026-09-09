@@ -6,6 +6,7 @@ import useAuth from '../hooks/useAuth'
 import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh'
 import { supabase } from '../lib/supabase'
 import { getProfiles } from '../lib/profilePii'
+import { canDragTask } from '../lib/taskDragPermission'
 import ProjectBoard from '../components/ProjectBoard'
 import { Card } from '../components/base/card/card'
 import { Pill, type PillColor } from '../components/base/badges/pill'
@@ -410,8 +411,13 @@ export default function ProjectWorkspace() {
       toast.error('This project is inactive. Restore or reactivate it before updating tasks.')
       return
     }
+    const task = tasks.find((item) => item.id === taskId)
+    if (!task || !canDragTask(task, user?.id)) {
+      toast.error('You can only move tasks you created or are assigned to.')
+      return
+    }
     const currentTasks = [...tasks]
-    setTasks(currentTasks.map((t) => (t.id === taskId ? { ...t, status: newStatus as ProjectTask['status'] } : t)))
+    setTasks(currentTasks.map((item) => (item.id === taskId ? { ...item, status: newStatus as ProjectTask['status'] } : item)))
     try {
       const { error } = await supabase.from('tasks').update({ status: newStatus }).eq('id', taskId)
       if (error) { setTasks(currentTasks); throw error }
@@ -798,12 +804,14 @@ export default function ProjectWorkspace() {
             )}
 
             <ProjectBoard
-              tasks={tasks.map(t => ({ id: t.id, title: t.title, status: t.status, due_date: t.due_date }))}
+              tasks={tasks.map(t => ({ id: t.id, title: t.title, status: t.status, due_date: t.due_date, assigned_to: t.assigned_to, created_by: t.created_by }))}
               columns={boardColumns}
+              canDragTask={(task) => canDragTask(task, user?.id)}
               onStatusChange={handleTaskStatusChange}
-              renderTaskDetails={(t) => {
-                const task = tasks.find(tk => tk.id === t.id)
+              renderTaskDetails={(boardTask) => {
+                const task = tasks.find(item => item.id === boardTask.id)
                 if (!task) return null
+                const draggable = canDragTask(task, user?.id)
                 return (
                   <div style={{ minWidth: 0 }}>
                     <div className="d-flex align-items-start justify-content-between gap-1">
@@ -814,6 +822,7 @@ export default function ProjectWorkspace() {
                     <div className="mt-2 d-flex flex-wrap align-items-center gap-2" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>
                       <span className="d-flex align-items-center gap-1"><CalendarDays style={{ width: 12, height: 12 }} />{formatDate(task.due_date)}</span>
                       <span className="d-flex align-items-center gap-1"><Users style={{ width: 12, height: 12 }} />{task.profiles?.full_name || 'Unassigned'}</span>
+                      <Pill size="sm" color={draggable ? 'success' : 'neutral'}>{draggable ? 'Your task' : 'View only'}</Pill>
                     </div>
                   </div>
                 )
