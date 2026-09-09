@@ -169,6 +169,7 @@ export default function App() {
       </Routes>
       <Toaster
         position="bottom-right"
+        mobileOffset={{ bottom: 'calc(4.5rem + env(safe-area-inset-bottom))' }}
         toastOptions={{
           style: {
             background: 'var(--color-surface)',

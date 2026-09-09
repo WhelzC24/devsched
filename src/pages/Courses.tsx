@@ -181,12 +181,16 @@ export default function Courses() {
         <div>
           <h2 className="fs-4 fw-bold mb-0" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)', letterSpacing: 'var(--tracking-display)' }}>My Courses</h2>
           <p className="mt-1 mb-0" style={{ fontSize: 'var(--text-sm)', color: 'var(--color-deep-300)' }}>
-            {loading ? 'Loading course sections...' : `${courses.length} course section${courses.length === 1 ? '' : 's'} · ${totalEnrollments} enrolled student${totalEnrollments === 1 ? '' : 's'}`}
+            {loading
+              ? 'Loading course sections...'
+              : user?.role === 'student'
+                ? `${courses.length} enrolled course section${courses.length === 1 ? '' : 's'}`
+                : `${courses.length} course section${courses.length === 1 ? '' : 's'} · ${totalEnrollments} enrolled student${totalEnrollments === 1 ? '' : 's'}`}
           </p>
         </div>
       </header>
 
-      {!loading && courses.length > 0 && (
+      {!loading && courses.length > 0 && user?.role !== 'student' && (
         <div className="row row-cols-2 row-cols-sm-3 g-3">
           <div className="col">
             <Card>
@@ -295,7 +299,11 @@ export default function Courses() {
       ) : courses.length === 0 ? (
         <Card className="border-2 border-dashed text-center py-4" style={{ borderColor: 'var(--color-border-warm)' }}>
           <p className="fw-medium mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-200)' }}>No courses yet</p>
-          <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>Your enrolled or handled course sections will appear here after joining, admin assignment, or instructor setup.</p>
+          <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>
+            {user?.role === 'student'
+              ? 'Your enrolled course sections will appear here after you join a course or an administrator adds you.'
+              : 'Your enrolled or handled course sections will appear here after joining, admin assignment, or instructor setup.'}
+          </p>
         </Card>
       ) : (
         <div className="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">

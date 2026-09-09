@@ -50,17 +50,14 @@ export default function UpdateToast() {
         onClick: () => {
           setNeedRefresh(false)
 
-          const fallbackTimer = window.setTimeout(reloadPage, 3000)
           const onControllerChange = () => {
-            window.clearTimeout(fallbackTimer)
             reloadPage()
           }
 
           navigator.serviceWorker.addEventListener('controllerchange', onControllerChange, { once: true })
           void updateServiceWorker().catch(() => {
-            window.clearTimeout(fallbackTimer)
             navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange)
-            reloadPage()
+            setNeedRefresh(true)
           })
         },
       },

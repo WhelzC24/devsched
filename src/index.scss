@@ -737,3 +737,14 @@ body {
 .skeleton-pulse {
   animation: skeleton-pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
+
+// ── Instructor dashboard actions ──────────────────────────────────────
+// Three labelled actions cannot share a 390px viewport without clipping.
+// Stack them as clear full-width targets on phones; retain the desktop row.
+@media (max-width: 767.98px) {
+  .instructor-dashboard-actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+}
