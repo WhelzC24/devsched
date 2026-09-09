@@ -9,7 +9,7 @@ import DevSchedIcon from './DevSchedIcon'
 import BottomNav from './BottomNav'
 import { Dropdown } from './base/dropdown/dropdown'
 import { Button } from './base/buttons/button'
-import { AlertTriangle, Bell, Calendar, CalendarDays, LayoutDashboard, CheckSquare, Briefcase, BookOpen, BarChart3, Grid3X3, Settings, LogOut, Folder, HelpCircle, Info, Menu, Megaphone, Users, Shield, Upload, User, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { AlertTriangle, Bell, Calendar, CalendarDays, LayoutDashboard, CheckSquare, Briefcase, BookOpen, BarChart3, Grid3X3, Settings, LogOut, Folder, HelpCircle, Info, Menu, Megaphone, Users, Shield, Upload, User } from 'lucide-react'
 import { type Role, resolveNavTo, getCurrentTab } from './navConfig'
 
 // Navigation config, per role.
@@ -261,7 +261,6 @@ export default function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [sidebarRendered, setSidebarRendered] = useState(false)
   const [sidebarVisible, setSidebarVisible] = useState(false)
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem('devsched-sidebar-collapsed') === 'true')
   const [taskCount, setTaskCount] = useState(0)
   const [signingOut, setSigningOut] = useState(false)
   const [studentSection, setStudentSection] = useState<CourseSection | null>(null)
@@ -401,7 +400,6 @@ export default function Layout() {
     offcanvasRef.current?.focus()
   }, [sidebarOpen, sidebarRendered])
 
-  useEffect(() => { localStorage.setItem('devsched-sidebar-collapsed', String(sidebarCollapsed)) }, [sidebarCollapsed])
   const role: Role = (user?.role as Role) || 'student'
   const currentTab = getCurrentTab(location.pathname, location.search)
 
@@ -500,16 +498,16 @@ export default function Layout() {
       </nav>
 
       <style>{`
-        .sidebar-desktop { transition: width 180ms ease; }
-        .sidebar-desktop-collapsed .sidebar-label, .sidebar-desktop-collapsed .sidebar-section-label, .sidebar-desktop-collapsed .badge { display: none; }
-        .sidebar-desktop-collapsed .sidebar-row { justify-content: center; padding-left: .5rem !important; padding-right: .5rem !important; }
-        @media (prefers-reduced-motion: reduce) { .sidebar-desktop { transition: none; } }
+        .sidebar-desktop { width: 68px; transition: width 180ms ease; }
+        .sidebar-desktop:hover { width: 236px; }
+        .sidebar-desktop .sidebar-label, .sidebar-desktop .sidebar-section-label, .sidebar-desktop .badge { opacity: 0; pointer-events: none; transition: opacity 120ms ease; }
+        .sidebar-desktop:hover .sidebar-label, .sidebar-desktop:hover .sidebar-section-label, .sidebar-desktop:hover .badge { opacity: 1; pointer-events: auto; }
+        .sidebar-desktop .sidebar-row { justify-content: center; padding-left: .5rem !important; padding-right: .5rem !important; }
+        .sidebar-desktop:hover .sidebar-row { justify-content: flex-start; padding-left: 1rem !important; padding-right: .5rem !important; }
+        @media (prefers-reduced-motion: reduce) { .sidebar-desktop, .sidebar-desktop .sidebar-label, .sidebar-desktop .sidebar-section-label, .sidebar-desktop .badge { transition: none; } }
       `}</style>
       <div className="d-flex flex-grow-1 overflow-hidden" style={{ marginTop: 56 }}>
-        <aside aria-label="Primary navigation" className={`d-none d-md-flex flex-column bg-dark overflow-y-auto flex-shrink-0 pt-3 pb-2 px-2 sidebar-desktop ${sidebarCollapsed ? 'sidebar-desktop-collapsed' : ''}`} style={{ width: sidebarCollapsed ? 68 : 236 }}>
-          <button type="button" className="btn btn-link text-white-50 p-2 align-self-end mb-2" onClick={() => setSidebarCollapsed(value => !value)} aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
-            {sidebarCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
-          </button>
+        <aside aria-label="Primary navigation" className="d-none d-md-flex flex-column bg-dark overflow-y-auto flex-shrink-0 pt-3 pb-2 px-2 sidebar-desktop">
           {navSections()}
         </aside>
 
