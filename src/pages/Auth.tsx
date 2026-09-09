@@ -205,6 +205,27 @@ export default function Auth() {
           animation: authFadeIn 0.4s cubic-bezier(0.2, 0, 0, 1) forwards;
           opacity: 0;
         }
+        .auth-layout {
+          height: 100vh;
+          height: 100dvh;
+        }
+        .auth-mode-card {
+          height: clamp(28rem, calc(100vh - 6rem), 44rem);
+          height: clamp(28rem, calc(100dvh - 6rem), 44rem);
+          overflow-y: auto;
+          overscroll-behavior: contain;
+          scrollbar-gutter: stable;
+        }
+        .auth-mode-card:focus-visible {
+          outline: 2px solid var(--color-accent);
+          outline-offset: 3px;
+        }
+        @media (max-width: 991.98px) {
+          .auth-mode-card {
+            height: clamp(24rem, calc(100vh - 10rem), 44rem);
+            height: clamp(24rem, calc(100dvh - 10rem), 44rem);
+          }
+        }
         /* Card's inline variant tint sets border-color, so the hover accent needs !important to
            land. The hint's resting opacity lives here too — as an inline style it beat this rule,
            which is why the reveal never fired. It also shows on keyboard focus (cards are buttons). */
@@ -220,7 +241,7 @@ export default function Auth() {
       `}</style>
 
     <div className="auth-bg d-flex align-items-stretch" style={{ minHeight: '100vh' }}>
-      <div className="d-flex w-100" style={{ minHeight: '100vh' }}>
+      <div className="auth-layout d-flex w-100">
 
         {/* Left: Hero section */}
         <div className="d-none d-lg-flex flex-column justify-content-center position-relative" style={{ width: '55%', paddingLeft: '4rem', paddingRight: '4rem' }}>
@@ -345,7 +366,10 @@ export default function Auth() {
                     animate="active"
                     exit="exit"
                     transition={prefersReduced ? { duration: 0.15 } : { duration: 0.2, ease: [0.2, 0, 0, 1] }}
-                    className="rounded-4 border shadow-lg"
+                    className="auth-mode-card rounded-4 border shadow-lg"
+                    role="region"
+                    aria-label={mode === 'signin' ? 'Sign in options' : 'Registration options'}
+                    tabIndex={0}
                     style={{ ...authCardStyle, transformStyle: 'preserve-3d', backfaceVisibility: 'hidden' }}
                   >
                     {/* Header */}
