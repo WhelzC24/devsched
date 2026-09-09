@@ -130,7 +130,7 @@ function WorkloadHeatmap() {
         <div>
           <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Student Workload Heatmap – {monthName}</h3>
           <p className="mt-1 mb-0" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>
-            Aggregate task density per day ({totalTasks} tasks across your students)
+            Aggregate task density per day ({totalTasks} task{totalTasks === 1 ? '' : 's'} across your students)
           </p>
         </div>
         <button
