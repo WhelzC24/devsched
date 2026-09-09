@@ -11,6 +11,7 @@ import {
   ArrowUp,
 } from 'lucide-react'
 import useTasks from '../hooks/useTasks'
+import useAuth from '../hooks/useAuth'
 import { Card } from '../components/base/card/card'
 import type { CardProps } from '../components/base/card/card'
 import { Pill } from '../components/base/badges/pill'
@@ -163,6 +164,7 @@ function Quadrant({ def, tasks }: { def: QuadrantDef; tasks: { title: string; co
 
 export default function PriorityMatrix() {
   const { tasks, loading } = useTasks()
+  const { user } = useAuth()
   const [activeFilter, setActiveFilter] = useState('All Tasks')
 
   const myTasks = useMemo(() =>
@@ -210,7 +212,7 @@ export default function PriorityMatrix() {
         </div>
         <div className="flex-grow-1">
           <p className="mb-0" style={{ fontSize: '12px', lineHeight: 1.6, color: 'var(--color-deep-300)' }}>
-            <strong style={{ color: 'var(--color-deep-100)' }}>Eisenhower Method</strong> — DevSched sorts your open tasks into quadrants using two deterministic rules: <strong style={{ color: 'var(--color-deep-100)' }}>Urgent</strong> means due within 3 days or overdue, and <strong style={{ color: 'var(--color-deep-100)' }}>Important</strong> means High or Critical priority. Completed and cancelled tasks are hidden.
+            <strong style={{ color: 'var(--color-deep-100)' }}>Eisenhower Method</strong> — DevSched sorts {user?.role === 'instructor' ? 'open tasks in the course sections you teach' : 'your open tasks'} into quadrants using two deterministic rules: <strong style={{ color: 'var(--color-deep-100)' }}>Urgent</strong> means due within 3 days or overdue, and <strong style={{ color: 'var(--color-deep-100)' }}>Important</strong> means High or Critical priority. Completed and cancelled tasks are hidden.
           </p>
           <SegmentedControl
             aria-label="Filter priority matrix by task context"

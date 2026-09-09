@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { UserCheck, BookOpen, Settings, Download, Search, Users as UsersIcon, ChevronUp, ChevronDown } from 'lucide-react'
+import { UserCheck, BookOpen, Settings, Download, Search, Users as UsersIcon, ChevronUp, ChevronDown, KeyRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card } from '@/components/base/card/card'
 import { Pill } from '@/components/base/badges/pill'
@@ -38,6 +38,7 @@ export default function UsersTab() {
   const [users, setUsers] = useState<ProfileRow[]>([])
   const [counts, setCounts] = useState({ students: 0, instructors: 0, admins: 0 })
   const [searchQuery, setSearchQuery] = useState('')
+  const [resettingUserId, setResettingUserId] = useState<string | null>(null)
 
   useEffect(() => {
     getAdminProfiles().then(data => setUsers(data as ProfileRow[])).catch(() => setUsers([]))
@@ -71,6 +72,15 @@ export default function UsersTab() {
     toast.success('Exported', { description: `${users.length} user records.` })
   }
 
+  async function sendPasswordReset(user: ProfileRow) {
+    if (!user.email) return
+    setResettingUserId(user.id)
+    const { error } = await supabase.auth.resetPasswordForEmail(user.email, { redirectTo: `${window.location.origin}/auth` })
+    setResettingUserId(null)
+    if (error) { toast.error('Password reset email was not sent', { description: error.message }); return }
+    toast.success('Password reset email sent', { description: `A reset link was sent to ${user.email}.` })
+  }
+
   const columns = useMemo<ColumnDef<ProfileRow>[]>(() => [
     {
       accessorKey: 'full_name',
@@ -97,7 +107,16 @@ export default function UsersTab() {
       accessorFn: (row) => departmentLabel(row) || '—',
       cell: ({ getValue }) => <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>{getValue<string>()}</span>,
     },
-  ], [])
+    {
+      id: 'actions',
+      header: 'Actions',
+      enableSorting: false,
+      cell: ({ row }) => {
+        const user = row.original
+        return <Button color="tertiary" size="sm" iconLeading={KeyRound} isLoading={resettingUserId === user.id} isDisabled={!user.email || resettingUserId !== null} onClick={() => void sendPasswordReset(user)} aria-label={`Send password reset email to ${'${user.full_name || user.email}'}`}>Reset password</Button>
+      },
+    },
+  ], [resettingUserId])
 
   const [sortState, setSortState] = useState<SortState>(null)
 

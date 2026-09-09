@@ -9,7 +9,7 @@ import DevSchedIcon from './DevSchedIcon'
 import BottomNav from './BottomNav'
 import { Dropdown } from './base/dropdown/dropdown'
 import { Button } from './base/buttons/button'
-import { AlertTriangle, Bell, Calendar, CalendarDays, LayoutDashboard, CheckSquare, Briefcase, BookOpen, BarChart3, Grid3X3, Settings, LogOut, Folder, HelpCircle, Info, Menu, Megaphone, Users, Shield, Upload, User } from 'lucide-react'
+import { AlertTriangle, Bell, Calendar, CalendarDays, LayoutDashboard, CheckSquare, Briefcase, BookOpen, BarChart3, Grid3X3, Settings, LogOut, Folder, HelpCircle, Info, Menu, Megaphone, Users, Shield, Upload, User, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { type Role, resolveNavTo, getCurrentTab } from './navConfig'
 
 // Navigation config, per role.
@@ -37,8 +37,8 @@ const INSTRUCTOR_LINKS = [
   { to: '/instructor-dashboard?tab=students', label: 'My Students', icon: Users },
   { to: '/calendar', label: 'Calendar', icon: CalendarDays },
   { to: '/instructor-dashboard?tab=schedule', label: 'Course Schedule', icon: Calendar },
+  { to: '/priority-matrix', label: 'Priority Matrix', icon: Grid3X3 },
 ]
-
 const ADMIN_LINKS = [
   { to: '/admin-dashboard?tab=calendar', label: 'Institutional Calendar', icon: CalendarDays },
   { to: '/admin-dashboard?tab=schedule', label: 'Class Schedules', icon: Upload },
@@ -114,7 +114,7 @@ function SidebarLink_({ to, label, icon: Icon, badge, search, currentPathname, o
       }}
     >
       <Icon size={18} className="flex-shrink-0" />
-      <span className="flex-grow-1 text-truncate">{label}</span>
+      <span className="sidebar-label flex-grow-1 text-truncate">{label}</span>
       {badge !== undefined && badge > 0 && (
         <span className="badge rounded-pill bg-white bg-opacity-25 text-white">{badge}</span>
       )}
@@ -136,7 +136,7 @@ interface SidebarSectionProps {
 function SidebarSection_({ title, links, search, currentPathname, onClick, currentTab }: SidebarSectionProps) {
   return (
     <div className="mb-4">
-      <div className="label-eyebrow px-3 mb-2" style={{ color: 'rgba(255,255,255,0.42)' }}>{title}</div>
+      <div className="sidebar-section-label label-eyebrow px-3 mb-2" style={{ color: 'rgba(255,255,255,0.42)' }}>{title}</div>
       {links.map((link) => (
         <SidebarLink key={link.to} {...link} search={search} currentPathname={currentPathname} currentTab={currentTab} onClick={onClick} />
       ))}
@@ -261,6 +261,7 @@ export default function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [sidebarRendered, setSidebarRendered] = useState(false)
   const [sidebarVisible, setSidebarVisible] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem('devsched-sidebar-collapsed') === 'true')
   const [taskCount, setTaskCount] = useState(0)
   const [signingOut, setSigningOut] = useState(false)
   const [studentSection, setStudentSection] = useState<CourseSection | null>(null)
@@ -400,6 +401,7 @@ export default function Layout() {
     offcanvasRef.current?.focus()
   }, [sidebarOpen, sidebarRendered])
 
+  useEffect(() => { localStorage.setItem('devsched-sidebar-collapsed', String(sidebarCollapsed)) }, [sidebarCollapsed])
   const role: Role = (user?.role as Role) || 'student'
   const currentTab = getCurrentTab(location.pathname, location.search)
 
@@ -497,9 +499,17 @@ export default function Layout() {
         </div>
       </nav>
 
+      <style>{`
+        .sidebar-desktop { transition: width 180ms ease; }
+        .sidebar-desktop-collapsed .sidebar-label, .sidebar-desktop-collapsed .sidebar-section-label, .sidebar-desktop-collapsed .badge { display: none; }
+        .sidebar-desktop-collapsed .sidebar-row { justify-content: center; padding-left: .5rem !important; padding-right: .5rem !important; }
+        @media (prefers-reduced-motion: reduce) { .sidebar-desktop { transition: none; } }
+      `}</style>
       <div className="d-flex flex-grow-1 overflow-hidden" style={{ marginTop: 56 }}>
-        {/* Desktop sidebar — fixed width, always shows icon+label (no hover/collapse complexity) */}
-        <aside aria-label="Primary navigation" className="d-none d-md-flex flex-column bg-dark overflow-y-auto flex-shrink-0 pt-3 pb-2 px-2" style={{ width: 236 }}>
+        <aside aria-label="Primary navigation" className={`d-none d-md-flex flex-column bg-dark overflow-y-auto flex-shrink-0 pt-3 pb-2 px-2 sidebar-desktop ${sidebarCollapsed ? 'sidebar-desktop-collapsed' : ''}`} style={{ width: sidebarCollapsed ? 68 : 236 }}>
+          <button type="button" className="btn btn-link text-white-50 p-2 align-self-end mb-2" onClick={() => setSidebarCollapsed(value => !value)} aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
+            {sidebarCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+          </button>
           {navSections()}
         </aside>
 
