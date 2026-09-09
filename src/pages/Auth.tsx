@@ -212,9 +212,38 @@ export default function Auth() {
         .auth-mode-card {
           height: clamp(28rem, calc(100vh - 6rem), 44rem);
           height: clamp(28rem, calc(100dvh - 6rem), 44rem);
+          overflow-x: hidden;
           overflow-y: auto;
           overscroll-behavior: contain;
           scrollbar-gutter: stable;
+          scrollbar-width: thin;
+          scrollbar-color: color-mix(in srgb, var(--color-deep-400) 44%, transparent) transparent;
+        }
+        .auth-mode-card:hover,
+        .auth-mode-card:focus-visible {
+          scrollbar-color: color-mix(in srgb, var(--color-deep-400) 72%, transparent) transparent;
+        }
+        .auth-mode-card::-webkit-scrollbar {
+          width: 7px;
+        }
+        .auth-mode-card::-webkit-scrollbar-track,
+        .auth-mode-card::-webkit-scrollbar-corner {
+          background: transparent;
+        }
+        .auth-mode-card::-webkit-scrollbar-thumb {
+          min-height: 2.5rem;
+          border: 1px solid transparent;
+          border-radius: 9999px;
+          background: color-mix(in srgb, var(--color-deep-400) 44%, transparent);
+          background-clip: content-box;
+          transition: background-color .15s ease;
+        }
+        .auth-mode-card:hover::-webkit-scrollbar-thumb,
+        .auth-mode-card:focus-visible::-webkit-scrollbar-thumb {
+          background-color: color-mix(in srgb, var(--color-deep-400) 72%, transparent);
+        }
+        .auth-mode-card::-webkit-scrollbar-button {
+          display: none;
         }
         .auth-mode-card:focus-visible {
           outline: 2px solid var(--color-accent);
