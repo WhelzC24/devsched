@@ -28,6 +28,7 @@ const PriorityMatrix = lazy(() => import('./pages/PriorityMatrix'))
 const Resources = lazy(() => import('./pages/Resources'))
 const Preferences = lazy(() => import('./pages/Preferences'))
 const Help = lazy(() => import('./pages/Help'))
+const About = lazy(() => import('./pages/About'))
 const InstructorDashboard = lazy(() => import('./pages/InstructorDashboard'))
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
 const Progress = lazy(() => import('./pages/Progress'))
@@ -148,6 +149,7 @@ export default function App() {
           <Route path="resources" element={<LazyPage component={Resources} skeleton={<DashboardSkeleton />} surface="Resources" />} />
           <Route path="preferences" element={<LazyPage component={Preferences} skeleton={<DashboardSkeleton />} surface="Preferences" />} />
           <Route path="help" element={<LazyPage component={Help} skeleton={<DashboardSkeleton />} surface="Help" />} />
+          <Route path="about" element={<LazyPage component={About} skeleton={<DashboardSkeleton />} surface="About DevSched" />} />
           <Route path="profile" element={<LazyPage component={Profile} skeleton={<DashboardSkeleton />} surface="your Profile" />} />
           <Route path="instructor-dashboard" element={
             <ProtectedRoute roles={['instructor', 'admin']}>

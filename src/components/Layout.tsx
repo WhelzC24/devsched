@@ -9,7 +9,7 @@ import DevSchedIcon from './DevSchedIcon'
 import BottomNav from './BottomNav'
 import { Dropdown } from './base/dropdown/dropdown'
 import { Button } from './base/buttons/button'
-import { AlertTriangle, Bell, Calendar, CalendarDays, LayoutDashboard, CheckSquare, Briefcase, BookOpen, BarChart3, Grid3X3, Settings, LogOut, Folder, HelpCircle, Menu, Megaphone, Users, Shield, Upload, User } from 'lucide-react'
+import { AlertTriangle, Bell, Calendar, CalendarDays, LayoutDashboard, CheckSquare, Briefcase, BookOpen, BarChart3, Grid3X3, Settings, LogOut, Folder, HelpCircle, Info, Menu, Megaphone, Users, Shield, Upload, User } from 'lucide-react'
 import { type Role, resolveNavTo, getCurrentTab } from './navConfig'
 
 // Navigation config, per role.
@@ -224,12 +224,14 @@ function ProfileMenu({ displayName, roleSubtitle, initials, avatarUrl, email, on
             if (key === 'profile') onNavigate('/profile')
             else if (key === 'preferences') onNavigate('/preferences')
             else if (key === 'help') onNavigate('/help')
+            else if (key === 'about') onNavigate('/about')
             else if (key === 'signout') onSignOut()
           }}
         >
           <Dropdown.Item id="profile" icon={User}>Profile</Dropdown.Item>
           <Dropdown.Item id="preferences" icon={Settings}>Preferences</Dropdown.Item>
           <Dropdown.Item id="help" icon={HelpCircle}>Help</Dropdown.Item>
+          <Dropdown.Item id="about" icon={Info}>About</Dropdown.Item>
           <Dropdown.Separator />
           <Dropdown.Item id="signout" icon={LogOut} isDisabled={signingOut}>Sign out</Dropdown.Item>
         </Dropdown.Menu>
@@ -417,6 +419,7 @@ export default function Layout() {
     '/profile': { title: 'Profile', subtitle: 'Account settings' },
     '/preferences': { title: 'Preferences', subtitle: 'Customize your DevSched experience' },
     '/help': { title: 'Help & FAQ', subtitle: 'Common questions and how-to guides' },
+    '/about': { title: 'About DevSched', subtitle: 'Project and thesis information' },
   }
 
   const currentPage = location.pathname.startsWith('/projects/')
@@ -579,9 +582,9 @@ export default function Layout() {
             )}
             <Outlet />
             <footer className="mt-5 pt-3" style={{ borderTop: '1px solid var(--color-border-cream)' }}>
-              <p className="label-eyebrow text-center mb-0">
+              <NavLink to="/about" className="label-eyebrow d-block text-center text-decoration-none">
                 BISU Calape Campus · BSCS Thesis 2025–2026 · Laniba &amp; Magallen
-              </p>
+              </NavLink>
             </footer>
             {/* Clearance for the fixed mobile bottom nav; at md+ the nav isn't rendered, so neither is this. */}
             <div className="d-md-none" aria-hidden="true" style={{ height: 'calc(4.5rem + env(safe-area-inset-bottom))' }} />
