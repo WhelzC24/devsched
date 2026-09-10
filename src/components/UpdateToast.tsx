@@ -23,7 +23,11 @@ export default function UpdateToast() {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
   } = useRegisterSW({
-    onNeedReload: reloadPage,
+    // An OAuth return can attach this page to an already-active service worker.
+    // vite-plugin-pwa treats that controller change as external and otherwise
+    // reloads the page. Keep the prompt-driven Reload action below as the sole
+    // point where an update is allowed to interrupt the user.
+    onNeedReload: () => undefined,
     onRegisteredSW(_url, registration) {
       // Poll for a new service worker roughly hourly so long-lived tabs still learn about updates.
       if (!registration) return
