@@ -28,6 +28,8 @@ import { taskContextLabel } from './taskContext'
 import { toast } from 'sonner'
 import { KanbanSkeleton } from '../components/Skeleton'
 import { canDragTask } from '../lib/taskDragPermission'
+import { PageLayout } from '../components/PageLayout'
+import { PageSidebar } from '../components/PageSidebar'
 
 
 const COLUMNS = [
@@ -235,39 +237,41 @@ export default function Tasks() {
   }
 
   return (
-    <div>
-      {/* Header with filters */}
-      <div className="d-flex flex-column flex-xl-row align-items-stretch align-items-xl-center justify-content-between gap-3 mb-5">
-        <div className="w-100" style={{ maxWidth: 448 }}>
-          <Input
-            ref={searchRef}
-            icon={Search}
-            placeholder="Search tasks..."
-            aria-label="Search tasks"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-100"
-          />
-        </div>
-        <div className="d-flex w-100 w-xl-auto flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2">
-          <SegmentedControl
-            aria-label="Filter tasks by context"
-            options={contextFilterOptions}
-            value={filterContext ?? 'all'}
-            onChange={(id) => setFilterContext(id === 'all' ? null : String(id))}
-          />
-          <Button
-            color="primary"
-            size="md"
-            iconLeading={Plus}
-            onClick={() => { setShowForm(true); setFormError(null) }}
-            aria-label="Add new task"
-            className="justify-content-center flex-shrink-0"
-          >
-            Add Task
-          </Button>
-        </div>
-      </div>
+    <PageLayout
+      sidebar={
+        <PageSidebar title="Task tools">
+          <div className="d-flex flex-column gap-3">
+            <Card>
+              <p className="label-eyebrow mb-2">Find tasks</p>
+              <Input
+                ref={searchRef}
+                icon={Search}
+                placeholder="Search tasks..."
+                aria-label="Search tasks"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-100"
+              />
+            </Card>
+            <Card>
+              <p className="label-eyebrow mb-2">Task context</p>
+              <SegmentedControl
+                aria-label="Filter tasks by context"
+                options={contextFilterOptions}
+                value={filterContext ?? 'all'}
+                onChange={(id) => setFilterContext(id === 'all' ? null : String(id))}
+              />
+            </Card>
+            <Card>
+              <p className="label-eyebrow mb-2">Visible tasks</p>
+              <p className="mb-3 fw-semibold" style={{ fontSize: '14px', color: 'var(--color-deep-100)' }}>{filteredTasks.length}</p>
+              <Button color="primary" size="md" iconLeading={Plus} onClick={() => { setShowForm(true); setFormError(null) }} className="w-100 justify-content-center">Add Task</Button>
+            </Card>
+          </div>
+        </PageSidebar>
+      }
+    >
+      <div>
 
       {/* Create Task Modal */}
       <Modal isOpen={showForm} onClose={() => setShowForm(false)} maxWidth={512} ariaLabelledBy="new-task-modal-title">
@@ -436,6 +440,7 @@ export default function Tasks() {
         </DragOverlay>
       </DndContext>
       )}
-    </div>
+      </div>
+    </PageLayout>
   )
 }

@@ -12,6 +12,9 @@ import { supabase } from '../lib/supabase'
 import TabTransition from '../components/TabTransition'
 import { useState, useEffect, useRef } from 'react'
 import { toast } from 'sonner'
+import { Card } from '@/components/base/card/card'
+import { PageLayout } from '../components/PageLayout'
+import { PageSidebar } from '../components/PageSidebar'
 
 type LiveEvent = {
   id: string
@@ -181,48 +184,46 @@ export default function AdminDashboard() {
     { id: 'audit', label: 'Audit Log', icon: Shield },
   ]
 
-  return (
-    <div className="d-flex flex-column gap-5">
-      {/* Top bar */}
-      <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-        <div className="d-flex align-items-center gap-2">
-          {(() => {
-            const current = tabs.find(t => t.id === tab)
-            if (!current) return null
-            const Icon = current.icon
-            return (
-              <>
-                <Icon size={20} className="text-success" aria-hidden="true" />
-                <h2 className="fs-5 fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>{current.label}</h2>
-              </>
-            )
-          })()}
-        </div>
-      </div>
+  const currentTab = tabs.find((item) => item.id === tab)
 
-      {/* Tab content */}
-      <TabTransition tabKey={tab}>
-        {tab === 'calendar' && <CalendarTab />}
-        {tab === 'schedule' && (
-          <ScheduleTab
-            uploadDrag={uploadDrag}
-            setUploadDrag={setUploadDrag}
-            fileInputRef={fileInputRef}
-            onFileSelected={handleFileSelected}
-            onFileDropped={importScheduleFile}
-            onDownloadTemplate={handleDownloadTemplate}
-            importing={importing}
-            importResult={importResult}
-            recentEvents={liveEvents}
-          />
-        )}
-        {tab === 'announcements' && <AnnouncementsTab />}
-        {tab === 'courses' && <CoursesOversightTab />}
-        {tab === 'projects' && <ProjectsOversightTab />}
-        {tab === 'overview' && <OverviewTab switchTab={switchTab} />}
-        {tab === 'users' && <UsersTab />}
-        {tab === 'audit' && <AuditLogsTab />}
-      </TabTransition>
-    </div>
+  return (
+    <PageLayout
+      sidebar={
+        <PageSidebar title="Administrative tools">
+          <div className="d-flex flex-column gap-3">
+            <Card>
+              <p className="label-eyebrow mb-2">Active workspace</p>
+              <p className="mb-0 fw-semibold" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>{currentTab?.label ?? 'Administration'}</p>
+            </Card>
+            <Card>
+              <p className="label-eyebrow mb-2">Institutional events</p>
+              <p className="mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-300)' }}>{liveEvents.length} recent event{liveEvents.length === 1 ? '' : 's'}</p>
+            </Card>
+          </div>
+        </PageSidebar>
+      }
+    >
+      <div className="d-flex flex-column gap-5">
+        <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+          <div className="d-flex align-items-center gap-2">
+            {(() => {
+              if (!currentTab) return null
+              const Icon = currentTab.icon
+              return <><Icon size={20} className="text-success" aria-hidden="true" /><h2 className="fs-5 fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>{currentTab.label}</h2></>
+            })()}
+          </div>
+        </div>
+        <TabTransition tabKey={tab}>
+          {tab === 'calendar' && <CalendarTab />}
+          {tab === 'schedule' && <ScheduleTab uploadDrag={uploadDrag} setUploadDrag={setUploadDrag} fileInputRef={fileInputRef} onFileSelected={handleFileSelected} onFileDropped={importScheduleFile} onDownloadTemplate={handleDownloadTemplate} importing={importing} importResult={importResult} recentEvents={liveEvents} />}
+          {tab === 'announcements' && <AnnouncementsTab />}
+          {tab === 'courses' && <CoursesOversightTab />}
+          {tab === 'projects' && <ProjectsOversightTab />}
+          {tab === 'overview' && <OverviewTab switchTab={switchTab} />}
+          {tab === 'users' && <UsersTab />}
+          {tab === 'audit' && <AuditLogsTab />}
+        </TabTransition>
+      </div>
+    </PageLayout>
   )
 }

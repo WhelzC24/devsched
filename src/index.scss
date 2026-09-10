@@ -748,3 +748,61 @@ body {
     align-items: stretch !important;
   }
 }
+
+
+// ── Page context sidebar ──────────────────────────────────────────────
+// The contextual column reserves its own content-sized space. The global rail is
+// absolutely positioned by Layout and therefore expands over this column only.
+.page-context-layout {
+  display: grid;
+  grid-template-columns: fit-content(min(22rem, 35vw)) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.page-context-sidebar {
+  width: max-content;
+  max-width: min(22rem, 35vw);
+  min-width: 12rem;
+  align-self: start;
+  border: 1px solid var(--color-border-cream);
+  border-radius: var(--bs-border-radius);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.page-sidebar-header {
+  padding: .75rem 1rem;
+  border-bottom: 1px solid var(--color-border-cream);
+  color: var(--color-deep-400);
+}
+
+.page-sidebar-content {
+  padding: .75rem;
+}
+
+.page-sidebar-content > .d-flex {
+  gap: .75rem !important;
+}
+
+.page-context-main {
+  min-width: 0;
+}
+
+@media (max-width: 767.98px) {
+  .page-context-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .page-context-sidebar,
+  .page-context-main {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .page-context-sidebar {
+    order: -1;
+  }
+}

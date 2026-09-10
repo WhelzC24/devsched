@@ -10,6 +10,8 @@ import { Pill } from '@/components/base/badges/pill'
 import { Button } from '@/components/base/buttons/button'
 import { SegmentedControl } from '@/components/application/tabs/segmented-control'
 import { cx } from '@/utils/cx'
+import { PageLayout } from '../components/PageLayout'
+import { PageSidebar } from '../components/PageSidebar'
 
 const TABS = ['All', 'Deadlines', 'Collaborative', 'System', 'Institutional', 'Read'] as const
 type Tab = typeof TABS[number]
@@ -45,23 +47,24 @@ export default function Notifications() {
   const unread = notifications.filter(n => !n.read)
 
   return (
-    <div className="d-flex flex-column gap-4">
-      {/* The page title and unread count are rendered once by the app shell header (Layout.tsx). */}
-      {unread.length > 0 && (
-        <div className="d-flex justify-content-end">
-          <Button size="sm" color="tertiary" iconLeading={CheckCheck} onClick={markAllRead} aria-label="Mark all notifications as read">
-            Mark All Read
-          </Button>
-        </div>
-      )}
-
-      {/* Filter tabs */}
-      <SegmentedControl
-        options={TABS.map(t => ({ id: t, label: t }))}
-        value={tab}
-        onChange={(id) => setTab(id as Tab)}
-      />
-
+    <PageLayout
+      sidebar={
+        <PageSidebar title="Notification tools">
+          <div className="d-flex flex-column gap-3">
+            <Card>
+              <p className="label-eyebrow mb-2">Inbox</p>
+              <p className="mb-3" style={{ fontSize: '12px', color: 'var(--color-deep-300)' }}>{unread.length} unread notification{unread.length === 1 ? '' : 's'}</p>
+              {unread.length > 0 && <Button size="sm" color="tertiary" iconLeading={CheckCheck} onClick={markAllRead} className="w-100 justify-content-center">Mark All Read</Button>}
+            </Card>
+            <Card>
+              <p className="label-eyebrow mb-2">Category</p>
+              <SegmentedControl options={TABS.map(t => ({ id: t, label: t }))} value={tab} onChange={(id) => setTab(id as Tab)} aria-label="Filter notifications" />
+            </Card>
+          </div>
+        </PageSidebar>
+      }
+    >
+      <div>
       {/* Notification list */}
       <TabTransition tabKey={tab}>
       {loading ? (
@@ -129,6 +132,7 @@ export default function Notifications() {
         </div>
       )}
       </TabTransition>
-    </div>
+      </div>
+    </PageLayout>
   )
 }

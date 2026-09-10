@@ -1,13 +1,11 @@
 import { useMemo, useState } from 'react'
 import {
-  Zap,
   BarChart3,
   Clock,
   Info,
   CheckCircle2,
   AlertCircle,
   Circle,
-  Square,
   ArrowUp,
 } from 'lucide-react'
 import useTasks from '../hooks/useTasks'
@@ -18,6 +16,8 @@ import { Pill } from '../components/base/badges/pill'
 import { SegmentedControl } from '../components/application/tabs/segmented-control'
 import { taskContextLabel } from './taskContext'
 import { Skeleton } from '../components/Skeleton'
+import { PageSidebar } from '../components/PageSidebar'
+import { PageLayout } from '../components/PageLayout'
 
 type QuadrantKey = 'q1' | 'q2' | 'q3' | 'q4'
 
@@ -197,132 +197,80 @@ export default function PriorityMatrix() {
   }, [filteredTasks])
 
   return (
-    <div className="d-flex flex-column gap-4">
-      <div className="d-flex align-items-center justify-content-between gap-3">
-        <div className="d-flex align-items-center gap-2" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>
-          <Zap size={12} className="text-warning" />
-          {loading ? 'Analyzing tasks…' : `${filteredTasks.length} tasks analyzed`}
-        </div>
-      </div>
-
-      {/* Info banner — single concise explanation */}
-      <Card className="d-flex align-items-start gap-3">
-        <div className="d-flex flex-shrink-0 align-items-center justify-content-center rounded-3 bg-primary-subtle text-primary-emphasis" style={{ width: 32, height: 32 }}>
-          <Info size={16} />
-        </div>
-        <div className="flex-grow-1">
-          <p className="mb-0" style={{ fontSize: '12px', lineHeight: 1.6, color: 'var(--color-deep-300)' }}>
-            <strong style={{ color: 'var(--color-deep-100)' }}>Eisenhower Method</strong> — DevSched sorts {user?.role === 'instructor' ? 'open tasks in the course sections you teach' : 'your open tasks'} into quadrants using two deterministic rules: <strong style={{ color: 'var(--color-deep-100)' }}>Urgent</strong> means due within 3 days or overdue, and <strong style={{ color: 'var(--color-deep-100)' }}>Important</strong> means High or Critical priority. Completed and cancelled tasks are hidden.
-          </p>
-          <SegmentedControl
-            aria-label="Filter priority matrix by task context"
-            options={filterContexts.map((filter) => ({ id: filter, label: filter }))}
-            value={activeFilter}
-            onChange={(id) => setActiveFilter(String(id))}
-            className="mt-3"
-          />
-        </div>
-      </Card>
-
-      <div className="row gy-4 gx-4">
-        <div className="col-12 col-md-8">
+    <PageLayout
+      sidebar={
+        <PageSidebar title="Priority Matrix">
           <div className="d-flex flex-column gap-3">
-            <div className="d-flex gap-2">
-              <div className="d-none d-sm-flex align-items-center">
-                <span className="fw-semibold text-uppercase" style={{ fontSize: '10px', letterSpacing: '0.12em', color: 'var(--color-deep-400)', writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>
-                  URGENT ↑
-                </span>
-              </div>
-              <div className="row row-cols-1 row-cols-sm-2 g-3 flex-grow-1">
-                {loading ? (
-                  quadrantDefs.map((def) => (
-                    <div className="col" key={def.key}><QuadrantSkeleton def={def} /></div>
-                  ))
-                ) : (
-                  <>
-                    <div className="col"><Quadrant def={quadrantDefs[0]} tasks={tasksByQuadrant.q1} /></div>
-                    <div className="col"><Quadrant def={quadrantDefs[1]} tasks={tasksByQuadrant.q2} /></div>
-                    <div className="col"><Quadrant def={quadrantDefs[2]} tasks={tasksByQuadrant.q3} /></div>
-                    <div className="col"><Quadrant def={quadrantDefs[3]} tasks={tasksByQuadrant.q4} /></div>
-                  </>
-                )}
-              </div>
-            </div>
+            <Card>
+              <p className="label-eyebrow mb-2">Task context</p>
+              <p className="mb-3" style={{ fontSize: '12px', color: 'var(--color-deep-300)' }}>
+                {loading ? 'Analyzing tasks…' : `${filteredTasks.length} tasks analyzed`}
+              </p>
+              <SegmentedControl
+                aria-label="Filter priority matrix by task context"
+                options={filterContexts.map((filter) => ({ id: filter, label: filter }))}
+                value={activeFilter}
+                onChange={(id) => setActiveFilter(String(id))}
+              />
+            </Card>
 
-            <div className="row g-3 pt-1">
-              <div className="col-6 d-flex align-items-center gap-3">
-                <span className="fw-semibold text-uppercase text-nowrap" style={{ fontSize: '10px', letterSpacing: '0.12em', color: 'var(--color-deep-400)' }}>
-                  LESS IMPORTANT
-                </span>
-                <div className="flex-grow-1" style={{ height: 1, background: 'linear-gradient(to right, color-mix(in srgb, var(--color-border-warm) 60%, transparent), transparent)' }} />
+            <Card>
+              <p className="label-eyebrow mb-3">Quadrant totals</p>
+              <div className="d-flex flex-column gap-2">
+                {quadrantDefs.map((def) => (
+                  <div key={def.key} className="d-flex align-items-center justify-content-between gap-3">
+                    <span className="d-flex align-items-center gap-2" style={{ fontSize: '12px', color: 'var(--color-deep-200)' }}>
+                      <span className="d-flex rounded-circle" style={{ width: 10, height: 10, backgroundColor: def.dotColor }} />
+                      {def.label}
+                    </span>
+                    <Pill size="sm" color="neutral">{tasksByQuadrant[def.key].length}</Pill>
+                  </div>
+                ))}
               </div>
-              <div className="col-6 d-flex align-items-center gap-3">
-                <div className="flex-grow-1" style={{ height: 1, background: 'linear-gradient(to left, color-mix(in srgb, var(--color-border-warm) 60%, transparent), transparent)' }} />
-                <span className="fw-semibold text-uppercase text-nowrap" style={{ fontSize: '10px', letterSpacing: '0.12em', color: 'var(--color-deep-400)' }}>
-                  MORE IMPORTANT →
-                </span>
+            </Card>
+
+            <Card>
+              <h3 className="mb-3 d-flex align-items-center gap-2 fw-bold text-uppercase" style={{ fontSize: '11px', letterSpacing: '0.08em', color: 'var(--color-deep-100)' }}>
+                <Info size={14} style={{ color: 'var(--color-deep-400)' }} />
+                How sorting works
+              </h3>
+              <div className="d-flex flex-column gap-2">
+                <div className="d-flex align-items-center gap-3 rounded-3 p-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 50%, transparent)' }}>
+                  <Clock size={16} className="flex-shrink-0 text-danger" />
+                  <div><div className="fw-medium" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>Urgent</div><div style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>Due within 3 days or overdue</div></div>
+                </div>
+                <div className="d-flex align-items-center gap-3 rounded-3 p-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 50%, transparent)' }}>
+                  <BarChart3 size={16} className="flex-shrink-0 text-primary-emphasis" />
+                  <div><div className="fw-medium" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>Important</div><div style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>High or Critical priority</div></div>
+                </div>
               </div>
-            </div>
-            <div className="d-flex justify-content-center">
-              <span className="fw-semibold text-uppercase" style={{ fontSize: '10px', letterSpacing: '0.12em', color: 'var(--color-deep-400)' }}>
-                IMPORTANCE →
-              </span>
-            </div>
+              <p className="mb-0 mt-3" style={{ fontSize: '11px', lineHeight: 1.5, color: 'var(--color-deep-400)' }}>
+                {user?.role === 'instructor' ? 'Open tasks in the course sections you teach.' : 'Completed and cancelled tasks are hidden.'}
+              </p>
+            </Card>
+          </div>
+        </PageSidebar>
+      }
+    >
+      <div className="d-flex flex-column gap-3">
+        <div className="d-flex gap-2">
+          <div className="d-none d-sm-flex align-items-center">
+            <span className="fw-semibold text-uppercase" style={{ fontSize: '10px', letterSpacing: '0.12em', color: 'var(--color-deep-400)', writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>URGENT ↑</span>
+          </div>
+          <div className="row row-cols-1 row-cols-sm-2 g-3 flex-grow-1">
+            {loading ? quadrantDefs.map((def) => <div className="col" key={def.key}><QuadrantSkeleton def={def} /></div>) : (
+              <>
+                {quadrantDefs.map((def) => <div className="col" key={def.key}><Quadrant def={def} tasks={tasksByQuadrant[def.key]} /></div>)}
+              </>
+            )}
           </div>
         </div>
-
-        <aside className="col-12 col-md-4 d-flex flex-column gap-4">
-          <Card>
-            <h3 className="mb-3 d-flex align-items-center gap-2 fw-bold text-uppercase" style={{ fontSize: '11px', letterSpacing: '0.08em', color: 'var(--color-deep-100)' }}>
-              <Info size={14} style={{ color: 'var(--color-deep-400)' }} />
-              How Sorting Works
-            </h3>
-            <div className="d-flex flex-column gap-2">
-              <div className="d-flex align-items-center gap-3 rounded-3 p-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 50%, transparent)' }}>
-                <Clock size={16} className="flex-shrink-0 text-danger" />
-                <div>
-                  <div className="fw-medium" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>Urgent</div>
-                  <div style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>Due within 3 days or overdue</div>
-                </div>
-              </div>
-              <div className="d-flex align-items-center gap-3 rounded-3 p-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 50%, transparent)' }}>
-                <BarChart3 size={16} className="flex-shrink-0 text-primary-emphasis" />
-                <div>
-                  <div className="fw-medium" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>Important</div>
-                  <div style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>High or Critical priority</div>
-                </div>
-              </div>
-              <div className="d-flex align-items-center gap-3 rounded-3 p-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 50%, transparent)' }}>
-                <CheckCircle2 size={16} className="flex-shrink-0 text-success-emphasis" />
-                <div>
-                  <div className="fw-medium" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>Hidden</div>
-                  <div style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>Completed and cancelled tasks</div>
-                </div>
-              </div>
-            </div>
-          </Card>
-
-          <Card>
-            <h3 className="mb-3 d-flex align-items-center gap-2 fw-bold text-uppercase" style={{ fontSize: '11px', letterSpacing: '0.08em', color: 'var(--color-deep-100)' }}>
-              <Square size={14} style={{ color: 'var(--color-deep-400)' }} />
-              Legend
-            </h3>
-            <div className="d-flex flex-column gap-2">
-              {quadrantDefs.map((def) => (
-                <div key={def.key} className="d-flex align-items-center gap-3">
-                  <span className="d-flex rounded-2" style={{ width: 12, height: 12, backgroundColor: def.dotColor }} />
-                  <div>
-                    <div className="fw-medium" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>
-                      {def.key.replace('q', 'Q')} – {def.label}
-                    </div>
-                    <div style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{def.legend}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Card>
-        </aside>
+        <div className="row g-3 pt-1">
+          <div className="col-6 d-flex align-items-center gap-3"><span className="fw-semibold text-uppercase text-nowrap" style={{ fontSize: '10px', letterSpacing: '0.12em', color: 'var(--color-deep-400)' }}>LESS IMPORTANT</span><div className="flex-grow-1" style={{ height: 1, background: 'linear-gradient(to right, color-mix(in srgb, var(--color-border-warm) 60%, transparent), transparent)' }} /></div>
+          <div className="col-6 d-flex align-items-center gap-3"><div className="flex-grow-1" style={{ height: 1, background: 'linear-gradient(to left, color-mix(in srgb, var(--color-border-warm) 60%, transparent), transparent)' }} /><span className="fw-semibold text-uppercase text-nowrap" style={{ fontSize: '10px', letterSpacing: '0.12em', color: 'var(--color-deep-400)' }}>MORE IMPORTANT →</span></div>
+        </div>
+        <div className="d-flex justify-content-center"><span className="fw-semibold text-uppercase" style={{ fontSize: '10px', letterSpacing: '0.12em', color: 'var(--color-deep-400)' }}>IMPORTANCE →</span></div>
       </div>
-    </div>
+    </PageLayout>
   )
 }

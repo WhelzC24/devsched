@@ -11,6 +11,8 @@ import ScheduleTab from './instructor/ScheduleTab'
 import TabTransition from '../components/TabTransition'
 import { Card } from '@/components/base/card/card'
 import { Button } from '@/components/base/buttons/button'
+import { PageLayout } from '../components/PageLayout'
+import { PageSidebar } from '../components/PageSidebar'
 
 function CourseScopedWorkNotice() {
   const navigate = useNavigate()
@@ -85,7 +87,24 @@ export default function InstructorDashboard() {
   ]
 
   return (
-    <div className="d-flex flex-column gap-4">
+    <PageLayout
+      sidebar={
+        <PageSidebar title="Instructor dashboard tools">
+          <div className="d-flex flex-column gap-3">
+            <Card>
+              <p className="label-eyebrow mb-2">Teaching scope</p>
+              <p className="mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-300)' }}>{stats.sections} handled course section{stats.sections === 1 ? '' : 's'}</p>
+            </Card>
+            <Card>
+              <p className="label-eyebrow mb-3">Current totals</p>
+              <div className="d-flex flex-column gap-2">
+                {statCards.map((stat) => <div key={stat.label} className="d-flex justify-content-between gap-3" style={{ fontSize: '12px', color: 'var(--color-deep-300)' }}><span>{stat.label}</span><span className="fw-semibold" style={{ color: 'var(--color-deep-100)' }}>{stat.value}</span></div>)}
+              </div>
+            </Card>
+          </div>
+        </PageSidebar>
+      }
+    >
       <TabTransition tabKey={tab}>
         {tab === 'dashboard' && <DashboardTab stats={statCards} statsLoading={statsLoading} />}
         {tab === 'students' && <StudentsTab />}
@@ -93,6 +112,6 @@ export default function InstructorDashboard() {
         {tab === 'calendar' && <CalendarTab />}
         {tab === 'schedule' && <ScheduleTab />}
       </TabTransition>
-    </div>
+    </PageLayout>
   )
 }

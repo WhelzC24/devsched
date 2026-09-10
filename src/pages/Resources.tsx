@@ -8,6 +8,8 @@ import { Card } from '@/components/base/card/card'
 import { Pill, type PillColor } from '@/components/base/badges/pill'
 import { Button } from '@/components/base/buttons/button'
 import { Modal } from '@/components/base/modal/modal'
+import { PageLayout } from '../components/PageLayout'
+import { PageSidebar } from '../components/PageSidebar'
 
 interface UploadedFile {
   id: string
@@ -189,35 +191,27 @@ export default function Resources() {
   }
 
   return (
-    <div className="d-flex flex-column gap-4">
-      {/* Upload area — the page title/subtitle live in the app shell header (Layout.tsx) */}
-      <Card className="border-2 border-dashed text-center" style={{ borderColor: 'var(--color-border-warm)' }}>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".pdf,.doc,.docx,.txt,.zip,.csv,.json,.png,.jpg,.svg"
-          className="d-none"
-          onChange={handleUpload}
-        />
-        <button
-          onClick={() => fileInputRef.current?.click()}
-          disabled={uploading}
-          aria-label="Upload a resource file"
-          className="d-flex flex-column align-items-center gap-2 mx-auto btn btn-link text-decoration-none"
-          style={{ color: 'var(--color-deep-400)' }}
-        >
-          {uploading ? (
-            <Loader2 size={32} className="text-primary" style={{ animation: 'spinner-border 0.75s linear infinite' }} />
-          ) : (
-            <div className="d-flex align-items-center justify-content-center rounded-circle bg-primary-subtle" style={{ width: 56, height: 56 }}>
-              <Upload size={24} className="text-primary" />
-            </div>
-          )}
-          <span className="fw-semibold" style={{ fontSize: '14px', color: 'var(--color-deep-100)' }}>{uploading ? 'Uploading...' : 'Upload a file'}</span>
-          <span style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>PDF, Docs, ZIP, CSV, JSON, or images</span>
-          <span style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>Files are stored privately in your own space — only you can open them.</span>
-        </button>
-      </Card>
+    <PageLayout
+      sidebar={
+        <PageSidebar title="Resource tools">
+          <div className="d-flex flex-column gap-3">
+            <Card className="border-2 border-dashed text-center" style={{ borderColor: 'var(--color-border-warm)' }}>
+              <input ref={fileInputRef} type="file" accept=".pdf,.doc,.docx,.txt,.zip,.csv,.json,.png,.jpg,.svg" className="d-none" onChange={handleUpload} />
+              <button onClick={() => fileInputRef.current?.click()} disabled={uploading} aria-label="Upload a resource file" className="d-flex flex-column align-items-center gap-2 mx-auto btn btn-link text-decoration-none" style={{ color: 'var(--color-deep-400)' }}>
+                {uploading ? <Loader2 size={32} className="text-primary" style={{ animation: 'spinner-border 0.75s linear infinite' }} /> : <div className="d-flex align-items-center justify-content-center rounded-circle bg-primary-subtle" style={{ width: 56, height: 56 }}><Upload size={24} className="text-primary" /></div>}
+                <span className="fw-semibold" style={{ fontSize: '14px', color: 'var(--color-deep-100)' }}>{uploading ? 'Uploading...' : 'Upload a file'}</span>
+                <span style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>PDF, Docs, ZIP, CSV, JSON, or images</span>
+              </button>
+            </Card>
+            <Card>
+              <p className="label-eyebrow mb-2">Private library</p>
+              <p className="mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-300)' }}>{files.length} uploaded file{files.length === 1 ? '' : 's'}</p>
+            </Card>
+          </div>
+        </PageSidebar>
+      }
+    >
+      <div>
 
       {/* Uploaded files */}
       <div>
@@ -304,6 +298,7 @@ export default function Resources() {
           </Button>
         </div>
       </Modal>
-    </div>
+      </div>
+    </PageLayout>
   )
 }

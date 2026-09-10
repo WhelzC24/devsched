@@ -91,12 +91,18 @@ function SidebarLink_({ to, label, icon: Icon, badge, search, currentPathname, o
   const linkTab = to.includes('?') ? new URLSearchParams(to.split('?')[1]).get('tab') : null
 
   const handleClick = useCallback((e: React.MouseEvent<HTMLAnchorElement>) => {
+    // Keep keyboard focus in the rail so :focus-within exposes labels for
+    // keyboard navigation. Pointer activation should not pin it open after the
+    // pointer leaves: the destination is already visible in the main content.
+    const pointerActivation = e.detail !== 0
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) {
+      if (pointerActivation) e.currentTarget.blur()
       onClick?.()
       return
     }
     e.preventDefault()
     navigate(finalTo)
+    if (pointerActivation) e.currentTarget.blur()
     onClick?.()
   }, [navigate, finalTo, onClick])
 
@@ -110,7 +116,7 @@ function SidebarLink_({ to, label, icon: Icon, badge, search, currentPathname, o
         // leading rule, and the label at full weight. A filled pill made the
         // loudest element on the rail a navigation state rather than anything
         // about the user's work.
-        return `nav-link sidebar-row d-flex align-items-center gap-2 ps-3 pe-2 py-2 mb-1 ${displayActive ? 'active text-white fw-semibold' : 'text-white-50'}`
+        return `nav-link sidebar-menu-button sidebar-row d-flex align-items-center gap-2 ps-3 pe-2 py-2 mb-1 ${displayActive ? 'active text-white fw-semibold' : 'text-white-50'}`
       }}
     >
       <Icon size={18} className="flex-shrink-0" />
@@ -135,12 +141,16 @@ interface SidebarSectionProps {
 
 function SidebarSection_({ title, links, search, currentPathname, onClick, currentTab }: SidebarSectionProps) {
   return (
-    <div className="mb-4">
-      <div className="sidebar-section-label label-eyebrow px-3 mb-2" style={{ color: 'rgba(255,255,255,0.42)' }}>{title}</div>
-      {links.map((link) => (
-        <SidebarLink key={link.to} {...link} search={search} currentPathname={currentPathname} currentTab={currentTab} onClick={onClick} />
-      ))}
-    </div>
+    <section className="sidebar-group mb-4">
+      <div className="sidebar-group-label sidebar-section-label label-eyebrow px-3 mb-2" style={{ color: 'rgba(255,255,255,0.42)' }}>{title}</div>
+      <ul className="sidebar-menu list-unstyled mb-0">
+        {links.map((link) => (
+          <li key={link.to} className="sidebar-menu-item">
+            <SidebarLink {...link} search={search} currentPathname={currentPathname} currentTab={currentTab} onClick={onClick} />
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -368,13 +378,16 @@ export default function Layout() {
     queueMicrotask(() => setSidebarOpen(false))
   }, [location.pathname, location.search])
 
-  // Sync the offcanvas panel's mount/visibility with `sidebarOpen`, keeping it mounted
-  // briefly after close so the transform/opacity transitions have something to animate from.
+  // Keep the mobile panel mounted for the close transition. Opening renders the
+  // final state immediately: requestAnimationFrame never runs for a backgrounded
+  // tab, which otherwise left the backdrop active while the panel stayed offscreen.
   useEffect(() => {
     if (sidebarOpen) {
-      queueMicrotask(() => setSidebarRendered(true))
-      const frame = requestAnimationFrame(() => setSidebarVisible(true))
-      return () => cancelAnimationFrame(frame)
+      queueMicrotask(() => {
+        setSidebarRendered(true)
+        setSidebarVisible(true)
+      })
+      return
     }
     queueMicrotask(() => setSidebarVisible(false))
     const timer = setTimeout(() => setSidebarRendered(false), SIDEBAR_CLOSE_ANIMATION_MS)
@@ -498,16 +511,25 @@ export default function Layout() {
       </nav>
 
       <style>{`
-        .sidebar-desktop { width: 68px; transition: width 180ms ease; }
-        .sidebar-desktop:hover { width: 236px; }
+        .app-content-shell { margin-left: 68px; }
+        .sidebar-desktop { width: 68px; max-width: min(20rem, 40vw); z-index: 1030; transition: width 180ms ease; }
+        .sidebar-desktop:hover, .sidebar-desktop:focus-within { width: max-content; }
+        .sidebar-desktop .sidebar-label { flex-grow: 0 !important; flex-basis: 0; width: 0; overflow: hidden; }
         .sidebar-desktop .sidebar-label, .sidebar-desktop .sidebar-section-label, .sidebar-desktop .badge { opacity: 0; pointer-events: none; transition: opacity 120ms ease; }
-        .sidebar-desktop:hover .sidebar-label, .sidebar-desktop:hover .sidebar-section-label, .sidebar-desktop:hover .badge { opacity: 1; pointer-events: auto; }
-        .sidebar-desktop .sidebar-row { justify-content: center; padding-left: .5rem !important; padding-right: .5rem !important; }
-        .sidebar-desktop:hover .sidebar-row { justify-content: flex-start; padding-left: 1rem !important; padding-right: .5rem !important; }
+        .sidebar-desktop .badge { display: none; }
+        .sidebar-desktop:hover .sidebar-label, .sidebar-desktop:focus-within .sidebar-label { flex-grow: 1 !important; flex-basis: auto; width: auto; overflow: visible; }
+        .sidebar-desktop:hover .sidebar-label, .sidebar-desktop:focus-within .sidebar-label, .sidebar-desktop:hover .sidebar-section-label, .sidebar-desktop:focus-within .sidebar-section-label, .sidebar-desktop:hover .badge, .sidebar-desktop:focus-within .badge { opacity: 1; pointer-events: auto; }
+        .sidebar-desktop:hover .badge, .sidebar-desktop:focus-within .badge { display: inline-block; }
+        .sidebar-desktop .sidebar-row { gap: 0 !important; justify-content: center; padding-left: .5rem !important; padding-right: .5rem !important; }
+        .sidebar-desktop:hover .sidebar-row, .sidebar-desktop:focus-within .sidebar-row { gap: .5rem !important; justify-content: flex-start; padding-left: 1rem !important; padding-right: .5rem !important; }
+        .sidebar-menu-button { min-height: 2.25rem; border-radius: .375rem; transition: background-color 120ms ease, color 120ms ease; }
+        .sidebar-menu-button:hover { background-color: rgba(255,255,255,.08); color: white !important; }
+        .sidebar-menu-button.active { background-color: rgba(255,255,255,.13); box-shadow: inset 2px 0 0 var(--color-accent-light); }
+        @media (max-width: 767.98px) { .app-content-shell { margin-left: 0; } }
         @media (prefers-reduced-motion: reduce) { .sidebar-desktop, .sidebar-desktop .sidebar-label, .sidebar-desktop .sidebar-section-label, .sidebar-desktop .badge { transition: none; } }
       `}</style>
-      <div className="d-flex flex-grow-1 overflow-hidden" style={{ marginTop: 56 }}>
-        <aside aria-label="Primary navigation" className="d-none d-md-flex flex-column bg-dark overflow-y-auto flex-shrink-0 pt-3 pb-2 px-2 sidebar-desktop">
+      <div className="d-flex flex-grow-1 overflow-hidden position-relative" style={{ marginTop: 56 }}>
+        <aside aria-label="Primary navigation" className="d-none d-md-flex flex-column bg-dark overflow-x-hidden overflow-y-auto pt-3 pb-2 px-2 sidebar-desktop position-absolute top-0 start-0 h-100">
           {navSections()}
         </aside>
 
@@ -561,7 +583,7 @@ export default function Layout() {
         )}
 
         {/* Main content */}
-        <div className="d-flex flex-column flex-grow-1 overflow-auto">
+        <div className="app-content-shell d-flex flex-column flex-grow-1 overflow-auto">
           {/* Per-page header: title/subtitle — the single source of truth for the page heading. */}
           <header
             className="px-3 px-md-4 py-3"
