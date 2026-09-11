@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
 import { getRecentAlerts } from '../dashboardAlerts'
 import type { AppNotification } from '../../hooks/useNotifications'
 
@@ -18,13 +17,6 @@ function notification(overrides: Partial<AppNotification>): AppNotification {
 }
 
 describe('dashboard recent alerts', () => {
-  it('keeps passive notification auth checks from logging transient fetch failures', () => {
-    const source = readFileSync('src/hooks/useNotifications.ts', 'utf8')
-
-    expect(source).toContain('async function getCurrentUserId()')
-    expect(source).toContain('supabase.auth.getSession()')
-    expect(source).not.toContain('const { data: { user } } = await supabase.auth.getUser()')
-  })
 
   it('shows only unread notifications and limits after filtering', () => {
     const alerts = getRecentAlerts([

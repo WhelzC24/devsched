@@ -24,7 +24,7 @@ import {
 import type { DragEndEvent, DragStartEvent, DraggableAttributes, DraggableSyntheticListeners } from '@dnd-kit/core'
 import { useDragSensors, DRAG_TOUCH_STYLE } from '../hooks/useDragSensors'
 import type { Task, TaskStatus, TaskPriority } from '../hooks/useTasks'
-import { taskContextLabel } from './taskContext'
+import { taskContextLabel } from '../features/academic/taskContext'
 import { toast } from 'sonner'
 import { KanbanSkeleton } from '../components/Skeleton'
 import { canDragTask } from '../lib/taskDragPermission'

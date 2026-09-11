@@ -68,23 +68,29 @@ export default defineConfig([
     },
   },
   {
-    // Grandfathered: these 25 files predate the boundary above and are exempt so the rule
-    // can land as an error rather than warning noise, which the codebase has learned to
-    // ignore. This list is a to-do, and it may only ever shrink — delete an entry when you
-    // lift that file's queries out, and never add one. New files get no exemption.
+    // Feature implementations never depend on route adapters. Keep feature screens under
+    // 350 lines when their state/data and view regions cannot be described as one concern.
+    files: ['src/features/**/*.{ts,tsx}', 'src/components/**/*.{ts,tsx}', 'src/hooks/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [{
+          group: ['../pages/**', '../../pages/**', '../../../pages/**', '@/pages/**'],
+          message: 'Features, components, and hooks must not import route adapters. Move reusable behavior into a feature or lib module instead.',
+        }],
+      }],
+    },
+  },
+  {
+    // Existing page implementations that still mix presentation and data access. This list
+    // may only shrink; delete an entry when its queries move into a feature-owned module.
     files: [
-      'src/components/AcademicCalendar.tsx',
-      'src/components/Layout.tsx',
       'src/pages/AdminDashboard.tsx',
-      'src/pages/Auth.tsx',
-      'src/pages/CourseWorkspace.tsx',
       'src/pages/Courses.tsx',
       'src/pages/Dashboard.tsx',
       'src/pages/ForgotPassword.tsx',
       'src/pages/InstructorDashboard.tsx',
       'src/pages/Profile.tsx',
       'src/pages/Progress.tsx',
-      'src/pages/ProjectWorkspace.tsx',
       'src/pages/Projects.tsx',
       'src/pages/Resources.tsx',
       'src/pages/admin/AuditLogsTab.tsx',

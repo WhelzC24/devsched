@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Toaster } from 'sonner'
-import Layout from './components/Layout'
+import Layout from './features/app-shell/AppShell'
 import AmbientBackground from './components/AmbientBackground'
 import ProtectedRoute from './components/ProtectedRoute'
 import PageTransition from './components/PageTransition'
@@ -17,13 +17,13 @@ import RouteErrorBoundary from './components/RouteErrorBoundary'
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Tasks = lazy(() => import('./pages/Tasks'))
 const Projects = lazy(() => import('./pages/Projects'))
-const ProjectWorkspace = lazy(() => import('./pages/ProjectWorkspace'))
-const Auth = lazy(() => import('./pages/Auth'))
+const ProjectWorkspace = lazy(() => import('./features/projects/ProjectWorkspaceScreen'))
+const Auth = lazy(() => import('./features/auth/AuthScreen'))
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
-const Calendar = lazy(() => import('./pages/Calendar'))
+const Calendar = lazy(() => import('./features/academic-calendar/AcademicCalendar'))
 const Notifications = lazy(() => import('./pages/Notifications'))
 const Courses = lazy(() => import('./pages/Courses'))
-const CourseWorkspace = lazy(() => import('./pages/CourseWorkspace'))
+const CourseWorkspace = lazy(() => import('./features/courses/CourseWorkspaceScreen'))
 const PriorityMatrix = lazy(() => import('./pages/PriorityMatrix'))
 const Resources = lazy(() => import('./pages/Resources'))
 const Preferences = lazy(() => import('./pages/Preferences'))

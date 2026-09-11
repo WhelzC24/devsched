@@ -1,0 +1,24 @@
+import { useEffect, useState } from 'react'
+
+export const SIDEBAR_CLOSE_ANIMATION_MS = 300
+
+export function useSidebarTransition(isOpen: boolean) {
+  const [isRendered, setIsRendered] = useState(false)
+  const [isVisible, setIsVisible] = useState(false)
+
+  useEffect(() => {
+    if (isOpen) {
+      queueMicrotask(() => {
+        setIsRendered(true)
+        setIsVisible(true)
+      })
+      return
+    }
+
+    queueMicrotask(() => setIsVisible(false))
+    const timer = setTimeout(() => setIsRendered(false), SIDEBAR_CLOSE_ANIMATION_MS)
+    return () => clearTimeout(timer)
+  }, [isOpen])
+
+  return { isRendered, isVisible }
+}
