@@ -1,0 +1,1 @@
+{"nodes": [{"id": "$graphify-root$_supabase_migrations_20260721_003_restrict_course_task_creation_to_handled_sections_sql", "label": "20260721_003_restrict_course_task_creation_to_handled_sections.sql", "file_type": "code", "source_file": "supabase/migrations/20260721_003_restrict_course_task_creation_to_handled_sections.sql", "source_location": null}], "edges": []}

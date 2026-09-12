@@ -1,0 +1,1 @@
+{"nodes": [{"id": "$graphify-root$_supabase_migrations_20260909_001_limit_task_status_updates_to_owner_or_assignee_sql", "label": "20260909_001_limit_task_status_updates_to_owner_or_assignee.sql", "file_type": "code", "source_file": "supabase/migrations/20260909_001_limit_task_status_updates_to_owner_or_assignee.sql", "source_location": null}], "edges": []}

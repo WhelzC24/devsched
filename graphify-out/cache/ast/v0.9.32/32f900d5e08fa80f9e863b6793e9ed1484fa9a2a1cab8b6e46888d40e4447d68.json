@@ -1,0 +1,1 @@
+{"nodes": [{"id": "$graphify-root$_supabase_migrations_20260724_002_revoke_profile_role_guard_rpc_sql", "label": "20260724_002_revoke_profile_role_guard_rpc.sql", "file_type": "code", "source_file": "supabase/migrations/20260724_002_revoke_profile_role_guard_rpc.sql", "source_location": null}], "edges": []}

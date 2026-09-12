@@ -74,6 +74,3 @@ archived_sessions/
 shell_snapshots/
 plugins/
 models_cache.json
-
-# graphify
-graphify-out/
