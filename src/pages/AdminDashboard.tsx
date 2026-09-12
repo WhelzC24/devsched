@@ -15,6 +15,7 @@ import { toast } from 'sonner'
 import { Card } from '@/components/base/card/card'
 import { PageLayout } from '../components/PageLayout'
 import { PageSidebar } from '../components/PageSidebar'
+import { CALENDAR_EVENT_TYPES, parseScheduleCsv } from '../features/academic-calendar/scheduleCsv'
 
 type LiveEvent = {
   id: string
@@ -29,33 +30,6 @@ export type ImportResult = {
   errors: string[]
 }
 
-/** Event types AcademicCalendar can actually render. Anything else falls back to 'institutional'. */
-const CALENDAR_EVENT_TYPES = ['class', 'exam', 'deadline', 'thesis', 'institutional']
-
-/** Minimal RFC4180-ish CSV splitter: handles quoted fields containing commas, newlines and "" escapes. */
-function parseCsv(text: string): string[][] {
-  const rows: string[][] = []
-  let row: string[] = []
-  let field = ''
-  let quoted = false
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i]
-    if (quoted) {
-      if (c === '"') {
-        if (text[i + 1] === '"') { field += '"'; i++ } else quoted = false
-      } else field += c
-    } else if (c === '"') quoted = true
-    else if (c === ',') { row.push(field); field = '' }
-    else if (c === '\n' || c === '\r') {
-      if (c === '\r' && text[i + 1] === '\n') i++
-      row.push(field); field = ''
-      rows.push(row); row = []
-    } else field += c
-  }
-  row.push(field)
-  if (row.some(v => v.trim() !== '')) rows.push(row)
-  return rows.filter(r => r.some(v => v.trim() !== ''))
-}
 
 export default function AdminDashboard() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -89,7 +63,7 @@ export default function AdminDashboard() {
         return
       }
 
-      const rows = parseCsv(await file.text())
+      const rows = parseScheduleCsv(await file.text())
       if (rows.length < 2) {
         toast.error('Nothing to import', { description: 'The file has no data rows below the header.' })
         return

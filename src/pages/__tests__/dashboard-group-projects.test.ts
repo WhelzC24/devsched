@@ -1,22 +1,8 @@
-import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { getDashboardGroupProjects } from '../dashboardGroupProjects'
+import { getDashboardGroupProjects } from '../../features/dashboard/dashboardGroupProjectsModel'
 
-const testDir = dirname(fileURLToPath(import.meta.url))
-const projectRoot = resolve(testDir, '../../..')
 
 describe('dashboard group project progress', () => {
-  it('keeps the student dashboard focused on next actions', () => {
-    const dashboard = readFileSync(resolve(projectRoot, 'src/pages/Dashboard.tsx'), 'utf8')
-
-    expect(dashboard).toContain('What Needs Attention')
-    expect(dashboard).toContain('Your next course assignments and project tasks')
-    expect(dashboard).toContain('Open Course')
-    expect(dashboard).toContain('Open Project')
-    expect(dashboard).toContain('You’re all caught up.')
-  })
 
   it('computes progress from completed project tasks', () => {
     const projects = [

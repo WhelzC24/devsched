@@ -7,7 +7,7 @@ import useAuth from '../hooks/useAuth'
 import TabTransition from '../components/TabTransition'
 import { getProfiles } from '../lib/profilePii'
 import { Card } from '../components/base/card/card'
-import { Pill, type PillColor } from '../components/base/badges/pill'
+import { Pill } from '../components/base/badges/pill'
 import { AvatarStack } from '../components/base/avatar/avatar-stack'
 import { ProgressBar } from '../components/base/progress-bar/progress-bar'
 import { Button } from '../components/base/buttons/button'
@@ -17,6 +17,7 @@ import { SegmentedControl } from '../components/application/tabs/segmented-contr
 import { ROLE_ACCENT, type Role } from '../components/navConfig'
 import { Modal } from '../components/base/modal/modal'
 import { CardSkeleton } from '../components/Skeleton'
+import { deriveProjectStatus } from '../features/projects/projectStatus'
 
 type CourseSectionRef = {
   id: string
@@ -97,12 +98,6 @@ function initialsOf(name: string) {
   return name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase() || 'PM'
 }
 
-/** On Track / At Risk / Delayed, matching the derivation instructors see on the Group Projects overview. */
-function deriveProjectStatus(status: string | null, progress: number, taskCount: number): { label: string; color: Extract<PillColor, 'success' | 'warning' | 'error'> } {
-  if (status === 'delayed' || (taskCount > 0 && progress < 30)) return { label: 'Delayed', color: 'error' }
-  if (status === 'at_risk' || (taskCount > 0 && progress >= 30 && progress < 50)) return { label: 'At Risk', color: 'warning' }
-  return { label: 'On Track', color: 'success' }
-}
 
 function buildProjectSummary(
   row: ProjectRow,

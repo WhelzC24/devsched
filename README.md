@@ -5,7 +5,7 @@ DevSched is a Progressive Web Application for BISU Calape academic workload mana
 The thesis scope is native DevSched functionality: course posts, materials, assignments, submissions, project boards, workload views, notifications, schedules, and admin oversight are implemented inside DevSched with Supabase. It does not depend on Google Classroom, Monday.com, Moodle, Canvas, registrar APIs, or other external LMS/project-management integrations.
 
 That paragraph is a summary for readers. The normative version — module map, scope boundaries, and
-the invariants that must survive a redesign — is [SPEC.md](SPEC.md), which is itself derived from
+the invariants that must survive a redesign — is [SPEC.md](https://github.com/WhelzC24/devsched/blob/master/SPEC.md), which is itself derived from
 the panel-approved thesis document. Change SPEC.md first; this summary follows it.
 
 ## Thesis Title
@@ -76,7 +76,8 @@ Public registration creates **student accounts only**. Instructor and admin acco
 - Supabase Auth, Database, RLS, Realtime, Vault, and RPC functions
 - Vite PWA plugin
 - Vitest
-- OMP browser relay for browser verification
+- Codex with Titus's configuration for AI-assisted development
+- Chrome DevTools MCP server for browser verification
 - Graphify for codebase graph updates
 
 ## Design System
@@ -152,7 +153,7 @@ graphify update .
 
 Additional checks used during readiness testing:
 
-- Browser smoke (omp browser relay driving Chrome) across Student, Instructor, and Admin demo accounts.
+- Browser smoke using the Chrome DevTools MCP server across Student, Instructor, and Admin demo accounts.
 - Supabase failed request check must be `0`.
 - Browser console error check must be `0`.
 - Course Workspace realtime smoke.
@@ -173,35 +174,67 @@ miss because they don't fail locally:
    keeps reusing the old one and users stop receiving updates entirely, no
    matter how many times you redeploy.
 
-### Vercel
+### Hostinger automatic deployment (GitHub Actions + FTP)
 
-`vercel.json` (repo root) covers both, plus long-lived caching for the
-fingerprinted files in `assets/`. Vercel resolves the filesystem before
-rewrites, so the catch-all rewrite never shadows a real asset. Set
-`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_VAPID_PUBLIC_KEY` in
-the project's environment settings. Leave `VITE_SHOW_DEMO_CREDENTIALS` unset so
-the demo autofill buttons stay hidden in production.
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) deploys the website
+automatically on every push to `master`, including updates from merged pull
+requests. No manual FTP upload is needed for the normal deployment workflow.
 
-### Hostinger / cPanel (FTP)
+The workflow runs on Ubuntu, checks out the latest code, sets up Node.js 24,
+then runs `npm ci` and `npm run build`. After a successful build,
+`SamKirkland/FTP-Deploy-Action@v4.3.5` syncs the **contents** of `./dist/` to
+`./` relative to the FTP account's root directory. That account must point to
+the website's document root; the workflow does not append `public_html/`.
 
-`public/.htaccess` is the Apache equivalent, and Vite copies it into `dist/` on
-every build. Deploy by uploading the **contents** of `dist/` into
-`public_html/` — `.htaccess` has to land beside `index.html`, not one level
-above it. Many FTP clients hide dotfiles by default, so confirm it actually
-transferred.
+Configure these GitHub repository Actions secrets:
 
-Because there is no build step on the server, the environment variables above
-are baked into the bundle at build time — rebuild locally after changing any of
-them, then re-upload. Enable Hostinger's free SSL before testing: service
-workers only run over HTTPS, so on plain HTTP the PWA silently degrades to an
-ordinary website with no install prompt and no offline support. Once SSL is on,
-uncomment the HTTPS redirect block at the bottom of `.htaccess`.
+| Secret | Purpose |
+| --- | --- |
+| `VITE_SUPABASE_URL` | Supabase project URL used during the build |
+| `VITE_SUPABASE_ANON_KEY` | Supabase public client key used during the build |
+| `VITE_VAPID_PUBLIC_KEY` | Public VAPID key for push subscriptions |
+| `FTP_SERVER` | Hostinger FTP server address |
+| `FTP_USERNAME` | FTP account username |
+| `FTP_PASSWORD` | FTP account password |
+
+The workflow stops before installation if either Supabase value is empty.
+The `VITE_*` values are embedded in the frontend bundle at build time, so
+changing a secret requires a new build and deployment. After updating a
+secret, rerun the deployment workflow for the current `master` commit or push
+another update to `master`. Keep `VITE_SHOW_DEMO_CREDENTIALS` unset in the
+production build so demo autofill buttons remain hidden.
+
+`public/.htaccess` configures Apache routing and cache headers. Vite copies it
+into `dist/`, so it must be deployed beside `index.html`. Enable SSL on
+Hostinger and serve the site over HTTPS for PWA installation and offline
+support. Once SSL is enabled, uncomment the HTTPS redirect block in
+`public/.htaccess` and include that change in the next deployment.
+
+After updating `master`, check the **Build and Deploy Website via Instructor
+FTP** run in the repository's Actions tab. Confirm both the build and **Sync
+files** steps succeed, then open the deployed website in a fresh private
+window and verify a direct link such as `/dashboard` loads correctly.
+
+## Development Tooling
+
+Development now uses Codex with [Titus's Codex configuration](https://github.com/ChrisTitusTech/titus-ai)
+for shared instructions and reusable skills. Browser verification uses the
+Chrome DevTools MCP server. Graphify remains the codebase graph tool.
+
+The local `codex-home/` and `.agents/skills/` directories contain the inherited
+Codex tooling. This tooling is separate from the DevSched application runtime.
+
+This README is based on [WhelzC24/devsched](https://github.com/WhelzC24/devsched)'s
+`master` branch. The local `SPEC.md`, `ROADMAP.md`, and `TASKS.md` currently
+contain Titus tooling documentation, and some DevSched reference documents
+are absent locally. Consult the DevSched GitHub repository for the product
+documents referenced below until those local copies are restored.
 
 ## Useful Documentation
 
 - `SPEC.md`: what the product must do, module map, scope boundaries, and product invariants.
 - `DESIGN.md`: the visual contract in [google-labs-code/design.md](https://github.com/google-labs-code/design.md) format — machine-readable tokens in front matter, rationale in prose.
-- `.omp/AGENTS.md`: how to work in this repo — conventions, tooling, verification expectations.
+- `AGENTS.md`: how to work in this repo — conventions, tooling, verification expectations.
 - `docs/context/CONTEXT.md`: domain glossary.
 - `docs/testing/data-gathering-readiness-checklist.md`: acceptance checklist and role scripts.
 - `docs/open-source-product-references.md`: legal concept references for ClassroomIO and Plane.
@@ -210,4 +243,4 @@ uncomment the HTTPS redirect block at the bottom of `.htaccess`.
 
 - Supabase migrations live in `supabase/migrations/`.
 - Browser data access uses `@supabase/supabase-js`; do not add direct Postgres clients to React/Vite code.
-- GitHub Actions CI is currently disabled because the GitHub account has an external billing/account lock. Local gates are the active CI substitute.
+- Hostinger deployment is configured in `.github/workflows/deploy.yml` and runs on pushes to `master`. Run the local verification commands before pushing; the deployment workflow builds and uploads the app but does not run lint or tests.

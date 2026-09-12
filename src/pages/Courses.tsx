@@ -11,6 +11,7 @@ import { Button } from '@/components/base/buttons/button'
 import { Input } from '@/components/base/input/input'
 import { Select, SelectItem } from '@/components/base/select/select'
 import { Avatar } from '@/components/base/avatar/avatar'
+import { initialsFromName } from '../features/academic/sharedDisplay'
 
 type CourseColor = 'coral' | 'purple' | 'gold'
 
@@ -52,15 +53,6 @@ const colorCycle: CourseColor[] = ['coral', 'purple', 'gold']
 const SECTION_OPTIONS = ['Block A', 'Block B'] as const
 const emptyWorkspaceForm: WorkspaceForm = { name: '', yearLevel: '3rd Year', section: '' }
 
-function initials(name: string) {
-  return name
-    .split(' ')
-    .filter(Boolean)
-    .map(word => word[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2) || 'IN'
-}
 
 export default function Courses() {
   const { user } = useAuth()
@@ -318,7 +310,7 @@ export default function Courses() {
                 <h3 className="mt-3 fw-bold mb-0" style={{ fontSize: '16px', lineHeight: 1.3, color: 'var(--color-deep-50)' }}>{course.name}</h3>
 
                 <div className="mt-3 d-flex align-items-center gap-2">
-                  <Avatar size="xs" src={course.instructorAvatarUrl ?? undefined} alt="" initials={initials(course.instructorName || 'NA')} />
+                  <Avatar size="xs" src={course.instructorAvatarUrl ?? undefined} alt="" initials={initialsFromName(course.instructorName || 'NA', 'IN')} />
                   <span className="text-truncate" style={{ fontSize: '12px', color: 'var(--color-deep-300)' }}>{course.instructorName || 'Instructor not assigned'}</span>
                 </div>
 

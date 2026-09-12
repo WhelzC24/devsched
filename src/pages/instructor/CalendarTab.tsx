@@ -1,4 +1,4 @@
-import AcademicCalendar from '../../components/AcademicCalendar'
+import AcademicCalendar from '../../features/academic-calendar/AcademicCalendar'
 
 export default function CalendarTab() {
   return (

@@ -1,0 +1,14 @@
+export type CourseSection = { id: string; code: string | null; name: string; year_level: string | null; section: string | null; class_code: string | null; instructor_id: string; profiles: { full_name: string | null } | null }
+export type CoursePost = { id: string; title: string; body: string; post_type: 'announcement' | 'discussion'; created_at: string; author_id: string; profiles: { full_name: string | null } | null }
+export type CourseMaterial = { id: string; title: string; description: string | null; url: string | null; file_path: string | null; created_at: string }
+export type CourseTask = { id: string; title: string; description: string | null; status: string | null; priority: string | null; due_date: string | null; assigned_to: string | null; created_by: string | null }
+export type Enrollment = { id: string; student_id: string; profiles: { full_name: string | null; email: string | null; avatar_url?: string | null } | null }
+export type AssignmentSubmission = { id: string; task_id: string; student_id: string; content: string | null; attachment_url: string | null; status: 'submitted' | 'returned' | 'graded'; grade: number | null; feedback: string | null; submitted_at: string; profiles: { full_name: string | null; email: string | null } | null }
+export type CourseProject = { id: string; name: string; project_type: 'individual' | 'group'; status: string | null; due_date: string | null; progress: number; taskCount: number; completedTaskCount: number; openTaskCount: number; overdueTaskCount: number; myTaskCount: number; memberCount: number; groupLeader: string | null; ownerName: string | null; latestActivity: string | null }
+export type ProjectTaskSummary = { project_id: string | null; status: string | null; due_date: string | null; assigned_to: string | null }
+export type ProjectMemberSummary = { project_id: string | null; user_id: string | null; role: string | null; profiles: { full_name: string | null; email: string | null; role: string | null } | { full_name: string | null; email: string | null; role: string | null }[] | null }
+export type ProjectActivitySummary = { project_id: string | null; summary: string | null; created_at: string }
+export type StudentProgress = { studentId: string; name: string; email: string; submittedAssignments: number; missingAssignments: number; gradedAssignments: number; averageGrade: number | null; ownedIndividualProjects: number; groupProjects: number; assignedProjectTasks: number; completedProjectTasks: number; overdueProjectTasks: number; averageProjectProgress: number }
+export type ReviewDraft = { grade: string; feedback: string }
+export type AssignmentForm = { title: string; description: string; priority: 'low' | 'medium' | 'high' | 'critical'; dueDate: string }
+export type ProjectForm = { name: string; projectType: 'individual' | 'group'; dueDate: string; memberIds: string[]; leaderId: string }
