@@ -100,6 +100,10 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Claim existing tabs as soon as the user accepts an update. Without
+        // this, skipWaiting activates the new worker but leaves the old worker
+        // controlling the OAuth page until a later manual reload.
+        clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api/],
