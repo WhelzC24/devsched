@@ -46,6 +46,7 @@ export default function UpdateToast() {
   useEffect(() => {
     if (!needRefresh) return
     toast('Update available', {
+      className: 'pwa-update-toast',
       description: 'A new version of DevSched is ready.',
       duration: Infinity,
       icon: <RefreshCw size={16} />,
