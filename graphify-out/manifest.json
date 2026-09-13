@@ -105,8 +105,8 @@
     "semantic_hash": ""
   },
   "src/pages/PriorityMatrix.tsx": {
-    "mtime": 1789222478.2502952,
-    "ast_hash": "a192c7fb9c8e35e2e222f89c31a71e74",
+    "mtime": 1789307143.6206613,
+    "ast_hash": "4b3bea4bc3a26ecf924dbf46a0449bf1",
     "semantic_hash": ""
   },
   "src/pages/Profile.tsx": {
@@ -130,8 +130,8 @@
     "semantic_hash": ""
   },
   "src/pages/Tasks.tsx": {
-    "mtime": 1789221674.2864864,
-    "ast_hash": "f74e3a4a24c6a5e279e95da41cacb107",
+    "mtime": 1789288376.0068882,
+    "ast_hash": "a9bd54092d43d817233da53b081ca477",
     "semantic_hash": ""
   },
   "src/pages/__tests__/dashboard-alerts.test.ts": {
@@ -1680,8 +1680,8 @@
     "semantic_hash": ""
   },
   "docs/superpowers/plans/2026-09-12-portal-qa-improvements.md": {
-    "mtime": 1789286885.0657825,
-    "ast_hash": "087bff8135c9a07e81fe3f9e106fc236",
+    "mtime": 1789287713.1590028,
+    "ast_hash": "ed7beb8166a7c620a480c67461633750",
     "semantic_hash": ""
   },
   "src/features/academic-calendar/AcademicCalendar.test.tsx": {
@@ -1707,6 +1707,11 @@
   "DESIGN.md": {
     "mtime": 1788101634.6458569,
     "ast_hash": "167fbe08d26851208a1021fd48aaddd5",
+    "semantic_hash": ""
+  },
+  "src/pages/PriorityMatrix.test.tsx": {
+    "mtime": 1789288335.060319,
+    "ast_hash": "a515d78053795941ed20255176ee0aea",
     "semantic_hash": ""
   }
 }
