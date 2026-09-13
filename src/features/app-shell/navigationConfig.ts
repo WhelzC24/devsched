@@ -42,6 +42,7 @@ export const INFORMATION_LINKS: NavigationLink[] = [{ to: '/about', label: 'Abou
 
 export const INSTRUCTOR_LINKS: NavigationLink[] = [
   { to: '/instructor-dashboard?tab=dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/tasks', label: 'My Tasks', icon: CheckSquare },
   { to: '/courses', label: 'Courses', icon: BookOpen },
   { to: '/instructor-dashboard?tab=students', label: 'My Students', icon: Users },
   { to: '/calendar', label: 'Calendar', icon: CalendarDays },

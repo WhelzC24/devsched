@@ -1,7 +1,7 @@
 # Graph Report - devsched  (2026-09-13)
 
 ## Corpus Check
-- 314 files · ~171,313 words
+- 314 files · ~171,322 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -10,7 +10,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `fbc405d2`
+- Built from commit: `0bca6c5b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -161,6 +161,7 @@
 - AuthScreen.tsx
 - proof-sheet.cjs
 - verify-pwa.py
+- bootstrap
 - project_members
 - generate-splash.py
 - projects
@@ -192,7 +193,6 @@
 - public.projects
 - public.project_members
 - 20260912140438_log_project_task_movements.sql
-- sonner
 - test-project-movements.mjs
 - canDragTask
 - framer-motion
@@ -312,7 +312,7 @@ Nodes (24): For /graphify add and --watch, For /graphify query, For the commit h
 
 ### Community 20 - "dependencies"
 Cohesion: 0.13
-Nodes (15): bootstrap, date-fns, @dnd-kit/core, @fontsource/archivo, @fontsource/ibm-plex-sans, dependencies, bootstrap, date-fns (+7 more)
+Nodes (15): date-fns, @dnd-kit/core, @fontsource/archivo, @fontsource/ibm-plex-sans, dependencies, date-fns, @dnd-kit/core, @fontsource/archivo (+7 more)
 
 ### Community 21 - "Markdown"
 Cohesion: 0.20
@@ -754,7 +754,7 @@ _Questions this graph is uniquely positioned to answer:_
   _High betweenness centrality (0.023) - this node is a cross-community bridge._
 - **Why does `useAuth()` connect `useAuth` to `AppShell.tsx`, `App.tsx`, `StudentTableOverview.tsx`, `CourseWorkspaceScreen.tsx`, `Projects.tsx`, `Dashboard.tsx`, `taskContextLabel`, `Tasks.tsx`, `PriorityMatrix.tsx`, `InstructorDashboard.tsx`, `ProjectWorkspaceScreen.tsx`, `Courses.tsx`, `Skeleton.tsx`, `Profile.tsx`, `StudentsTab.tsx`, `AcademicCalendar.tsx`, `useTasks.ts`?**
   _High betweenness centrality (0.016) - this node is a cross-community bridge._
-- **Why does `dependencies` connect `dependencies` to `@fontsource/ibm-plex-mono`, `lucide-react`, `sonner`, `react-dom`, `@tanstack/react-table`, `framer-motion`, `react`, `vite-plugin-pwa`, `package.json`, `@popperjs/core`?**
+- **Why does `dependencies` connect `dependencies` to `@fontsource/ibm-plex-mono`, `lucide-react`, `react-dom`, `@tanstack/react-table`, `framer-motion`, `react`, `vite-plugin-pwa`, `package.json`, `@popperjs/core`, `bootstrap`?**
   _High betweenness centrality (0.003) - this node is a cross-community bridge._
 - **What connects `supabase`, `name`, `private` to the rest of the system?**
   _761 weakly-connected nodes found - possible documentation gaps or missing edges._
