@@ -587,7 +587,26 @@ thead th .btn {
 // invisible, including on the "Update available" PWA toast.
 [data-sonner-toast] [data-description] {
   color: inherit;
-  opacity: 0.75;
+  opacity: 1;
+}
+
+// The PWA update action inherits Sonner's theme colors, which can be too close
+// to the app surface when the system theme is dark. Keep both the message and
+// its action on the app's text-safe tokens.
+.pwa-update-toast [data-title] {
+  color: var(--color-deep-50) !important;
+}
+.pwa-update-toast [data-description] {
+  color: var(--color-deep-200) !important;
+}
+.pwa-update-toast [data-button] {
+  color: var(--color-canvas) !important;
+  background: var(--color-accent) !important;
+  font-weight: 600;
+}
+.pwa-update-toast [data-button]:hover,
+.pwa-update-toast [data-button]:focus-visible {
+  background: var(--color-accent-light) !important;
 }
 
 // ── Dashed border utility (empty states, CSV drop-zones) ─────────────
