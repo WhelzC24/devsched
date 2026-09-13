@@ -28,6 +28,11 @@ import { taskContextLabel } from '../features/academic/taskContext'
 import { toast } from 'sonner'
 import { KanbanSkeleton } from '../components/Skeleton'
 import { canDragTask } from '../lib/taskDragPermission'
+import { compareTaskPriority } from '../lib/taskPriority'
+import { PersonalTaskEditor } from '../features/tasks/PersonalTaskEditor'
+import { canManagePersonalTask } from '../features/tasks/personalTaskPermissions'
+import { taskDisplayStatus } from '../features/tasks/studentTaskState'
+import { TaskLoadError } from '../features/tasks/TaskLoadError'
 import { PageLayout } from '../components/PageLayout'
 import { PageSidebar } from '../components/PageSidebar'
 
@@ -63,6 +68,7 @@ function TaskCardBody({ task, editable = true }: { task: Task; editable?: boolea
             {task.priority ? task.priority.toUpperCase() : 'NORMAL'}
           </Pill>
           <Pill color={editable ? 'success' : 'neutral'} size="sm">{editable ? 'Your task' : 'View only'}</Pill>
+          {task.submissionStatus && <Pill color="neutral" size="sm">{task.submissionStatus === 'graded' ? 'Graded' : task.submissionStatus === 'returned' ? 'Returned' : 'Submitted'}</Pill>}
         </div>
         {task.due_date && (
           <div className="d-flex align-items-center gap-1" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>
@@ -122,7 +128,8 @@ function DroppableColumn({
 }
 
 export default function Tasks() {
-  const { tasks, createTask, updateTask, loading } = useTasks()
+  const { tasks, createTask, updateTask, deleteTask, loading, error, refresh } = useTasks()
+  const [editingTask, setEditingTask] = useState<Task | null>(null)
   const { user } = useAuth()
   const location = useLocation()
   const [search, setSearch] = useState('')
@@ -202,17 +209,13 @@ export default function Tasks() {
 
   const columns = COLUMNS.map((col) => ({
     ...col,
-    count: filteredTasks.filter((t) => t.status === col.id).length,
+    count: filteredTasks.filter((t) => taskDisplayStatus(t) === col.id).length,
   }))
 
   function getColumnTasks(columnId: string) {
     return filteredTasks
-      .filter((t) => t.status === columnId)
-      .sort((a, b) => {
-        const aPriority = a.priority === 'high' ? 0 : a.priority === 'medium' ? 1 : 2
-        const bPriority = b.priority === 'high' ? 0 : b.priority === 'medium' ? 1 : 2
-        return aPriority - bPriority
-      })
+      .filter((t) => taskDisplayStatus(t) === columnId)
+      .sort(compareTaskPriority)
   }
 
   const activeTask = activeTaskId ? (tasks.find((t) => t.id === activeTaskId) ?? null) : null
@@ -272,6 +275,8 @@ export default function Tasks() {
       }
     >
       <div>
+      <TaskLoadError error={error} onRetry={refresh} />
+      {editingTask && <PersonalTaskEditor key={editingTask.id} task={editingTask} onSave={updateTask} onDelete={deleteTask} onClose={() => setEditingTask(null)} />}
 
       {/* Create Task Modal */}
       <Modal isOpen={showForm} onClose={() => setShowForm(false)} maxWidth={512} ariaLabelledBy="new-task-modal-title">
@@ -395,13 +400,14 @@ export default function Tasks() {
                           return (
                             <DraggableTask key={task.id} id={task.id} disabled={!editable}>
                               {({ setNodeRef, style, attributes, listeners, isDragging }) => (
+                                <div>
                                 <Card
                                   ref={setNodeRef}
                                   noPadding
                                   // Leading status rule, from the task's own due date and
                                   // status — the same signal, in the same position, as the
                                   // dashboard attention list and the project board.
-                                  className={`p-3 ${statusEdgeClass(task.due_date, task.status)} ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
+                                  className={`p-3 ${statusEdgeClass(task.due_date, taskDisplayStatus(task))} ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
                                   // `...style` last so the drag state wins: it carries the
                                   // dimmed opacity that marks this card as the placeholder the
                                   // DragOverlay was lifted from. Setting opacity after the spread
@@ -413,6 +419,8 @@ export default function Tasks() {
                                 >
                                   <TaskCardBody task={task} editable={editable} />
                                 </Card>
+                                {canManagePersonalTask(task, user?.id) && <button type="button" className="btn btn-sm btn-outline-secondary mt-1" aria-label={`Edit task: ${task.title}`} onClick={() => setEditingTask(task)}>Edit task</button>}
+                                </div>
                               )}
                             </DraggableTask>
                           )

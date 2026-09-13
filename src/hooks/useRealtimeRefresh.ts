@@ -34,8 +34,10 @@ export function useRealtimeRefresh({
   useEffect(() => {
     if (!enabled || !channelName || subscriptions.length === 0) return
 
+    let active = true
     let refreshTimer: number | null = null
     const scheduleRefresh = () => {
+      if (!active) return
       if (refreshTimer) window.clearTimeout(refreshTimer)
       refreshTimer = window.setTimeout(() => {
         void onRefreshRef.current()
@@ -61,9 +63,12 @@ export function useRealtimeRefresh({
       )
     }, supabase.channel(topic))
 
-    channel.subscribe()
+    channel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') scheduleRefresh()
+    })
 
     return () => {
+      active = false
       if (refreshTimer) window.clearTimeout(refreshTimer)
       supabase.removeChannel(channel).catch(() => {})
     }

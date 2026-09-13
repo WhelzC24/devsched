@@ -1,3 +1,6 @@
+import useTasks from '../hooks/useTasks'
+import { taskDisplayStatus } from '../features/tasks/studentTaskState'
+import { TaskLoadError } from '../features/tasks/TaskLoadError'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import useAuth from '../hooks/useAuth'
@@ -19,42 +22,24 @@ type TaskCounts = {
 
 export default function Progress() {
   const { user } = useAuth()
-  const [counts, setCounts] = useState<TaskCounts>({ todo: 0, in_progress: 0, under_review: 0, completed: 0, cancelled: 0, total: 0 })
+  const { tasks, loading: tasksLoading, error, refresh } = useTasks()
   const [loading, setLoading] = useState(true)
-  const [workloadStats, setWorkloadStats] = useState<{ context: string; total: number; completed: number }[]>([])
+  const counts: TaskCounts = { todo: 0, in_progress: 0, under_review: 0, completed: 0, cancelled: 0, total: tasks.length }
+  const byContext: Record<string, { total: number; completed: number }> = {}
+  for (const task of tasks) {
+    counts[task.effectiveStatus]++
+    const context = taskContextLabel(task)
+    byContext[context] ??= { total: 0, completed: 0 }
+    byContext[context].total++
+    if (taskDisplayStatus(task) === 'completed') byContext[context].completed++
+  }
+  const workloadStats = Object.entries(byContext).map(([context, stats]) => ({ context, ...stats }))
   const [eventCount, setEventCount] = useState(0)
 
   useEffect(() => {
     async function load() {
       try {
         if (!user?.id) return
-
-        const { data: tasks } = await supabase
-          .from('tasks')
-          .select('status, section_id, project_id')
-
-        if (!tasks) return
-
-        const todo = tasks.filter(t => t.status === 'todo').length
-        const inProgress = tasks.filter(t => t.status === 'in_progress').length
-        const underReview = tasks.filter(t => t.status === 'under_review').length
-        const completed = tasks.filter(t => t.status === 'completed').length
-        const cancelled = tasks.filter(t => t.status === 'cancelled').length
-
-        setCounts({ todo, in_progress: inProgress, under_review: underReview, completed, cancelled, total: tasks.length })
-
-        const byContext: Record<string, { total: number; completed: number }> = {}
-        tasks.forEach(t => {
-          const context = taskContextLabel(t)
-          if (!byContext[context]) byContext[context] = { total: 0, completed: 0 }
-          byContext[context].total++
-          if (t.status === 'completed') byContext[context].completed++
-        })
-        setWorkloadStats(Object.entries(byContext).map(([context, stats]) => ({
-          context,
-          total: stats.total,
-          completed: stats.completed,
-        })))
 
         // `head: true` makes PostgREST answer with count headers and no body, which Chrome
         // logs as net::ERR_ABORTED on every load. A 1-row GET carries the same exact count.
@@ -79,9 +64,10 @@ export default function Progress() {
 
   return (
     <div className="d-flex flex-column gap-4">
+      <TaskLoadError error={error} onRetry={refresh} />
       {/* The page title and subtitle are rendered once by the app shell header (Layout.tsx). */}
 
-      {loading ? (
+      {loading || tasksLoading ? (
         <DashboardSkeleton />
       ) : counts.total === 0 ? (
         <Card className="border-2 border-dashed text-center py-5" style={{ borderColor: 'var(--color-border-warm)' }}>

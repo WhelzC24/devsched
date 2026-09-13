@@ -1,3 +1,5 @@
+import { needsStudentAction } from '../features/tasks/studentTaskState'
+import { TaskLoadError } from '../features/tasks/TaskLoadError'
 import { useMemo, useState } from 'react'
 import {
   BarChart3,
@@ -163,15 +165,12 @@ function Quadrant({ def, tasks }: { def: QuadrantDef; tasks: { title: string; co
 }
 
 export default function PriorityMatrix() {
-  const { tasks, loading } = useTasks()
+  const { tasks, loading, error, refresh } = useTasks()
   const { user } = useAuth()
   const [activeFilter, setActiveFilter] = useState('All Tasks')
 
   const myTasks = useMemo(() =>
-    tasks.filter(t =>
-      t.status !== 'completed' &&
-      t.status !== 'cancelled'
-    ),
+    tasks.filter(needsStudentAction),
     [tasks]
   )
 
@@ -245,7 +244,7 @@ export default function PriorityMatrix() {
                 </div>
               </div>
               <p className="mb-0 mt-3" style={{ fontSize: '11px', lineHeight: 1.5, color: 'var(--color-deep-400)' }}>
-                {user?.role === 'instructor' ? 'Open tasks in the course sections you teach.' : 'Completed and cancelled tasks are hidden.'}
+                {user?.role === 'instructor' ? 'Open tasks in the course sections you teach.' : 'Completed, cancelled, and submitted assignments awaiting review are hidden.'}
               </p>
             </Card>
           </div>
@@ -253,6 +252,7 @@ export default function PriorityMatrix() {
       }
     >
       <div className="d-flex flex-column gap-3">
+        <TaskLoadError error={error} onRetry={refresh} />
         <div className="d-flex gap-2">
           <div className="d-none d-sm-flex align-items-center">
             <span className="fw-semibold text-uppercase" style={{ fontSize: '10px', letterSpacing: '0.12em', color: 'var(--color-deep-400)', writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>URGENT ↑</span>

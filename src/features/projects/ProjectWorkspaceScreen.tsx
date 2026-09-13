@@ -18,6 +18,7 @@ import { Label } from '../../components/base/input/label'
 import { Avatar } from '../../components/base/avatar/avatar'
 import { ROLE_ACCENT, type Role } from '../../components/navConfig'
 import { deriveProjectStatus } from './projectStatus'
+import { useProjectHealthClock } from './useProjectHealthClock'
 import { formatAcademicDate, formatAcademicDateTime } from '../academic/sharedDateFormat'
 import type { CourseSection, EnrollmentStudentRow, InviteForm, LeaderTransferRequest, Profile, Project, ProjectActivity, ProjectComment, ProjectMember, ProjectQueryRow, ProjectTask, TaskForm } from './projectWorkspaceTypes'
 import { initialsFromName } from '../academic/sharedDisplay'
@@ -110,7 +111,8 @@ export default function ProjectWorkspace() {
   const progress = tasks.length > 0 ? Math.round((completedCount / tasks.length) * 100) : 0
   const visibleMembers = isIndividualProject && individualOwner ? [individualOwner] : members
   const assignableMembers = (isIndividualProject ? visibleMembers : members).filter(member => member.profiles?.role === 'student')
-  const statusInfo = deriveProjectStatus(project?.status ?? null, progress, tasks.length)
+  const healthNow = useProjectHealthClock()
+  const statusInfo = deriveProjectStatus({ status: project?.status ?? null, archivedAt: project?.archived_at, dueDate: project?.due_date ?? null, tasks }, healthNow)
   const roleAccent = ROLE_ACCENT[(user?.role as Role) ?? 'student']
 
   const clearWorkspace = useCallback(() => {
@@ -305,7 +307,7 @@ export default function ProjectWorkspace() {
     const currentTasks = [...tasks]
     setTasks(currentTasks.map((item) => (item.id === taskId ? { ...item, status: newStatus as ProjectTask['status'] } : item)))
     try {
-      const { error } = await supabase.from('tasks').update({ status: newStatus }).eq('id', taskId)
+      const { error } = await supabase.from('tasks').update({ status: newStatus }).eq('id', taskId).select('id').single()
       if (error) { setTasks(currentTasks); throw error }
     } catch (error) {
       setTasks(currentTasks)
@@ -552,7 +554,7 @@ export default function ProjectWorkspace() {
               <Pill size="sm" color="neutral">Year: {project.course_sections?.year_level || 'No year'}</Pill>
               <Pill size="sm" color="neutral">Section: {project.course_sections?.section || 'No section'}</Pill>
               <Pill size="sm" color="neutral" dot>Due {formatAcademicDate(project.due_date)}</Pill>
-              <Pill size="sm" color={isArchived ? 'neutral' : statusInfo.color} uppercase dot>{isArchived ? 'Archived' : statusInfo.label}</Pill>
+              <Pill title={statusInfo.reason} size="sm" color={isArchived ? 'neutral' : statusInfo.color} uppercase dot>{isArchived ? 'Archived' : statusInfo.label}</Pill>
             </div>
           </div>
           <div className="d-flex flex-column gap-3">

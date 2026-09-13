@@ -1,3 +1,4 @@
+import { taskDisplayStatus } from '../tasks/studentTaskState'
 export type InstitutionEvent = {
   id: number
   title: string
@@ -19,12 +20,13 @@ export type DashboardScheduleItem = {
 
 type NavigableTask = {
   status: string
+  effectiveStatus?: string
   project_id?: string | null
   section_id?: string | null
 }
 
 export function isOpenTask(task: NavigableTask) {
-  return task.status !== 'completed' && task.status !== 'cancelled'
+  return taskDisplayStatus(task) !== 'completed' && taskDisplayStatus(task) !== 'cancelled'
 }
 
 export function daysFromToday(value: string | null) {

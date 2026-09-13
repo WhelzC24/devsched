@@ -1,12 +1,15 @@
-import { useState, useEffect } from 'react'
+import { deriveProjectStatus, type ProjectHealthInput } from '../../features/projects/projectStatus'
+import { useProjectHealthClock } from '../../features/projects/useProjectHealthClock'
+import { useRealtimeRefresh } from '../../hooks/useRealtimeRefresh'
+import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Users, CalendarDays, FolderKanban } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '../../lib/supabase'
 import { getProfiles } from '../../lib/profilePii'
 import { Card } from '@/components/base/card/card'
-import { Pill, type PillColor } from '@/components/base/badges/pill'
-import { ProgressBar, type ProgressBarColor } from '@/components/base/progress-bar/progress-bar'
+import { Pill } from '@/components/base/badges/pill'
+import { ProgressBar } from '@/components/base/progress-bar/progress-bar'
 import { Button } from '@/components/base/buttons/button'
 import { Skeleton } from '../../components/Skeleton'
 
@@ -21,26 +24,26 @@ type ProjectMemberRow = {
   user_id: string
 }
 
-type TaskStatusRow = { status: string | null }
+type TaskStatusRow = { status: string | null; due_date: string | null }
 
 type GroupProject = {
   id: string
   name: string
-  status: string
-  statusPill: PillColor
+  health: ProjectHealthInput
   progress: number
-  progressColor: ProgressBarColor
   members: string
   due: string
 }
 
+const HEALTH_SUBSCRIPTIONS = [{ table: "projects" }, { table: "tasks" }]
+
 function GroupProjectsOverview() {
   const navigate = useNavigate()
+  const healthNow = useProjectHealthClock()
   const [groupProjects, setGroupProjects] = useState<GroupProject[]>([])
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    async function loadGroupProjects() {
+  const loadGroupProjects = useCallback(async () => {
       setLoading(true)
       try {
         const { data: projects } = await supabase
@@ -67,35 +70,18 @@ function GroupProjectsOverview() {
 
             const { data: tasks } = await supabase
               .from('tasks')
-              .select('status')
+              .select('status, due_date')
               .eq('project_id', p.id)
 
             const totalTasks = tasks?.length || 0
             const doneTasks = ((tasks || []) as TaskStatusRow[]).filter(t => t.status === 'completed').length
             const progress = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0
 
-            let displayStatus = 'On Track'
-            let statusPill: PillColor = 'success'
-            let progressColor: ProgressBarColor = 'success'
-            if (p.status === 'delayed' || progress < 30) {
-              displayStatus = 'Delayed'
-              statusPill = 'error'
-              progressColor = 'error'
-            } else if (p.status === 'at_risk' || (progress < 50 && progress >= 30)) {
-              displayStatus = 'At Risk'
-              statusPill = 'warning'
-              progressColor = 'warning'
-            } else if (progress >= 70) {
-              progressColor = 'coral'
-            }
-
             return {
               id: p.id,
               name: p.name,
-              status: displayStatus,
-              statusPill,
+              health: { status: p.status, dueDate: p.due_date, tasks: (tasks || []) as TaskStatusRow[] },
               progress,
-              progressColor,
               members: memberNames || '—',
               due: p.due_date
                 ? new Date(p.due_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
@@ -111,9 +97,9 @@ function GroupProjectsOverview() {
       } finally {
         setLoading(false)
       }
-    }
-    loadGroupProjects()
   }, [])
+  useEffect(() => { void Promise.resolve().then(loadGroupProjects) }, [loadGroupProjects])
+  useRealtimeRefresh({ channelName: "instructor-project-health", subscriptions: HEALTH_SUBSCRIPTIONS, onRefresh: loadGroupProjects })
 
   return (
     <Card>
@@ -142,11 +128,13 @@ function GroupProjectsOverview() {
         </div>
       ) : (
         <div className="d-flex flex-column gap-3">
-          {groupProjects.map((proj, i) => (
+          {groupProjects.map((proj, i) => {
+            const health = deriveProjectStatus(proj.health, healthNow)
+            return (
             <div key={proj.id || i} className="rounded-2 border px-3 py-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
               <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
                 <span className="fw-semibold text-truncate" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-100)' }}>{proj.name}</span>
-                <Pill color={proj.statusPill} size="sm" uppercase>{proj.status}</Pill>
+                <Pill color={health.color} title={health.reason} size="sm" uppercase>{health.label}</Pill>
               </div>
               <div className="d-flex align-items-center gap-3 mb-2" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>
                 <span className="d-inline-flex align-items-center gap-1" style={{ minWidth: 0 }}>
@@ -158,9 +146,9 @@ function GroupProjectsOverview() {
                   {proj.due}
                 </span>
               </div>
-              <ProgressBar value={proj.progress} size="sm" color={proj.progressColor} aria-label={`${proj.name} progress`} />
+              <ProgressBar value={proj.progress} size="sm" color={health.color === 'neutral' ? 'info' : health.color} aria-label={`${proj.name} progress`} />
             </div>
-          ))}
+          )})}
         </div>
       )}
     </Card>

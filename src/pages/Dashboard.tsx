@@ -1,3 +1,5 @@
+import { taskDisplayStatus, needsStudentAction } from '../features/tasks/studentTaskState'
+import { TaskLoadError } from '../features/tasks/TaskLoadError'
 import { useCallback, useEffect, useState } from 'react'
 import useTasks from '../hooks/useTasks'
 import useAuth from '../hooks/useAuth'
@@ -9,7 +11,6 @@ import RecentAlertsCard from './RecentAlertsCard'
 import { getDashboardGroupProjects, type DashboardGroupProject } from '../features/dashboard/dashboardGroupProjectsModel'
 import {
   daysFromToday,
-  isOpenTask,
   type DashboardScheduleItem,
   type InstitutionEvent,
 } from '../features/dashboard/dashboardModel'
@@ -21,7 +22,7 @@ import { DashboardSchedule } from '../features/dashboard/DashboardSchedule'
 import { DashboardGroupProjects } from '../features/dashboard/DashboardGroupProjects'
 
 export default function Dashboard() {
-  const { tasks, loading: tasksLoading } = useTasks()
+  const { tasks, loading: tasksLoading, error: tasksError, refresh } = useTasks()
   const { user } = useAuth()
   const userId = user?.id
   const displayName = user?.full_name || user?.email?.split('@')[0] || 'User'
@@ -124,7 +125,7 @@ export default function Dashboard() {
   }, [loadGroupProjects])
 
   const todayTasks = tasks.filter(task => task.due_date && isToday(parseISO(task.due_date)))
-  const dueThisWeek = tasks.filter(task => {
+  const dueThisWeek = tasks.filter(needsStudentAction).filter(task => {
     if (!task.due_date) return false
     const due = parseISO(task.due_date)
     const now = new Date()
@@ -132,10 +133,10 @@ export default function Dashboard() {
     endWeek.setDate(endWeek.getDate() + 7)
     return due >= now && due <= endWeek
   })
-  const highPriorityThisWeek = dueThisWeek.filter(task => task.priority === 'high')
-  const completedTasks = tasks.filter(task => task.status === 'completed')
+  const highPriorityThisWeek = dueThisWeek.filter(task => ['high', 'critical'].includes(task.priority))
+  const completedTasks = tasks.filter(task => taskDisplayStatus(task) === 'completed')
   const completionRate = tasks.length > 0 ? Math.round((completedTasks.length / tasks.length) * 100) : 0
-  const attentionItems = tasks.filter(isOpenTask).map(task => ({ task, days: daysFromToday(task.due_date) })).filter(({ task, days }) => days !== null && (days <= 7 || ['high', 'critical'].includes(task.priority))).sort((a, b) => (a.days ?? 99) - (b.days ?? 99)).slice(0, 5)
+  const attentionItems = tasks.filter(needsStudentAction).map(task => ({ task, days: daysFromToday(task.due_date) })).filter(({ task, days }) => days !== null && (days <= 7 || ['high', 'critical'].includes(task.priority))).sort((a, b) => (a.days ?? 99) - (b.days ?? 99)).slice(0, 5)
   const today = new Date()
   const monthStart = startOfMonth(today)
   const monthEnd = endOfMonth(today)
@@ -144,6 +145,7 @@ export default function Dashboard() {
   const calendarDays = Array(monthStart.getDay()).fill(null).concat(daysInMonth)
 
   return <div className="d-flex flex-column gap-5">
+    <TaskLoadError error={tasksError} onRetry={refresh} />
     <DashboardSummary displayName={displayName} profileIncomplete={profileIncomplete} todayTasks={todayTasks} dueThisWeek={dueThisWeek} highPriorityThisWeek={highPriorityThisWeek} completedTasks={completedTasks} completionRate={completionRate} groupProjects={groupProjects} search={search} onNewTask={() => navigate(`/tasks?new=1${search ? '&' + search.slice(1) : ''}`)} />
     <DashboardAttention items={attentionItems} loading={tasksLoading} search={search} />
     <div className="row row-cols-1 row-cols-lg-2 g-4"><div className="col"><DashboardTodayTasks tasks={todayTasks} loading={tasksLoading} search={search} /></div><div className="col"><DashboardCalendar today={today} calendarDays={calendarDays} events={institutionalEvents} search={search} /></div></div>
