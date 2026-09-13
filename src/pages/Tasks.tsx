@@ -132,6 +132,8 @@ export default function Tasks() {
   const [editingTask, setEditingTask] = useState<Task | null>(null)
   const { user } = useAuth()
   const location = useLocation()
+  const linkedTaskId = new URLSearchParams(location.search).get('task')
+  const focusedLink = useRef<string | null>(null)
   const [search, setSearch] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
   const [filterContext, setFilterContext] = useState<string | null>(null)
@@ -149,6 +151,16 @@ export default function Tasks() {
   const titleRef = useRef<HTMLInputElement>(null)
 
   const sensors = useDragSensors()
+
+  useEffect(() => {
+    const linkKey = `${location.key}:${linkedTaskId}`
+    if (loading || !linkedTaskId || focusedLink.current === linkKey) return
+    const card = document.getElementById(`task-${linkedTaskId}`)
+    if (!card) return
+    card.focus({ preventScroll: true })
+    card.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+    focusedLink.current = linkKey
+  }, [linkedTaskId, loading, location.key, tasks])
 
   useEffect(() => {
     if (new URLSearchParams(location.search).has('new')) {
@@ -400,7 +412,7 @@ export default function Tasks() {
                           return (
                             <DraggableTask key={task.id} id={task.id} disabled={!editable}>
                               {({ setNodeRef, style, attributes, listeners, isDragging }) => (
-                                <div>
+                                <div id={`task-${task.id}`} tabIndex={-1} role="group" aria-label={`Task: ${task.title}`} className={linkedTaskId === task.id ? 'task-linked rounded-3' : undefined}>
                                 <Card
                                   ref={setNodeRef}
                                   noPadding
