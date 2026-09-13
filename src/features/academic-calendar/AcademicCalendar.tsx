@@ -11,6 +11,7 @@ import { useDragSensors } from '../../hooks/useDragSensors'
 import { DraggableChip, DroppableDay } from './CalendarDragTargets'
 import { supabase } from '../../lib/supabase'
 import useTasks from '../../hooks/useTasks'
+import { TaskLoadError } from '../tasks/TaskLoadError'
 import useAuth from '../../hooks/useAuth'
 import type { Task } from '../../hooks/useTasks'
 import { format, startOfWeek, addDays, isSameDay, isToday, parseISO } from 'date-fns'
@@ -38,7 +39,7 @@ interface AcademicCalendarProps {
 }
 
 export default function AcademicCalendar({ embedded = false, showDelete = false, onEventAdded }: AcademicCalendarProps) {
-  const { tasks } = useTasks()
+  const { tasks, createTask, error: taskError, refresh: refreshTasks } = useTasks()
   const { user } = useAuth()
   const navigate = useNavigate()
   const today = useMemo(() => new Date(), [])
@@ -79,9 +80,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
     if (quickCreateDate) quickTitleRef.current?.focus()
   }, [quickCreateDate])
 
-  // Local task state layered on top of useTasks (which does not refetch itself):
-  // tasks created here appear immediately, drag reschedules are optimistic.
-  const [createdTasks, setCreatedTasks] = useState<Task[]>([])
+  // Drag reschedules are optimistic; creation uses the shared task list.
   const [dueDateOverrides, setDueDateOverrides] = useState<Record<string, string>>({})
 
   async function handleAddEvent(e: React.FormEvent) {
@@ -139,26 +138,16 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
     const title = quickTitle.trim()
     if (!title) return
     setQuickSaving(true)
-    const { data, error } = await supabase
-      .from('tasks')
-      .insert({
-        title,
-        due_date: quickCreateDate,
-        status: 'todo',
-        priority: 'medium',
-        created_by: user.id,
-      })
-      .select()
-      .single()
-    setQuickSaving(false)
-    if (error) {
-      toast.error('Failed to add task', { description: error.message })
-      return
+    try {
+      await createTask(title, { dueDate: quickCreateDate })
+      toast.success('Task added', { description: `"${title}" on ${quickCreateDate}` })
+      setQuickCreateDate(null)
+      setQuickTitle('')
+    } catch (error) {
+      toast.error('Failed to add task', { description: error instanceof Error ? error.message : 'Please try again.' })
+    } finally {
+      setQuickSaving(false)
     }
-    setCreatedTasks(cur => [...cur, data as Task])
-    toast.success('Task added', { description: `"${title}" on ${quickCreateDate}` })
-    setQuickCreateDate(null)
-    setQuickTitle('')
   }
 
   // Live events + project due dates from DB
@@ -168,10 +157,10 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
 
   // Current user's tasks with optimistic due-date overrides applied
   const myEffectiveTasks = useMemo(() => {
-    return [...tasks, ...createdTasks]
+    return tasks
       .filter(t => t.assigned_to === user?.id || t.created_by === user?.id)
       .map(t => (dueDateOverrides[t.id] ? { ...t, due_date: dueDateOverrides[t.id] } : t))
-  }, [tasks, createdTasks, dueDateOverrides, user?.id])
+  }, [tasks, dueDateOverrides, user?.id])
 
   // Tasks by date
   const tasksByDate = useMemo(() => {
@@ -340,6 +329,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
 
   return (
     <div>
+      <TaskLoadError error={taskError} onRetry={refreshTasks} />
       {/* Header — only shown when not embedded */}
       {!embedded && (
         <header className="d-flex align-items-start justify-content-end gap-3 flex-wrap">

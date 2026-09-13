@@ -153,6 +153,26 @@ graphify update .
 
 Additional checks used during readiness testing:
 
+`npm run gate` includes the design-document, token, PWA, and contrast checks.
+The contrast audit uses the pinned Chrome DevTools MCP server and MCP client
+installed by `npm install`; it does not require Playwright or an active Codex
+session. Install Google Chrome on the machine or CI runner. For a browser in a
+custom location, set `CHROME_PATH` before running the checks:
+
+```powershell
+$env:CHROME_PATH = 'C:\path\to\chrome.exe'
+npm run build
+npm run verify:contrast
+# Or run the complete validation sequence:
+npm run gate
+```
+
+The audit starts an isolated headless browser and a temporary loopback server,
+checks both themes against the compiled CSS, and closes them afterward. A
+failed contrast pair, missing browser, or MCP error returns a nonzero exit code.
+Chrome-compatible browsers can be selected with `CHROME_PATH`, but upstream
+officially supports [Google Chrome and Chrome for Testing](https://github.com/ChromeDevTools/chrome-devtools-mcp#requirements).
+
 - Browser smoke using the Chrome DevTools MCP server across Student, Instructor, and Admin demo accounts.
 - Supabase failed request check must be `0`.
 - Browser console error check must be `0`.

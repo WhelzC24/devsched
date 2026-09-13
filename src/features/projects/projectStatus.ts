@@ -1,12 +1,34 @@
 import type { PillColor } from '@/components/base/badges/pill'
 
-export type ProjectStatus = {
-  label: 'On Track' | 'At Risk' | 'Delayed'
-  color: Extract<PillColor, 'success' | 'warning' | 'error'>
+export type ProjectHealthInput = {
+  status: string | null
+  archivedAt?: string | null
+  dueDate: string | null
+  tasks: { status: string | null; due_date: string | null }[]
 }
-
-export function deriveProjectStatus(status: string | null, progress: number, taskCount: number): ProjectStatus {
-  if (status === 'delayed' || (taskCount > 0 && progress < 30)) return { label: 'Delayed', color: 'error' }
-  if (status === 'at_risk' || (taskCount > 0 && progress >= 30 && progress < 50)) return { label: 'At Risk', color: 'warning' }
-  return { label: 'On Track', color: 'success' }
+export type ProjectStatus = {
+  label: 'On Track' | 'At Risk' | 'Delayed' | 'Completed' | 'No deadline' | 'Archived' | 'Inactive'
+  color: Extract<PillColor, 'success' | 'warning' | 'error' | 'neutral'>
+  reason: string
+}
+const DAY = 86_400_000
+const MANILA_OFFSET = 8 * 60 * 60 * 1000
+function deadline(value: string | null) {
+  if (!value) return null
+  const ms = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T23:59:59.999+08:00` : value)
+  return Number.isFinite(ms) ? ms : null
+}
+export function deriveProjectStatus(project: ProjectHealthInput, now = new Date()): ProjectStatus {
+  if (project.archivedAt) return { label: 'Archived', color: 'neutral', reason: 'This project is archived.' }
+  if (project.status === 'inactive') return { label: 'Inactive', color: 'neutral', reason: 'This project is inactive.' }
+  const open = project.tasks.filter(t => t.status !== 'completed' && t.status !== 'cancelled')
+  if (project.tasks.length > 0 && open.length === 0) return { label: 'Completed', color: 'success', reason: 'No open tasks remain.' }
+  const deadlines = [deadline(project.dueDate), ...open.map(t => deadline(t.due_date))].filter((d): d is number => d !== null)
+  if (deadlines.some(d => d < now.getTime())) return { label: 'Delayed', color: 'error', reason: 'The project or an open task is overdue.' }
+  if (project.status === 'delayed') return { label: 'Delayed', color: 'error', reason: 'This project is explicitly marked delayed.' }
+  if (project.status === 'at_risk') return { label: 'At Risk', color: 'warning', reason: 'This project is explicitly marked at risk.' }
+  const today = Math.floor((now.getTime() + MANILA_OFFSET) / DAY)
+  if (deadlines.some(d => Math.floor((d + MANILA_OFFSET) / DAY) - today <= 3)) return { label: 'At Risk', color: 'warning', reason: 'Open work is due within three days.' }
+  if (!deadlines.length) return { label: 'No deadline', color: 'neutral', reason: 'No deadline is set for the project or open work.' }
+  return { label: 'On Track', color: 'success', reason: 'No open work is overdue or due within three days.' }
 }

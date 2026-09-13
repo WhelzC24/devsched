@@ -1,5 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import useAuth from './useAuth'
+import { useRealtimeRefresh } from './useRealtimeRefresh'
+import { deriveStudentTaskState, type StudentTaskView, type SubmissionState } from '../features/tasks/studentTaskState'
 
 export type TaskStatus = 'todo' | 'in_progress' | 'under_review' | 'completed' | 'cancelled'
 export type TaskPriority = 'low' | 'medium' | 'high' | 'critical'
@@ -18,15 +21,19 @@ export type Task = {
   section_id: string | null
   created_at: string
   updated_at: string
+  /** Presentation only; never included in database writes. */
+  effectiveStatus?: TaskStatus
+  submissionStatus?: SubmissionState | null
 }
 
 type TasksState = {
   loading: boolean
-  tasks: Task[]
+  tasks: StudentTaskView[]
   error: string | null
   createTask: (title: string, options?: TaskCreateOptions) => Promise<Task>
   updateTask: (id: string, updates: TaskUpdateInput) => Promise<Task>
   deleteTask: (id: string) => Promise<void>
+  refresh: () => Promise<void>
 }
 
 type TaskCreateOptions = {
@@ -40,7 +47,7 @@ type TaskCreateOptions = {
   createdBy?: string
 }
 
-type TaskUpdateInput = Partial<{
+export type TaskUpdateInput = Partial<{
   title: string
   description: string | null
   status: TaskStatus
@@ -67,11 +74,22 @@ function mapCreateOptions(title: string, options?: TaskCreateOptions) {
 }
 
 export default function useTasks(projectId?: string): TasksState {
+  const { user, loading: authLoading } = useAuth()
+  const userId = user?.id
+  const role = user?.role
+  const scope = `${userId ?? ''}:${role ?? ''}:${projectId ?? ''}`
+  const [loadedScope, setLoadedScope] = useState<string | null>(null)
+  const requestVersion = useRef(0)
+  const activeScope = useRef<string | null>(null)
+  const mutations = useRef(new Map<string, number>())
+  const [submissions, setSubmissions] = useState<Record<string, SubmissionState>>({})
   const [loading, setLoading] = useState(true)
   const [tasks, setTasks] = useState<Task[]>([])
   const [error, setError] = useState<string | null>(null)
 
   const fetchTasks = useCallback(async () => {
+    if (authLoading || !userId || activeScope.current !== scope) return
+    const version = ++requestVersion.current
     try {
       let query = supabase
         .from('tasks')
@@ -83,23 +101,54 @@ export default function useTasks(projectId?: string): TasksState {
       const { data, error } = await query
       if (error) throw error
 
-      setTasks((data || []) as Task[])
+      const rows = (data || []) as Task[]
+      const ownSubmissions: Record<string, SubmissionState> = {}
+      if (role === 'student') {
+        const ids = rows.filter(t => t.section_id && !t.project_id).map(t => t.id)
+        for (let start = 0; start < ids.length; start += 100) {
+          const result = await supabase.from('assignment_submissions').select('task_id,status').eq('student_id', userId).in('task_id', ids.slice(start, start + 100))
+          if (result.error) throw result.error
+          for (const row of result.data ?? []) ownSubmissions[row.task_id] = row.status as SubmissionState
+        }
+      }
+      if (version !== requestVersion.current) return
+      setSubmissions(ownSubmissions)
+      setTasks(rows)
       setError(null)
     } catch (err) {
+      if (version !== requestVersion.current) return
       setError((err as Error).message)
       setTasks([])
     } finally {
-      setLoading(false)
+      if (version === requestVersion.current) { setLoading(false); setLoadedScope(scope) }
     }
-  }, [projectId])
+  }, [projectId, userId, role, authLoading, scope])
 
   useEffect(() => {
+    activeScope.current = scope
     void Promise.resolve().then(fetchTasks)
-  }, [fetchTasks])
+    const refresh = () => { void fetchTasks() }
+    window.addEventListener('focus', refresh)
+    window.addEventListener('online', refresh)
+    const invalidateRequests = () => { requestVersion.current++ }
+    return () => {
+      activeScope.current = null
+      invalidateRequests()
+      window.removeEventListener('focus', refresh)
+      window.removeEventListener('online', refresh)
+    }
+  }, [fetchTasks, scope])
+
+  const subscriptions = useMemo(() => [
+    { table: 'tasks', ...(projectId ? { filter: `project_id=eq.${projectId}` } : {}) },
+    ...(role === 'student' && userId ? [{ table: 'assignment_submissions', filter: `student_id=eq.${userId}` }] : []),
+  ], [projectId, role, userId])
+  useRealtimeRefresh({ channelName: `task-list:${scope}`, enabled: Boolean(userId) && !authLoading, subscriptions, onRefresh: fetchTasks })
 
   const createTask = async (title: string, options?: TaskCreateOptions) => {
     try {
       const { data: { session } } = await supabase.auth.getSession()
+      if (activeScope.current !== scope || session?.user.id !== userId) throw new Error('Your session changed. Reload and try again.')
       const createdBy = options?.createdBy ?? session?.user.id
 
       const { data, error } = await supabase
@@ -111,10 +160,15 @@ export default function useTasks(projectId?: string): TasksState {
       if (error) throw error
 
       const newTask = data as Task
-      setTasks(current => [newTask, ...current])
+      if (activeScope.current === scope) {
+        requestVersion.current++
+        setTasks(current => [newTask, ...current.filter(t => t.id !== newTask.id)])
+        setError(null)
+        void fetchTasks()
+      }
       return newTask
     } catch (err) {
-      setError((err as Error).message)
+      if (activeScope.current === scope) setError((err as Error).message)
       throw err
     }
   }
@@ -127,7 +181,11 @@ export default function useTasks(projectId?: string): TasksState {
    * board showing a change the database refused.
    */
   const updateTask = async (id: string, updates: TaskUpdateInput) => {
-    const previous = tasks
+    if (activeScope.current !== scope) throw new Error('Your session changed. Reload and try again.')
+    const mutation = (mutations.current.get(id) ?? 0) + 1
+    mutations.current.set(id, mutation)
+    requestVersion.current++
+    const previous = tasks.find(t => t.id === id)
     setTasks(current => current.map(t => t.id === id ? { ...t, ...updates } as Task : t))
 
     try {
@@ -142,25 +200,39 @@ export default function useTasks(projectId?: string): TasksState {
 
       // Reconcile: the server row is authoritative (it carries updated_at and any trigger output).
       const updated = data as Task
-      setTasks(current => current.map(t => t.id === id ? updated : t))
+      if (activeScope.current === scope && mutations.current.get(id) === mutation) {
+        requestVersion.current++
+        setTasks(current => current.map(t => t.id === id ? updated : t))
+        setError(null)
+        void fetchTasks()
+      }
       return updated
     } catch (err) {
-      setTasks(previous)
-      setError((err as Error).message)
+      if (activeScope.current === scope && mutations.current.get(id) === mutation) {
+        if (previous) setTasks(current => current.map(t => t.id === id ? previous : t))
+        setError((err as Error).message)
+      }
       throw err
     }
   }
 
   const deleteTask = async (id: string) => {
+    if (activeScope.current !== scope) throw new Error('Your session changed. Reload and try again.')
     try {
-      const { error } = await supabase.from('tasks').delete().eq('id', id)
+      const { error } = await supabase.from('tasks').delete().eq('id', id).select('id').single()
       if (error) throw error
-      setTasks(current => current.filter(t => t.id !== id))
+      if (activeScope.current === scope) {
+        requestVersion.current++
+        setTasks(current => current.filter(t => t.id !== id))
+        setError(null)
+        void fetchTasks()
+      }
     } catch (err) {
-      setError((err as Error).message)
+      if (activeScope.current === scope) setError((err as Error).message)
       throw err
     }
   }
 
-  return { loading, tasks, error, createTask, updateTask, deleteTask }
+  const visibleTasks = loadedScope === scope && userId ? tasks.map(task => ({ ...task, ...deriveStudentTaskState(task, submissions[task.id] ?? null) })) : []
+  return { loading: authLoading || (Boolean(userId) && (loading || loadedScope !== scope)), tasks: visibleTasks, error: loadedScope === scope ? error : null, createTask, updateTask, deleteTask, refresh: fetchTasks }
 }

@@ -1,3 +1,4 @@
+import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 import { format, parseISO } from 'date-fns'
@@ -18,6 +19,7 @@ import { ROLE_ACCENT, type Role } from '../components/navConfig'
 import { Modal } from '../components/base/modal/modal'
 import { CardSkeleton } from '../components/Skeleton'
 import { deriveProjectStatus } from '../features/projects/projectStatus'
+import { useProjectHealthClock } from '../features/projects/useProjectHealthClock'
 
 type CourseSectionRef = {
   id: string
@@ -37,6 +39,7 @@ type EnrollmentCourseOptionRow = {
 }
 
 type ProjectRow = {
+  due_date: string | null
   id: string
   name: string
   description: string | null
@@ -66,6 +69,8 @@ type ProjectMemberSummary = {
 }
 
 type ProjectSummary = {
+  dueDate: string | null
+  tasks: ProjectTaskAggRow[]
   id: string
   name: string
   description: string | null
@@ -114,6 +119,8 @@ function buildProjectSummary(
     .sort()[0] ?? null
 
   return {
+    dueDate: row.due_date,
+    tasks,
     id: row.id,
     name: row.name,
     description: row.description,
@@ -138,7 +145,10 @@ function buildProjectSummary(
 /** Clamp long text to two lines — no Bootstrap utility for this, so it's a small shared inline style. */
 const clamp2: React.CSSProperties = { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }
 
+const HEALTH_SUBSCRIPTIONS = [{ table: "projects" }, { table: "tasks" }]
+
 export default function Projects() {
+  const healthNow = useProjectHealthClock()
   const { user } = useAuth()
   const [projectView, setProjectView] = useState<'active' | 'archived'>('active')
   const [projects, setProjects] = useState<ProjectSummary[]>([])
@@ -190,7 +200,7 @@ export default function Projects() {
   const loadProjects = useCallback(async () => {
     const { data } = await supabase
       .from('projects')
-      .select('id, name, description, status, archived_at, project_type, section_id, course_sections(id, name, code, year_level, section)')
+      .select('id, name, description, status, due_date, archived_at, project_type, section_id, course_sections(id, name, code, year_level, section)')
       .order('created_at', { ascending: true })
 
     const rows = (data ?? []) as ProjectRow[]
@@ -222,6 +232,8 @@ export default function Projects() {
   useEffect(() => {
     void Promise.resolve().then(loadProjects)
   }, [loadProjects])
+
+  useRealtimeRefresh({ channelName: "project-list-health", subscriptions: HEALTH_SUBSCRIPTIONS, onRefresh: loadProjects })
 
   const visibleProjects = projects.filter(project => projectView === 'archived' ? Boolean(project.archivedAt) : !project.archivedAt)
   const roleAccent = ROLE_ACCENT[(user?.role as Role) ?? 'student']
@@ -296,7 +308,7 @@ export default function Projects() {
         ) : (
           <div className="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
             {visibleProjects.map((project) => {
-              const statusInfo = deriveProjectStatus(project.status, project.progress, project.taskCount)
+              const statusInfo = deriveProjectStatus({ status: project.status, archivedAt: project.archivedAt, dueDate: project.dueDate, tasks: project.tasks }, healthNow)
               return (
                 <div className="col d-flex" key={project.id}>
                   <Card className="d-flex h-100 w-100 flex-column">
@@ -305,7 +317,7 @@ export default function Projects() {
                         <h3 className="text-truncate fw-bold mb-0" style={{ fontSize: '1rem', color: 'var(--color-deep-50)' }}>{project.name}</h3>
                         {project.description && <p className="mt-1 mb-0" style={{ ...clamp2, fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>{project.description}</p>}
                       </div>
-                      <Pill color={statusInfo.color} size="sm" uppercase dot>{statusInfo.label}</Pill>
+                      <Pill color={statusInfo.color} title={statusInfo.reason} size="sm" uppercase dot>{statusInfo.label}</Pill>
                     </div>
 
                     <div className="mt-3 d-flex flex-wrap gap-2">
@@ -317,7 +329,7 @@ export default function Projects() {
                     </div>
 
                     <div className="mt-3">
-                      <ProgressBar value={project.progress} color={statusInfo.color} showValue label="Completion" />
+                      <ProgressBar value={project.progress} color={statusInfo.color === 'neutral' ? 'info' : statusInfo.color} showValue label="Completion" />
                     </div>
 
                     <div className="mt-3 row row-cols-3 g-2 text-center">

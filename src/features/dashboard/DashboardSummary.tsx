@@ -1,3 +1,4 @@
+import { taskDisplayStatus } from '../tasks/studentTaskState'
 import type { Task } from '../../hooks/useTasks'
 import type { DashboardGroupProject } from './dashboardGroupProjectsModel'
 import { ClipboardList, AlarmClock, Handshake, CheckCircle2, Plus, AlertTriangle } from 'lucide-react'
@@ -54,7 +55,7 @@ export function DashboardSummary({
 
     <div className="row row-cols-2 row-cols-lg-4 g-3">
       {[
-        { icon: ClipboardList, label: 'Tasks Today', value: todayTasks.length.toString(), sub: `${todayTasks.filter(task => task.status === 'todo').length} open`, bg: 'color-mix(in srgb, var(--color-accent) 8%, transparent)', iconColor: 'var(--color-accent)' },
+        { icon: ClipboardList, label: 'Tasks Today', value: todayTasks.length.toString(), sub: `${todayTasks.filter(task => taskDisplayStatus(task) === 'todo').length} open`, bg: 'color-mix(in srgb, var(--color-accent) 8%, transparent)', iconColor: 'var(--color-accent)' },
         { icon: AlarmClock, label: 'Due This Week', value: dueThisWeek.length.toString(), sub: `${highPriorityThisWeek.length} high priority`, bg: 'color-mix(in srgb, var(--color-amber) 8%, transparent)', iconColor: 'var(--color-amber)' },
         { icon: Handshake, label: 'Course Projects', value: groupProjects.length.toString(), sub: `${groupProjects.filter(project => project.progress < 100).length} active`, bg: 'color-mix(in srgb, var(--color-emerald) 8%, transparent)', iconColor: 'var(--color-emerald)' },
         { icon: CheckCircle2, label: 'Completed', value: `${completionRate}%`, sub: `${completedTasks.length} tasks done`, bg: 'color-mix(in srgb, var(--color-emerald) 8%, transparent)', iconColor: 'var(--color-emerald)' },
