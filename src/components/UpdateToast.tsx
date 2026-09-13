@@ -12,6 +12,7 @@ import { RefreshCw } from 'lucide-react'
 export default function UpdateToast() {
   const offlineToastShown = useRef(false)
   const reloadInProgress = useRef(false)
+  const updateRequested = useRef(false)
   const reloadPage = useCallback(() => {
     if (reloadInProgress.current) return
     reloadInProgress.current = true
@@ -44,7 +45,7 @@ export default function UpdateToast() {
   }, [offlineReady, setOfflineReady])
 
   useEffect(() => {
-    if (!needRefresh) return
+    if (!needRefresh || updateRequested.current) return
     toast('Update available', {
       className: 'pwa-update-toast',
       description: 'A new version of DevSched is ready.',
@@ -53,13 +54,18 @@ export default function UpdateToast() {
       action: {
         label: 'Reload',
         onClick: () => {
+          updateRequested.current = true
           setNeedRefresh(false)
           void updateServiceWorker().catch(() => {
+            updateRequested.current = false
             setNeedRefresh(true)
           })
         },
       },
-      onDismiss: () => setNeedRefresh(false),
+      onDismiss: () => {
+        updateRequested.current = false
+        setNeedRefresh(false)
+      },
     })
   }, [needRefresh, reloadPage, setNeedRefresh, updateServiceWorker])
 

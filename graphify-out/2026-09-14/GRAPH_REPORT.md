@@ -1,47 +1,47 @@
-# Graph Report - devsched  (2026-09-13)
+# Graph Report - devsched  (2026-09-14)
 
 ## Corpus Check
-- 314 files · ~171,322 words
+- 315 files · ~171,361 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1795 nodes · 2493 edges · 247 communities (190 shown, 57 thin omitted)
+- 1797 nodes · 2496 edges · 255 communities (193 shown, 62 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 19 edges (avg confidence: 0.58)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `0bca6c5b`
+- Built from commit: `c7ef2e2c`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - cli.md
-- AppShell.tsx
+- dropdown.tsx
 - devDependencies
 - App.tsx
 - tooltip.tsx
 - Projects.tsx
-- getProfiles
+- GroupProjectsOverview.tsx
 - compilerOptions
 - Dashboard.tsx
-- taskContextLabel
+- Skeleton.tsx
 - compilerOptions
-- PriorityMatrix.tsx
-- InstructorDashboard.tsx
+- StudentsTab.tsx
+- Notifications.tsx
 - CoursesOversightTab.tsx
 - avatar.tsx
-- Skeleton.tsx
-- Courses.tsx
+- useAuth
+- supabase.ts
 - configuration.md
 - avatars.ts
 - What You Must Do When Invoked
 - dependencies
 - Markdown
-- StudentsTab.tsx
+- AppShell.tsx
 - table.tsx
 - Specification
 - design-tokens.cjs
-- DashboardAttention.tsx
+- PriorityMatrix.tsx
 - DevSched
 - AcademicCalendar.tsx
 - profiles
@@ -50,12 +50,12 @@
 - @fontsource/ibm-plex-mono
 - AdminDashboard.tsx
 - theme.md
-- useAuth
+- ProtectedRoute.tsx
 - Phase 2: Workflow alignment
 - CourseWorkspaceScreen.tsx
 - Portal QA Improvements Implementation Plan
 - ProjectsOversightTab.tsx
-- profilePii.ts
+- UsersTab.tsx
 - Tasks.tsx
 - Project specification
 - install.sh
@@ -68,7 +68,7 @@
 - 20260726_001_encrypt_profile_pii_with_vault_key.sql
 - install.ps1
 - Phase 1: Foundation
-- supabase.ts
+- dashboardGroupProjectsModel.ts
 - PR readiness
 - quickshell-qmllint
 - @popperjs/core
@@ -113,7 +113,7 @@
 - test-install.sh
 - Titus AI tasks
 - Project tasks
-- StudentTableOverview.tsx
+- BottomNav.tsx
 - MathJax support
 - Introduction
 - summary.md
@@ -128,7 +128,7 @@
 - CLAUDE.md
 - extraction-spec.md
 - .mcp.json
-- select.tsx
+- instructor/ScheduleTab.tsx
 - Extensions
 - Profile.tsx
 - public.prevent_profile_role_escalation
@@ -170,6 +170,7 @@
 - InstallPrompt.tsx
 - projects
 - tasks
+- AuditLogsTab.tsx
 - lucide-react
 - projects
 - react-dom
@@ -193,13 +194,20 @@
 - public.projects
 - public.project_members
 - 20260912140438_log_project_task_movements.sql
+- admin/ScheduleTab.tsx
 - test-project-movements.mjs
-- canDragTask
+- ProjectWorkspace
+- navigation.tsx
 - framer-motion
 - react
 - vite-plugin-pwa
+- UpdateToast.tsx
+- PageTransition.tsx
+- AmbientBackground.tsx
 - public.project_activity
 - public.project_activity
+- NotificationPermissionPrompt.tsx
+- OfflineIndicator.tsx
 
 ## God Nodes (most connected - your core abstractions)
 1. `useAuth()` - 44 edges
@@ -214,6 +222,8 @@
 10. `taskDisplayStatus()` - 14 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `IndexRedirect()` --calls--> `useAuth()`  [EXTRACTED]
+  src/App.tsx → src/hooks/useAuth.ts
 - `PriorityMatrix()` --indirect_call--> `taskContextLabel()`  [INFERRED]
   src/pages/PriorityMatrix.tsx → src/features/academic/taskContext.ts
 - `Tasks()` --indirect_call--> `taskContextLabel()`  [INFERRED]
@@ -222,65 +232,63 @@
   src/pages/Dashboard.tsx → src/features/tasks/studentTaskState.ts
 - `PriorityMatrix()` --indirect_call--> `needsStudentAction()`  [INFERRED]
   src/pages/PriorityMatrix.tsx → src/features/tasks/studentTaskState.ts
-- `InstructorDashboard()` --calls--> `useAuth()`  [EXTRACTED]
-  src/pages/InstructorDashboard.tsx → src/hooks/useAuth.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (247 total, 57 thin omitted)
+## Communities (255 total, 62 thin omitted)
 
 ### Community 0 - "cli.md"
 Cohesion: 0.06
 Nodes (34): `--chapter`, Command-line tool, `--dest-dir`, `--dest-dir`, `--dest-dir`, `--dest-dir`, Disable tests on a code block, `--force` (+26 more)
 
-### Community 1 - "AppShell.tsx"
-Cohesion: 0.06
-Nodes (42): Dropdown, DropdownContext, DropdownContextValue, DropdownItem(), DropdownItemProps, DropdownMenuContext, DropdownMenuContextValue, DropdownMenuProps (+34 more)
+### Community 1 - "dropdown.tsx"
+Cohesion: 0.11
+Nodes (16): Dropdown, DropdownContext, DropdownContextValue, DropdownItem(), DropdownItemProps, DropdownMenuContext, DropdownMenuContextValue, DropdownMenuProps (+8 more)
 
 ### Community 2 - "devDependencies"
 Cohesion: 0.04
 Nodes (47): chrome-devtools-mcp, @electric-sql/pglite, esbuild, eslint, @eslint/js, eslint-plugin-jsx-a11y, eslint-plugin-react-hooks, eslint-plugin-react-refresh (+39 more)
 
 ### Community 3 - "App.tsx"
-Cohesion: 0.07
-Nodes (26): About, AdminDashboard, Auth, Calendar, Courses, CourseWorkspace, Dashboard, ForgotPassword (+18 more)
+Cohesion: 0.08
+Nodes (21): About, AdminDashboard, Auth, Calendar, Courses, CourseWorkspace, Dashboard, ForgotPassword (+13 more)
 
 ### Community 4 - "tooltip.tsx"
 Cohesion: 0.22
 Nodes (6): placementClass, TooltipButtonProps, TooltipProps, TooltipTriggerContext, TooltipTriggerContextValue, TooltipTriggerProps
 
 ### Community 5 - "Projects.tsx"
-Cohesion: 0.11
-Nodes (21): RealtimeEvent, RealtimeRefreshSubscription, mock, useRealtimeRefresh(), UseRealtimeRefreshOptions, buildProjectSummary(), clamp2, CourseOption (+13 more)
+Cohesion: 0.09
+Nodes (24): SegmentedControl(), SegmentedControlOption, SegmentedControlProps, fillColors, ProgressBar(), ProgressBarColor, ProgressBarProps, trackHeights (+16 more)
 
-### Community 6 - "getProfiles"
-Cohesion: 0.15
-Nodes (15): deadline(), deriveProjectStatus(), ProjectHealthInput, ProjectStatus, base, now, open, useProjectHealthClock() (+7 more)
+### Community 6 - "GroupProjectsOverview.tsx"
+Cohesion: 0.11
+Nodes (20): deadline(), deriveProjectStatus(), ProjectHealthInput, ProjectStatus, base, now, open, useProjectHealthClock() (+12 more)
 
 ### Community 7 - "compilerOptions"
 Cohesion: 0.07
 Nodes (28): DOM, src, vite/client, vite-plugin-pwa/client, vite-plugin-pwa/react, compilerOptions, allowImportingTsExtensions, baseUrl (+20 more)
 
 ### Community 8 - "Dashboard.tsx"
-Cohesion: 0.12
-Nodes (24): Skeleton(), DashboardCalendar(), DashboardCalendarProps, DashboardGroupProjects(), DashboardGroupProjectsProps, DashboardGroupProject, DashboardMemberFace, DashboardMemberProfile (+16 more)
+Cohesion: 0.16
+Nodes (18): AttentionItem, DashboardAttention(), DashboardAttentionProps, DashboardCalendar(), DashboardCalendarProps, DashboardScheduleItem, daysFromToday(), InstitutionEvent (+10 more)
 
-### Community 9 - "taskContextLabel"
-Cohesion: 0.32
-Nodes (6): TaskContextInput, taskContextLabel(), DashboardTodayTasks(), DashboardTodayTasksProps, DashboardTab(), TaskCardBody()
+### Community 9 - "Skeleton.tsx"
+Cohesion: 0.20
+Nodes (10): CalendarSkeleton(), cardSurface, DashboardSkeleton(), KanbanSkeleton(), TaskContextInput, taskContextLabel(), DashboardTodayTasks(), DashboardTodayTasksProps (+2 more)
 
 ### Community 10 - "compilerOptions"
 Cohesion: 0.10
 Nodes (20): vite.config.ts, compilerOptions, allowImportingTsExtensions, erasableSyntaxOnly, lib, module, moduleDetection, moduleResolution (+12 more)
 
-### Community 11 - "PriorityMatrix.tsx"
-Cohesion: 0.11
-Nodes (18): closeIsWhiteVariant, colorClasses, dotClasses, Pill(), PillColor, PillProps, sizeClasses, Card() (+10 more)
+### Community 11 - "StudentsTab.tsx"
+Cohesion: 0.10
+Nodes (27): Table, closeIsWhiteVariant, colorClasses, dotClasses, Pill(), PillColor, PillProps, sizeClasses (+19 more)
 
-### Community 12 - "InstructorDashboard.tsx"
-Cohesion: 0.06
-Nodes (43): PageLayout(), PageLayoutProps, PageSidebar(), PageSidebarProps, ListSkeleton(), TabTransition(), AppNotification, ChangeListener (+35 more)
+### Community 12 - "Notifications.tsx"
+Cohesion: 0.08
+Nodes (32): PageLayout(), PageLayoutProps, PageSidebar(), PageSidebarProps, ListSkeleton(), AppNotification, ChangeListener, changeListeners (+24 more)
 
 ### Community 13 - "CoursesOversightTab.tsx"
 Cohesion: 0.17
@@ -290,13 +298,13 @@ Nodes (14): CourseSection, CoursesOversightTab(), CourseTask, displayName(), emp
 Cohesion: 0.18
 Nodes (9): Avatar(), AvatarProps, AvatarSizeSpec, AvatarStack(), AvatarStackMember, AvatarStackProps, sizes, statusColors (+1 more)
 
-### Community 15 - "Skeleton.tsx"
-Cohesion: 0.16
-Nodes (11): CalendarSkeleton(), CardSkeleton(), cardSurface, KanbanSkeleton(), BottleneckInfo, BottleneckTask, DashboardStat, StudentTableOverview() (+3 more)
+### Community 15 - "useAuth"
+Cohesion: 0.17
+Nodes (17): Skeleton(), logAuditEvent(), ProfileRole, SessionState, useAuth(), importProviderAvatar(), getProfiles(), BottleneckInfo (+9 more)
 
-### Community 16 - "Courses.tsx"
-Cohesion: 0.19
-Nodes (11): initialsFromName(), profileName(), colorCycle, Course, CourseColor, Courses(), CourseSectionRow, emptyWorkspaceForm (+3 more)
+### Community 16 - "supabase.ts"
+Cohesion: 0.15
+Nodes (14): CardSkeleton(), DecryptedProfile, profileName(), NotificationInsert, supabase, colorCycle, Course, CourseColor (+6 more)
 
 ### Community 17 - "configuration.md"
 Cohesion: 0.07
@@ -318,13 +326,13 @@ Nodes (15): date-fns, @dnd-kit/core, @fontsource/archivo, @fontsource/ibm-plex-s
 Cohesion: 0.20
 Nodes (9): A heading, A smaller heading, Headings, Images, Links, Lists, Markdown, Text and paragraphs (+1 more)
 
-### Community 22 - "StudentsTab.tsx"
+### Community 22 - "AppShell.tsx"
 Cohesion: 0.17
-Nodes (13): SegmentedControl(), SegmentedControlOption, SegmentedControlProps, SortableHead(), SortableHeadProps, nextSortState(), SortDirection, SortState (+5 more)
+Nodes (14): getInitials(), Layout(), ACADEMIC_LINKS, ADMIN_LINKS, currentNavigationTab(), INFORMATION_LINKS, INSTRUCTOR_LINKS, MAIN_LINKS (+6 more)
 
 ### Community 23 - "table.tsx"
-Cohesion: 0.14
-Nodes (9): Table, TableCellProps, TableContext, TableHeadProps, TableRootProps, TableRowProps, AuditLog, AuditLogsTab() (+1 more)
+Cohesion: 0.18
+Nodes (5): TableCellProps, TableContext, TableHeadProps, TableRootProps, TableRowProps
 
 ### Community 24 - "Specification"
 Cohesion: 0.11
@@ -334,17 +342,17 @@ Nodes (15): Q-001: Question name, Wayfinder Answers, Blocked, Completed, Destina
 Cohesion: 0.14
 Nodes (11): dark, design, light, mapped, NOT_IN_CSS, problems, { readFileSync }, { resolve, dirname } (+3 more)
 
-### Community 26 - "DashboardAttention.tsx"
-Cohesion: 0.31
-Nodes (6): daysUntil(), statusEdgeClass(), AttentionItem, DashboardAttention(), DashboardAttentionProps, taskAction()
+### Community 26 - "PriorityMatrix.tsx"
+Cohesion: 0.15
+Nodes (11): TaskLoadError(), classifyTask(), daysUntil(), MatrixTask, PriorityMatrix(), QuadrantDef, quadrantDefs, QuadrantKey (+3 more)
 
 ### Community 27 - "DevSched"
 Cohesion: 0.11
 Nodes (17): Administrator, Core Roles, Deployment, Design System, Development Tooling, DevSched, Getting Started, Hostinger automatic deployment (GitHub Actions + FTP) (+9 more)
 
 ### Community 28 - "AcademicCalendar.tsx"
-Cohesion: 0.10
-Nodes (25): BoardColumn, BoardTask, DraggableCardRenderArgs, ProjectBoard(), Props, AcademicCalendar(), AcademicCalendarProps, mock (+17 more)
+Cohesion: 0.08
+Nodes (29): BoardColumn, BoardTask, DraggableCardRenderArgs, ProjectBoard(), Props, daysUntil(), statusEdgeClass(), AcademicCalendar() (+21 more)
 
 ### Community 29 - "profiles"
 Cohesion: 0.11
@@ -355,20 +363,16 @@ Cohesion: 0.19
 Nodes (12): announcementsService, Announcement, ANNOUNCEMENT_TYPES, AnnouncementAudience, AnnouncementsTab(), AnnouncementType, audienceLabels, isAnnouncementType() (+4 more)
 
 ### Community 31 - "useTasks.ts"
-Cohesion: 0.16
-Nodes (15): DashboardSkeleton(), deriveStudentTaskState(), needsStudentAction(), StudentTaskView, SubmissionState, assignment, TaskLoadError(), mapCreateOptions() (+7 more)
+Cohesion: 0.21
+Nodes (12): deriveStudentTaskState(), needsStudentAction(), StudentTaskView, SubmissionState, assignment, mapCreateOptions(), TaskCreateOptions, TasksState (+4 more)
 
 ### Community 33 - "AdminDashboard.tsx"
 Cohesion: 0.22
-Nodes (9): CALENDAR_EVENT_TYPES, parseScheduleCsv(), CalendarTab(), formatDate(), formatDateTime(), ScheduleTab(), ScheduleTabProps, ImportResult (+1 more)
+Nodes (7): CALENDAR_EVENT_TYPES, parseScheduleCsv(), CalendarTab(), MetricCard, OverviewTab(), OverviewTabProps, LiveEvent
 
 ### Community 34 - "theme.md"
 Cohesion: 0.22
 Nodes (8): Custom theme, Customizing the editor, Editor, Improve default theme, mdBook Theme Customization, Supported languages, Syntax highlighting, Theme
-
-### Community 35 - "useAuth"
-Cohesion: 0.29
-Nodes (8): IndexRedirect(), Props, ProtectedRoute(), logAuditEvent(), ProfileRole, SessionState, useAuth(), importProviderAvatar()
 
 ### Community 36 - "Phase 2: Workflow alignment"
 Cohesion: 0.14
@@ -376,7 +380,7 @@ Nodes (13): Exit criteria, Exit criteria, Exit criteria, Included work, Included
 
 ### Community 37 - "CourseWorkspaceScreen.tsx"
 Cohesion: 0.16
-Nodes (22): formatAcademicDate(), formatAcademicDateTime(), CourseWorkspace(), isDueWithinDays(), isOverdue(), isTaskOpen(), priorityPillColor(), submissionPillColor() (+14 more)
+Nodes (21): initialsFromName(), CourseWorkspace(), isDueWithinDays(), isOverdue(), isTaskOpen(), priorityPillColor(), submissionPillColor(), AssignmentForm (+13 more)
 
 ### Community 38 - "Portal QA Improvements Implementation Plan"
 Cohesion: 0.12
@@ -386,13 +390,13 @@ Nodes (16): Assignment presentation, Execution record - September 13, 2026, Fina
 Cohesion: 0.24
 Nodes (10): CourseSection, formatCourseName(), formatDate(), Profile, Project, ProjectMember, ProjectRow, ProjectsOversightTab() (+2 more)
 
-### Community 40 - "profilePii.ts"
-Cohesion: 0.29
-Nodes (9): Pagination(), PaginationProps, DecryptedProfile, getAdminProfiles(), departmentLabel(), ProfileRow, SortState, sortValue() (+1 more)
+### Community 40 - "UsersTab.tsx"
+Cohesion: 0.52
+Nodes (6): getAdminProfiles(), departmentLabel(), ProfileRow, SortState, sortValue(), UsersTab()
 
 ### Community 41 - "Tasks.tsx"
-Cohesion: 0.11
-Nodes (18): Modal(), ModalProps, dateField(), PersonalTaskEditor(), task, canManagePersonalTask(), Task, TaskPriority (+10 more)
+Cohesion: 0.13
+Nodes (15): Modal(), ModalProps, dateField(), PersonalTaskEditor(), task, canManagePersonalTask(), Task, TaskPriority (+7 more)
 
 ### Community 42 - "Project specification"
 Cohesion: 0.17
@@ -426,9 +430,9 @@ Nodes (7): Ensure-Directory(), Get-BackupPath(), Get-NormalizedPath(), Install-R
 Cohesion: 0.20
 Nodes (9): Dependencies and risks, Exit criteria, Included work, Outcome, Phase 1: Foundation, Phase 2: Core workflow, Phase 3: Release readiness, Project roadmap (+1 more)
 
-### Community 53 - "supabase.ts"
-Cohesion: 0.32
-Nodes (5): NotificationInsert, supabase, MetricCard, OverviewTab(), OverviewTabProps
+### Community 53 - "dashboardGroupProjectsModel.ts"
+Cohesion: 0.19
+Nodes (10): DashboardGroupProjects(), DashboardGroupProjectsProps, DashboardGroupProject, DashboardMemberFace, DashboardMemberProfile, getDashboardGroupProjects(), progressColor(), ProjectMemberSummaryRow (+2 more)
 
 ### Community 54 - "PR readiness"
 Cohesion: 0.20
@@ -483,8 +487,8 @@ Cohesion: 0.11
 Nodes (19): }, }, assert_eq!(x, 3);, `class="hidden"`, `class="left"` and `"right"`, Controlling page \<title\>, fn add_one(num: i32) -> i32 {, fn main() { (+11 more)
 
 ### Community 69 - "button.tsx"
-Cohesion: 0.22
-Nodes (10): Button(), ButtonColor, ButtonProps, ButtonSize, colorClasses, CommonProps, gapClasses, LinkProps (+2 more)
+Cohesion: 0.24
+Nodes (9): ButtonColor, ButtonProps, ButtonSize, colorClasses, CommonProps, gapClasses, LinkProps, Props (+1 more)
 
 ### Community 70 - "generate-references.sh"
 Cohesion: 0.48
@@ -571,8 +575,8 @@ Cohesion: 0.33
 Nodes (5): For /graphify explain, For /graphify path, graphify reference: query, path, explain, Step 0 — Constrained query expansion (REQUIRED before traversal), Step 1 — Traversal
 
 ### Community 92 - "ProjectWorkspaceScreen.tsx"
-Cohesion: 0.16
-Nodes (20): boardColumns, clamp2, courseName(), isGroupLeader(), priorityPillColor, projectRoleLabel(), ProjectWorkspace(), singleCourse() (+12 more)
+Cohesion: 0.15
+Nodes (19): Select(), SelectItem(), SelectItemProps, SelectProps, boardColumns, clamp2, priorityPillColor, CourseSection (+11 more)
 
 ### Community 94 - "20260718_003_course_workspace.sql"
 Cohesion: 0.27
@@ -594,9 +598,9 @@ Nodes (4): Completed phase: Workflow alignment, Completion rule, Current phase: 
 Cohesion: 0.50
 Nodes (3): Completed, Current phase, Project tasks
 
-### Community 99 - "StudentTableOverview.tsx"
-Cohesion: 0.20
-Nodes (10): fillColors, ProgressBar(), ProgressBarColor, ProgressBarProps, trackHeights, EnrollmentRow, OverviewRow, SectionRow (+2 more)
+### Community 99 - "BottomNav.tsx"
+Cohesion: 0.36
+Nodes (8): BottomNav(), BottomNavProps, PRIMARY_LINKS, PrimaryLink, getCurrentTab(), resolveNavTo(), Role, ROLE_ACCENT
 
 ### Community 100 - "MathJax support"
 Cohesion: 0.50
@@ -630,9 +634,9 @@ Nodes (3): For --cluster-only, For --update (incremental re-extraction), graphif
 Cohesion: 0.83
 Nodes (3): fail(), validate.sh script, windows_symlink_supported()
 
-### Community 114 - "select.tsx"
-Cohesion: 0.40
-Nodes (4): Select(), SelectItem(), SelectItemProps, SelectProps
+### Community 114 - "instructor/ScheduleTab.tsx"
+Cohesion: 0.32
+Nodes (7): DeadlineEntry, formatDate(), InstitutionalEventRow, ScheduleEntry, ScheduleTab(), WEEKDAY_NAMES, WEEKDAY_ORDER
 
 ### Community 115 - "Extensions"
 Cohesion: 0.22
@@ -726,6 +730,10 @@ Nodes (3): Textarea(), TextareaBaseProps, TextareaProps
 Cohesion: 0.60
 Nodes (4): BeforeInstallPromptEvent, InstallPrompt(), isIos(), isStandalone()
 
+### Community 166 - "AuditLogsTab.tsx"
+Cohesion: 0.38
+Nodes (5): Pagination(), PaginationProps, AuditLog, AuditLogsTab(), SortState
+
 ### Community 174 - "accordion.tsx"
 Cohesion: 0.33
 Nodes (3): Accordion, AccordionItemProps, AccordionProps
@@ -742,25 +750,37 @@ Nodes (3): getSnapshot(), subscribe(), useOnlineStatus()
 Cohesion: 0.39
 Nodes (7): getPermission(), isPushSupported(), NotificationSettingsRow, PushNotificationSettings, PushNotificationsState, urlBase64ToUint8Array(), usePushNotifications()
 
+### Community 234 - "admin/ScheduleTab.tsx"
+Cohesion: 0.53
+Nodes (5): formatDate(), formatDateTime(), ScheduleTab(), ScheduleTabProps, ImportResult
+
+### Community 236 - "ProjectWorkspace"
+Cohesion: 0.20
+Nodes (9): formatAcademicDate(), formatAcademicDateTime(), courseName(), isGroupLeader(), projectRoleLabel(), ProjectWorkspace(), singleCourse(), canDragTask() (+1 more)
+
+### Community 237 - "navigation.tsx"
+Cohesion: 0.40
+Nodes (3): NavigationSection(), SidebarLinkProps, NavigationLink
+
 ## Knowledge Gaps
-- **761 isolated node(s):** `supabase`, `name`, `private`, `version`, `type` (+756 more)
+- **762 isolated node(s):** `supabase`, `name`, `private`, `version`, `type` (+757 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **57 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **62 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `supabase` connect `supabase.ts` to `AppShell.tsx`, `Projects.tsx`, `getProfiles`, `Dashboard.tsx`, `InstructorDashboard.tsx`, `CoursesOversightTab.tsx`, `Skeleton.tsx`, `Courses.tsx`, `avatars.ts`, `AuthScreen.tsx`, `StudentsTab.tsx`, `table.tsx`, `AcademicCalendar.tsx`, `useTasks.ts`, `AdminDashboard.tsx`, `useAuth`, `CourseWorkspaceScreen.tsx`, `ProjectsOversightTab.tsx`, `profilePii.ts`, `ProjectWorkspaceScreen.tsx`, `StudentTableOverview.tsx`, `Profile.tsx`?**
-  _High betweenness centrality (0.023) - this node is a cross-community bridge._
-- **Why does `useAuth()` connect `useAuth` to `AppShell.tsx`, `App.tsx`, `StudentTableOverview.tsx`, `CourseWorkspaceScreen.tsx`, `Projects.tsx`, `Dashboard.tsx`, `taskContextLabel`, `Tasks.tsx`, `PriorityMatrix.tsx`, `InstructorDashboard.tsx`, `ProjectWorkspaceScreen.tsx`, `Courses.tsx`, `Skeleton.tsx`, `Profile.tsx`, `StudentsTab.tsx`, `AcademicCalendar.tsx`, `useTasks.ts`?**
-  _High betweenness centrality (0.016) - this node is a cross-community bridge._
+- **Why does `supabase` connect `supabase.ts` to `Projects.tsx`, `GroupProjectsOverview.tsx`, `Dashboard.tsx`, `Skeleton.tsx`, `StudentsTab.tsx`, `Notifications.tsx`, `CoursesOversightTab.tsx`, `useAuth`, `avatars.ts`, `AuthScreen.tsx`, `AppShell.tsx`, `AcademicCalendar.tsx`, `useTasks.ts`, `AdminDashboard.tsx`, `CourseWorkspaceScreen.tsx`, `AuditLogsTab.tsx`, `ProjectsOversightTab.tsx`, `UsersTab.tsx`, `ProjectWorkspaceScreen.tsx`, `instructor/ScheduleTab.tsx`, `Profile.tsx`?**
+  _High betweenness centrality (0.024) - this node is a cross-community bridge._
+- **Why does `useAuth()` connect `useAuth` to `ProtectedRoute.tsx`, `App.tsx`, `CourseWorkspaceScreen.tsx`, `Projects.tsx`, `GroupProjectsOverview.tsx`, `Dashboard.tsx`, `Skeleton.tsx`, `Tasks.tsx`, `StudentsTab.tsx`, `ProjectWorkspace`, `Notifications.tsx`, `ProjectWorkspaceScreen.tsx`, `supabase.ts`, `Profile.tsx`, `AppShell.tsx`, `PriorityMatrix.tsx`, `AcademicCalendar.tsx`, `useTasks.ts`?**
+  _High betweenness centrality (0.014) - this node is a cross-community bridge._
 - **Why does `dependencies` connect `dependencies` to `@fontsource/ibm-plex-mono`, `lucide-react`, `react-dom`, `@tanstack/react-table`, `framer-motion`, `react`, `vite-plugin-pwa`, `package.json`, `@popperjs/core`, `bootstrap`?**
   _High betweenness centrality (0.003) - this node is a cross-community bridge._
 - **What connects `supabase`, `name`, `private` to the rest of the system?**
-  _761 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _762 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `cli.md` be split into smaller, more focused modules?**
   _Cohesion score 0.05714285714285714 - nodes in this community are weakly interconnected._
-- **Should `AppShell.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.055051421657592255 - nodes in this community are weakly interconnected._
+- **Should `dropdown.tsx` be split into smaller, more focused modules?**
+  _Cohesion score 0.10952380952380952 - nodes in this community are weakly interconnected._
 - **Should `devDependencies` be split into smaller, more focused modules?**
   _Cohesion score 0.0425531914893617 - nodes in this community are weakly interconnected._
