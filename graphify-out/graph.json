@@ -689,8 +689,8 @@
       "source_location": "L30",
       "_origin": "ast",
       "id": "package_dependencies_bootstrap",
-      "community": 20,
-      "community_name": "dependencies",
+      "community": 155,
+      "community_name": "bootstrap",
       "norm_label": "bootstrap"
     },
     {
@@ -700,8 +700,8 @@
       "source_location": "L30",
       "_origin": "ast",
       "id": "bootstrap",
-      "community": 20,
-      "community_name": "dependencies",
+      "community": 155,
+      "community_name": "bootstrap",
       "norm_label": "bootstrap"
     },
     {
@@ -843,8 +843,8 @@
       "source_location": "L37",
       "_origin": "ast",
       "id": "package_dependencies_sonner",
-      "community": 234,
-      "community_name": "sonner",
+      "community": 20,
+      "community_name": "dependencies",
       "norm_label": "sonner"
     },
     {
@@ -854,8 +854,8 @@
       "source_location": "L37",
       "_origin": "ast",
       "id": "sonner",
-      "community": 234,
-      "community_name": "sonner",
+      "community": 20,
+      "community_name": "dependencies",
       "norm_label": "sonner"
     },
     {
@@ -5808,7 +5808,7 @@
       "label": "ADMIN_LINKS",
       "file_type": "code",
       "source_file": "src/features/app-shell/navigationConfig.ts",
-      "source_location": "L52",
+      "source_location": "L53",
       "_origin": "ast",
       "id": "src_features_app_shell_navigationconfig_admin_links",
       "community": 1,
@@ -5819,7 +5819,7 @@
       "label": "currentNavigationTab()",
       "file_type": "code",
       "source_file": "src/features/app-shell/navigationConfig.ts",
-      "source_location": "L63",
+      "source_location": "L64",
       "_origin": "ast",
       "id": "src_features_app_shell_navigationconfig_currentnavigationtab",
       "community": 1,
@@ -30193,7 +30193,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/features/app-shell/navigationConfig.ts",
-      "source_location": "L52",
+      "source_location": "L53",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_features_app_shell_navigationconfig",
@@ -30204,7 +30204,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/features/app-shell/navigationConfig.ts",
-      "source_location": "L63",
+      "source_location": "L64",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_features_app_shell_navigationconfig",
@@ -48378,5 +48378,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "fbc405d2c3afd9de94b694668a2f2cfa45ef682c"
+  "built_at_commit": "0bca6c5bdc442bfd703f92e258d8bffa170267f5"
 }
