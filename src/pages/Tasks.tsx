@@ -430,8 +430,20 @@ export default function Tasks() {
                                   title={!editable ? 'Only the task creator or assignee can move this task.' : undefined}
                                 >
                                   <TaskCardBody task={task} editable={editable} />
+                                  {canManagePersonalTask(task, user?.id) && (
+                                    <div className="d-flex justify-content-end mt-3 pt-2 border-top" style={{ borderColor: 'var(--color-border-cream)' }}>
+                                      <button
+                                        type="button"
+                                        className="btn btn-sm btn-outline-secondary"
+                                        aria-label={`Edit task: ${task.title}`}
+                                        onPointerDown={(event) => event.stopPropagation()}
+                                        onClick={() => setEditingTask(task)}
+                                      >
+                                        Edit task
+                                      </button>
+                                    </div>
+                                  )}
                                 </Card>
-                                {canManagePersonalTask(task, user?.id) && <button type="button" className="btn btn-sm btn-outline-secondary mt-1" aria-label={`Edit task: ${task.title}`} onClick={() => setEditingTask(task)}>Edit task</button>}
                                 </div>
                               )}
                             </DraggableTask>

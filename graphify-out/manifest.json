@@ -130,8 +130,8 @@
     "semantic_hash": ""
   },
   "src/pages/Tasks.tsx": {
-    "mtime": 1789288376.0068882,
-    "ast_hash": "a9bd54092d43d817233da53b081ca477",
+    "mtime": 1789316836.640985,
+    "ast_hash": "94028432cc53769429c7c5c229ee30d0",
     "semantic_hash": ""
   },
   "src/pages/__tests__/dashboard-alerts.test.ts": {
@@ -1537,11 +1537,6 @@
   ".github/pull_request_template.md": {
     "mtime": 1789208606.7089555,
     "ast_hash": "876c31798e537af6689e4c83e4c6117f",
-    "semantic_hash": ""
-  },
-  ".github/workflows/validate.yml": {
-    "mtime": 1789208606.7089555,
-    "ast_hash": "c40f7bb08bdb9b2c3a10e5d98fe27d21",
     "semantic_hash": ""
   },
   ".serena/project.yml": {
