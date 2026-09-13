@@ -23,11 +23,11 @@ export default function UpdateToast() {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
   } = useRegisterSW({
-    // An OAuth return can attach this page to an already-active service worker.
-    // vite-plugin-pwa treats that controller change as external and otherwise
-    // reloads the page. Keep the prompt-driven Reload action below as the sole
-    // point where an update is allowed to interrupt the user.
-    onNeedReload: () => undefined,
+    // Let vite-plugin-pwa reload after the waiting worker takes control. Using
+    // its controlling callback avoids racing a separate navigator listener with
+    // OAuth redirects, which can leave the old worker waiting and re-show this
+    // prompt on the next sign-in return.
+    onNeedReload: reloadPage,
     onRegisteredSW(_url, registration) {
       // Poll for a new service worker roughly hourly so long-lived tabs still learn about updates.
       if (!registration) return
@@ -54,14 +54,7 @@ export default function UpdateToast() {
         label: 'Reload',
         onClick: () => {
           setNeedRefresh(false)
-
-          const onControllerChange = () => {
-            reloadPage()
-          }
-
-          navigator.serviceWorker.addEventListener('controllerchange', onControllerChange, { once: true })
           void updateServiceWorker().catch(() => {
-            navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange)
             setNeedRefresh(true)
           })
         },
