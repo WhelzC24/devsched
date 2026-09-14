@@ -45,8 +45,8 @@
     "semantic_hash": ""
   },
   "src/hooks/useNotifications.ts": {
-    "mtime": 1785481708.0526493,
-    "ast_hash": "30f1bd46704f4918c30afd75beef553e",
+    "mtime": 1789342537.4455345,
+    "ast_hash": "b7f95a81260dc5fa6478e64aff0ff02f",
     "semantic_hash": ""
   },
   "src/hooks/useTasks.ts": {
@@ -325,8 +325,8 @@
     "semantic_hash": ""
   },
   "vite.config.ts": {
-    "mtime": 1788102841.8411822,
-    "ast_hash": "edd25077048a2bbd1f8685be4b4a697b",
+    "mtime": 1789319416.6000643,
+    "ast_hash": "11042bdea3b7317f24b6460dc8035e79",
     "semantic_hash": ""
   },
   "README.md": {
@@ -1185,8 +1185,8 @@
     "semantic_hash": ""
   },
   ".mcp.json": {
-    "mtime": 1789208606.7102225,
-    "ast_hash": "a4afa41cef96425606ed8f9c0448975b",
+    "mtime": 1789380592.6936853,
+    "ast_hash": "ffc755d6b394f6f77a2be6ddacea97e6",
     "semantic_hash": ""
   },
   "scripts/install.ps1": {
@@ -1712,6 +1712,21 @@
   "src/components/UpdateToast.test.tsx": {
     "mtime": 1789319137.971192,
     "ast_hash": "122e1d72de9d093bf2c610d43c3206f4",
+    "semantic_hash": ""
+  },
+  "src/hooks/useNotifications.test.tsx": {
+    "mtime": 1789379422.820645,
+    "ast_hash": "5b1d0ca32585df0459073c07a909c33c",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20260914103028_ensure_notifications_realtime.sql": {
+    "mtime": 1789381837.9395077,
+    "ast_hash": "79973e7f05a2feefcb6ab15c653a259c",
+    "semantic_hash": ""
+  },
+  "docs/notification-qa-2026-09-14.md": {
+    "mtime": 1789379469.0430505,
+    "ast_hash": "e8f862b48ba5b1ba254ad7fd3233a161",
     "semantic_hash": ""
   }
 }

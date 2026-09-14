@@ -1,0 +1,1 @@
+{"nodes": [{"id": "$graphify-root$_supabase_migrations_20260914103028_ensure_notifications_realtime_sql", "label": "20260914103028_ensure_notifications_realtime.sql", "file_type": "code", "source_file": "supabase/migrations/20260914103028_ensure_notifications_realtime.sql", "source_location": null}], "edges": []}
