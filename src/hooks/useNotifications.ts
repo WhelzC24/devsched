@@ -33,6 +33,11 @@ function subscribeToChanges(fn: ChangeListener) {
 function notifyOthers(sourceId: string) {
   mutationSourceId = sourceId
   changeListeners.forEach(fn => fn())
+  if (typeof BroadcastChannel !== 'undefined') {
+    const channel = new BroadcastChannel('devsched-notification-reads')
+    channel.postMessage('changed')
+    channel.close()
+  }
 }
 
 async function getCurrentUserId() {
@@ -112,6 +117,18 @@ export default function useNotifications() {
 
   useEffect(() => { queueMicrotask(() => void fetch()) }, [fetch])
 
+  useEffect(() => {
+    const onFocus = () => { void fetch() }
+    window.addEventListener('focus', onFocus)
+    const channel = typeof BroadcastChannel !== 'undefined'
+      ? new BroadcastChannel('devsched-notification-reads') : null
+    if (channel) channel.onmessage = onFocus
+    return () => {
+      window.removeEventListener('focus', onFocus)
+      channel?.close()
+    }
+  }, [fetch])
+
   // Cross-instance sync: refetch when another instance mutates
   useEffect(() => {
     return subscribeToChanges(() => {
@@ -124,12 +141,16 @@ export default function useNotifications() {
   // Real-time subscription for new notifications (personal + broadcasts)
   useEffect(() => {
     let cancelled = false
+    let subscriptionStarted = false
 
     const channelName = `ntf-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
     const channel = supabase.channel(channelName)
 
-    void getCurrentUserId().then(userId => {
-      if (!userId || cancelled) return
+    const startSubscription = async () => {
+      if (subscriptionStarted || cancelled) return
+      const userId = await getCurrentUserId()
+      if (!userId || cancelled || subscriptionStarted) return
+      subscriptionStarted = true
 
       // Listen for personal notifications INSERT
       channel.on(
@@ -169,14 +190,38 @@ export default function useNotifications() {
         }
       )
 
-      channel.subscribe()
-    })
+      // Read changes made in another tab/device must also update this inbox.
+      channel.on('postgres_changes', {
+        event: 'UPDATE', schema: 'public', table: 'notifications',
+        filter: `user_id=eq.${userId}`,
+      }, () => { if (!cancelled) void fetch() })
+      channel.on('postgres_changes', {
+        event: '*', schema: 'public', table: 'notification_reads',
+        filter: `user_id=eq.${userId}`,
+      }, () => { if (!cancelled) void fetch() })
+
+      channel.subscribe(status => {
+        // Reconcile inserts missed while disconnected or before subscription.
+        if (status === 'SUBSCRIBED' && !cancelled) void fetch()
+      })
+    }
+
+    // Auth hydration can finish after this effect runs. Retrying from the
+    // auth event prevents a transient null session from disabling realtime
+    // for the rest of the page lifetime.
+    void startSubscription()
+    const authSubscription = typeof supabase.auth.onAuthStateChange === 'function'
+      ? supabase.auth.onAuthStateChange(
+        (_event, session) => { if (session?.user) void startSubscription() }
+      ).data.subscription
+      : null
 
     return () => {
       cancelled = true
+      authSubscription?.unsubscribe()
       supabase.removeChannel(channel).catch(() => {})
     }
-  }, [])
+  }, [fetch])
 
   // Ref to avoid stale closures
   const notificationsRef = useRef(notifications)
