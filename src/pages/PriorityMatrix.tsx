@@ -16,6 +16,10 @@ import type { CardProps } from '../components/base/card/card'
 import { Pill } from '../components/base/badges/pill'
 import { taskContextLabel } from '../features/academic/taskContext'
 import { Skeleton } from '../components/Skeleton'
+import { TaskAssigneeDetail } from '../features/tasks/TaskAssigneeDetail'
+import { taskWorkspaceHref } from '../features/tasks/taskNavigation'
+import { canDragTask } from '../lib/taskDragPermission'
+import { isTaskInRoleWorkload } from '../features/tasks/taskScope'
 
 type QuadrantKey = 'q1' | 'q2' | 'q3' | 'q4'
 
@@ -85,14 +89,25 @@ function classifyTask(priority: string, due_date: string | null): QuadrantKey {
   return 'q4'
 }
 
-type MatrixTask = { id: string; title: string; context: string; priority: string; due_date: string | null }
+type MatrixTask = {
+  id: string
+  title: string
+  context: string
+  priority: string
+  due_date: string | null
+  section_id: string | null
+  project_id: string | null
+  projectSectionId?: string | null
+  assigneeName?: string | null
+  showOnPersonalProject: boolean
+}
 
 function TaskCard({ task }: { task: MatrixTask }) {
   const days = daysUntil(task.due_date)
   const dueLabel = days === null ? 'No date' : days < 0 ? 'Overdue!' : days === 0 ? 'Due today' : days === 1 ? 'Due tomorrow' : `Due in ${days} days`
 
   return (
-    <Link to={`/tasks?task=${encodeURIComponent(task.id)}`} className="priority-task-link d-block rounded-3 text-decoration-none" aria-label={`Open task: ${task.title}`}>
+    <Link to={taskWorkspaceHref(task)} className="priority-task-link d-block rounded-3 text-decoration-none" aria-label={`Open task: ${task.title}`}>
     <Card noPadding className="p-3">
       <div className="d-flex align-items-start justify-content-between gap-2">
         <span className="fw-semibold priority-task-title" style={{ fontSize: '14px', lineHeight: 1.4, color: 'var(--color-deep-50)' }}>{task.title}</span>
@@ -102,6 +117,14 @@ function TaskCard({ task }: { task: MatrixTask }) {
         <Pill color="coral" size="sm">{task.context}</Pill>
         <span style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>{dueLabel}</span>
       </div>
+      <TaskAssigneeDetail
+        className="mt-2"
+        projectId={task.project_id}
+        projectSectionId={task.projectSectionId}
+        taskSectionId={task.section_id}
+        assigneeName={task.assigneeName}
+        showOnPersonalProject={task.showOnPersonalProject}
+      />
     </Card>
     </Link>
   )
@@ -168,14 +191,17 @@ export default function PriorityMatrix() {
   const [activeFilter, setActiveFilter] = useState('All Tasks')
 
   const myTasks = useMemo(() =>
-    tasks.filter(needsStudentAction),
-    [tasks]
+    user
+      ? tasks.filter(task => isTaskInRoleWorkload(task, { id: user.id, role: user.role ?? 'student' })).filter(needsStudentAction)
+      : [],
+    [tasks, user]
   )
 
   const filterContexts = useMemo(() => {
-    const contexts = Array.from(new Set(myTasks.map(taskContextLabel))).sort()
-    return ['All Tasks', ...contexts]
-  }, [myTasks])
+    return user?.role === 'instructor' || user?.role === 'admin'
+      ? ['All Tasks', 'Personal Task']
+      : ['All Tasks', 'Personal Task', 'Course Assignment', 'Project Task']
+  }, [user?.role])
 
   const filteredTasks = useMemo(() => {
     if (activeFilter === 'All Tasks') return myTasks
@@ -188,10 +214,21 @@ export default function PriorityMatrix() {
     }
     for (const t of filteredTasks) {
       const q = classifyTask(t.priority, t.due_date)
-      map[q].push({ id: t.id, title: t.title, context: taskContextLabel(t), priority: t.priority, due_date: t.due_date })
+      map[q].push({
+        id: t.id,
+        title: t.title,
+        context: taskContextLabel(t),
+        priority: t.priority,
+        due_date: t.due_date,
+        section_id: t.section_id,
+        project_id: t.project_id,
+        projectSectionId: t.projectSectionId,
+        assigneeName: t.assigneeName,
+        showOnPersonalProject: !canDragTask(t, user?.id),
+      })
     }
     return map
-  }, [filteredTasks])
+  }, [filteredTasks, user?.id])
 
   return (
     <div className="priority-matrix">
@@ -200,7 +237,7 @@ export default function PriorityMatrix() {
           <p className="fw-semibold mb-1" style={{ color: 'var(--color-deep-50)' }}>
             {loading ? 'Loading tasks...' : `${filteredTasks.length} open task${filteredTasks.length === 1 ? '' : 's'}`}
           </p>
-          <p className="mb-0 small text-body-secondary">Choose a task to open it on your task board.</p>
+          <p className="mb-0 small text-body-secondary">Choose a task to open it in its workspace.</p>
         </div>
         <div className="priority-matrix-filter">
           <label htmlFor="matrix-context" className="form-label small fw-semibold mb-1">Task context</label>
@@ -219,7 +256,7 @@ export default function PriorityMatrix() {
         <summary className="fw-semibold">How tasks are sorted</summary>
         <p className="small mt-2 mb-1">Urgent tasks are due within 3 days or overdue. Important tasks have High or Critical priority.</p>
         <p className="small mb-0">{user?.role === 'instructor'
-          ? 'Review your open teaching workload by urgency and importance.'
+          ? 'Review your private personal workload by urgency and importance.'
           : 'Completed, cancelled, and submitted assignments awaiting review are hidden.'}</p>
       </details>
     </div>

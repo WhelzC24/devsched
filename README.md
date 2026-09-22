@@ -5,7 +5,7 @@ DevSched is a Progressive Web Application for BISU Calape academic workload mana
 The thesis scope is native DevSched functionality: course posts, materials, assignments, submissions, project boards, workload views, notifications, schedules, and admin oversight are implemented inside DevSched with Supabase. It does not depend on Google Classroom, Monday.com, Moodle, Canvas, registrar APIs, or other external LMS/project-management integrations.
 
 That paragraph is a summary for readers. The normative version — module map, scope boundaries, and
-the invariants that must survive a redesign — is [SPEC.md](https://github.com/WhelzC24/devsched/blob/master/SPEC.md), which is itself derived from
+the invariants that must survive a redesign — is [SPEC.md](SPEC.md), which is itself derived from
 the panel-approved thesis document. Change SPEC.md first; this summary follows it.
 
 ## Thesis Title
@@ -243,12 +243,6 @@ Chrome DevTools MCP server. Graphify remains the codebase graph tool.
 
 The local `codex-home/` and `.agents/skills/` directories contain the inherited
 Codex tooling. This tooling is separate from the DevSched application runtime.
-
-This README is based on [WhelzC24/devsched](https://github.com/WhelzC24/devsched)'s
-`master` branch. The local `SPEC.md`, `ROADMAP.md`, and `TASKS.md` currently
-contain Titus tooling documentation, and some DevSched reference documents
-are absent locally. Consult the DevSched GitHub repository for the product
-documents referenced below until those local copies are restored.
 
 ## Useful Documentation
 

@@ -35,6 +35,9 @@ import { taskDisplayStatus } from '../features/tasks/studentTaskState'
 import { TaskLoadError } from '../features/tasks/TaskLoadError'
 import { PageLayout } from '../components/PageLayout'
 import { PageSidebar } from '../components/PageSidebar'
+import { TaskAssigneeDetail } from '../features/tasks/TaskAssigneeDetail'
+import { isTaskInRoleWorkload } from '../features/tasks/taskScope'
+import { useLinkedElementFocus } from '../features/tasks/taskNavigation'
 
 
 const COLUMNS = [
@@ -88,6 +91,14 @@ function TaskCardBody({ task, editable = true }: { task: Task; editable?: boolea
         </div>
         <span className="text-truncate" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>{taskContextLabel(task)}</span>
       </div>
+      <TaskAssigneeDetail
+        className="mt-2"
+        projectId={task.project_id}
+        projectSectionId={task.projectSectionId}
+        taskSectionId={task.section_id}
+        assigneeName={task.assigneeName}
+        showOnPersonalProject={!editable}
+      />
     </>
   )
 }
@@ -133,7 +144,6 @@ export default function Tasks() {
   const { user } = useAuth()
   const location = useLocation()
   const linkedTaskId = new URLSearchParams(location.search).get('task')
-  const focusedLink = useRef<string | null>(null)
   const [search, setSearch] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
   const [filterContext, setFilterContext] = useState<string | null>(null)
@@ -152,15 +162,11 @@ export default function Tasks() {
 
   const sensors = useDragSensors()
 
-  useEffect(() => {
-    const linkKey = `${location.key}:${linkedTaskId}`
-    if (loading || !linkedTaskId || focusedLink.current === linkKey) return
-    const card = document.getElementById(`task-${linkedTaskId}`)
-    if (!card) return
-    card.focus({ preventScroll: true })
-    card.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
-    focusedLink.current = linkKey
-  }, [linkedTaskId, loading, location.key, tasks])
+  useLinkedElementFocus(
+    `${location.key}:${linkedTaskId ?? ''}`,
+    linkedTaskId ? `task-${linkedTaskId}` : null,
+    !loading && Boolean(linkedTaskId && tasks.some(task => task.id === linkedTaskId)),
+  )
 
   useEffect(() => {
     if (new URLSearchParams(location.search).has('new')) {
@@ -182,11 +188,13 @@ export default function Tasks() {
     if (showForm) titleRef.current?.focus()
   }, [showForm])
 
-  const taskContexts = Array.from(new Set(tasks.map(taskContextLabel))).sort()
-  const contextFilterOptions = [
-    { id: 'all', label: 'All Tasks' },
-    ...taskContexts.map((context) => ({ id: context, label: context })),
-  ]
+  const workloadTasks = user
+    ? tasks.filter(task => isTaskInRoleWorkload(task, { id: user.id, role: user.role ?? 'student' }))
+    : []
+  const scopeOptions = user?.role === 'instructor' || user?.role === 'admin'
+    ? ['All Tasks', 'Personal Task']
+    : ['All Tasks', 'Personal Task', 'Course Assignment', 'Project Task']
+  const contextFilterOptions = scopeOptions.map((label) => ({ id: label === 'All Tasks' ? 'all' : label, label }))
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault()
@@ -200,6 +208,9 @@ export default function Tasks() {
       const options: Record<string, unknown> = {
         status: formData.status,
         priority: formData.priority,
+        projectId: null,
+        sectionId: null,
+        assignedTo: null,
       }
       if (formData.description.trim()) options.description = formData.description.trim()
       if (formData.due_date) options.dueDate = formData.due_date
@@ -213,7 +224,7 @@ export default function Tasks() {
     }
   }
 
-  const filteredTasks = tasks.filter((t) => {
+  const filteredTasks = workloadTasks.filter((t) => {
     if (search && !t.title.toLowerCase().includes(search.toLowerCase())) return false
     if (filterContext && taskContextLabel(t) !== filterContext) return false
     return true
@@ -230,7 +241,7 @@ export default function Tasks() {
       .sort(compareTaskPriority)
   }
 
-  const activeTask = activeTaskId ? (tasks.find((t) => t.id === activeTaskId) ?? null) : null
+  const activeTask = activeTaskId ? (workloadTasks.find((t) => t.id === activeTaskId) ?? null) : null
 
   function handleDragStart(event: DragStartEvent) {
     setActiveTaskId(String(event.active.id))
@@ -242,7 +253,7 @@ export default function Tasks() {
     if (!over) return
     const taskId = String(active.id)
     const targetStatus = String(over.id) as TaskStatus
-    const task = tasks.find((t) => t.id === taskId)
+    const task = workloadTasks.find((t) => t.id === taskId)
     if (!task || task.status === targetStatus) return
     try {
       await updateTask(taskId, { status: targetStatus })

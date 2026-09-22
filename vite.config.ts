@@ -89,10 +89,6 @@ export default defineConfig({
           { src: '/icons/devsched-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
           { src: '/icons/devsched-mono-512.png', sizes: '512x512', type: 'image/png', purpose: 'monochrome' },
         ],
-        screenshots: [
-          { src: '/screenshots/desktop-dashboard.png', sizes: '1280x800', type: 'image/png', form_factor: 'wide', label: 'DevSched dashboard on desktop' },
-          { src: '/screenshots/mobile-dashboard.png', sizes: '390x844', type: 'image/png', form_factor: 'narrow', label: 'DevSched dashboard on mobile' },
-        ],
         shortcuts: [
           { name: 'My Tasks', short_name: 'Tasks', url: '/tasks', icons: [{ src: '/icons/devsched-192.png', sizes: '192x192', type: 'image/png' }] },
           { name: 'Calendar', short_name: 'Calendar', url: '/calendar', icons: [{ src: '/icons/devsched-192.png', sizes: '192x192', type: 'image/png' }] },

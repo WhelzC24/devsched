@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import useAuth from './useAuth'
 import { useRealtimeRefresh } from './useRealtimeRefresh'
 import { deriveStudentTaskState, type StudentTaskView, type SubmissionState } from '../features/tasks/studentTaskState'
+import { getProfiles, profileName } from '../lib/profilePii'
 
 export type TaskStatus = 'todo' | 'in_progress' | 'under_review' | 'completed' | 'cancelled'
 export type TaskPriority = 'low' | 'medium' | 'high' | 'critical'
@@ -24,6 +25,8 @@ export type Task = {
   /** Presentation only; never included in database writes. */
   effectiveStatus?: TaskStatus
   submissionStatus?: SubmissionState | null
+  assigneeName?: string | null
+  projectSectionId?: string | null
 }
 
 type TasksState = {
@@ -42,6 +45,7 @@ type TaskCreateOptions = {
   priority?: TaskPriority
   dueDate?: string | null
   projectId?: string | null
+  sectionId?: string | null
   assignedTo?: string | null
   course?: string | null
   createdBy?: string
@@ -66,6 +70,7 @@ function mapCreateOptions(title: string, options?: TaskCreateOptions) {
     priority: options?.priority || 'medium',
     due_date: options?.dueDate,
     project_id: options?.projectId,
+    section_id: options?.sectionId,
     assigned_to: options?.assignedTo,
     course: options?.course,
     created_by: options?.createdBy,
@@ -102,6 +107,19 @@ export default function useTasks(projectId?: string): TasksState {
       if (error) throw error
 
       const rows = (data || []) as Task[]
+      const projectIds = [...new Set(rows.map(task => task.project_id).filter((id): id is string => Boolean(id)))]
+      const projectSections = new Map<string, string | null>()
+      if (projectIds.length > 0) {
+        const result = await supabase.from('projects').select('id,section_id').in('id', projectIds)
+        if (result.error) throw result.error
+        for (const project of result.data ?? []) projectSections.set(project.id, project.section_id)
+      }
+      const profilesById = await getProfiles(rows.map(task => task.assigned_to))
+      const enrichedRows = rows.map(task => ({
+        ...task,
+        assigneeName: task.assigned_to ? profileName(profilesById.get(task.assigned_to), 'Unknown assignee') : null,
+        projectSectionId: task.project_id ? projectSections.get(task.project_id) ?? null : null,
+      }))
       const ownSubmissions: Record<string, SubmissionState> = {}
       if (role === 'student') {
         const ids = rows.filter(t => t.section_id && !t.project_id).map(t => t.id)
@@ -113,7 +131,7 @@ export default function useTasks(projectId?: string): TasksState {
       }
       if (version !== requestVersion.current) return
       setSubmissions(ownSubmissions)
-      setTasks(rows)
+      setTasks(enrichedRows)
       setError(null)
     } catch (err) {
       if (version !== requestVersion.current) return

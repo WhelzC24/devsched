@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Activity, Archive, ArrowLeft, CalendarDays, CheckCircle2, Clock, Loader2, MessageSquare, Plus, RotateCcw, Send, Trash2, Users } from 'lucide-react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Activity, Archive, ArrowLeft, CalendarDays, CheckCircle2, Clock, Loader2, Plus, RotateCcw, Trash2, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import useAuth from '../../hooks/useAuth'
 import { useRealtimeRefresh } from '../../hooks/useRealtimeRefresh'
 import { supabase } from '../../lib/supabase'
 import { getProfiles } from '../../lib/profilePii'
-import { canDragTask } from '../../lib/taskDragPermission'
 import ProjectBoard from '../../components/ProjectBoard'
 import { Card } from '../../components/base/card/card'
 import { Pill, type PillColor } from '../../components/base/badges/pill'
@@ -20,8 +19,14 @@ import { ROLE_ACCENT, type Role } from '../../components/navConfig'
 import { deriveProjectStatus } from './projectStatus'
 import { useProjectHealthClock } from './useProjectHealthClock'
 import { formatAcademicDate, formatAcademicDateTime } from '../academic/sharedDateFormat'
-import type { CourseSection, EnrollmentStudentRow, InviteForm, LeaderTransferRequest, Profile, Project, ProjectActivity, ProjectComment, ProjectMember, ProjectQueryRow, ProjectTask, TaskForm } from './projectWorkspaceTypes'
+import type { CourseSection, InviteForm, LeaderTransferRequest, Profile, Project, ProjectActivity, ProjectAnnouncement, ProjectComment, ProjectMember, ProjectQueryRow, ProjectTask, TaskForm } from './projectWorkspaceTypes'
 import { initialsFromName } from '../academic/sharedDisplay'
+import { TaskAssigneeDetail } from '../tasks/TaskAssigneeDetail'
+import { canEditProjectTask, canMoveProjectTask, projectCapabilities } from './projectPermissions'
+import { ProjectTaskEditor, type ProjectTaskUpdate } from './ProjectTaskEditor'
+import { ProjectComments } from './ProjectComments'
+import { ProjectAnnouncements } from './ProjectAnnouncements'
+import { useLinkedElementFocus } from '../tasks/taskNavigation'
 
 
 const boardColumns: Array<{ id: ProjectTask['status']; label: string; hint: string }> = [
@@ -66,6 +71,7 @@ function singleCourse(course: CourseSection | CourseSection[] | null) {
 
 export default function ProjectWorkspace() {
   const { projectId } = useParams()
+  const location = useLocation()
   const navigate = useNavigate()
   const { user } = useAuth()
   const [loading, setLoading] = useState(true)
@@ -74,43 +80,53 @@ export default function ProjectWorkspace() {
   const [availableStudents, setAvailableStudents] = useState<Profile[]>([])
   const [tasks, setTasks] = useState<ProjectTask[]>([])
   const [comments, setComments] = useState<ProjectComment[]>([])
+  const [announcements, setAnnouncements] = useState<ProjectAnnouncement[]>([])
   const [activity, setActivity] = useState<ProjectActivity[]>([])
   const [leaderTransfers, setLeaderTransfers] = useState<LeaderTransferRequest[]>([])
-  const [commentDraft, setCommentDraft] = useState('')
+  const [editingTask, setEditingTask] = useState<ProjectTask | null>(null)
   const [showTaskForm, setShowTaskForm] = useState(false)
   const [showInviteForm, setShowInviteForm] = useState(false)
   const [taskForm, setTaskForm] = useState<TaskForm>({ title: '', description: '', dueDate: '', priority: 'medium', assignedTo: '' })
   const [inviteForm, setInviteForm] = useState<InviteForm>({ userId: '', role: 'member' })
   const [saving, setSaving] = useState(false)
+  const linkedTaskId = new URLSearchParams(location.search).get('task')
 
-  const isMember = members.some(member => member.user_id === user?.id)
-  const isAssignedInstructor = Boolean(user?.role === 'instructor' && project?.course_sections?.instructor_id === user.id)
-  const canManage = Boolean(
-    isAssignedInstructor ||
-    user?.role === 'admin' ||
-    project?.created_by === user?.id ||
-    members.some(member => member.user_id === user?.id && ['owner', 'manager'].includes(member.role || 'member'))
-  )
-  const canUseWorkspace = Boolean(canManage || isMember)
-  const canDelete = Boolean(user?.role === 'admin' || project?.created_by === user?.id)
   const isArchived = Boolean(project?.archived_at)
   const isIndividualProject = project?.project_type === 'individual'
-  const canManageActiveProject = canManage && !isArchived
-  const canUseActiveProject = canUseWorkspace && !isArchived
-  const canDirectAssignLeader = Boolean(!isIndividualProject && (user?.role === 'instructor' || user?.role === 'admin') && canManageActiveProject)
-  const inviteCandidates = availableStudents.filter(student => !members.some(member => member.user_id === student.id))
-  const groupLeader = members.find(member => member.role === 'manager' && member.profiles?.role === 'student')
-    ?? members.find(member => member.role === 'owner' && member.profiles?.role === 'student')
-  const currentUserMember = members.find(member => member.user_id === user?.id)
-  const individualOwner = members.find(member => isIndividualProject && member.profiles?.role === 'student' && ['owner', 'manager'].includes(member.role || 'member'))
-  const canRequestLeaderTransfer = Boolean(!isIndividualProject && currentUserMember && isGroupLeader(currentUserMember) && !canDirectAssignLeader && canManageActiveProject)
+  const studentMembers = members.filter(member => member.profiles?.role === 'student')
+  const groupLeader = studentMembers.find(member => member.role === 'manager')
+    ?? studentMembers.find(member => member.role === 'owner')
+  const currentUserMember = studentMembers.find(member => member.user_id === user?.id)
+  const individualOwner = studentMembers.find(member => isIndividualProject && ['owner', 'manager'].includes(member.role || 'member'))
+  const isStudentLeader = Boolean(!isIndividualProject && currentUserMember && isGroupLeader(currentUserMember))
+  const isIndividualOwner = Boolean(isIndividualProject && individualOwner?.user_id === user?.id)
+  const isResponsibleInstructor = Boolean(user?.role === 'instructor' && project?.course_sections?.instructor_id === user.id)
+  const isLegacyInstructorCreator = Boolean(user?.role === 'instructor' && !project?.section_id && project?.created_by === user.id)
+  const capabilities = projectCapabilities({
+    actorRole: user?.role ?? 'student',
+    isResponsibleInstructor,
+    isLegacyInstructorCreator,
+    isStudentLeader,
+    isStudentMember: Boolean(currentUserMember),
+    isIndividualOwner,
+    isCourseProject: Boolean(project?.section_id),
+    archived: isArchived,
+    inactive: project?.status === 'inactive',
+  })
+  const canUseWorkspace = capabilities.canView
+  const canManageStandaloneLifecycle = Boolean(
+    !project?.section_id
+    && (user?.role === 'admin' || (user?.role === 'student' && project?.created_by === user.id)),
+  )
+  const canRequestLeaderTransfer = Boolean(!isIndividualProject && currentUserMember && capabilities.canTransferLeadership)
   const pendingLeaderTransfer = leaderTransfers.find(request => request.status === 'pending')
   const incomingLeaderTransfer = pendingLeaderTransfer?.requested_to === user?.id ? pendingLeaderTransfer : null
   const outgoingLeaderTransfer = pendingLeaderTransfer?.requested_by === user?.id ? pendingLeaderTransfer : null
   const completedCount = tasks.filter(task => task.status === 'completed').length
   const progress = tasks.length > 0 ? Math.round((completedCount / tasks.length) * 100) : 0
-  const visibleMembers = isIndividualProject && individualOwner ? [individualOwner] : members
-  const assignableMembers = (isIndividualProject ? visibleMembers : members).filter(member => member.profiles?.role === 'student')
+  const visibleMembers = isIndividualProject && individualOwner ? [individualOwner] : studentMembers
+  const assignableMembers = isIndividualProject && individualOwner ? [individualOwner] : studentMembers
+  const inviteCandidates = availableStudents.filter(student => !members.some(member => member.user_id === student.id))
   const healthNow = useProjectHealthClock()
   const statusInfo = deriveProjectStatus({ status: project?.status ?? null, archivedAt: project?.archived_at, dueDate: project?.due_date ?? null, tasks }, healthNow)
   const roleAccent = ROLE_ACCENT[(user?.role as Role) ?? 'student']
@@ -121,9 +137,16 @@ export default function ProjectWorkspace() {
     setAvailableStudents([])
     setTasks([])
     setComments([])
+    setAnnouncements([])
     setActivity([])
     setLeaderTransfers([])
   }, [])
+
+  useLinkedElementFocus(
+    `${location.key}:${linkedTaskId ?? ''}`,
+    linkedTaskId ? `project-task-${linkedTaskId}` : null,
+    !loading && Boolean(linkedTaskId && tasks.some(task => task.id === linkedTaskId)),
+  )
 
   const loadWorkspace = useCallback(async (background = false) => {
     if (!projectId) {
@@ -147,25 +170,16 @@ export default function ProjectWorkspace() {
 
       const projectRow = projectData as unknown as ProjectQueryRow
       const ownerId = projectRow.created_by
-      const sectionId = projectRow.section_id
-
-      const studentPromise = sectionId
-        ? supabase
-          .from('enrollments')
-          .select('student_id')
-          .eq('section_id', sectionId)
-        : supabase
-          .from('profiles')
-          .select('id, role')
-          .eq('role', 'student')
-
-      const [membersResult, studentsResult, tasksResult, commentsResult, activityResult, transferResult] = await Promise.all([
+      const studentsPromise = projectRow.section_id
+        ? Promise.resolve({ data: [], error: null })
+        : supabase.from('profiles').select('id, role').eq('role', 'student')
+      const [membersResult, studentsResult, tasksResult, commentsResult, announcementsResult, activityResult, transferResult] = await Promise.all([
         supabase
           .from('project_members')
           .select('id, project_id, user_id, role, joined_at')
           .eq('project_id', projectId)
           .order('joined_at', { ascending: true }),
-        studentPromise,
+        studentsPromise,
         supabase
           .from('tasks')
           .select('id, title, description, status, priority, due_date, assigned_to, created_by, updated_at')
@@ -177,6 +191,11 @@ export default function ProjectWorkspace() {
           .eq('project_id', projectId)
           .order('created_at', { ascending: false })
           .limit(20),
+        supabase
+          .from('project_announcements')
+          .select('id, project_id, title, body, created_at, updated_at, author_id')
+          .eq('project_id', projectId)
+          .order('created_at', { ascending: false }),
         supabase
           .from('project_activity')
           .select('id, action, summary, created_at, actor_id')
@@ -196,30 +215,32 @@ export default function ProjectWorkspace() {
       if (studentsResult.error) throw studentsResult.error
       if (tasksResult.error) throw tasksResult.error
       if (commentsResult.error) throw commentsResult.error
+      if (announcementsResult.error) throw announcementsResult.error
       if (activityResult.error) throw activityResult.error
       if (transferResult.error) throw transferResult.error
 
       const rawMembers = (membersResult.data ?? []) as unknown as ProjectMember[]
+      const availableStudentIds = ((studentsResult.data ?? []) as Array<{ id: string }>).map(row => row.id)
       const rawTasks = (tasksResult.data ?? []) as unknown as ProjectTask[]
       const rawComments = (commentsResult.data ?? []) as unknown as ProjectComment[]
+      const rawAnnouncements = (announcementsResult.data ?? []) as unknown as ProjectAnnouncement[]
       const rawActivity = (activityResult.data ?? []) as unknown as ProjectActivity[]
       const rawTransfers = (transferResult.data ?? []) as unknown as LeaderTransferRequest[]
-      const availableStudentIds = sectionId
-        ? ((studentsResult.data ?? []) as unknown as EnrollmentStudentRow[]).map(row => row.student_id)
-        : ((studentsResult.data ?? []) as Array<{ id: string }>).map(row => row.id)
       const profilesById = await getProfiles([
         ownerId,
         ...rawMembers.map(member => member.user_id),
         ...rawTasks.map(task => task.assigned_to),
         ...rawComments.map(comment => comment.author_id),
+        ...rawAnnouncements.map(announcement => announcement.author_id),
         ...rawActivity.map(item => item.actor_id),
         ...rawTransfers.flatMap(request => [request.requested_by, request.requested_to]),
         ...availableStudentIds,
       ])
-      const availableStudentRows = availableStudentIds
-        .map(id => profilesById.get(id) ?? null)
-        .filter(profile => Boolean(profile && profile.role === 'student'))
-        .map(profile => profile as Profile)
+      const availableStudentRows: Profile[] = availableStudentIds
+        .flatMap(id => {
+          const profile = profilesById.get(id)
+          return profile?.role === 'student' ? [profile] : []
+        })
         .sort((a, b) => (a.full_name || a.email || '').localeCompare(b.full_name || b.email || ''))
 
       setProject({ ...projectRow, project_type: projectRow.project_type === 'individual' ? 'individual' : 'group', course_sections: singleCourse(projectRow.course_sections), profiles: profilesById.get(ownerId) ?? null })
@@ -227,6 +248,7 @@ export default function ProjectWorkspace() {
       setAvailableStudents(availableStudentRows)
       setTasks(rawTasks.map(task => ({ ...task, profiles: task.assigned_to ? profilesById.get(task.assigned_to) ?? null : null })))
       setComments(rawComments.map(comment => ({ ...comment, profiles: profilesById.get(comment.author_id) ?? null })))
+      setAnnouncements(rawAnnouncements.map(announcement => ({ ...announcement, profiles: profilesById.get(announcement.author_id) ?? null })))
       setActivity(rawActivity.map(item => ({ ...item, profiles: item.actor_id ? profilesById.get(item.actor_id) ?? null : null })))
       setLeaderTransfers(rawTransfers.map(request => ({
         ...request,
@@ -252,6 +274,7 @@ export default function ProjectWorkspace() {
     { table: 'project_members', filter: `project_id=eq.${projectId}` },
     { table: 'tasks', filter: `project_id=eq.${projectId}` },
     { table: 'project_comments', filter: `project_id=eq.${projectId}` },
+    { table: 'project_announcements', filter: `project_id=eq.${projectId}` },
     { table: 'project_activity', filter: `project_id=eq.${projectId}` },
     { table: 'project_leader_transfer_requests', filter: `project_id=eq.${projectId}` },
   ] : [], [projectId])
@@ -268,7 +291,7 @@ export default function ProjectWorkspace() {
   }
 
   async function createTask() {
-    if (!projectId || !user?.id || !taskForm.title.trim() || isArchived) return
+    if (!projectId || !user?.id || !taskForm.title.trim() || !capabilities.canCreateTask) return
     setSaving(true)
     try {
       const { error } = await supabase.from('tasks').insert({
@@ -300,7 +323,7 @@ export default function ProjectWorkspace() {
       return
     }
     const task = tasks.find((item) => item.id === taskId)
-    if (!task || !canDragTask(task, user?.id)) {
+    if (!task || !canMoveProjectTask(task, user?.id, capabilities)) {
       toast.error('You can only move tasks you created or are assigned to.')
       return
     }
@@ -324,38 +347,44 @@ export default function ProjectWorkspace() {
     void loadWorkspace(true)
   }
 
-  async function addComment() {
-    if (!projectId || !user?.id || !commentDraft.trim() || isArchived) return
-    setSaving(true)
-    try {
-      const { error } = await supabase.from('project_comments').insert({
-        project_id: projectId,
-        author_id: user.id,
-        body: commentDraft.trim(),
-      })
-      if (error) throw error
-      await logActivity('commented', 'posted a project comment')
-      setCommentDraft('')
-      await loadWorkspace()
-    } catch (error) {
-      toast.error('Comment was not saved', { description: error instanceof Error ? error.message : 'Please try again.' })
-    } finally {
-      setSaving(false)
-    }
+  async function saveTask(taskId: string, updates: ProjectTaskUpdate) {
+    const task = tasks.find(item => item.id === taskId)
+    if (!task || !canEditProjectTask(task, user?.id, capabilities)) throw new Error('You cannot edit this task.')
+    const { error } = await supabase.from('tasks').update(updates).eq('id', taskId).select('id').single()
+    if (error) throw error
+    await loadWorkspace(true)
+  }
+
+  async function deleteTask(taskId: string) {
+    const task = tasks.find(item => item.id === taskId)
+    if (!task || !canEditProjectTask(task, user?.id, capabilities)) throw new Error('You cannot delete this task.')
+    const { error } = await supabase.from('tasks').delete().eq('id', taskId).select('id').single()
+    if (error) throw error
+    await loadWorkspace(true)
+  }
+
+  async function addComment(body: string) {
+    if (!projectId || !user?.id || !capabilities.canComment || isArchived) throw new Error('Comments are unavailable.')
+    const { error } = await supabase.from('project_comments').insert({ project_id: projectId, author_id: user.id, body })
+    if (error) throw error
+    await logActivity('commented', 'posted a project comment')
+    await loadWorkspace(true)
   }
 
   async function inviteMember() {
-    if (!projectId || !user?.id || !inviteForm.userId || isArchived) return
-    const invitedStudent = availableStudents.find(student => student.id === inviteForm.userId)
+    if (!projectId || !user?.id || !inviteForm.userId || !capabilities.canManageMembersInWorkspace) return
+    const invitedStudent = inviteCandidates.find(student => student.id === inviteForm.userId)
+    if (!invitedStudent) return
+
     setSaving(true)
     try {
       const { error } = await supabase.from('project_members').insert({
         project_id: projectId,
-        user_id: inviteForm.userId,
-        role: inviteForm.role,
+        user_id: invitedStudent.id,
+        role: 'member',
       })
       if (error) throw error
-      await logActivity('added_member', `added ${invitedStudent?.full_name || invitedStudent?.email || 'a student'} as ${projectRoleLabel(inviteForm.role, 'student', project?.project_type)}`)
+      await logActivity('added_member', `added ${invitedStudent.full_name || invitedStudent.email || 'a student'} as Member`)
       toast.success('Project member added')
       setInviteForm({ userId: '', role: 'member' })
       setShowInviteForm(false)
@@ -367,31 +396,22 @@ export default function ProjectWorkspace() {
     }
   }
 
-  async function assignGroupLeader(nextLeader: ProjectMember) {
-    if (!projectId || !user?.id || nextLeader.profiles?.role !== 'student' || isArchived || !canDirectAssignLeader) return
-    const nextLeaderName = nextLeader.profiles?.full_name || nextLeader.profiles?.email || 'this student'
-    if (!window.confirm(`Set ${nextLeaderName} as the Group Leader?`)) return
+  async function updateComment(commentId: string, body: string) {
+    if (isArchived || !capabilities.canComment) throw new Error('Restore the project before editing comments.')
+    const comment = comments.find(item => item.id === commentId)
+    if (!comment || comment.author_id !== user?.id) throw new Error('You cannot edit this comment.')
+    const { error } = await supabase.from('project_comments').update({ body }).eq('id', commentId)
+    if (error) throw error
+    await loadWorkspace(true)
+  }
 
-    setSaving(true)
-    try {
-      const currentStudentLeaders = members.filter(member => member.id !== nextLeader.id && isGroupLeader(member))
-
-      for (const member of currentStudentLeaders) {
-        const { error } = await supabase.from('project_members').update({ role: 'member' }).eq('id', member.id)
-        if (error) throw error
-      }
-
-      const { error } = await supabase.from('project_members').update({ role: 'manager' }).eq('id', nextLeader.id)
-      if (error) throw error
-
-      await logActivity('changed_leader', `set ${nextLeaderName} as Group Leader`)
-      toast.success('Group Leader updated')
-      await loadWorkspace()
-    } catch (error) {
-      toast.error('Group Leader was not updated', { description: error instanceof Error ? error.message : 'Please try again.' })
-    } finally {
-      setSaving(false)
-    }
+  async function deleteComment(commentId: string) {
+    if (isArchived || !capabilities.canComment) throw new Error('Restore the project before deleting comments.')
+    const comment = comments.find(item => item.id === commentId)
+    if (!comment || comment.author_id !== user?.id) throw new Error('You cannot delete this comment.')
+    const { error } = await supabase.from('project_comments').delete().eq('id', commentId)
+    if (error) throw error
+    await loadWorkspace(true)
   }
 
   async function requestLeaderTransfer(nextLeader: ProjectMember) {
@@ -460,7 +480,7 @@ export default function ProjectWorkspace() {
   }
 
   async function setArchived(nextArchived: boolean) {
-    if (!projectId || !canManage) return
+    if (!projectId || !canManageStandaloneLifecycle) return
     const verb = nextArchived ? 'Archive' : 'Restore'
     if (!window.confirm(`${verb} this project?`)) return
 
@@ -486,7 +506,7 @@ export default function ProjectWorkspace() {
   }
 
   async function deleteProject() {
-    if (!projectId || !canDelete) return
+    if (!projectId || !canManageStandaloneLifecycle) return
     if (!window.confirm('Delete this project permanently? This also removes its project board tasks.')) return
 
     setSaving(true)
@@ -494,7 +514,7 @@ export default function ProjectWorkspace() {
       const { error } = await supabase.from('projects').delete().eq('id', projectId)
       if (error) throw error
       toast.success('Project deleted')
-      navigate(user?.role === 'instructor' ? '/instructor-dashboard?tab=projects' : '/projects')
+      navigate('/projects')
     } catch (error) {
       toast.error('Project was not deleted', { description: error instanceof Error ? error.message : 'Please archive it first or try again.' })
     } finally {
@@ -522,6 +542,7 @@ export default function ProjectWorkspace() {
 
   return (
     <div className="d-flex flex-column gap-5">
+      {editingTask && <ProjectTaskEditor task={editingTask} members={assignableMembers} onSave={saveTask} onDelete={deleteTask} onClose={() => setEditingTask(null)} />}
       <Card>
         <Link to={user?.role === 'instructor' ? '/instructor-dashboard?tab=projects' : '/projects'} className="mb-4 d-inline-flex align-items-center gap-2 fw-semibold text-decoration-none" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>
           <ArrowLeft style={{ width: 14, height: 14 }} />
@@ -558,18 +579,14 @@ export default function ProjectWorkspace() {
             </div>
           </div>
           <div className="d-flex flex-column gap-3">
-            {(canManage || canDelete) && (
+            {canManageStandaloneLifecycle && (
               <div className="d-flex flex-wrap justify-content-start justify-content-lg-end gap-2">
-                {canManage && (
-                  <Button color="secondary" size="sm" iconLeading={isArchived ? RotateCcw : Archive} onClick={() => void setArchived(!isArchived)} isDisabled={saving}>
-                    {isArchived ? 'Restore Project' : 'Archive Project'}
-                  </Button>
-                )}
-                {canDelete && (
-                  <Button color="tertiary-destructive" size="sm" iconLeading={Trash2} onClick={() => void deleteProject()} isDisabled={saving}>
-                    Delete Project
-                  </Button>
-                )}
+                <Button color="secondary" size="sm" iconLeading={isArchived ? RotateCcw : Archive} onClick={() => void setArchived(!isArchived)} isDisabled={saving}>
+                  {isArchived ? 'Restore Project' : 'Archive Project'}
+                </Button>
+                <Button color="tertiary-destructive" size="sm" iconLeading={Trash2} onClick={() => void deleteProject()} isDisabled={saving}>
+                  Delete Project
+                </Button>
               </div>
             )}
             <div className="row row-cols-3 g-2 text-center">
@@ -582,7 +599,7 @@ export default function ProjectWorkspace() {
                 <div className="text-uppercase" style={{ fontSize: '0.625rem', letterSpacing: '0.05em', color: 'var(--color-deep-400)' }}>Tasks</div>
               </div>
               <div className="rounded-3 px-3 py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 60%, transparent)' }}>
-                <div className="fw-bold" style={{ fontSize: '1.125rem', color: 'var(--color-deep-50)' }}>{isIndividualProject ? visibleMembers.length : members.length}</div>
+                <div className="fw-bold" style={{ fontSize: '1.125rem', color: 'var(--color-deep-50)' }}>{visibleMembers.length}</div>
                 <div className="text-uppercase" style={{ fontSize: '0.625rem', letterSpacing: '0.05em', color: 'var(--color-deep-400)' }}>{isIndividualProject ? 'Owner' : 'Members'}</div>
               </div>
             </div>
@@ -629,7 +646,7 @@ export default function ProjectWorkspace() {
                 <h2 className="fw-bold mb-0 small" style={{ color: 'var(--color-deep-50)' }}>Project Board</h2>
                 <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>Monday-style task flow from backlog to done.</p>
               </div>
-              {canManageActiveProject && (
+              {capabilities.canCreateTask && (
                 <Button color="primary" size="sm" iconLeading={Plus} onClick={() => setShowTaskForm(value => !value)}>
                   Add Task
                 </Button>
@@ -694,12 +711,14 @@ export default function ProjectWorkspace() {
             <ProjectBoard
               tasks={tasks.map(t => ({ id: t.id, title: t.title, status: t.status, due_date: t.due_date, assigned_to: t.assigned_to, created_by: t.created_by }))}
               columns={boardColumns}
-              canDragTask={(task) => canDragTask(task, user?.id)}
+              focusedTaskId={linkedTaskId}
+              canDragTask={(task) => canMoveProjectTask(task, user?.id, capabilities)}
               onStatusChange={handleTaskStatusChange}
               renderTaskDetails={(boardTask) => {
                 const task = tasks.find(item => item.id === boardTask.id)
                 if (!task) return null
-                const draggable = canDragTask(task, user?.id)
+                const draggable = canMoveProjectTask(task, user?.id, capabilities)
+                const editable = canEditProjectTask(task, user?.id, capabilities)
                 return (
                   <div style={{ minWidth: 0 }}>
                     <div className="d-flex align-items-start justify-content-between gap-1">
@@ -709,8 +728,14 @@ export default function ProjectWorkspace() {
                     {task.description && <p className="mt-1 mb-0" style={{ ...clamp2, fontSize: '0.6875rem', lineHeight: '1.25rem', color: 'var(--color-deep-400)' }}>{task.description}</p>}
                     <div className="mt-2 d-flex flex-wrap align-items-center gap-2" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>
                       <span className="d-flex align-items-center gap-1"><CalendarDays style={{ width: 12, height: 12 }} />{formatAcademicDate(task.due_date)}</span>
-                      <span className="d-flex align-items-center gap-1"><Users style={{ width: 12, height: 12 }} />{task.profiles?.full_name || 'Unassigned'}</span>
+                      <TaskAssigneeDetail
+                        projectId={project.id}
+                        projectSectionId={project.section_id}
+                        assigneeName={task.profiles?.full_name || task.profiles?.email}
+                        showOnPersonalProject
+                      />
                       <Pill size="sm" color={draggable ? 'success' : 'neutral'}>{draggable ? 'Your task' : 'View only'}</Pill>
+                      {editable && <button type="button" className="btn btn-sm btn-outline-secondary" aria-label={`Edit task: ${task.title}`} onClick={() => setEditingTask(task)}>Edit</button>}
                     </div>
                   </div>
                 )
@@ -718,45 +743,8 @@ export default function ProjectWorkspace() {
             />
           </Card>
 
-          <Card>
-            <div className="mb-4 d-flex align-items-center gap-2">
-              <MessageSquare style={{ width: 16, height: 16, color: 'var(--color-accent)' }} />
-              <div>
-                <h2 className="fw-bold mb-0 small" style={{ color: 'var(--color-deep-50)' }}>Project Comments</h2>
-                <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>Team discussion and quick status notes.</p>
-              </div>
-            </div>
-            {canUseActiveProject && (
-              <div className="mb-4 rounded-3 border p-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
-                <Textarea
-                  aria-label="Post a project update"
-                  placeholder="Post a project update..."
-                  rows={3}
-                  value={commentDraft}
-                  onChange={e => setCommentDraft(e.target.value)}
-                />
-                <Button color="primary" size="sm" iconLeading={Send} className="mt-2" onClick={addComment} isDisabled={saving || !commentDraft.trim()}>
-                  Post Comment
-                </Button>
-              </div>
-            )}
-            <div className="d-flex flex-column gap-3">
-              {comments.length === 0 ? (
-                <div className="rounded-3 border border-dashed px-4 py-3 text-center" style={{ fontSize: '0.75rem', borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-400)' }}>No project comments yet.</div>
-              ) : comments.map(comment => (
-                <article key={comment.id} className="rounded-3 border px-3 py-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
-                  <div className="d-flex align-items-center gap-2">
-                    <Avatar size="xs" src={comment.profiles?.avatar_url ?? undefined} alt="" initials={initialsFromName(comment.profiles?.full_name || comment.profiles?.email || 'Team member', 'PM')} />
-                    <div>
-                      <p className="mb-0 fw-semibold" style={{ fontSize: '0.75rem', color: 'var(--color-deep-100)' }}>{comment.profiles?.full_name || comment.profiles?.email || 'Team member'}</p>
-                      <p className="mb-0" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-400)' }}>{formatAcademicDateTime(comment.created_at)}</p>
-                    </div>
-                  </div>
-                  <p className="mt-3 mb-0" style={{ whiteSpace: 'pre-wrap', fontSize: '0.875rem', lineHeight: '1.5rem', color: 'var(--color-deep-300)' }}>{comment.body}</p>
-                </article>
-              ))}
-            </div>
-          </Card>
+          <ProjectAnnouncements projectId={project.id} announcements={announcements} canPublish={capabilities.canAnnounce && !isArchived} onRefresh={() => loadWorkspace(true)} />
+          <ProjectComments comments={comments} currentUserId={user?.id} canComment={capabilities.canComment && !isArchived} onCreate={addComment} onUpdate={updateComment} onDelete={deleteComment} onMutationError={() => loadWorkspace(true)} />
         </main>
 
         <aside className="col-12 col-xl-4 d-flex flex-column gap-5">
@@ -769,35 +757,25 @@ export default function ProjectWorkspace() {
                   <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>{isIndividualProject ? 'Student owner and task load.' : 'Assignees and task load.'}</p>
                 </div>
               </div>
-              {!isIndividualProject && canManageActiveProject && (
+              {capabilities.canManageMembersInWorkspace && (
                 <Button color="secondary" size="sm" iconLeading={Plus} onClick={() => setShowInviteForm(value => !value)}>
                   Invite
                 </Button>
               )}
             </div>
 
-            {!isIndividualProject && showInviteForm && canManageActiveProject && (
+            {showInviteForm && capabilities.canManageMembersInWorkspace && (
               <div className="mb-4 rounded-3 border p-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
-                <div className="d-flex flex-column gap-2">
-                  <Select
-                    aria-label="Student to invite"
-                    value={inviteForm.userId}
-                    onChange={e => setInviteForm(form => ({ ...form, userId: e.target.value }))}
-                  >
-                    <option value="">Select a student</option>
-                    {inviteCandidates.map(student => (
-                      <SelectItem key={student.id} id={student.id} label={student.full_name || student.email || 'Student'} />
-                    ))}
-                  </Select>
-                  <Select
-                    aria-label="Project member role"
-                    value={inviteForm.role}
-                    onChange={e => setInviteForm(form => ({ ...form, role: e.target.value as InviteForm['role'] }))}
-                  >
-                    <SelectItem id="member" label="Member" />
-                    {canDirectAssignLeader && <SelectItem id="manager" label="Group Leader" />}
-                  </Select>
-                </div>
+                <Select
+                  aria-label="Student to invite"
+                  value={inviteForm.userId}
+                  onChange={event => setInviteForm({ userId: event.target.value, role: 'member' })}
+                >
+                  <option value="">Select a student</option>
+                  {inviteCandidates.map(student => (
+                    <SelectItem key={student.id} id={student.id} label={student.full_name || student.email || 'Student'} />
+                  ))}
+                </Select>
                 {inviteCandidates.length === 0 && <p className="mt-2 mb-0" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-400)' }}>All available students are already on this project.</p>}
                 <Button color="primary" size="sm" className="mt-2" onClick={inviteMember} isDisabled={saving || !inviteForm.userId}>
                   Add Member
@@ -843,11 +821,6 @@ export default function ProjectWorkspace() {
                       </div>
                       <div className="d-flex flex-column align-items-end gap-1">
                         <span style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>{done}/{assigned.length}</span>
-                        {!isIndividualProject && canDirectAssignLeader && member.profiles?.role === 'student' && !isGroupLeader(member) && (
-                          <button onClick={() => assignGroupLeader(member)} disabled={saving} className="btn rounded-2 border fw-semibold" style={{ padding: '4px 8px', fontSize: '0.625rem', color: 'var(--color-deep-300)', borderColor: 'var(--color-border-warm)' }}>
-                            Set as Group Leader
-                          </button>
-                        )}
                         {!isIndividualProject && canRequestLeaderTransfer && member.profiles?.role === 'student' && !isGroupLeader(member) && (
                           pendingLeaderTransfer?.requested_to === member.user_id ? (
                             <Pill size="sm" color="coral">Transfer requested</Pill>

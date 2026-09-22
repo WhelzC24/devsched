@@ -29,6 +29,7 @@ export type BoardColumn = {
 type Props = {
   tasks: BoardTask[]
   columns: readonly BoardColumn[]
+  focusedTaskId?: string | null
   canDragTask: (task: BoardTask) => boolean
   onStatusChange: (taskId: string, newStatus: string) => void
   renderTaskDetails: (task: BoardTask) => React.ReactNode
@@ -71,7 +72,7 @@ function DroppableColumn({
  * capability from the prior library: cross-column drops call `onStatusChange`,
  * same-column drops are a no-op (no within-column reordering is persisted).
  */
-export default function ProjectBoard({ tasks, columns, canDragTask, onStatusChange, renderTaskDetails }: Props) {
+export default function ProjectBoard({ tasks, columns, focusedTaskId, canDragTask, onStatusChange, renderTaskDetails }: Props) {
   const columnTasks = (columnId: string) => tasks.filter((t) => (t.status ?? 'todo') === columnId)
 
   const sensors = useDragSensors()
@@ -127,11 +128,13 @@ export default function ProjectBoard({ tasks, columns, canDragTask, onStatusChan
                             {({ setNodeRef, style, attributes, listeners, isDragging }) => (
                               <Card
                                 ref={setNodeRef}
-                                noPadding
-                                className={`p-3 ${statusEdgeClass(task.due_date, task.status)} ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
-                                style={{ ...style, cursor: isDragging ? 'grabbing' : draggable ? 'grab' : 'not-allowed', opacity: draggable ? style.opacity : 0.8 }}
                                 {...attributes}
                                 {...listeners}
+                                id={`project-task-${task.id}`}
+                                tabIndex={draggable ? 0 : -1}
+                                noPadding
+                                className={`p-3 ${statusEdgeClass(task.due_date, task.status)} ${isDragging ? 'shadow-lg' : 'shadow-sm'} ${focusedTaskId === task.id ? 'task-linked' : ''}`}
+                                style={{ ...style, cursor: isDragging ? 'grabbing' : draggable ? 'grab' : 'not-allowed', opacity: draggable ? style.opacity : 0.8 }}
                                 title={!draggable ? 'Only the task creator or assignee can move this task.' : undefined}
                               >
                                 {renderTaskDetails(task)}
