@@ -6,3 +6,4 @@
 - Keep role and task-scope boundaries explicit in labels, filtering, navigation, and database authorization. Do not merge personal work, course assignments, and project work into one ambiguous authority model.
 - Browser-side data access goes through `src/lib/supabase.ts` and repository helpers; do not add a direct Postgres client to React/Vite code.
 - Read `mem:domain/task-authority` before altering task, project, workspace, announcement, comment, activity, or notification behavior.
+- Use Serena for essential IDE-style semantic code retrieval, editing, refactoring, and debugging: work at the symbol level and use reference relationships whenever those tools fit the task.
