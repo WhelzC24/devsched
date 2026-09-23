@@ -1,1 +1,0 @@
-{"nodes": [{"id": "$graphify-root$_supabase_migrations_20260721_009_index_project_task_foreign_key_sql", "label": "20260721_009_index_project_task_foreign_key.sql", "file_type": "code", "source_file": "supabase/migrations/20260721_009_index_project_task_foreign_key.sql", "source_location": null}], "edges": []}

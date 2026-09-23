@@ -1,1 +1,0 @@
-{"nodes": [{"id": "$graphify-root$_supabase_migrations_20260726_002_revoke_anon_profile_decryption_rpcs_sql", "label": "20260726_002_revoke_anon_profile_decryption_rpcs.sql", "file_type": "code", "source_file": "supabase/migrations/20260726_002_revoke_anon_profile_decryption_rpcs.sql", "source_location": null}], "edges": []}

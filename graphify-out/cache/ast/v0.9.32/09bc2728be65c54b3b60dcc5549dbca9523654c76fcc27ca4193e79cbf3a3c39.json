@@ -1,1 +1,0 @@
-{"nodes": [{"id": "$graphify-root$_supabase_migrations_20260806_002_scope_profiles_select_to_authenticated_sql", "label": "20260806_002_scope_profiles_select_to_authenticated.sql", "file_type": "code", "source_file": "supabase/migrations/20260806_002_scope_profiles_select_to_authenticated.sql", "source_location": null}], "edges": []}

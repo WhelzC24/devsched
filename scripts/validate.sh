@@ -4,6 +4,7 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 errors=0
 python_cmd=""
+python_args=()
 python_seen=0
 powershell_cmd=""
 host_os="$(uname -s)"
@@ -18,6 +19,14 @@ for candidate in python3 python; do
     break
   fi
 done
+
+if [[ -z "$python_cmd" ]] && command -v uv >/dev/null 2>&1; then
+  python_seen=1
+  if uv run --no-project python -c 'import tomllib' >/dev/null 2>&1; then
+    python_cmd="uv"
+    python_args=(run --no-project python)
+  fi
+fi
 
 powershell_candidates=(pwsh)
 case "$host_os" in
@@ -61,7 +70,6 @@ required_files=(
   "docs/WORKFLOW.md"
   ".github/dependabot.yml"
   ".github/pull_request_template.md"
-  ".github/workflows/validate.yml"
   "scripts/install.ps1"
   "scripts/install.sh"
   "scripts/test-install.ps1"
@@ -71,6 +79,10 @@ required_files=(
 for relative in "${required_files[@]}"; do
   [[ -f "$repo_root/$relative" ]] || fail "missing $relative"
 done
+
+if [[ ! -f "$repo_root/.github/workflows/validate.yml" && ! -f "$repo_root/.github/workflows/ci.yml" ]]; then
+  fail "missing .github/workflows/validate.yml or .github/workflows/ci.yml"
+fi
 
 if grep -Evq '^[a-z0-9][a-z0-9-]*@[a-z0-9][a-z0-9-]*$' "$repo_root/codex-plugins.txt"; then
   fail "codex-plugins.txt contains an invalid plugin selector"
@@ -84,19 +96,19 @@ duplicate_plugins="$(sort "$repo_root/codex-plugins.txt" | uniq -d)"
 
 if [[ -n "$python_cmd" ]]; then
   for config_file in "$repo_root"/codex-home/*.toml; do
-    "$python_cmd" -c 'import pathlib, sys; tomllib = __import__("tomllib" if sys.version_info >= (3, 11) else "tomli"); tomllib.loads(pathlib.Path(sys.argv[1]).read_text())' "$config_file" ||
+    "$python_cmd" "${python_args[@]}" -c 'import pathlib, sys; tomllib = __import__("tomllib" if sys.version_info >= (3, 11) else "tomli"); tomllib.loads(pathlib.Path(sys.argv[1]).read_text())' "$config_file" ||
       fail "invalid TOML in ${config_file#"$repo_root"/}"
   done
 
-  "$python_cmd" -c 'import pathlib, sys; tomllib = __import__("tomllib" if sys.version_info >= (3, 11) else "tomli"); config = tomllib.loads(pathlib.Path(sys.argv[1]).read_text()); raise SystemExit(config.get("features", {}).get("memories") is not False)' \
+  "$python_cmd" "${python_args[@]}" -c 'import pathlib, sys; tomllib = __import__("tomllib" if sys.version_info >= (3, 11) else "tomli"); config = tomllib.loads(pathlib.Path(sys.argv[1]).read_text()); raise SystemExit(config.get("features", {}).get("memories") is not False)' \
     "$repo_root/codex-home/config.toml" || fail "codex-home/config.toml must disable features.memories by default"
 
-  "$python_cmd" -c 'import pathlib, sys; tomllib = __import__("tomllib" if sys.version_info >= (3, 11) else "tomli"); config = tomllib.loads(pathlib.Path(sys.argv[1]).read_text()); raise SystemExit(config.get("features", {}).get("fast_mode") is not False)' \
+  "$python_cmd" "${python_args[@]}" -c 'import pathlib, sys; tomllib = __import__("tomllib" if sys.version_info >= (3, 11) else "tomli"); config = tomllib.loads(pathlib.Path(sys.argv[1]).read_text()); raise SystemExit(config.get("features", {}).get("fast_mode") is not False)' \
     "$repo_root/codex-home/config.toml" || fail "codex-home/config.toml must disable features.fast_mode by default"
 
   if command -v codex >/dev/null 2>&1 && codex_features="$(codex features list 2>/dev/null)"; then
     configured_features="$(
-      "$python_cmd" -c 'import pathlib, sys; tomllib = __import__("tomllib" if sys.version_info >= (3, 11) else "tomli"); config = tomllib.loads(pathlib.Path(sys.argv[1]).read_text()); print("\n".join(config.get("features", {})))' \
+      "$python_cmd" "${python_args[@]}" -c 'import pathlib, sys; tomllib = __import__("tomllib" if sys.version_info >= (3, 11) else "tomli"); config = tomllib.loads(pathlib.Path(sys.argv[1]).read_text()); print("\n".join(config.get("features", {})))' \
         "$repo_root/codex-home/config.toml"
     )"
     removed_features="$(awk '$2 == "removed" { print $1 }' <<<"$codex_features")"
@@ -109,7 +121,7 @@ if [[ -n "$python_cmd" ]]; then
     done <<<"$configured_features"
   fi
 
-  "$python_cmd" - "$repo_root/codex-home/config.toml" <<'PY' ||
+  "$python_cmd" "${python_args[@]}" - "$repo_root/codex-home/config.toml" <<'PY' ||
 import pathlib
 import sys
 try:
@@ -143,11 +155,11 @@ PY
     fail "codex-home/config.toml contains machine-local runtime or plugin state"
 
   for profile_file in "$repo_root"/codex-home/*.config.toml; do
-    "$python_cmd" -c 'import pathlib, sys; tomllib = __import__("tomllib" if sys.version_info >= (3, 11) else "tomli"); config = tomllib.loads(pathlib.Path(sys.argv[1]).read_text()); raise SystemExit("projects" in config)' \
+    "$python_cmd" "${python_args[@]}" -c 'import pathlib, sys; tomllib = __import__("tomllib" if sys.version_info >= (3, 11) else "tomli"); config = tomllib.loads(pathlib.Path(sys.argv[1]).read_text()); raise SystemExit("projects" in config)' \
       "$profile_file" || fail "${profile_file#"$repo_root"/} must not contain machine-specific project trust"
   done
 
-  "$python_cmd" - "$repo_root/AGENTS.md" "$repo_root/codex-home/AGENTS.md" <<'PY' ||
+  "$python_cmd" "${python_args[@]}" - "$repo_root/AGENTS.md" "$repo_root/codex-home/AGENTS.md" <<'PY' ||
 import pathlib
 import re
 import sys
@@ -275,11 +287,11 @@ if command -v codex >/dev/null 2>&1 && codex --version >/dev/null 2>&1; then
   )" || fail "invalid codex-home/rules/default.rules"
 
   if [[ -n "$python_cmd" ]]; then
-    "$python_cmd" -c 'import json, sys; raise SystemExit(json.loads(sys.argv[1]).get("decision") != "allow")' \
+    "$python_cmd" "${python_args[@]}" -c 'import json, sys; raise SystemExit(json.loads(sys.argv[1]).get("decision") != "allow")' \
       "$read_only_policy_result" || fail "default rules must allow read-only inspection commands"
-    "$python_cmd" -c 'import json, sys; raise SystemExit(json.loads(sys.argv[1]).get("decision") != "forbidden")' \
+    "$python_cmd" "${python_args[@]}" -c 'import json, sys; raise SystemExit(json.loads(sys.argv[1]).get("decision") != "forbidden")' \
       "$forbidden_policy_result" || fail "default rules must forbid repository deletion"
-    "$python_cmd" -c 'import json, sys; raise SystemExit(json.loads(sys.argv[1]).get("decision") == "allow")' \
+    "$python_cmd" "${python_args[@]}" -c 'import json, sys; raise SystemExit(json.loads(sys.argv[1]).get("decision") == "allow")' \
       "$wrapper_policy_result" || fail "default rules must not blanket-allow shell wrappers"
   fi
 fi
