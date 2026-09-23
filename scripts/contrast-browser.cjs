@@ -1,4 +1,5 @@
 const http = require('node:http')
+const fs = require('node:fs')
 const path = require('node:path')
 const { Client } = require('@modelcontextprotocol/sdk/client/index.js')
 const { StdioClientTransport } = require('@modelcontextprotocol/sdk/client/stdio.js')
@@ -13,6 +14,19 @@ function parseEvaluation(result) {
   const match = toolText(result).match(/```json\s*([\s\S]*?)\s*```/)
   if (!match) throw new Error('DevTools MCP returned no evaluation JSON')
   return JSON.parse(match[1])
+}
+
+function resolveBrowserExecutable(env = process.env, exists = fs.existsSync) {
+  if (env.CHROME_PATH) return env.CHROME_PATH
+  if (env.HELIUM_PATH) return env.HELIUM_PATH
+
+  const candidates = []
+  if (env.LOCALAPPDATA) {
+    candidates.push(
+      path.win32.join(env.LOCALAPPDATA, 'imput', 'Helium', 'Application', 'chrome.exe')
+    )
+  }
+  return candidates.find(exists)
 }
 
 async function collectContrast(css, probes) {
@@ -31,10 +45,11 @@ async function collectContrast(css, probes) {
     res.end()
   })
   const bin = path.resolve(path.dirname(require.resolve('chrome-devtools-mcp/package.json')), 'build/src/bin/chrome-devtools-mcp.js')
+  const executablePath = resolveBrowserExecutable()
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: [bin, '--headless', '--isolated', '--no-usage-statistics', '--no-performance-crux',
-      ...(process.env.CHROME_PATH ? ['--executablePath', process.env.CHROME_PATH] : [])],
+      ...(executablePath ? ['--executablePath', executablePath] : [])],
     env: { ...process.env, CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS: '1' },
     stderr: 'pipe',
   })
@@ -49,12 +64,14 @@ async function collectContrast(css, probes) {
     })
     await client.connect(transport, { timeout: 30000 })
     const results = []
+    const pageIds = []
     for (const theme of ['light', 'dark']) {
       const url = `http://127.0.0.1:${server.address().port}/audit.html?theme=${theme}`
       const pages = toolText(await call('new_page', { url, timeout: 30000 }))
       const page = pages.split('\n').find(line => line.includes(url))?.match(/^(\d+):/)
       if (!page) throw new Error('DevTools MCP did not return the audit page ID')
       const pageId = Number(page[1])
+      pageIds.push(pageId)
       const data = parseEvaluation(await call('evaluate_script', {
         pageId,
         waitForStableDom: false,
@@ -71,8 +88,8 @@ async function collectContrast(css, probes) {
         }`,
       }))
       results.push({ theme, data })
-      toolText(await call('close_page', { pageId }))
     }
+    for (const pageId of pageIds) toolText(await call('close_page', { pageId }))
     return results
   } catch (error) {
     throw new Error(`${error.message}${diagnostics ? `\nDevTools MCP: ${diagnostics.trim()}` : ''}`)
@@ -86,4 +103,4 @@ async function collectContrast(css, probes) {
   }
 }
 
-module.exports = { collectContrast, parseEvaluation }
+module.exports = { collectContrast, parseEvaluation, resolveBrowserExecutable }

@@ -1,10 +1,5 @@
-export type TaskContextInput = {
-  section_id: string | null
-  project_id: string | null
-}
+import { taskScopeLabel, type TaskScopeInput } from '../tasks/taskScope'
 
-export function taskContextLabel(task: TaskContextInput) {
-  if (task.section_id) return 'Course Assignment'
-  if (task.project_id) return 'Project Task'
-  return 'Personal Task'
-}
+export type TaskContextInput = TaskScopeInput
+
+export const taskContextLabel = taskScopeLabel

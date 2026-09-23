@@ -15,6 +15,7 @@ import { ACADEMIC_LINKS, ADMIN_LINKS, currentNavigationTab, INFORMATION_LINKS, I
 import { NavigationSection } from './navigation'
 import { formatCourseSection, singleStudentSection, type CourseSection } from './studentSection'
 import { SIDEBAR_CLOSE_ANIMATION_MS, useSidebarTransition } from './useSidebarTransition'
+import { isTaskInRoleWorkload } from '../tasks/taskScope'
 
 
 
@@ -146,14 +147,13 @@ export default function Layout() {
   useEffect(() => {
     let cancelled = false
     if (!user?.id) return
-    // `.limit(1)` instead of `{ head: true }`: PostgREST answers a HEAD with the
-    // count headers and no body, which Chrome reports as net::ERR_ABORTED on every
-    // page load. The count is identical either way; this just keeps the network
-    // panel clean by returning a one-row body.
-    const query = supabase.from('tasks').select('id', { count: 'exact' }).limit(1)
-    query.then(({ count, error }) => {
+    const query = supabase.from('tasks').select('project_id,section_id,created_by,assigned_to')
+    query.then(({ data, error }) => {
       if (cancelled || error) return
-      if (count !== null) setTaskCount(count)
+      setTaskCount((data ?? []).filter(task => isTaskInRoleWorkload(task, {
+        id: user.id,
+        role: user.role ?? 'student',
+      })).length)
     })
     return () => { cancelled = true }
   }, [user?.id, user?.role])

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { ArrowLeft, BookOpen, CheckCircle2, ExternalLink, FileText, Loader2, MessageSquare, Plus, Send, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import useAuth from '../../hooks/useAuth'
@@ -17,7 +17,10 @@ import { Avatar } from '@/components/base/avatar/avatar'
 import { ProgressBar } from '@/components/base/progress-bar/progress-bar'
 import { formatAcademicDate, formatAcademicDateTime } from '../academic/sharedDateFormat'
 import type { AssignmentForm, AssignmentSubmission, CourseMaterial, CoursePost, CourseProject, CourseSection, CourseTask, Enrollment, ProjectActivitySummary, ProjectForm, ProjectMemberSummary, ProjectTaskSummary, ReviewDraft, StudentProgress } from './courseWorkspaceTypes'
+import { CourseProjectAdministration } from './CourseProjectAdministration'
+import { createCourseProjectWithRoster, createIndividualCourseProjects, persistCourseProjectRoster } from './courseProjectRoster'
 import { initialsFromName } from '../academic/sharedDisplay'
+import { assignmentIdFromHash, useLinkedElementFocus } from '../tasks/taskNavigation'
 
 
 function priorityPillColor(priority: string | null): PillColor {
@@ -60,6 +63,7 @@ function isDueWithinDays(value: string | null, days: number) {
 
 export default function CourseWorkspace() {
   const { courseId } = useParams()
+  const location = useLocation()
   const { user } = useAuth()
   const [loading, setLoading] = useState(true)
   const [course, setCourse] = useState<CourseSection | null>(null)
@@ -85,6 +89,13 @@ export default function CourseWorkspace() {
   const [saving, setSaving] = useState(false)
 
   const canTeach = user?.role === 'admin' || (user?.role === 'instructor' && course?.instructor_id === user.id)
+  const linkedAssignmentId = assignmentIdFromHash(location.hash)
+
+  useLinkedElementFocus(
+    `${location.key}:${location.hash}`,
+    linkedAssignmentId ? `assignment-${linkedAssignmentId}` : null,
+    !loading && Boolean(linkedAssignmentId && assignments.some(assignment => assignment.id === linkedAssignmentId)),
+  )
 
   const clearWorkspace = useCallback(() => {
     setCourse(null)
@@ -147,9 +158,8 @@ export default function CourseWorkspace() {
           .eq('section_id', courseId),
         supabase
           .from('projects')
-          .select('id, name, project_type, status, due_date')
+          .select('id, name, project_type, status, due_date, archived_at')
           .eq('section_id', courseId)
-          .is('archived_at', null)
           .order('created_at', { ascending: false }),
       ])
 
@@ -162,7 +172,7 @@ export default function CourseWorkspace() {
       const courseTasks = (tasksResult.data ?? []) as CourseTask[]
       const taskIds = courseTasks.map(task => task.id)
       let submissionRows: AssignmentSubmission[] = []
-      let projectRows: CourseProject[] = ((projectsResult.data ?? []) as Array<Pick<CourseProject, 'id' | 'name' | 'project_type' | 'status' | 'due_date'>>).map(project => ({
+      let projectRows: CourseProject[] = ((projectsResult.data ?? []) as Array<Pick<CourseProject, 'id' | 'name' | 'project_type' | 'status' | 'due_date' | 'archived_at'>>).map(project => ({
         ...project,
         project_type: project.project_type === 'individual' ? 'individual' : 'group',
         progress: 0,
@@ -397,80 +407,26 @@ export default function CourseWorkspace() {
     try {
       const projectName = projectForm.name.trim()
       if (projectForm.projectType === 'individual') {
-        const projectRows = roster.map(enrollment => ({
-          name: `${projectName} - ${enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'}`,
-          section_id: courseId,
-          created_by: user.id,
-          project_type: 'individual' as const,
-          due_date: projectForm.dueDate || null,
-          status: 'active',
-        }))
+        await createIndividualCourseProjects({
+          sectionId: courseId,
+          names: roster.map(enrollment => `${projectName} - ${enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'}`),
+          dueDate: projectForm.dueDate || null,
+          studentIds: roster.map(enrollment => enrollment.student_id),
+        })
 
-        const { data: createdProjects, error: projectError } = await supabase
-          .from('projects')
-          .insert(projectRows)
-          .select('id, name')
-
-        if (projectError) throw projectError
-
-        const projectsByStudent = roster.map((enrollment, index) => ({ enrollment, project: createdProjects?.[index] }))
-        const { error: memberError } = await supabase.from('project_members').insert(
-          projectsByStudent
-            .filter(({ project }) => project?.id)
-            .map(({ enrollment, project }) => ({ project_id: project?.id, user_id: enrollment.student_id, role: 'manager' }))
-        )
-        if (memberError) throw memberError
-
-        const activityRows = projectsByStudent
-          .filter(({ project }) => project?.id)
-          .map(({ enrollment, project }) => ({
-            project_id: project?.id,
-            actor_id: user.id,
-            action: 'created_project',
-            summary: `created individual project for ${enrollment.profiles?.full_name || enrollment.profiles?.email || 'a student'}`,
-          }))
-        if (activityRows.length > 0) {
-          await supabase.from('project_activity').insert(activityRows)
-        }
-
-        toast.success(`Individual projects created for ${createdProjects?.length || 0} student${createdProjects?.length === 1 ? '' : 's'}`)
+        toast.success(`Individual projects created for ${roster.length} student${roster.length === 1 ? '' : 's'}`)
         setProjectForm({ name: '', projectType: 'group', dueDate: '', memberIds: [], leaderId: '' })
         await loadWorkspace()
         return
       }
 
-      const { data: project, error: projectError } = await supabase
-        .from('projects')
-        .insert({
-          name: projectName,
-          section_id: courseId,
-          created_by: user.id,
-          project_type: projectForm.projectType,
-          due_date: projectForm.dueDate || null,
-          status: 'active',
-        })
-        .select('id')
-        .single()
-
-      if (projectError) throw projectError
-
-      const memberRows = projectForm.memberIds.map(studentId => ({
-          project_id: project.id,
-          user_id: studentId,
-          role: studentId === projectForm.leaderId ? 'manager' : 'member',
-        }))
-
-      if (memberRows.length > 0) {
-        const { error: memberError } = await supabase.from('project_members').insert(memberRows)
-        if (memberError) throw memberError
-      }
-
-      const leader = roster.find(enrollment => enrollment.student_id === projectForm.leaderId)
-      await supabase.from('project_activity').insert({
-        project_id: project.id,
-        actor_id: user.id,
-        action: 'created_project',
-        summary: `created course group project with ${leader?.profiles?.full_name || 'a student'} as Group Leader`,
+      await createCourseProjectWithRoster({
+        sectionId: courseId,
+        name: projectName,
+        projectType: 'group',
+        dueDate: projectForm.dueDate || null,
+        memberIds: projectForm.memberIds,
+        leaderId: projectForm.leaderId,
       })
 
       toast.success('Group project created')
@@ -481,6 +437,33 @@ export default function CourseWorkspace() {
     } finally {
       setSaving(false)
     }
+  }
+
+  async function saveCourseProjectRoster(projectId: string, memberIds: string[], leaderId: string) {
+    if (!canTeach) throw new Error('You cannot manage this project group.')
+    await persistCourseProjectRoster(projectId, memberIds, leaderId)
+    toast.success('Project group updated')
+    await loadWorkspace(true)
+  }
+
+  async function archiveCourseProject(projectId: string, archived: boolean) {
+    if (!canTeach) throw new Error('You cannot update this project.')
+    const { error } = await supabase.from('projects').update({
+      archived_at: archived ? new Date().toISOString() : null,
+      status: archived ? 'archived' : 'active',
+    }).eq('id', projectId)
+    if (error) throw error
+    toast.success(archived ? 'Project archived' : 'Project restored')
+    await loadWorkspace(true)
+  }
+
+  async function deleteCourseProject(projectId: string) {
+    if (!canTeach) throw new Error('You cannot delete this project.')
+    if (!window.confirm('Delete this course project permanently?')) return
+    const { error } = await supabase.from('projects').delete().eq('id', projectId)
+    if (error) throw error
+    toast.success('Project deleted')
+    await loadWorkspace(true)
   }
 
   async function submitAssignment(taskId: string) {
@@ -729,7 +712,7 @@ export default function CourseWorkspace() {
             <Card>
               <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
                 <div>
-                  <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Assignments</h2>
+                  <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Course Assignments</h2>
                   <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>Coursework, submissions, and instructor review.</p>
                 </div>
                 <CheckCircle2 size={16} className="text-success" />
@@ -760,6 +743,8 @@ export default function CourseWorkspace() {
                     </div>
                     <div className="col-6 col-md-3">
                       <input
+                        id="assignment-due-date"
+                        name="assignment-due-date"
                         type="date"
                         className="form-control"
                         aria-label="Assignment due date"
@@ -791,7 +776,7 @@ export default function CourseWorkspace() {
                   const taskSubmissions = submissions.filter(submission => submission.task_id === assignment.id)
                   const mySubmission = taskSubmissions.find(submission => submission.student_id === user?.id)
                   return (
-                    <article id={`assignment-${assignment.id}`} key={assignment.id} className="rounded-3 p-4" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+                    <article id={`assignment-${assignment.id}`} tabIndex={-1} key={assignment.id} className="rounded-3 p-4" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
                       <div className="d-flex flex-column flex-md-row align-items-md-start justify-content-md-between gap-3">
                         <div>
                           <h3 className="fw-semibold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-100)' }}>{assignment.title}</h3>
@@ -1030,8 +1015,8 @@ export default function CourseWorkspace() {
             <Card>
               <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
                 <div>
-                  <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Course Projects</h2>
-                  <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>Individual and group projects created for this course section.</p>
+                  <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Student Project Work</h2>
+                  <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>Student-owned individual and group work for this course section.</p>
                 </div>
                 <Users size={16} className="text-success" />
               </div>
@@ -1053,6 +1038,8 @@ export default function CourseWorkspace() {
                     <SelectItem id="group" label="Group Project" />
                   </Select>
                   <input
+                    id="project-due-date"
+                    name="project-due-date"
                     type="date"
                     className="form-control"
                     aria-label="Project due date"
@@ -1113,7 +1100,8 @@ export default function CourseWorkspace() {
               ) : (
                 <div className="d-flex flex-column gap-2">
                   {projects.map(project => (
-                    <Link key={project.id} to={`/projects/${project.id}`} className="d-block rounded-3 px-3 py-3 text-decoration-none" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+                    <article key={project.id} className="rounded-3 px-3 py-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+                      <Link to={`/projects/${project.id}`} className="d-block text-decoration-none">
                       <div className="d-flex align-items-start justify-content-between gap-3">
                         <div style={{ minWidth: 0 }}>
                           <p className="text-truncate fw-semibold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-100)' }}>{project.name}</p>
@@ -1129,7 +1117,7 @@ export default function CourseWorkspace() {
                       <div className="mt-2 row row-cols-2 g-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>
                         <div className="col">{project.completedTaskCount}/{project.taskCount} tasks done</div>
                         <div className="col">{project.openTaskCount} open</div>
-                        <div className="col">{project.myTaskCount} assigned to me</div>
+                        <div className="col">{project.taskCount} student tasks total</div>
                         <div className="col">{project.overdueTaskCount} overdue</div>
                       </div>
                       {project.project_type === 'individual'
@@ -1151,7 +1139,17 @@ export default function CourseWorkspace() {
                         </p>
                       )}
                       <p className="mt-2 mb-0 fw-semibold text-primary-emphasis" style={{ fontSize: '11px' }}>Open Project →</p>
-                    </Link>
+                      </Link>
+                      {canTeach && <CourseProjectAdministration
+                        project={project}
+                        roster={roster}
+                        members={projectMemberSummaries}
+                        onSaveRoster={saveCourseProjectRoster}
+                        onArchive={archiveCourseProject}
+                        onDelete={deleteCourseProject}
+                        onActionError={() => loadWorkspace(true)}
+                      />}
+                    </article>
                   ))}
                 </div>
               )}

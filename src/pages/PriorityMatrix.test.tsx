@@ -14,13 +14,13 @@ const scroll = vi.fn()
 HTMLElement.prototype.scrollIntoView = scroll
 HTMLDialogElement.prototype.showModal = function () { this.open = true }
 HTMLDialogElement.prototype.close = function () { this.open = false }
-afterEach(() => { cleanup(); scroll.mockClear() })
+afterEach(() => { cleanup(); scroll.mockClear(); mock.role = 'student'; mock.tasks = []; mock.loading = false })
 
-function task(id: string): Task {
-  return { id, title: 'Same task title', status: 'todo', priority: 'high', created_by: 'demo', assigned_to: null, section_id: null, project_id: null, course: null, due_date: null, description: null, created_at: '', updated_at: '' }
+function task(id: string, overrides: Partial<Task> = {}): Task {
+  return { id, title: 'Same task title', status: 'todo', priority: 'high', created_by: 'demo', assigned_to: null, section_id: null, project_id: null, course: null, due_date: null, description: null, created_at: '', updated_at: '', ...overrides }
 }
 
-it.each(['student', 'instructor'])('links the exact task and focuses its board card for %s', async role => {
+it.each(['student', 'instructor'])('links a personal task and focuses its board card for %s', async role => {
   mock.role = role
   mock.tasks = [task('first'), task('second')]
   mock.loading = false
@@ -47,4 +47,71 @@ it('waits for tasks to load before focusing a direct link', async () => {
   rerender(<MemoryRouter initialEntries={['/tasks?task=second']}><Tasks /></MemoryRouter>)
   await waitFor(() => expect(document.activeElement?.id).toBe('task-second'))
   expect(scroll).toHaveBeenCalledOnce()
+})
+
+it.each([
+  ['task board', <MemoryRouter><Tasks /></MemoryRouter>],
+  ['priority matrix', <MemoryRouter><PriorityMatrix /></MemoryRouter>],
+])('shows project-task assignees when another member owns the work in the %s', (_surface, tree) => {
+  mock.tasks = [
+    task('course-project-task', { project_id: 'course-project', projectSectionId: 'section-1', assigned_to: 'demo', assigneeName: 'Alex Student' }),
+    task('personal-project-task', { project_id: 'personal-project', projectSectionId: null, assigned_to: 'demo', assigneeName: 'Hidden Student' }),
+    task('delegated-project-task', { project_id: 'personal-project', projectSectionId: null, assigned_to: 'member-1', assigneeName: 'Student Member' }),
+  ]
+  mock.loading = false
+
+  render(tree)
+
+  expect(screen.getByText('Assigned to Alex Student')).toBeTruthy()
+  expect(screen.queryByText('Assigned to Hidden Student')).toBeNull()
+  expect(screen.getByText('Assigned to Student Member')).toBeTruthy()
+})
+
+it('shows the class recipient on a view-only course assignment card', () => {
+  mock.tasks = [task('course-assignment', {
+    section_id: 'section-1',
+    created_by: 'instructor-1',
+    assigned_to: null,
+  })]
+  mock.loading = false
+
+  render(<MemoryRouter><Tasks /></MemoryRouter>)
+
+  expect(screen.getByText('View only')).toBeTruthy()
+  expect(screen.getByText('Assigned to class')).toBeTruthy()
+})
+
+it('shows only personal workload and context for an instructor', () => {
+  mock.role = 'instructor'
+  mock.tasks = [
+    task('personal', { title: 'Private planning' }),
+    task('assignment', { title: 'Course assignment', section_id: 'section-1' }),
+    task('project', { title: 'Student project work', project_id: 'project-1', assigned_to: 'student-1' }),
+  ]
+
+  render(<MemoryRouter><PriorityMatrix /></MemoryRouter>)
+
+  const options = screen.getAllByRole('option').map(option => option.textContent)
+  expect(options).toEqual(['All Tasks', 'Personal Task'])
+  expect(screen.getByText('Private planning')).toBeTruthy()
+  expect(screen.queryByText('Course assignment')).toBeNull()
+  expect(screen.queryByText('Student project work')).toBeNull()
+})
+
+it('shows every student context and routes each task to its owning workspace', () => {
+  mock.role = 'student'
+  mock.tasks = [
+    task('personal', { title: 'Private planning' }),
+    task('assignment', { title: 'Course assignment', section_id: 'section-1' }),
+    task('project', { title: 'Project work', project_id: 'project-1', assigned_to: 'demo' }),
+  ]
+
+  render(<MemoryRouter><PriorityMatrix /></MemoryRouter>)
+
+  expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual([
+    'All Tasks', 'Personal Task', 'Course Assignment', 'Project Task',
+  ])
+  expect(screen.getByRole('link', { name: 'Open task: Private planning' }).getAttribute('href')).toBe('/tasks?task=personal')
+  expect(screen.getByRole('link', { name: 'Open task: Course assignment' }).getAttribute('href')).toBe('/courses/section-1#assignment-assignment')
+  expect(screen.getByRole('link', { name: 'Open task: Project work' }).getAttribute('href')).toBe('/projects/project-1?task=project')
 })

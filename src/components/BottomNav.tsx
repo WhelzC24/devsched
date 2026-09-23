@@ -21,6 +21,7 @@ const PRIMARY_LINKS: Record<Role, PrimaryLink[]> = {
   ],
   instructor: [
     { to: '/instructor-dashboard?tab=dashboard', label: 'Home', icon: LayoutDashboard },
+    { to: '/tasks', label: 'Tasks', icon: CheckSquare, badgeKey: 'tasks' },
     { to: '/courses', label: 'Courses', icon: BookOpen },
     { to: '/instructor-dashboard?tab=students', label: 'Students', icon: Users },
     { to: '/calendar', label: 'Calendar', icon: CalendarDays },

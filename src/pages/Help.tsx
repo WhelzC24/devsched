@@ -8,7 +8,15 @@ const faqs = [
   },
   {
     q: 'How do I add tasks to a project?',
-    a: 'Personal tasks are created from the Tasks page using "+ Add Task," where you can set a title, description, priority, status, and due date. Tasks tied to a specific project are created from inside that project\'s own Project Workspace instead — open the project, then add a task on its board.',
+    a: 'Personal tasks are created from My Tasks and stay private to their owner. In a group Project Workspace, the student Group Leader creates project tasks and assigns them only to student members or themselves. Instructors monitor the board but do not create or receive project tasks.',
+  },
+  {
+    q: 'Where do instructors manage course and project work?',
+    a: 'Course assignments are created and reviewed in the Course Workspace, separate from the instructor\'s private My Tasks board. The Course Workspace is also where the instructor selects project members, chooses a student Group Leader, and archives or deletes course projects.',
+  },
+  {
+    q: 'What can an instructor do inside a Project Workspace?',
+    a: 'The assigned instructor can monitor the student task board, progress, workload, and activity. They can post official project announcements and participate in project comments. Task, member, leader, archive, and delete controls remain with the student workflow or the parent Course Workspace.',
   },
   {
     q: 'What is the Priority Matrix?',
@@ -20,15 +28,15 @@ const faqs = [
   },
   {
     q: 'Can I collaborate with others?',
-    a: 'Yes. Group projects support a Group Leader, invited members, a shared task board, comments, and an activity feed — create one from the Projects page with project type "Group." Course workspaces also have their own rosters, so instructors and enrolled students see the same course-scoped work.',
+    a: 'Yes. Group projects have a student Group Leader, student members, a shared task board, project announcements, comments, and an activity feed. The instructor manages the official group roster from the Course Workspace, while the student leader coordinates tasks inside the Project Workspace.',
   },
   {
     q: 'How do I reset my password?',
     a: 'Click your avatar in the top navbar, select "Sign out" if you\'re signed in, then on the Auth page click "Forgot password." A reset link will be sent to your registered email address.',
   },
   {
-    q: 'Data privacy — where is my data stored?',
-    a: 'All data is stored in a hosted Supabase PostgreSQL database. Each user\'s data is isolated via Row Level Security (RLS) policies — you can only see and edit your own projects and tasks, plus whatever your enrolled courses or joined projects explicitly share with you.',
+    q: 'Data privacy - where is my data stored?',
+    a: 'All data is stored in a hosted Supabase PostgreSQL database. Each user\'s data is isolated via Row Level Security (RLS) policies - you can only see and edit your own projects and tasks, plus whatever your enrolled courses or joined projects explicitly share with you.',
   },
   {
     q: 'How do I report a bug or request a feature?',

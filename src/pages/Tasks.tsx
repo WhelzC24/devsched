@@ -35,6 +35,9 @@ import { taskDisplayStatus } from '../features/tasks/studentTaskState'
 import { TaskLoadError } from '../features/tasks/TaskLoadError'
 import { PageLayout } from '../components/PageLayout'
 import { PageSidebar } from '../components/PageSidebar'
+import { TaskAssigneeDetail } from '../features/tasks/TaskAssigneeDetail'
+import { isTaskInRoleWorkload } from '../features/tasks/taskScope'
+import { useLinkedElementFocus } from '../features/tasks/taskNavigation'
 
 
 const COLUMNS = [
@@ -55,7 +58,11 @@ const PRIORITY_PILL_COLOR: Record<string, 'error' | 'warning' | 'success'> = {
 const clamp2: React.CSSProperties = { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }
 
 /** Task card body — shared between the in-column card and its `DragOverlay` clone. */
-function TaskCardBody({ task, editable = true }: { task: Task; editable?: boolean }) {
+function TaskCardBody({ task, editable = true, currentUserId }: { task: Task; editable?: boolean; currentUserId?: string }) {
+  const accessLabel = task.project_id
+    ? task.assigned_to === currentUserId ? 'Your task' : editable ? 'Manage' : 'View only'
+    : editable ? 'Your task' : 'View only'
+  const accessColor = accessLabel === 'Your task' ? 'success' : accessLabel === 'Manage' ? 'info' : 'neutral'
   return (
     <>
       <h4 className="fw-semibold mb-2" style={{ ...clamp2, fontSize: '0.75rem', color: 'var(--color-deep-50)', lineHeight: 1.375 }}>{task.title}</h4>
@@ -67,7 +74,7 @@ function TaskCardBody({ task, editable = true }: { task: Task; editable?: boolea
           <Pill color={PRIORITY_PILL_COLOR[task.priority] || 'neutral'} size="sm" uppercase className={task.priority === 'critical' ? 'fw-bold' : undefined}>
             {task.priority ? task.priority.toUpperCase() : 'NORMAL'}
           </Pill>
-          <Pill color={editable ? 'success' : 'neutral'} size="sm">{editable ? 'Your task' : 'View only'}</Pill>
+          <Pill color={accessColor} size="sm">{accessLabel}</Pill>
           {task.submissionStatus && <Pill color="neutral" size="sm">{task.submissionStatus === 'graded' ? 'Graded' : task.submissionStatus === 'returned' ? 'Returned' : 'Submitted'}</Pill>}
         </div>
         {task.due_date && (
@@ -88,6 +95,14 @@ function TaskCardBody({ task, editable = true }: { task: Task; editable?: boolea
         </div>
         <span className="text-truncate" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>{taskContextLabel(task)}</span>
       </div>
+      <TaskAssigneeDetail
+        className="mt-2"
+        projectId={task.project_id}
+        projectSectionId={task.projectSectionId}
+        taskSectionId={task.section_id}
+        assigneeName={task.assigneeName}
+        showOnPersonalProject={task.assigned_to !== currentUserId}
+      />
     </>
   )
 }
@@ -133,7 +148,6 @@ export default function Tasks() {
   const { user } = useAuth()
   const location = useLocation()
   const linkedTaskId = new URLSearchParams(location.search).get('task')
-  const focusedLink = useRef<string | null>(null)
   const [search, setSearch] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
   const [filterContext, setFilterContext] = useState<string | null>(null)
@@ -152,15 +166,11 @@ export default function Tasks() {
 
   const sensors = useDragSensors()
 
-  useEffect(() => {
-    const linkKey = `${location.key}:${linkedTaskId}`
-    if (loading || !linkedTaskId || focusedLink.current === linkKey) return
-    const card = document.getElementById(`task-${linkedTaskId}`)
-    if (!card) return
-    card.focus({ preventScroll: true })
-    card.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
-    focusedLink.current = linkKey
-  }, [linkedTaskId, loading, location.key, tasks])
+  useLinkedElementFocus(
+    `${location.key}:${linkedTaskId ?? ''}`,
+    linkedTaskId ? `task-${linkedTaskId}` : null,
+    !loading && Boolean(linkedTaskId && tasks.some(task => task.id === linkedTaskId)),
+  )
 
   useEffect(() => {
     if (new URLSearchParams(location.search).has('new')) {
@@ -182,11 +192,13 @@ export default function Tasks() {
     if (showForm) titleRef.current?.focus()
   }, [showForm])
 
-  const taskContexts = Array.from(new Set(tasks.map(taskContextLabel))).sort()
-  const contextFilterOptions = [
-    { id: 'all', label: 'All Tasks' },
-    ...taskContexts.map((context) => ({ id: context, label: context })),
-  ]
+  const workloadTasks = user
+    ? tasks.filter(task => isTaskInRoleWorkload(task, { id: user.id, role: user.role ?? 'student' }))
+    : []
+  const scopeOptions = user?.role === 'instructor' || user?.role === 'admin'
+    ? ['All Tasks', 'Personal Task']
+    : ['All Tasks', 'Personal Task', 'Course Assignment', 'Project Task']
+  const contextFilterOptions = scopeOptions.map((label) => ({ id: label === 'All Tasks' ? 'all' : label, label }))
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault()
@@ -200,6 +212,9 @@ export default function Tasks() {
       const options: Record<string, unknown> = {
         status: formData.status,
         priority: formData.priority,
+        projectId: null,
+        sectionId: null,
+        assignedTo: null,
       }
       if (formData.description.trim()) options.description = formData.description.trim()
       if (formData.due_date) options.dueDate = formData.due_date
@@ -213,7 +228,7 @@ export default function Tasks() {
     }
   }
 
-  const filteredTasks = tasks.filter((t) => {
+  const filteredTasks = workloadTasks.filter((t) => {
     if (search && !t.title.toLowerCase().includes(search.toLowerCase())) return false
     if (filterContext && taskContextLabel(t) !== filterContext) return false
     return true
@@ -230,7 +245,7 @@ export default function Tasks() {
       .sort(compareTaskPriority)
   }
 
-  const activeTask = activeTaskId ? (tasks.find((t) => t.id === activeTaskId) ?? null) : null
+  const activeTask = activeTaskId ? (workloadTasks.find((t) => t.id === activeTaskId) ?? null) : null
 
   function handleDragStart(event: DragStartEvent) {
     setActiveTaskId(String(event.active.id))
@@ -242,7 +257,7 @@ export default function Tasks() {
     if (!over) return
     const taskId = String(active.id)
     const targetStatus = String(over.id) as TaskStatus
-    const task = tasks.find((t) => t.id === taskId)
+    const task = workloadTasks.find((t) => t.id === taskId)
     if (!task || task.status === targetStatus) return
     try {
       await updateTask(taskId, { status: targetStatus })
@@ -429,7 +444,7 @@ export default function Tasks() {
                                   {...listeners}
                                   title={!editable ? 'Only the task creator or assignee can move this task.' : undefined}
                                 >
-                                  <TaskCardBody task={task} editable={editable} />
+                                  <TaskCardBody task={task} editable={editable} currentUserId={user?.id} />
                                   {canManagePersonalTask(task, user?.id) && (
                                     <div className="d-flex justify-content-end mt-3 pt-2 border-top" style={{ borderColor: 'var(--color-border-cream)' }}>
                                       <button
@@ -466,7 +481,7 @@ export default function Tasks() {
         <DragOverlay>
           {activeTask ? (
             <Card noPadding className={`p-3 shadow-lg ${statusEdgeClass(activeTask.due_date, activeTask.status)}`} style={{ cursor: 'grabbing' }}>
-              <TaskCardBody task={activeTask} />
+              <TaskCardBody task={activeTask} currentUserId={user?.id} />
             </Card>
           ) : null}
         </DragOverlay>
