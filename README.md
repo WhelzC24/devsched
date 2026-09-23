@@ -78,7 +78,7 @@ Public registration creates **student accounts only**. Instructor and admin acco
 - Vitest
 - Codex with Titus's configuration for AI-assisted development
 - Chrome DevTools MCP server for browser verification
-- Graphify for codebase graph updates
+- Serena for semantic repository navigation, source-aware refactoring, and durable project memories
 
 ## Design System
 
@@ -148,7 +148,8 @@ npm run lint
 npx vitest run
 npx tsc --noEmit
 npm run build
-graphify update .
+$env:PYTHONIOENCODING = 'utf-8'
+serena project health-check .
 ```
 
 Additional checks used during readiness testing:
@@ -239,7 +240,8 @@ window and verify a direct link such as `/dashboard` loads correctly.
 
 Development now uses Codex with [Titus's Codex configuration](https://github.com/ChrisTitusTech/titus-ai)
 for shared instructions and reusable skills. Browser verification uses the
-Chrome DevTools MCP server. Graphify remains the codebase graph tool.
+Chrome DevTools MCP server. Serena provides language-server-backed repository
+navigation, source-aware refactoring, and durable project memories.
 
 The local `codex-home/` and `.agents/skills/` directories contain the inherited
 Codex tooling. This tooling is separate from the DevSched application runtime.
