@@ -3,6 +3,7 @@ import { expect, it } from 'vitest'
 
 const require = createRequire(import.meta.url)
 const { auditData, parseEvaluation } = require('./contrast-audit.cjs')
+const { resolveBrowserExecutable } = require('./contrast-browser.cjs')
 const pair = { n: 'sample', fg: 'rgb(0, 0, 0)', bg: 'rgb(255, 255, 255)', bd: 'rgb(0, 0, 0)' }
 const passing = () => ({ text: Array(19).fill(pair), nontext: Array(7).fill(pair), btns: Array(4).fill(pair) })
 
@@ -35,4 +36,11 @@ it('accepts evaluation JSON and rejects MCP tool errors or missing results', () 
   expect(parseEvaluation({ content: [{ type: 'text', text: 'Script ran:\n```json\n' + JSON.stringify(data) + '\n```' }] })).toEqual(data)
   expect(() => parseEvaluation({ isError: true, content: [{ type: 'text', text: 'Browser failed' }] })).toThrow(/Browser failed/)
   expect(() => parseEvaluation({ content: [] })).toThrow(/JSON/)
+})
+
+it('uses Helium when no browser executable is configured', () => {
+  const localAppData = 'C:\\Users\\QA\\AppData\\Local'
+  const helium = 'C:\\Users\\QA\\AppData\\Local\\imput\\Helium\\Application\\chrome.exe'
+  expect(resolveBrowserExecutable({ LOCALAPPDATA: localAppData }, candidate => candidate === helium)).toBe(helium)
+  expect(resolveBrowserExecutable({ CHROME_PATH: 'C:\\Browsers\\custom.exe', LOCALAPPDATA: localAppData }, () => false)).toBe('C:\\Browsers\\custom.exe')
 })

@@ -9,9 +9,10 @@ const mock = vi.hoisted(() => ({
   updateTask: vi.fn(async () => ({})),
   deleteTask: vi.fn(async () => undefined),
   tasks: [] as Task[],
+  user: { id: 'instructor-1', role: 'instructor' as 'student' | 'instructor' },
 }))
 
-vi.mock('../hooks/useAuth', () => ({ default: () => ({ user: { id: 'instructor-1', role: 'instructor' } }) }))
+vi.mock('../hooks/useAuth', () => ({ default: () => ({ user: mock.user }) }))
 vi.mock('../hooks/useTasks', () => ({ default: () => ({
   tasks: mock.tasks,
   loading: false,
@@ -26,7 +27,11 @@ import Tasks from './Tasks'
 
 HTMLDialogElement.prototype.showModal = function () { this.open = true }
 HTMLDialogElement.prototype.close = function () { this.open = false }
-afterEach(() => { cleanup(); vi.clearAllMocks() })
+afterEach(() => {
+  cleanup()
+  vi.clearAllMocks()
+  mock.user = { id: 'instructor-1', role: 'instructor' }
+})
 
 function task(id: string, overrides: Partial<Task> = {}): Task {
   return {
@@ -74,4 +79,20 @@ it('creates an instructor personal task and exposes management only for it', asy
     sectionId: null,
     assignedTo: null,
   })))
+})
+
+it('labels a student-owned project task assigned to another member as manageable and shows its assignee', () => {
+  mock.user = { id: 'student-leader', role: 'student' }
+  mock.tasks = [task('Delegate project task', {
+    project_id: 'project-1',
+    created_by: 'student-leader',
+    assigned_to: 'student-member',
+    assigneeName: 'Student Member',
+  })]
+
+  render(<MemoryRouter><Tasks /></MemoryRouter>)
+
+  expect(screen.getByText('Manage')).toBeTruthy()
+  expect(screen.queryByText('Your task')).toBeNull()
+  expect(screen.getByText('Assigned to Student Member')).toBeTruthy()
 })

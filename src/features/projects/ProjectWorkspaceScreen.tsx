@@ -717,7 +717,6 @@ export default function ProjectWorkspace() {
               renderTaskDetails={(boardTask) => {
                 const task = tasks.find(item => item.id === boardTask.id)
                 if (!task) return null
-                const draggable = canMoveProjectTask(task, user?.id, capabilities)
                 const editable = canEditProjectTask(task, user?.id, capabilities)
                 const assignedToCurrentUser = task.assigned_to === user?.id
                 const accessLabel = assignedToCurrentUser ? 'Your task' : editable ? 'Manage' : 'View only'

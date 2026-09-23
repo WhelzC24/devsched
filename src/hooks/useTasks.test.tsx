@@ -125,7 +125,7 @@ it('keeps all RLS-visible student tasks for shared consumers', async () => {
   ])
 })
 
-it('adds assignee presentation data and distinguishes personal projects', async () => {
+it('adds assignee names and course scope to project tasks', async () => {
   mock.taskRows = [
     { id: 'course-task', status: 'todo', section_id: null, project_id: 'course-project', assigned_to: 'a', created_by: 'student-2' },
     { id: 'personal-project-task', status: 'todo', section_id: null, project_id: 'personal-project', assigned_to: 'a', created_by: 'student-2' },
@@ -142,11 +142,9 @@ it('adds assignee presentation data and distinguishes personal projects', async 
   expect(result.current.tasks.find(task => task.id === 'course-task')).toMatchObject({
     assigneeName: 'Alex Student',
     projectSectionId: 'section-1',
-    projectCreatedBy: 'teacher',
   })
   expect(result.current.tasks.find(task => task.id === 'personal-project-task')).toMatchObject({
     assigneeName: 'Alex Student',
     projectSectionId: null,
-    projectCreatedBy: 'a',
   })
 })

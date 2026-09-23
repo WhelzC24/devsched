@@ -59,6 +59,10 @@ const clamp2: React.CSSProperties = { display: '-webkit-box', WebkitLineClamp: 2
 
 /** Task card body — shared between the in-column card and its `DragOverlay` clone. */
 function TaskCardBody({ task, editable = true, currentUserId }: { task: Task; editable?: boolean; currentUserId?: string }) {
+  const accessLabel = task.project_id
+    ? task.assigned_to === currentUserId ? 'Your task' : editable ? 'Manage' : 'View only'
+    : editable ? 'Your task' : 'View only'
+  const accessColor = accessLabel === 'Your task' ? 'success' : accessLabel === 'Manage' ? 'info' : 'neutral'
   return (
     <>
       <h4 className="fw-semibold mb-2" style={{ ...clamp2, fontSize: '0.75rem', color: 'var(--color-deep-50)', lineHeight: 1.375 }}>{task.title}</h4>
@@ -70,7 +74,7 @@ function TaskCardBody({ task, editable = true, currentUserId }: { task: Task; ed
           <Pill color={PRIORITY_PILL_COLOR[task.priority] || 'neutral'} size="sm" uppercase className={task.priority === 'critical' ? 'fw-bold' : undefined}>
             {task.priority ? task.priority.toUpperCase() : 'NORMAL'}
           </Pill>
-          <Pill color={editable ? 'success' : 'neutral'} size="sm">{editable ? 'Your task' : 'View only'}</Pill>
+          <Pill color={accessColor} size="sm">{accessLabel}</Pill>
           {task.submissionStatus && <Pill color="neutral" size="sm">{task.submissionStatus === 'graded' ? 'Graded' : task.submissionStatus === 'returned' ? 'Returned' : 'Submitted'}</Pill>}
         </div>
         {task.due_date && (
@@ -97,7 +101,7 @@ function TaskCardBody({ task, editable = true, currentUserId }: { task: Task; ed
         projectSectionId={task.projectSectionId}
         taskSectionId={task.section_id}
         assigneeName={task.assigneeName}
-        showOnPersonalProject={!editable || task.projectCreatedBy !== currentUserId}
+        showOnPersonalProject={task.assigned_to !== currentUserId}
       />
     </>
   )

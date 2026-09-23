@@ -50,8 +50,8 @@
     "semantic_hash": ""
   },
   "src/hooks/useTasks.ts": {
-    "mtime": 1789875850.8298204,
-    "ast_hash": "0e84a8ae9211f86b5bacb141fd29a5b0",
+    "mtime": 1790129412.523097,
+    "ast_hash": "a6c1ef849431f73746b5d099e9d6368f",
     "semantic_hash": ""
   },
   "src/lib/services.ts": {
@@ -105,8 +105,8 @@
     "semantic_hash": ""
   },
   "src/pages/PriorityMatrix.tsx": {
-    "mtime": 1789889217.2732189,
-    "ast_hash": "fd44922fe1f0632ef5b7459fcc9d754a",
+    "mtime": 1790130290.4998083,
+    "ast_hash": "1e43d216c3fae07ed16018199b433ef2",
     "semantic_hash": ""
   },
   "src/pages/Profile.tsx": {
@@ -130,8 +130,8 @@
     "semantic_hash": ""
   },
   "src/pages/Tasks.tsx": {
-    "mtime": 1789957190.4524226,
-    "ast_hash": "c0af70d68cf163e0e3f9bf3dd0a9f76c",
+    "mtime": 1790130290.492551,
+    "ast_hash": "fdc1a9e3783223659ceec4a785580ae3",
     "semantic_hash": ""
   },
   "src/pages/__tests__/dashboard-alerts.test.ts": {
@@ -1130,8 +1130,8 @@
     "semantic_hash": ""
   },
   "src/features/app-shell/AppShell.tsx": {
-    "mtime": 1789208606.7360992,
-    "ast_hash": "60e90b39ae5bfc7a76410574d10dd5e8",
+    "mtime": 1790044514.6703746,
+    "ast_hash": "72bbe9b3c1f41aff238abe811ef53ba8",
     "semantic_hash": ""
   },
   "src/features/app-shell/useSidebarTransition.ts": {
@@ -1145,8 +1145,8 @@
     "semantic_hash": ""
   },
   "src/features/courses/CourseWorkspaceScreen.tsx": {
-    "mtime": 1789957190.4504068,
-    "ast_hash": "a6770cab4d1d9594a9499912a2fe813d",
+    "mtime": 1790129971.104841,
+    "ast_hash": "b7f583d34428ce5ca3ae07f371d2c581",
     "semantic_hash": ""
   },
   "src/features/dashboard/dashboardGroupProjectsModel.ts": {
@@ -1155,8 +1155,8 @@
     "semantic_hash": ""
   },
   "src/features/projects/ProjectWorkspaceScreen.tsx": {
-    "mtime": 1790000796.713022,
-    "ast_hash": "9f554b797a48ca09082b2bd3fc9bd590",
+    "mtime": 1790130022.8569143,
+    "ast_hash": "416b8a6e2627dbfb2190f3208cf12271",
     "semantic_hash": ""
   },
   ".agents/skills/mdbook/scripts/generate-references.sh": {
@@ -1630,8 +1630,8 @@
     "semantic_hash": ""
   },
   "src/hooks/useTasks.test.tsx": {
-    "mtime": 1789875815.2195835,
-    "ast_hash": "c3a53f8dec62c8da003c9c5458df7e73",
+    "mtime": 1790129430.550841,
+    "ast_hash": "d308a0ff9df98f75a1471ec8cf156b71",
     "semantic_hash": ""
   },
   "src/lib/taskPriority.test.ts": {
@@ -1675,13 +1675,13 @@
     "semantic_hash": ""
   },
   "scripts/contrast-audit.test.ts": {
-    "mtime": 1789287279.5137405,
-    "ast_hash": "f148c4a00be97067896b5b6697196005",
+    "mtime": 1790130449.3053606,
+    "ast_hash": "30501c3eaa44f51601334307fd7ea460",
     "semantic_hash": ""
   },
   "scripts/contrast-browser.cjs": {
-    "mtime": 1789287357.6549525,
-    "ast_hash": "853dbac9b03cae6fc19ed96a25169648",
+    "mtime": 1790130503.0667307,
+    "ast_hash": "f59f1bfd020857b30de61c4d7736d694",
     "semantic_hash": ""
   },
   "DESIGN.md": {
@@ -1690,8 +1690,8 @@
     "semantic_hash": ""
   },
   "src/pages/PriorityMatrix.test.tsx": {
-    "mtime": 1789889271.3373427,
-    "ast_hash": "5ad94af8a28df256dbf1fbcd886baeac",
+    "mtime": 1790130268.9930573,
+    "ast_hash": "f2fd83e48fcbcd96a458b052e881eea8",
     "semantic_hash": ""
   },
   "src/components/UpdateToast.test.tsx": {
@@ -1755,13 +1755,13 @@
     "semantic_hash": ""
   },
   "src/features/courses/CourseProjectAdministration.test.tsx": {
-    "mtime": 1789956624.3073115,
-    "ast_hash": "6d7fc78f6a21bbbc2def678b1f640790",
+    "mtime": 1790002423.227654,
+    "ast_hash": "64ed6bc54efca023f05ac1564ef2965f",
     "semantic_hash": ""
   },
   "src/features/courses/CourseProjectAdministration.tsx": {
-    "mtime": 1789956624.3041675,
-    "ast_hash": "f8187061eac4826cfbcc8d71471d79a8",
+    "mtime": 1790002423.226148,
+    "ast_hash": "e3712b65262ec0c734c26cbd359b69c0",
     "semantic_hash": ""
   },
   "src/features/courses/courseProjectRoster.ts": {
@@ -1775,8 +1775,8 @@
     "semantic_hash": ""
   },
   "src/features/projects/ProjectAnnouncements.tsx": {
-    "mtime": 1789876719.646989,
-    "ast_hash": "2704caae12b6bbcf1c1340c6417ec788",
+    "mtime": 1790128905.4290056,
+    "ast_hash": "68b1de54d3592c0038db43592fe5dec2",
     "semantic_hash": ""
   },
   "src/features/projects/ProjectComments.test.tsx": {
@@ -1830,8 +1830,8 @@
     "semantic_hash": ""
   },
   "src/pages/Tasks.test.tsx": {
-    "mtime": 1789875789.8574524,
-    "ast_hash": "4a4f1ec7e257d9c29a7a8f0a4974e367",
+    "mtime": 1790129412.526092,
+    "ast_hash": "815ef4660e005c03453187bdb70963ee",
     "semantic_hash": ""
   },
   "supabase/migrations/20260920_002_enforce_project_task_authority.sql": {
@@ -1877,6 +1877,21 @@
   "src/components/ProjectBoard.test.tsx": {
     "mtime": 1790001966.4224677,
     "ast_hash": "b18f1245942db3519a19dea52679d320",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20260923100033_ensure_notification_reads_realtime.sql": {
+    "mtime": 1790128905.4290056,
+    "ast_hash": "6bcfcf9bed36008825cc3c210b4c174a",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20260923100424_notify_course_announcements.sql": {
+    "mtime": 1790129077.5573123,
+    "ast_hash": "a7b6beaf55695e34d6e90b53010db134",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20260923101353_harden_project_announcement_events.sql": {
+    "mtime": 1790129639.5818224,
+    "ast_hash": "27d616491856427c33b4a7501e2c32c3",
     "semantic_hash": ""
   }
 }

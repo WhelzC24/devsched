@@ -743,6 +743,8 @@ export default function CourseWorkspace() {
                     </div>
                     <div className="col-6 col-md-3">
                       <input
+                        id="assignment-due-date"
+                        name="assignment-due-date"
                         type="date"
                         className="form-control"
                         aria-label="Assignment due date"
@@ -1036,6 +1038,8 @@ export default function CourseWorkspace() {
                     <SelectItem id="group" label="Group Project" />
                   </Select>
                   <input
+                    id="project-due-date"
+                    name="project-due-date"
                     type="date"
                     className="form-control"
                     aria-label="Project due date"

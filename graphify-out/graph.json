@@ -661,8 +661,8 @@
       "source_location": "L30",
       "_origin": "ast",
       "id": "package_dependencies_bootstrap",
-      "community": 20,
-      "community_name": "dependencies",
+      "community": 275,
+      "community_name": "bootstrap",
       "norm_label": "bootstrap"
     },
     {
@@ -672,8 +672,8 @@
       "source_location": "L30",
       "_origin": "ast",
       "id": "bootstrap",
-      "community": 20,
-      "community_name": "dependencies",
+      "community": 275,
+      "community_name": "bootstrap",
       "norm_label": "bootstrap"
     },
     {
@@ -705,8 +705,8 @@
       "source_location": "L32",
       "_origin": "ast",
       "id": "package_dependencies_framer_motion",
-      "community": 239,
-      "community_name": "framer-motion",
+      "community": 20,
+      "community_name": "dependencies",
       "norm_label": "framer-motion"
     },
     {
@@ -716,8 +716,8 @@
       "source_location": "L32",
       "_origin": "ast",
       "id": "framer_motion",
-      "community": 239,
-      "community_name": "framer-motion",
+      "community": 20,
+      "community_name": "dependencies",
       "norm_label": "framer-motion"
     },
     {
@@ -1535,10 +1535,21 @@
       "norm_label": "{ auditdata, parseevaluation }"
     },
     {
-      "label": "pair",
+      "label": "{ resolveBrowserExecutable }",
       "file_type": "code",
       "source_file": "scripts/contrast-audit.test.ts",
       "source_location": "L6",
+      "_origin": "ast",
+      "id": "scripts_contrast_audit_test_resolvebrowserexecutable",
+      "community": 138,
+      "community_name": "contrast-audit.cjs",
+      "norm_label": "{ resolvebrowserexecutable }"
+    },
+    {
+      "label": "pair",
+      "file_type": "code",
+      "source_file": "scripts/contrast-audit.test.ts",
+      "source_location": "L7",
       "_origin": "ast",
       "id": "scripts_contrast_audit_test_pair",
       "community": 138,
@@ -1549,7 +1560,7 @@
       "label": "passing()",
       "file_type": "code",
       "source_file": "scripts/contrast-audit.test.ts",
-      "source_location": "L7",
+      "source_location": "L8",
       "_origin": "ast",
       "id": "scripts_contrast_audit_test_passing",
       "community": 138,
@@ -1579,10 +1590,21 @@
       "norm_label": "http"
     },
     {
-      "label": "path",
+      "label": "fs",
       "file_type": "code",
       "source_file": "scripts/contrast-browser.cjs",
       "source_location": "L2",
+      "_origin": "ast",
+      "id": "scripts_contrast_browser_fs",
+      "community": 138,
+      "community_name": "contrast-audit.cjs",
+      "norm_label": "fs"
+    },
+    {
+      "label": "path",
+      "file_type": "code",
+      "source_file": "scripts/contrast-browser.cjs",
+      "source_location": "L3",
       "_origin": "ast",
       "id": "scripts_contrast_browser_path",
       "community": 138,
@@ -1593,7 +1615,7 @@
       "label": "{ Client }",
       "file_type": "code",
       "source_file": "scripts/contrast-browser.cjs",
-      "source_location": "L3",
+      "source_location": "L4",
       "_origin": "ast",
       "id": "scripts_contrast_browser_client",
       "community": 138,
@@ -1604,7 +1626,7 @@
       "label": "{ StdioClientTransport }",
       "file_type": "code",
       "source_file": "scripts/contrast-browser.cjs",
-      "source_location": "L4",
+      "source_location": "L5",
       "_origin": "ast",
       "id": "scripts_contrast_browser_stdioclienttransport",
       "community": 138,
@@ -1615,7 +1637,7 @@
       "label": "toolText()",
       "file_type": "code",
       "source_file": "scripts/contrast-browser.cjs",
-      "source_location": "L6",
+      "source_location": "L7",
       "_origin": "ast",
       "id": "scripts_contrast_browser_tooltext",
       "community": 138,
@@ -1626,7 +1648,7 @@
       "label": "parseEvaluation()",
       "file_type": "code",
       "source_file": "scripts/contrast-browser.cjs",
-      "source_location": "L12",
+      "source_location": "L13",
       "_origin": "ast",
       "id": "scripts_contrast_browser_parseevaluation",
       "community": 138,
@@ -1634,10 +1656,21 @@
       "norm_label": "parseevaluation()"
     },
     {
+      "label": "resolveBrowserExecutable()",
+      "file_type": "code",
+      "source_file": "scripts/contrast-browser.cjs",
+      "source_location": "L19",
+      "_origin": "ast",
+      "id": "scripts_contrast_browser_resolvebrowserexecutable",
+      "community": 138,
+      "community_name": "contrast-audit.cjs",
+      "norm_label": "resolvebrowserexecutable()"
+    },
+    {
       "label": "collectContrast()",
       "file_type": "code",
       "source_file": "scripts/contrast-browser.cjs",
-      "source_location": "L18",
+      "source_location": "L27",
       "_origin": "ast",
       "id": "scripts_contrast_browser_collectcontrast",
       "community": 138,
@@ -3232,7 +3265,7 @@
       "_origin": "ast",
       "id": "src_components_profilepicturefield",
       "community": 18,
-      "community_name": "Profile.tsx",
+      "community_name": "avatars.ts",
       "norm_label": "profilepicturefield.tsx"
     },
     {
@@ -3243,7 +3276,7 @@
       "_origin": "ast",
       "id": "src_components_profilepicturefield_profilepicturefieldprops",
       "community": 18,
-      "community_name": "Profile.tsx",
+      "community_name": "avatars.ts",
       "norm_label": "profilepicturefieldprops"
     },
     {
@@ -3254,7 +3287,7 @@
       "_origin": "ast",
       "id": "src_components_profilepicturefield_profilepicturefield",
       "community": 18,
-      "community_name": "Profile.tsx",
+      "community_name": "avatars.ts",
       "norm_label": "profilepicturefield()"
     },
     {
@@ -3265,7 +3298,7 @@
       "_origin": "ast",
       "id": "src_components_projectboard_test",
       "community": 256,
-      "community_name": "ProjectBoard.tsx",
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "projectboard.test.tsx"
     },
     {
@@ -3276,7 +3309,7 @@
       "_origin": "ast",
       "id": "src_components_projectboard_test_tasks",
       "community": 256,
-      "community_name": "ProjectBoard.tsx",
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "tasks"
     },
     {
@@ -3287,7 +3320,7 @@
       "_origin": "ast",
       "id": "src_components_projectboard",
       "community": 256,
-      "community_name": "ProjectBoard.tsx",
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "projectboard.tsx"
     },
     {
@@ -3298,7 +3331,7 @@
       "_origin": "ast",
       "id": "src_components_projectboard_boardtask",
       "community": 256,
-      "community_name": "ProjectBoard.tsx",
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "boardtask"
     },
     {
@@ -3309,7 +3342,7 @@
       "_origin": "ast",
       "id": "src_components_projectboard_boardcolumn",
       "community": 256,
-      "community_name": "ProjectBoard.tsx",
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "boardcolumn"
     },
     {
@@ -3320,7 +3353,7 @@
       "_origin": "ast",
       "id": "src_components_projectboard_props",
       "community": 256,
-      "community_name": "ProjectBoard.tsx",
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "props"
     },
     {
@@ -3331,7 +3364,7 @@
       "_origin": "ast",
       "id": "src_components_projectboard_draggablecardrenderargs",
       "community": 256,
-      "community_name": "ProjectBoard.tsx",
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "draggablecardrenderargs"
     },
     {
@@ -3342,7 +3375,7 @@
       "_origin": "ast",
       "id": "src_components_projectboard_draggablecard",
       "community": 256,
-      "community_name": "ProjectBoard.tsx",
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "draggablecard()"
     },
     {
@@ -3353,7 +3386,7 @@
       "_origin": "ast",
       "id": "src_components_projectboard_droppablecolumn",
       "community": 256,
-      "community_name": "ProjectBoard.tsx",
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "droppablecolumn()"
     },
     {
@@ -3364,7 +3397,7 @@
       "_origin": "ast",
       "id": "src_components_projectboard_projectboard",
       "community": 256,
-      "community_name": "ProjectBoard.tsx",
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "projectboard()"
     },
     {
@@ -3374,8 +3407,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_components_protectedroute",
-      "community": 9,
-      "community_name": "ProtectedRoute.tsx",
+      "community": 100,
+      "community_name": "useAuth",
       "norm_label": "protectedroute.tsx"
     },
     {
@@ -3385,8 +3418,8 @@
       "source_location": "L4",
       "_origin": "ast",
       "id": "src_components_protectedroute_props",
-      "community": 9,
-      "community_name": "ProtectedRoute.tsx",
+      "community": 100,
+      "community_name": "useAuth",
       "norm_label": "props"
     },
     {
@@ -3396,8 +3429,8 @@
       "source_location": "L9",
       "_origin": "ast",
       "id": "src_components_protectedroute_protectedroute",
-      "community": 9,
-      "community_name": "ProtectedRoute.tsx",
+      "community": 100,
+      "community_name": "useAuth",
       "norm_label": "protectedroute()"
     },
     {
@@ -3495,7 +3528,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_components_skeleton",
-      "community": 116,
+      "community": 6,
       "community_name": "Skeleton.tsx",
       "norm_label": "skeleton.tsx"
     },
@@ -3506,8 +3539,8 @@
       "source_location": "L4",
       "_origin": "ast",
       "id": "src_components_skeleton_skeleton",
-      "community": 116,
-      "community_name": "Skeleton.tsx",
+      "community": 8,
+      "community_name": "Dashboard.tsx",
       "norm_label": "skeleton()"
     },
     {
@@ -3517,7 +3550,7 @@
       "source_location": "L11",
       "_origin": "ast",
       "id": "src_components_skeleton_cardsurface",
-      "community": 116,
+      "community": 6,
       "community_name": "Skeleton.tsx",
       "norm_label": "cardsurface"
     },
@@ -3528,7 +3561,7 @@
       "source_location": "L13",
       "_origin": "ast",
       "id": "src_components_skeleton_cardskeleton",
-      "community": 116,
+      "community": 6,
       "community_name": "Skeleton.tsx",
       "norm_label": "cardskeleton()"
     },
@@ -3539,7 +3572,7 @@
       "source_location": "L27",
       "_origin": "ast",
       "id": "src_components_skeleton_dashboardskeleton",
-      "community": 116,
+      "community": 6,
       "community_name": "Skeleton.tsx",
       "norm_label": "dashboardskeleton()"
     },
@@ -3550,8 +3583,8 @@
       "source_location": "L57",
       "_origin": "ast",
       "id": "src_components_skeleton_kanbanskeleton",
-      "community": 116,
-      "community_name": "Skeleton.tsx",
+      "community": 3,
+      "community_name": "App.tsx",
       "norm_label": "kanbanskeleton()"
     },
     {
@@ -3561,8 +3594,8 @@
       "source_location": "L81",
       "_origin": "ast",
       "id": "src_components_skeleton_calendarskeleton",
-      "community": 116,
-      "community_name": "Skeleton.tsx",
+      "community": 3,
+      "community_name": "App.tsx",
       "norm_label": "calendarskeleton()"
     },
     {
@@ -3650,7 +3683,7 @@
       "_origin": "ast",
       "id": "src_components_tests_status_edge_test",
       "community": 256,
-      "community_name": "ProjectBoard.tsx",
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "status-edge.test.ts"
     },
     {
@@ -3661,7 +3694,7 @@
       "_origin": "ast",
       "id": "src_components_tests_status_edge_test_at",
       "community": 256,
-      "community_name": "ProjectBoard.tsx",
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "at()"
     },
     {
@@ -3704,8 +3737,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_components_application_table_table",
-      "community": 11,
-      "community_name": "StudentsTab.tsx",
+      "community": 32,
+      "community_name": "table.tsx",
       "norm_label": "table.tsx"
     },
     {
@@ -3715,8 +3748,8 @@
       "source_location": "L4",
       "_origin": "ast",
       "id": "src_components_application_table_table_tablecontext",
-      "community": 11,
-      "community_name": "StudentsTab.tsx",
+      "community": 32,
+      "community_name": "table.tsx",
       "norm_label": "tablecontext"
     },
     {
@@ -3726,8 +3759,8 @@
       "source_location": "L6",
       "_origin": "ast",
       "id": "src_components_application_table_table_tablerootprops",
-      "community": 11,
-      "community_name": "StudentsTab.tsx",
+      "community": 32,
+      "community_name": "table.tsx",
       "norm_label": "tablerootprops"
     },
     {
@@ -3737,8 +3770,8 @@
       "source_location": "L12",
       "_origin": "ast",
       "id": "src_components_application_table_table_tableroot",
-      "community": 11,
-      "community_name": "StudentsTab.tsx",
+      "community": 32,
+      "community_name": "table.tsx",
       "norm_label": "tableroot()"
     },
     {
@@ -3748,8 +3781,8 @@
       "source_location": "L23",
       "_origin": "ast",
       "id": "src_components_application_table_table_tableheader",
-      "community": 11,
-      "community_name": "StudentsTab.tsx",
+      "community": 32,
+      "community_name": "table.tsx",
       "norm_label": "tableheader()"
     },
     {
@@ -3759,8 +3792,8 @@
       "source_location": "L30",
       "_origin": "ast",
       "id": "src_components_application_table_table_tableheadprops",
-      "community": 11,
-      "community_name": "StudentsTab.tsx",
+      "community": 32,
+      "community_name": "table.tsx",
       "norm_label": "tableheadprops"
     },
     {
@@ -3770,8 +3803,8 @@
       "source_location": "L41",
       "_origin": "ast",
       "id": "src_components_application_table_table_tablehead",
-      "community": 11,
-      "community_name": "StudentsTab.tsx",
+      "community": 32,
+      "community_name": "table.tsx",
       "norm_label": "tablehead()"
     },
     {
@@ -3781,8 +3814,8 @@
       "source_location": "L53",
       "_origin": "ast",
       "id": "src_components_application_table_table_tablerowprops",
-      "community": 11,
-      "community_name": "StudentsTab.tsx",
+      "community": 32,
+      "community_name": "table.tsx",
       "norm_label": "tablerowprops"
     },
     {
@@ -3792,8 +3825,8 @@
       "source_location": "L58",
       "_origin": "ast",
       "id": "src_components_application_table_table_tablerow",
-      "community": 11,
-      "community_name": "StudentsTab.tsx",
+      "community": 32,
+      "community_name": "table.tsx",
       "norm_label": "tablerow()"
     },
     {
@@ -3803,8 +3836,8 @@
       "source_location": "L68",
       "_origin": "ast",
       "id": "src_components_application_table_table_tablecellprops",
-      "community": 11,
-      "community_name": "StudentsTab.tsx",
+      "community": 32,
+      "community_name": "table.tsx",
       "norm_label": "tablecellprops"
     },
     {
@@ -3814,8 +3847,8 @@
       "source_location": "L72",
       "_origin": "ast",
       "id": "src_components_application_table_table_tablecell",
-      "community": 11,
-      "community_name": "StudentsTab.tsx",
+      "community": 32,
+      "community_name": "table.tsx",
       "norm_label": "tablecell()"
     },
     {
@@ -3825,8 +3858,8 @@
       "source_location": "L79",
       "_origin": "ast",
       "id": "src_components_application_table_table_table",
-      "community": 11,
-      "community_name": "StudentsTab.tsx",
+      "community": 164,
+      "community_name": "AuditLogsTab.tsx",
       "norm_label": "table"
     },
     {
@@ -4320,8 +4353,8 @@
       "source_location": "L104",
       "_origin": "ast",
       "id": "src_components_base_buttons_button_button",
-      "community": 11,
-      "community_name": "StudentsTab.tsx",
+      "community": 69,
+      "community_name": "button.tsx",
       "norm_label": "button()"
     },
     {
@@ -4782,8 +4815,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_components_base_modal_modal_test",
-      "community": 5,
-      "community_name": "Projects.tsx",
+      "community": 179,
+      "community_name": "PersonalTaskEditor.tsx",
       "norm_label": "modal.test.tsx"
     },
     {
@@ -4815,8 +4848,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_components_base_modal_modal",
-      "community": 5,
-      "community_name": "Projects.tsx",
+      "community": 179,
+      "community_name": "PersonalTaskEditor.tsx",
       "norm_label": "modal.tsx"
     },
     {
@@ -4826,8 +4859,8 @@
       "source_location": "L4",
       "_origin": "ast",
       "id": "src_components_base_modal_modal_modalprops",
-      "community": 5,
-      "community_name": "Projects.tsx",
+      "community": 179,
+      "community_name": "PersonalTaskEditor.tsx",
       "norm_label": "modalprops"
     },
     {
@@ -4837,8 +4870,8 @@
       "source_location": "L15",
       "_origin": "ast",
       "id": "src_components_base_modal_modal_modal",
-      "community": 5,
-      "community_name": "Projects.tsx",
+      "community": 179,
+      "community_name": "PersonalTaskEditor.tsx",
       "norm_label": "modal()"
     },
     {
@@ -4914,8 +4947,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_components_base_select_select",
-      "community": 5,
-      "community_name": "Projects.tsx",
+      "community": 22,
+      "community_name": "Tasks.tsx",
       "norm_label": "select.tsx"
     },
     {
@@ -4925,8 +4958,8 @@
       "source_location": "L6",
       "_origin": "ast",
       "id": "src_components_base_select_select_selectitemprops",
-      "community": 5,
-      "community_name": "Projects.tsx",
+      "community": 22,
+      "community_name": "Tasks.tsx",
       "norm_label": "selectitemprops"
     },
     {
@@ -4936,8 +4969,8 @@
       "source_location": "L16",
       "_origin": "ast",
       "id": "src_components_base_select_select_selectitem",
-      "community": 5,
-      "community_name": "Projects.tsx",
+      "community": 22,
+      "community_name": "Tasks.tsx",
       "norm_label": "selectitem()"
     },
     {
@@ -4947,8 +4980,8 @@
       "source_location": "L29",
       "_origin": "ast",
       "id": "src_components_base_select_select_selectprops",
-      "community": 5,
-      "community_name": "Projects.tsx",
+      "community": 22,
+      "community_name": "Tasks.tsx",
       "norm_label": "selectprops"
     },
     {
@@ -4958,8 +4991,8 @@
       "source_location": "L50",
       "_origin": "ast",
       "id": "src_components_base_select_select_select",
-      "community": 5,
-      "community_name": "Projects.tsx",
+      "community": 22,
+      "community_name": "Tasks.tsx",
       "norm_label": "select()"
     },
     {
@@ -4969,8 +5002,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_components_base_textarea_textarea",
-      "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community": 9,
+      "community_name": "ProjectComments.tsx",
       "norm_label": "textarea.tsx"
     },
     {
@@ -4980,8 +5013,8 @@
       "source_location": "L6",
       "_origin": "ast",
       "id": "src_components_base_textarea_textarea_textareabaseprops",
-      "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community": 9,
+      "community_name": "ProjectComments.tsx",
       "norm_label": "textareabaseprops"
     },
     {
@@ -4991,8 +5024,8 @@
       "source_location": "L13",
       "_origin": "ast",
       "id": "src_components_base_textarea_textarea_textareabase",
-      "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community": 9,
+      "community_name": "ProjectComments.tsx",
       "norm_label": "textareabase()"
     },
     {
@@ -5002,8 +5035,8 @@
       "source_location": "L18",
       "_origin": "ast",
       "id": "src_components_base_textarea_textarea_textareaprops",
-      "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community": 9,
+      "community_name": "ProjectComments.tsx",
       "norm_label": "textareaprops"
     },
     {
@@ -5013,8 +5046,8 @@
       "source_location": "L33",
       "_origin": "ast",
       "id": "src_components_base_textarea_textarea_textarea",
-      "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community": 9,
+      "community_name": "ProjectComments.tsx",
       "norm_label": "textarea()"
     },
     {
@@ -5234,7 +5267,7 @@
       "_origin": "ast",
       "id": "src_components_statusedge",
       "community": 256,
-      "community_name": "ProjectBoard.tsx",
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "statusedge.ts"
     },
     {
@@ -5245,7 +5278,7 @@
       "_origin": "ast",
       "id": "src_components_statusedge_daysuntil",
       "community": 256,
-      "community_name": "ProjectBoard.tsx",
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "daysuntil()"
     },
     {
@@ -5256,7 +5289,7 @@
       "_origin": "ast",
       "id": "src_components_statusedge_statusedgeclass",
       "community": 256,
-      "community_name": "ProjectBoard.tsx",
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "statusedgeclass()"
     },
     {
@@ -5266,7 +5299,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_academic_calendar_academiccalendar_test",
-      "community": 28,
+      "community": 256,
       "community_name": "AcademicCalendar.tsx",
       "norm_label": "academiccalendar.test.tsx"
     },
@@ -5277,7 +5310,7 @@
       "source_location": "L7",
       "_origin": "ast",
       "id": "src_features_academic_calendar_academiccalendar_test_mock",
-      "community": 28,
+      "community": 256,
       "community_name": "AcademicCalendar.tsx",
       "norm_label": "mock"
     },
@@ -5288,7 +5321,7 @@
       "source_location": "L21",
       "_origin": "ast",
       "id": "src_features_academic_calendar_academiccalendar_test_newtask",
-      "community": 28,
+      "community": 256,
       "community_name": "AcademicCalendar.tsx",
       "norm_label": "newtask()"
     },
@@ -5321,7 +5354,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_academic_calendar_academiccalendar",
-      "community": 28,
+      "community": 256,
       "community_name": "AcademicCalendar.tsx",
       "norm_label": "academiccalendar.tsx"
     },
@@ -5332,7 +5365,7 @@
       "source_location": "L32",
       "_origin": "ast",
       "id": "src_features_academic_calendar_academiccalendar_academiccalendarprops",
-      "community": 28,
+      "community": 256,
       "community_name": "AcademicCalendar.tsx",
       "norm_label": "academiccalendarprops"
     },
@@ -5343,7 +5376,7 @@
       "source_location": "L41",
       "_origin": "ast",
       "id": "src_features_academic_calendar_academiccalendar_academiccalendar",
-      "community": 28,
+      "community": 256,
       "community_name": "AcademicCalendar.tsx",
       "norm_label": "academiccalendar()"
     },
@@ -5355,7 +5388,7 @@
       "_origin": "ast",
       "id": "src_features_academic_calendar_calendardragtargets",
       "community": 256,
-      "community_name": "ProjectBoard.tsx",
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "calendardragtargets.tsx"
     },
     {
@@ -5366,7 +5399,7 @@
       "_origin": "ast",
       "id": "src_features_academic_calendar_calendardragtargets_droppabledayprops",
       "community": 256,
-      "community_name": "ProjectBoard.tsx",
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "droppabledayprops"
     },
     {
@@ -5377,7 +5410,7 @@
       "_origin": "ast",
       "id": "src_features_academic_calendar_calendardragtargets_droppableday",
       "community": 256,
-      "community_name": "ProjectBoard.tsx",
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "droppableday()"
     },
     {
@@ -5388,7 +5421,7 @@
       "_origin": "ast",
       "id": "src_features_academic_calendar_calendardragtargets_draggablechipprops",
       "community": 256,
-      "community_name": "ProjectBoard.tsx",
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "draggablechipprops"
     },
     {
@@ -5399,7 +5432,7 @@
       "_origin": "ast",
       "id": "src_features_academic_calendar_calendardragtargets_draggablechip",
       "community": 256,
-      "community_name": "ProjectBoard.tsx",
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "draggablechip()"
     },
     {
@@ -5409,7 +5442,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_academic_calendar_calendardatemodel",
-      "community": 28,
+      "community": 256,
       "community_name": "AcademicCalendar.tsx",
       "norm_label": "calendardatemodel.ts"
     },
@@ -5420,7 +5453,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_academic_calendar_calendardatemodel_calendardatekey",
-      "community": 28,
+      "community": 256,
       "community_name": "AcademicCalendar.tsx",
       "norm_label": "calendardatekey()"
     },
@@ -5431,7 +5464,7 @@
       "source_location": "L5",
       "_origin": "ast",
       "id": "src_features_academic_calendar_calendardatemodel_taskdatekey",
-      "community": 28,
+      "community": 256,
       "community_name": "AcademicCalendar.tsx",
       "norm_label": "taskdatekey()"
     },
@@ -5442,7 +5475,7 @@
       "source_location": "L9",
       "_origin": "ast",
       "id": "src_features_academic_calendar_calendardatemodel_compacteventtitle",
-      "community": 28,
+      "community": 256,
       "community_name": "AcademicCalendar.tsx",
       "norm_label": "compacteventtitle()"
     },
@@ -5453,7 +5486,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_academic_calendar_calendareventmodel",
-      "community": 28,
+      "community": 256,
       "community_name": "AcademicCalendar.tsx",
       "norm_label": "calendareventmodel.ts"
     },
@@ -5464,7 +5497,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_academic_calendar_calendareventmodel_months",
-      "community": 28,
+      "community": 256,
       "community_name": "AcademicCalendar.tsx",
       "norm_label": "months"
     },
@@ -5475,7 +5508,7 @@
       "source_location": "L2",
       "_origin": "ast",
       "id": "src_features_academic_calendar_calendareventmodel_event_types",
-      "community": 28,
+      "community": 256,
       "community_name": "AcademicCalendar.tsx",
       "norm_label": "event_types"
     },
@@ -5486,7 +5519,7 @@
       "source_location": "L4",
       "_origin": "ast",
       "id": "src_features_academic_calendar_calendareventmodel_type_order",
-      "community": 28,
+      "community": 256,
       "community_name": "AcademicCalendar.tsx",
       "norm_label": "type_order"
     },
@@ -5497,7 +5530,7 @@
       "source_location": "L6",
       "_origin": "ast",
       "id": "src_features_academic_calendar_calendareventmodel_mockup_colors",
-      "community": 28,
+      "community": 256,
       "community_name": "AcademicCalendar.tsx",
       "norm_label": "mockup_colors"
     },
@@ -5508,7 +5541,7 @@
       "source_location": "L14",
       "_origin": "ast",
       "id": "src_features_academic_calendar_calendareventmodel_legend_labels",
-      "community": 28,
+      "community": 256,
       "community_name": "AcademicCalendar.tsx",
       "norm_label": "legend_labels"
     },
@@ -5519,7 +5552,7 @@
       "source_location": "L16",
       "_origin": "ast",
       "id": "src_features_academic_calendar_calendareventmodel_calendarevent",
-      "community": 28,
+      "community": 256,
       "community_name": "AcademicCalendar.tsx",
       "norm_label": "calendarevent"
     },
@@ -5530,7 +5563,7 @@
       "source_location": "L27",
       "_origin": "ast",
       "id": "src_features_academic_calendar_calendareventmodel_compareentries",
-      "community": 28,
+      "community": 256,
       "community_name": "AcademicCalendar.tsx",
       "norm_label": "compareentries()"
     },
@@ -5585,7 +5618,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_academic_calendar_usecalendarevents",
-      "community": 28,
+      "community": 256,
       "community_name": "AcademicCalendar.tsx",
       "norm_label": "usecalendarevents.ts"
     },
@@ -5596,7 +5629,7 @@
       "source_location": "L7",
       "_origin": "ast",
       "id": "src_features_academic_calendar_usecalendarevents_usecalendarevents",
-      "community": 28,
+      "community": 256,
       "community_name": "AcademicCalendar.tsx",
       "norm_label": "usecalendarevents()"
     },
@@ -5607,8 +5640,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_academic_shareddateformat",
-      "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community": 9,
+      "community_name": "ProjectComments.tsx",
       "norm_label": "shareddateformat.ts"
     },
     {
@@ -5618,8 +5651,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_academic_shareddateformat_formatacademicdate",
-      "community": 40,
-      "community_name": "ProjectWorkspace",
+      "community": 37,
+      "community_name": "CourseWorkspaceScreen.tsx",
       "norm_label": "formatacademicdate()"
     },
     {
@@ -5629,8 +5662,8 @@
       "source_location": "L6",
       "_origin": "ast",
       "id": "src_features_academic_shareddateformat_formatacademicdatetime",
-      "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community": 9,
+      "community_name": "ProjectComments.tsx",
       "norm_label": "formatacademicdatetime()"
     },
     {
@@ -5640,8 +5673,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_academic_shareddisplay",
-      "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community": 9,
+      "community_name": "ProjectComments.tsx",
       "norm_label": "shareddisplay.ts"
     },
     {
@@ -5651,8 +5684,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_academic_shareddisplay_initialsfromname",
-      "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community": 9,
+      "community_name": "ProjectComments.tsx",
       "norm_label": "initialsfromname()"
     },
     {
@@ -5662,8 +5695,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_academic_taskcontext",
-      "community": 99,
-      "community_name": "Progress.tsx",
+      "community": 6,
+      "community_name": "Skeleton.tsx",
       "norm_label": "taskcontext.ts"
     },
     {
@@ -5673,8 +5706,8 @@
       "source_location": "L3",
       "_origin": "ast",
       "id": "src_features_academic_taskcontext_taskcontextinput",
-      "community": 99,
-      "community_name": "Progress.tsx",
+      "community": 6,
+      "community_name": "Skeleton.tsx",
       "norm_label": "taskcontextinput"
     },
     {
@@ -5684,8 +5717,8 @@
       "source_location": "L5",
       "_origin": "ast",
       "id": "src_features_academic_taskcontext_taskcontextlabel",
-      "community": 99,
-      "community_name": "Progress.tsx",
+      "community": 41,
+      "community_name": "taskDisplayStatus",
       "norm_label": "taskcontextlabel"
     },
     {
@@ -5703,7 +5736,7 @@
       "label": "NotificationsButton()",
       "file_type": "code",
       "source_file": "src/features/app-shell/AppShell.tsx",
-      "source_location": "L22",
+      "source_location": "L23",
       "_origin": "ast",
       "id": "src_features_app_shell_appshell_notificationsbutton",
       "community": 1,
@@ -5714,7 +5747,7 @@
       "label": "NavAvatar()",
       "file_type": "code",
       "source_file": "src/features/app-shell/AppShell.tsx",
-      "source_location": "L47",
+      "source_location": "L48",
       "_origin": "ast",
       "id": "src_features_app_shell_appshell_navavatar",
       "community": 1,
@@ -5725,7 +5758,7 @@
       "label": "ProfileMenu()",
       "file_type": "code",
       "source_file": "src/features/app-shell/AppShell.tsx",
-      "source_location": "L74",
+      "source_location": "L75",
       "_origin": "ast",
       "id": "src_features_app_shell_appshell_profilemenu",
       "community": 1,
@@ -5736,7 +5769,7 @@
       "label": "getInitials()",
       "file_type": "code",
       "source_file": "src/features/app-shell/AppShell.tsx",
-      "source_location": "L119",
+      "source_location": "L120",
       "_origin": "ast",
       "id": "src_features_app_shell_appshell_getinitials",
       "community": 1,
@@ -5747,7 +5780,7 @@
       "label": "Layout()",
       "file_type": "code",
       "source_file": "src/features/app-shell/AppShell.tsx",
-      "source_location": "L128",
+      "source_location": "L129",
       "_origin": "ast",
       "id": "src_features_app_shell_appshell_layout",
       "community": 1,
@@ -6195,17 +6228,6 @@
       "norm_label": "courseprojectadministration.test.tsx"
     },
     {
-      "label": "rpc",
-      "file_type": "code",
-      "source_file": "src/features/courses/CourseProjectAdministration.test.tsx",
-      "source_location": "L4",
-      "_origin": "ast",
-      "id": "src_features_courses_courseprojectadministration_test_rpc",
-      "community": 37,
-      "community_name": "CourseWorkspaceScreen.tsx",
-      "norm_label": "rpc"
-    },
-    {
       "label": "CourseProjectAdministration.tsx",
       "file_type": "code",
       "source_file": "src/features/courses/CourseProjectAdministration.tsx",
@@ -6532,7 +6554,7 @@
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardattention",
       "community": 256,
-      "community_name": "ProjectBoard.tsx",
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "dashboardattention.tsx"
     },
     {
@@ -6543,7 +6565,7 @@
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardattention_attentionitem",
       "community": 256,
-      "community_name": "ProjectBoard.tsx",
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "attentionitem"
     },
     {
@@ -6554,7 +6576,7 @@
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardattention_dashboardattentionprops",
       "community": 256,
-      "community_name": "ProjectBoard.tsx",
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "dashboardattentionprops"
     },
     {
@@ -6565,7 +6587,7 @@
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardattention_dashboardattention",
       "community": 256,
-      "community_name": "ProjectBoard.tsx",
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "dashboardattention()"
     },
     {
@@ -6575,8 +6597,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardcalendar",
-      "community": 116,
-      "community_name": "Skeleton.tsx",
+      "community": 8,
+      "community_name": "Dashboard.tsx",
       "norm_label": "dashboardcalendar.tsx"
     },
     {
@@ -6586,8 +6608,8 @@
       "source_location": "L6",
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardcalendar_dashboardcalendarprops",
-      "community": 116,
-      "community_name": "Skeleton.tsx",
+      "community": 8,
+      "community_name": "Dashboard.tsx",
       "norm_label": "dashboardcalendarprops"
     },
     {
@@ -6597,8 +6619,8 @@
       "source_location": "L8",
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardcalendar_dashboardcalendar",
-      "community": 116,
-      "community_name": "Skeleton.tsx",
+      "community": 8,
+      "community_name": "Dashboard.tsx",
       "norm_label": "dashboardcalendar()"
     },
     {
@@ -6609,7 +6631,7 @@
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardgroupprojects",
       "community": 8,
-      "community_name": "dashboardGroupProjectsModel.ts",
+      "community_name": "Dashboard.tsx",
       "norm_label": "dashboardgroupprojects.tsx"
     },
     {
@@ -6620,7 +6642,7 @@
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardgroupprojects_dashboardgroupprojectsprops",
       "community": 8,
-      "community_name": "dashboardGroupProjectsModel.ts",
+      "community_name": "Dashboard.tsx",
       "norm_label": "dashboardgroupprojectsprops"
     },
     {
@@ -6631,7 +6653,7 @@
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardgroupprojects_dashboardgroupprojects",
       "community": 8,
-      "community_name": "dashboardGroupProjectsModel.ts",
+      "community_name": "Dashboard.tsx",
       "norm_label": "dashboardgroupprojects()"
     },
     {
@@ -6641,8 +6663,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardschedule",
-      "community": 116,
-      "community_name": "Skeleton.tsx",
+      "community": 8,
+      "community_name": "Dashboard.tsx",
       "norm_label": "dashboardschedule.tsx"
     },
     {
@@ -6652,8 +6674,8 @@
       "source_location": "L6",
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardschedule_dashboardscheduleprops",
-      "community": 116,
-      "community_name": "Skeleton.tsx",
+      "community": 8,
+      "community_name": "Dashboard.tsx",
       "norm_label": "dashboardscheduleprops"
     },
     {
@@ -6663,8 +6685,8 @@
       "source_location": "L8",
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardschedule_dashboardschedule",
-      "community": 116,
-      "community_name": "Skeleton.tsx",
+      "community": 8,
+      "community_name": "Dashboard.tsx",
       "norm_label": "dashboardschedule()"
     },
     {
@@ -6674,8 +6696,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardsummary",
-      "community": 8,
-      "community_name": "dashboardGroupProjectsModel.ts",
+      "community": 41,
+      "community_name": "taskDisplayStatus",
       "norm_label": "dashboardsummary.tsx"
     },
     {
@@ -6685,8 +6707,8 @@
       "source_location": "L9",
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardsummary_dashboardsummaryprops",
-      "community": 8,
-      "community_name": "dashboardGroupProjectsModel.ts",
+      "community": 41,
+      "community_name": "taskDisplayStatus",
       "norm_label": "dashboardsummaryprops"
     },
     {
@@ -6696,8 +6718,8 @@
       "source_location": "L22",
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardsummary_dashboardsummary",
-      "community": 8,
-      "community_name": "dashboardGroupProjectsModel.ts",
+      "community": 41,
+      "community_name": "taskDisplayStatus",
       "norm_label": "dashboardsummary()"
     },
     {
@@ -6707,8 +6729,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardtodaytasks",
-      "community": 99,
-      "community_name": "Progress.tsx",
+      "community": 41,
+      "community_name": "taskDisplayStatus",
       "norm_label": "dashboardtodaytasks.tsx"
     },
     {
@@ -6718,8 +6740,8 @@
       "source_location": "L11",
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardtodaytasks_dashboardtodaytasksprops",
-      "community": 99,
-      "community_name": "Progress.tsx",
+      "community": 41,
+      "community_name": "taskDisplayStatus",
       "norm_label": "dashboardtodaytasksprops"
     },
     {
@@ -6729,8 +6751,8 @@
       "source_location": "L13",
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardtodaytasks_dashboardtodaytasks",
-      "community": 99,
-      "community_name": "Progress.tsx",
+      "community": 41,
+      "community_name": "taskDisplayStatus",
       "norm_label": "dashboardtodaytasks()"
     },
     {
@@ -6741,7 +6763,7 @@
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardgroupprojectsmodel",
       "community": 8,
-      "community_name": "dashboardGroupProjectsModel.ts",
+      "community_name": "Dashboard.tsx",
       "norm_label": "dashboardgroupprojectsmodel.ts"
     },
     {
@@ -6752,7 +6774,7 @@
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardgroupprojectsmodel_projectsummaryrow",
       "community": 8,
-      "community_name": "dashboardGroupProjectsModel.ts",
+      "community_name": "Dashboard.tsx",
       "norm_label": "projectsummaryrow"
     },
     {
@@ -6763,7 +6785,7 @@
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardgroupprojectsmodel_projecttasksummaryrow",
       "community": 8,
-      "community_name": "dashboardGroupProjectsModel.ts",
+      "community_name": "Dashboard.tsx",
       "norm_label": "projecttasksummaryrow"
     },
     {
@@ -6774,7 +6796,7 @@
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardgroupprojectsmodel_projectmembersummaryrow",
       "community": 8,
-      "community_name": "dashboardGroupProjectsModel.ts",
+      "community_name": "Dashboard.tsx",
       "norm_label": "projectmembersummaryrow"
     },
     {
@@ -6785,7 +6807,7 @@
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardgroupprojectsmodel_dashboardmemberprofile",
       "community": 8,
-      "community_name": "dashboardGroupProjectsModel.ts",
+      "community_name": "Dashboard.tsx",
       "norm_label": "dashboardmemberprofile"
     },
     {
@@ -6796,7 +6818,7 @@
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardgroupprojectsmodel_dashboardmemberface",
       "community": 8,
-      "community_name": "dashboardGroupProjectsModel.ts",
+      "community_name": "Dashboard.tsx",
       "norm_label": "dashboardmemberface"
     },
     {
@@ -6807,7 +6829,7 @@
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardgroupprojectsmodel_dashboardgroupproject",
       "community": 8,
-      "community_name": "dashboardGroupProjectsModel.ts",
+      "community_name": "Dashboard.tsx",
       "norm_label": "dashboardgroupproject"
     },
     {
@@ -6818,7 +6840,7 @@
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardgroupprojectsmodel_progresscolor",
       "community": 8,
-      "community_name": "dashboardGroupProjectsModel.ts",
+      "community_name": "Dashboard.tsx",
       "norm_label": "progresscolor()"
     },
     {
@@ -6829,7 +6851,7 @@
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardgroupprojectsmodel_getdashboardgroupprojects",
       "community": 8,
-      "community_name": "dashboardGroupProjectsModel.ts",
+      "community_name": "Dashboard.tsx",
       "norm_label": "getdashboardgroupprojects()"
     },
     {
@@ -6839,8 +6861,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardmodel",
-      "community": 116,
-      "community_name": "Skeleton.tsx",
+      "community": 8,
+      "community_name": "Dashboard.tsx",
       "norm_label": "dashboardmodel.ts"
     },
     {
@@ -6850,8 +6872,8 @@
       "source_location": "L2",
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardmodel_institutionevent",
-      "community": 116,
-      "community_name": "Skeleton.tsx",
+      "community": 8,
+      "community_name": "Dashboard.tsx",
       "norm_label": "institutionevent"
     },
     {
@@ -6861,8 +6883,8 @@
       "source_location": "L13",
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardmodel_dashboardscheduleitem",
-      "community": 116,
-      "community_name": "Skeleton.tsx",
+      "community": 8,
+      "community_name": "Dashboard.tsx",
       "norm_label": "dashboardscheduleitem"
     },
     {
@@ -6872,8 +6894,8 @@
       "source_location": "L21",
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardmodel_navigabletask",
-      "community": 116,
-      "community_name": "Skeleton.tsx",
+      "community": 8,
+      "community_name": "Dashboard.tsx",
       "norm_label": "navigabletask"
     },
     {
@@ -6883,8 +6905,8 @@
       "source_location": "L28",
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardmodel_isopentask",
-      "community": 116,
-      "community_name": "Skeleton.tsx",
+      "community": 41,
+      "community_name": "taskDisplayStatus",
       "norm_label": "isopentask()"
     },
     {
@@ -6894,8 +6916,8 @@
       "source_location": "L32",
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardmodel_daysfromtoday",
-      "community": 100,
-      "community_name": "useAuth",
+      "community": 8,
+      "community_name": "Dashboard.tsx",
       "norm_label": "daysfromtoday()"
     },
     {
@@ -6906,7 +6928,7 @@
       "_origin": "ast",
       "id": "src_features_dashboard_dashboardmodel_taskaction",
       "community": 256,
-      "community_name": "ProjectBoard.tsx",
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "taskaction()"
     },
     {
@@ -6917,7 +6939,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectannouncements_test",
       "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community_name": "projectWorkspaceTypes.ts",
       "norm_label": "projectannouncements.test.tsx"
     },
     {
@@ -6928,7 +6950,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectannouncements_test_mock",
       "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community_name": "projectWorkspaceTypes.ts",
       "norm_label": "mock"
     },
     {
@@ -6938,8 +6960,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_projects_projectannouncements",
-      "community": 100,
-      "community_name": "useAuth",
+      "community": 92,
+      "community_name": "projectWorkspaceTypes.ts",
       "norm_label": "projectannouncements.tsx"
     },
     {
@@ -6949,8 +6971,8 @@
       "source_location": "L8",
       "_origin": "ast",
       "id": "src_features_projects_projectannouncements_projectannouncements",
-      "community": 100,
-      "community_name": "useAuth",
+      "community": 92,
+      "community_name": "projectWorkspaceTypes.ts",
       "norm_label": "projectannouncements()"
     },
     {
@@ -6960,8 +6982,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_projects_projectcomments_test",
-      "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community": 9,
+      "community_name": "ProjectComments.tsx",
       "norm_label": "projectcomments.test.tsx"
     },
     {
@@ -6971,8 +6993,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_projects_projectcomments",
-      "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community": 9,
+      "community_name": "ProjectComments.tsx",
       "norm_label": "projectcomments.tsx"
     },
     {
@@ -6982,8 +7004,8 @@
       "source_location": "L12",
       "_origin": "ast",
       "id": "src_features_projects_projectcomments_projectcomments",
-      "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community": 9,
+      "community_name": "ProjectComments.tsx",
       "norm_label": "projectcomments()"
     },
     {
@@ -6994,7 +7016,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projecttaskeditor_test",
       "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community_name": "projectWorkspaceTypes.ts",
       "norm_label": "projecttaskeditor.test.tsx"
     },
     {
@@ -7027,7 +7049,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projecttaskeditor",
       "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community_name": "projectWorkspaceTypes.ts",
       "norm_label": "projecttaskeditor.tsx"
     },
     {
@@ -7038,7 +7060,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projecttaskeditor_projecttaskupdate",
       "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community_name": "projectWorkspaceTypes.ts",
       "norm_label": "projecttaskupdate"
     },
     {
@@ -7049,7 +7071,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projecttaskeditor_projecttaskeditor",
       "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community_name": "projectWorkspaceTypes.ts",
       "norm_label": "projecttaskeditor()"
     },
     {
@@ -7060,7 +7082,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectworkspacescreen_test",
       "community": 40,
-      "community_name": "ProjectWorkspace",
+      "community_name": "ProjectWorkspaceScreen.tsx",
       "norm_label": "projectworkspacescreen.test.tsx"
     },
     {
@@ -7071,7 +7093,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectworkspacescreen_test_mock",
       "community": 40,
-      "community_name": "ProjectWorkspace",
+      "community_name": "ProjectWorkspaceScreen.tsx",
       "norm_label": "mock"
     },
     {
@@ -7082,7 +7104,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectworkspacescreen_test_profile",
       "community": 40,
-      "community_name": "ProjectWorkspace",
+      "community_name": "ProjectWorkspaceScreen.tsx",
       "norm_label": "profile()"
     },
     {
@@ -7093,7 +7115,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectworkspacescreen_test_renderworkspace",
       "community": 40,
-      "community_name": "ProjectWorkspace",
+      "community_name": "ProjectWorkspaceScreen.tsx",
       "norm_label": "renderworkspace()"
     },
     {
@@ -7103,7 +7125,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_projects_projectworkspacescreen",
-      "community": 92,
+      "community": 40,
       "community_name": "ProjectWorkspaceScreen.tsx",
       "norm_label": "projectworkspacescreen.tsx"
     },
@@ -7114,7 +7136,7 @@
       "source_location": "L32",
       "_origin": "ast",
       "id": "src_features_projects_projectworkspacescreen_boardcolumns",
-      "community": 92,
+      "community": 40,
       "community_name": "ProjectWorkspaceScreen.tsx",
       "norm_label": "boardcolumns"
     },
@@ -7125,7 +7147,7 @@
       "source_location": "L39",
       "_origin": "ast",
       "id": "src_features_projects_projectworkspacescreen_prioritypillcolor",
-      "community": 92,
+      "community": 40,
       "community_name": "ProjectWorkspaceScreen.tsx",
       "norm_label": "prioritypillcolor"
     },
@@ -7136,7 +7158,7 @@
       "source_location": "L47",
       "_origin": "ast",
       "id": "src_features_projects_projectworkspacescreen_clamp2",
-      "community": 92,
+      "community": 40,
       "community_name": "ProjectWorkspaceScreen.tsx",
       "norm_label": "clamp2"
     },
@@ -7148,7 +7170,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectworkspacescreen_projectrolelabel",
       "community": 40,
-      "community_name": "ProjectWorkspace",
+      "community_name": "ProjectWorkspaceScreen.tsx",
       "norm_label": "projectrolelabel()"
     },
     {
@@ -7159,7 +7181,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectworkspacescreen_isgroupleader",
       "community": 40,
-      "community_name": "ProjectWorkspace",
+      "community_name": "ProjectWorkspaceScreen.tsx",
       "norm_label": "isgroupleader()"
     },
     {
@@ -7170,7 +7192,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectworkspacescreen_coursename",
       "community": 40,
-      "community_name": "ProjectWorkspace",
+      "community_name": "ProjectWorkspaceScreen.tsx",
       "norm_label": "coursename()"
     },
     {
@@ -7181,7 +7203,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectworkspacescreen_singlecourse",
       "community": 40,
-      "community_name": "ProjectWorkspace",
+      "community_name": "ProjectWorkspaceScreen.tsx",
       "norm_label": "singlecourse()"
     },
     {
@@ -7192,7 +7214,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectworkspacescreen_projectworkspace",
       "community": 40,
-      "community_name": "ProjectWorkspace",
+      "community_name": "ProjectWorkspaceScreen.tsx",
       "norm_label": "projectworkspace()"
     },
     {
@@ -7203,7 +7225,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectpermissions_test",
       "community": 40,
-      "community_name": "ProjectWorkspace",
+      "community_name": "ProjectWorkspaceScreen.tsx",
       "norm_label": "projectpermissions.test.ts"
     },
     {
@@ -7214,7 +7236,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectpermissions",
       "community": 40,
-      "community_name": "ProjectWorkspace",
+      "community_name": "ProjectWorkspaceScreen.tsx",
       "norm_label": "projectpermissions.ts"
     },
     {
@@ -7225,7 +7247,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectpermissions_projectactorrole",
       "community": 40,
-      "community_name": "ProjectWorkspace",
+      "community_name": "ProjectWorkspaceScreen.tsx",
       "norm_label": "projectactorrole"
     },
     {
@@ -7236,7 +7258,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectpermissions_projectcapabilityinput",
       "community": 40,
-      "community_name": "ProjectWorkspace",
+      "community_name": "ProjectWorkspaceScreen.tsx",
       "norm_label": "projectcapabilityinput"
     },
     {
@@ -7247,7 +7269,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectpermissions_projectcapabilities",
       "community": 40,
-      "community_name": "ProjectWorkspace",
+      "community_name": "ProjectWorkspaceScreen.tsx",
       "norm_label": "projectcapabilities"
     },
     {
@@ -7258,7 +7280,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectpermissions_projecttaskauthorityinput",
       "community": 40,
-      "community_name": "ProjectWorkspace",
+      "community_name": "ProjectWorkspaceScreen.tsx",
       "norm_label": "projecttaskauthorityinput"
     },
     {
@@ -7269,7 +7291,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectpermissions_canmoveprojecttask",
       "community": 40,
-      "community_name": "ProjectWorkspace",
+      "community_name": "ProjectWorkspaceScreen.tsx",
       "norm_label": "canmoveprojecttask()"
     },
     {
@@ -7280,7 +7302,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectpermissions_caneditprojecttask",
       "community": 40,
-      "community_name": "ProjectWorkspace",
+      "community_name": "ProjectWorkspaceScreen.tsx",
       "norm_label": "caneditprojecttask()"
     },
     {
@@ -7290,8 +7312,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_projects_projectstatus_test",
-      "community": 6,
-      "community_name": "deriveProjectStatus",
+      "community": 15,
+      "community_name": "GroupProjectsOverview.tsx",
       "norm_label": "projectstatus.test.ts"
     },
     {
@@ -7301,8 +7323,8 @@
       "source_location": "L3",
       "_origin": "ast",
       "id": "src_features_projects_projectstatus_test_now",
-      "community": 6,
-      "community_name": "deriveProjectStatus",
+      "community": 15,
+      "community_name": "GroupProjectsOverview.tsx",
       "norm_label": "now"
     },
     {
@@ -7312,8 +7334,8 @@
       "source_location": "L4",
       "_origin": "ast",
       "id": "src_features_projects_projectstatus_test_open",
-      "community": 6,
-      "community_name": "deriveProjectStatus",
+      "community": 15,
+      "community_name": "GroupProjectsOverview.tsx",
       "norm_label": "open"
     },
     {
@@ -7323,8 +7345,8 @@
       "source_location": "L5",
       "_origin": "ast",
       "id": "src_features_projects_projectstatus_test_base",
-      "community": 6,
-      "community_name": "deriveProjectStatus",
+      "community": 15,
+      "community_name": "GroupProjectsOverview.tsx",
       "norm_label": "base"
     },
     {
@@ -7334,8 +7356,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_projects_projectstatus",
-      "community": 6,
-      "community_name": "deriveProjectStatus",
+      "community": 15,
+      "community_name": "GroupProjectsOverview.tsx",
       "norm_label": "projectstatus.ts"
     },
     {
@@ -7345,8 +7367,8 @@
       "source_location": "L3",
       "_origin": "ast",
       "id": "src_features_projects_projectstatus_projecthealthinput",
-      "community": 6,
-      "community_name": "deriveProjectStatus",
+      "community": 15,
+      "community_name": "GroupProjectsOverview.tsx",
       "norm_label": "projecthealthinput"
     },
     {
@@ -7356,8 +7378,8 @@
       "source_location": "L9",
       "_origin": "ast",
       "id": "src_features_projects_projectstatus_projectstatus",
-      "community": 6,
-      "community_name": "deriveProjectStatus",
+      "community": 15,
+      "community_name": "GroupProjectsOverview.tsx",
       "norm_label": "projectstatus"
     },
     {
@@ -7367,8 +7389,8 @@
       "source_location": "L16",
       "_origin": "ast",
       "id": "src_features_projects_projectstatus_deadline",
-      "community": 6,
-      "community_name": "deriveProjectStatus",
+      "community": 15,
+      "community_name": "GroupProjectsOverview.tsx",
       "norm_label": "deadline()"
     },
     {
@@ -7378,8 +7400,8 @@
       "source_location": "L21",
       "_origin": "ast",
       "id": "src_features_projects_projectstatus_deriveprojectstatus",
-      "community": 6,
-      "community_name": "deriveProjectStatus",
+      "community": 15,
+      "community_name": "GroupProjectsOverview.tsx",
       "norm_label": "deriveprojectstatus()"
     },
     {
@@ -7390,7 +7412,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectworkspacetypes",
       "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community_name": "projectWorkspaceTypes.ts",
       "norm_label": "projectworkspacetypes.ts"
     },
     {
@@ -7401,7 +7423,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectworkspacetypes_profile",
       "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community_name": "projectWorkspaceTypes.ts",
       "norm_label": "profile"
     },
     {
@@ -7412,7 +7434,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectworkspacetypes_coursesection",
       "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community_name": "projectWorkspaceTypes.ts",
       "norm_label": "coursesection"
     },
     {
@@ -7423,7 +7445,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectworkspacetypes_project",
       "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community_name": "projectWorkspaceTypes.ts",
       "norm_label": "project"
     },
     {
@@ -7434,7 +7456,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectworkspacetypes_projectqueryrow",
       "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community_name": "projectWorkspaceTypes.ts",
       "norm_label": "projectqueryrow"
     },
     {
@@ -7445,7 +7467,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectworkspacetypes_projectmember",
       "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community_name": "projectWorkspaceTypes.ts",
       "norm_label": "projectmember"
     },
     {
@@ -7456,7 +7478,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectworkspacetypes_projecttask",
       "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community_name": "projectWorkspaceTypes.ts",
       "norm_label": "projecttask"
     },
     {
@@ -7466,8 +7488,8 @@
       "source_location": "L7",
       "_origin": "ast",
       "id": "src_features_projects_projectworkspacetypes_projectcomment",
-      "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community": 9,
+      "community_name": "ProjectComments.tsx",
       "norm_label": "projectcomment"
     },
     {
@@ -7478,7 +7500,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectworkspacetypes_projectannouncement",
       "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community_name": "projectWorkspaceTypes.ts",
       "norm_label": "projectannouncement"
     },
     {
@@ -7489,7 +7511,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectworkspacetypes_projectactivity",
       "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community_name": "projectWorkspaceTypes.ts",
       "norm_label": "projectactivity"
     },
     {
@@ -7500,7 +7522,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectworkspacetypes_leadertransferrequest",
       "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community_name": "projectWorkspaceTypes.ts",
       "norm_label": "leadertransferrequest"
     },
     {
@@ -7511,7 +7533,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectworkspacetypes_taskform",
       "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community_name": "projectWorkspaceTypes.ts",
       "norm_label": "taskform"
     },
     {
@@ -7522,7 +7544,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectworkspacetypes_inviteform",
       "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community_name": "projectWorkspaceTypes.ts",
       "norm_label": "inviteform"
     },
     {
@@ -7533,7 +7555,7 @@
       "_origin": "ast",
       "id": "src_features_projects_projectworkspacetypes_enrollmentstudentrow",
       "community": 92,
-      "community_name": "ProjectWorkspaceScreen.tsx",
+      "community_name": "projectWorkspaceTypes.ts",
       "norm_label": "enrollmentstudentrow"
     },
     {
@@ -7543,8 +7565,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_projects_useprojecthealthclock",
-      "community": 5,
-      "community_name": "Projects.tsx",
+      "community": 15,
+      "community_name": "GroupProjectsOverview.tsx",
       "norm_label": "useprojecthealthclock.ts"
     },
     {
@@ -7554,8 +7576,8 @@
       "source_location": "L4",
       "_origin": "ast",
       "id": "src_features_projects_useprojecthealthclock_useprojecthealthclock",
-      "community": 5,
-      "community_name": "Projects.tsx",
+      "community": 15,
+      "community_name": "GroupProjectsOverview.tsx",
       "norm_label": "useprojecthealthclock()"
     },
     {
@@ -7565,8 +7587,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_tasks_personaltaskeditor_test",
-      "community": 13,
-      "community_name": "Tasks.tsx",
+      "community": 28,
+      "community_name": "Task",
       "norm_label": "personaltaskeditor.test.tsx"
     },
     {
@@ -7576,8 +7598,8 @@
       "source_location": "L8",
       "_origin": "ast",
       "id": "src_features_tasks_personaltaskeditor_test_task",
-      "community": 13,
-      "community_name": "Tasks.tsx",
+      "community": 28,
+      "community_name": "Task",
       "norm_label": "task"
     },
     {
@@ -7609,8 +7631,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_tasks_personaltaskeditor",
-      "community": 13,
-      "community_name": "Tasks.tsx",
+      "community": 179,
+      "community_name": "PersonalTaskEditor.tsx",
       "norm_label": "personaltaskeditor.tsx"
     },
     {
@@ -7620,8 +7642,8 @@
       "source_location": "L5",
       "_origin": "ast",
       "id": "src_features_tasks_personaltaskeditor_datefield",
-      "community": 13,
-      "community_name": "Tasks.tsx",
+      "community": 179,
+      "community_name": "PersonalTaskEditor.tsx",
       "norm_label": "datefield()"
     },
     {
@@ -7631,8 +7653,8 @@
       "source_location": "L11",
       "_origin": "ast",
       "id": "src_features_tasks_personaltaskeditor_personaltaskeditor",
-      "community": 13,
-      "community_name": "Tasks.tsx",
+      "community": 179,
+      "community_name": "PersonalTaskEditor.tsx",
       "norm_label": "personaltaskeditor()"
     },
     {
@@ -7686,8 +7708,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_tasks_taskloaderror",
-      "community": 99,
-      "community_name": "Progress.tsx",
+      "community": 6,
+      "community_name": "Skeleton.tsx",
       "norm_label": "taskloaderror.tsx"
     },
     {
@@ -7697,8 +7719,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_tasks_taskloaderror_taskloaderror",
-      "community": 99,
-      "community_name": "Progress.tsx",
+      "community": 6,
+      "community_name": "Skeleton.tsx",
       "norm_label": "taskloaderror()"
     },
     {
@@ -7708,8 +7730,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_features_tasks_personaltaskpermissions",
-      "community": 13,
-      "community_name": "Tasks.tsx",
+      "community": 28,
+      "community_name": "Task",
       "norm_label": "personaltaskpermissions.ts"
     },
     {
@@ -7719,8 +7741,8 @@
       "source_location": "L3",
       "_origin": "ast",
       "id": "src_features_tasks_personaltaskpermissions_canmanagepersonaltask",
-      "community": 13,
-      "community_name": "Tasks.tsx",
+      "community": 28,
+      "community_name": "Task",
       "norm_label": "canmanagepersonaltask()"
     },
     {
@@ -7731,7 +7753,7 @@
       "_origin": "ast",
       "id": "src_features_tasks_studenttaskstate_test",
       "community": 13,
-      "community_name": "Tasks.tsx",
+      "community_name": "useTasks.ts",
       "norm_label": "studenttaskstate.test.ts"
     },
     {
@@ -7742,7 +7764,7 @@
       "_origin": "ast",
       "id": "src_features_tasks_studenttaskstate_test_assignment",
       "community": 13,
-      "community_name": "Tasks.tsx",
+      "community_name": "useTasks.ts",
       "norm_label": "assignment"
     },
     {
@@ -7753,7 +7775,7 @@
       "_origin": "ast",
       "id": "src_features_tasks_studenttaskstate",
       "community": 13,
-      "community_name": "Tasks.tsx",
+      "community_name": "useTasks.ts",
       "norm_label": "studenttaskstate.ts"
     },
     {
@@ -7764,7 +7786,7 @@
       "_origin": "ast",
       "id": "src_features_tasks_studenttaskstate_submissionstate",
       "community": 13,
-      "community_name": "Tasks.tsx",
+      "community_name": "useTasks.ts",
       "norm_label": "submissionstate"
     },
     {
@@ -7775,7 +7797,7 @@
       "_origin": "ast",
       "id": "src_features_tasks_studenttaskstate_studenttaskview",
       "community": 13,
-      "community_name": "Tasks.tsx",
+      "community_name": "useTasks.ts",
       "norm_label": "studenttaskview"
     },
     {
@@ -7786,7 +7808,7 @@
       "_origin": "ast",
       "id": "src_features_tasks_studenttaskstate_derivestudenttaskstate",
       "community": 13,
-      "community_name": "Tasks.tsx",
+      "community_name": "useTasks.ts",
       "norm_label": "derivestudenttaskstate()"
     },
     {
@@ -7796,8 +7818,8 @@
       "source_location": "L12",
       "_origin": "ast",
       "id": "src_features_tasks_studenttaskstate_taskdisplaystatus",
-      "community": 99,
-      "community_name": "Progress.tsx",
+      "community": 41,
+      "community_name": "taskDisplayStatus",
       "norm_label": "taskdisplaystatus()"
     },
     {
@@ -7808,7 +7830,7 @@
       "_origin": "ast",
       "id": "src_features_tasks_studenttaskstate_needsstudentaction",
       "community": 13,
-      "community_name": "Tasks.tsx",
+      "community_name": "useTasks.ts",
       "norm_label": "needsstudentaction()"
     },
     {
@@ -7896,7 +7918,7 @@
       "_origin": "ast",
       "id": "src_features_tasks_taskscope_test",
       "community": 99,
-      "community_name": "Progress.tsx",
+      "community_name": "taskScope.ts",
       "norm_label": "taskscope.test.ts"
     },
     {
@@ -7907,7 +7929,7 @@
       "_origin": "ast",
       "id": "src_features_tasks_taskscope_test_personal",
       "community": 99,
-      "community_name": "Progress.tsx",
+      "community_name": "taskScope.ts",
       "norm_label": "personal"
     },
     {
@@ -7918,7 +7940,7 @@
       "_origin": "ast",
       "id": "src_features_tasks_taskscope_test_assignment",
       "community": 99,
-      "community_name": "Progress.tsx",
+      "community_name": "taskScope.ts",
       "norm_label": "assignment"
     },
     {
@@ -7929,7 +7951,7 @@
       "_origin": "ast",
       "id": "src_features_tasks_taskscope_test_project",
       "community": 99,
-      "community_name": "Progress.tsx",
+      "community_name": "taskScope.ts",
       "norm_label": "project"
     },
     {
@@ -7940,7 +7962,7 @@
       "_origin": "ast",
       "id": "src_features_tasks_taskscope",
       "community": 99,
-      "community_name": "Progress.tsx",
+      "community_name": "taskScope.ts",
       "norm_label": "taskscope.ts"
     },
     {
@@ -7951,7 +7973,7 @@
       "_origin": "ast",
       "id": "src_features_tasks_taskscope_taskscope",
       "community": 99,
-      "community_name": "Progress.tsx",
+      "community_name": "taskScope.ts",
       "norm_label": "taskscope"
     },
     {
@@ -7962,7 +7984,7 @@
       "_origin": "ast",
       "id": "src_features_tasks_taskscope_taskscopeinput",
       "community": 99,
-      "community_name": "Progress.tsx",
+      "community_name": "taskScope.ts",
       "norm_label": "taskscopeinput"
     },
     {
@@ -7973,7 +7995,7 @@
       "_origin": "ast",
       "id": "src_features_tasks_taskscope_workloadtask",
       "community": 99,
-      "community_name": "Progress.tsx",
+      "community_name": "taskScope.ts",
       "norm_label": "workloadtask"
     },
     {
@@ -7984,7 +8006,7 @@
       "_origin": "ast",
       "id": "src_features_tasks_taskscope_workloadactor",
       "community": 99,
-      "community_name": "Progress.tsx",
+      "community_name": "taskScope.ts",
       "norm_label": "workloadactor"
     },
     {
@@ -7994,8 +8016,8 @@
       "source_location": "L24",
       "_origin": "ast",
       "id": "src_features_tasks_taskscope_taskscopelabel",
-      "community": 99,
-      "community_name": "Progress.tsx",
+      "community": 100,
+      "community_name": "useAuth",
       "norm_label": "taskscopelabel()"
     },
     {
@@ -8005,8 +8027,8 @@
       "source_location": "L32",
       "_origin": "ast",
       "id": "src_features_tasks_taskscope_istaskinroleworkload",
-      "community": 26,
-      "community_name": "PriorityMatrix.tsx",
+      "community": 99,
+      "community_name": "taskScope.ts",
       "norm_label": "istaskinroleworkload()"
     },
     {
@@ -8072,7 +8094,7 @@
       "_origin": "ast",
       "id": "src_hooks_usedragsensors",
       "community": 256,
-      "community_name": "ProjectBoard.tsx",
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "usedragsensors.ts"
     },
     {
@@ -8083,7 +8105,7 @@
       "_origin": "ast",
       "id": "src_hooks_usedragsensors_usedragsensors",
       "community": 256,
-      "community_name": "ProjectBoard.tsx",
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "usedragsensors()"
     },
     {
@@ -8094,7 +8116,7 @@
       "_origin": "ast",
       "id": "src_hooks_usedragsensors_drag_touch_style",
       "community": 256,
-      "community_name": "ProjectBoard.tsx",
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "drag_touch_style"
     },
     {
@@ -8489,8 +8511,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_hooks_usetasks_test",
-      "community": 26,
-      "community_name": "PriorityMatrix.tsx",
+      "community": 13,
+      "community_name": "useTasks.ts",
       "norm_label": "usetasks.test.tsx"
     },
     {
@@ -8500,8 +8522,8 @@
       "source_location": "L5",
       "_origin": "ast",
       "id": "src_hooks_usetasks_test_mock",
-      "community": 26,
-      "community_name": "PriorityMatrix.tsx",
+      "community": 13,
+      "community_name": "useTasks.ts",
       "norm_label": "mock"
     },
     {
@@ -8512,95 +8534,95 @@
       "_origin": "ast",
       "id": "src_hooks_usetasks",
       "community": 13,
-      "community_name": "Tasks.tsx",
+      "community_name": "useTasks.ts",
       "norm_label": "usetasks.ts"
     },
     {
       "label": "TaskStatus",
       "file_type": "code",
       "source_file": "src/hooks/useTasks.ts",
-      "source_location": "L9",
+      "source_location": "L8",
       "_origin": "ast",
       "id": "src_hooks_usetasks_taskstatus",
       "community": 13,
-      "community_name": "Tasks.tsx",
+      "community_name": "useTasks.ts",
       "norm_label": "taskstatus"
     },
     {
       "label": "TaskPriority",
       "file_type": "code",
       "source_file": "src/hooks/useTasks.ts",
-      "source_location": "L10",
+      "source_location": "L9",
       "_origin": "ast",
       "id": "src_hooks_usetasks_taskpriority",
-      "community": 13,
-      "community_name": "Tasks.tsx",
+      "community": 179,
+      "community_name": "PersonalTaskEditor.tsx",
       "norm_label": "taskpriority"
     },
     {
       "label": "Task",
       "file_type": "code",
       "source_file": "src/hooks/useTasks.ts",
-      "source_location": "L12",
+      "source_location": "L11",
       "_origin": "ast",
       "id": "src_hooks_usetasks_task",
-      "community": 13,
-      "community_name": "Tasks.tsx",
+      "community": 28,
+      "community_name": "Task",
       "norm_label": "task"
     },
     {
       "label": "TasksState",
       "file_type": "code",
       "source_file": "src/hooks/useTasks.ts",
-      "source_location": "L33",
+      "source_location": "L32",
       "_origin": "ast",
       "id": "src_hooks_usetasks_tasksstate",
       "community": 13,
-      "community_name": "Tasks.tsx",
+      "community_name": "useTasks.ts",
       "norm_label": "tasksstate"
     },
     {
       "label": "TaskCreateOptions",
       "file_type": "code",
       "source_file": "src/hooks/useTasks.ts",
-      "source_location": "L43",
+      "source_location": "L42",
       "_origin": "ast",
       "id": "src_hooks_usetasks_taskcreateoptions",
       "community": 13,
-      "community_name": "Tasks.tsx",
+      "community_name": "useTasks.ts",
       "norm_label": "taskcreateoptions"
     },
     {
       "label": "TaskUpdateInput",
       "file_type": "code",
       "source_file": "src/hooks/useTasks.ts",
-      "source_location": "L55",
+      "source_location": "L54",
       "_origin": "ast",
       "id": "src_hooks_usetasks_taskupdateinput",
-      "community": 13,
-      "community_name": "Tasks.tsx",
+      "community": 179,
+      "community_name": "PersonalTaskEditor.tsx",
       "norm_label": "taskupdateinput"
     },
     {
       "label": "mapCreateOptions()",
       "file_type": "code",
       "source_file": "src/hooks/useTasks.ts",
-      "source_location": "L67",
+      "source_location": "L66",
       "_origin": "ast",
       "id": "src_hooks_usetasks_mapcreateoptions",
       "community": 13,
-      "community_name": "Tasks.tsx",
+      "community_name": "useTasks.ts",
       "norm_label": "mapcreateoptions()"
     },
     {
       "label": "useTasks()",
       "file_type": "code",
       "source_file": "src/hooks/useTasks.ts",
-      "source_location": "L82",
+      "source_location": "L81",
       "_origin": "ast",
       "id": "src_hooks_usetasks_usetasks",
-      "community": 26,
-      "community_name": "PriorityMatrix.tsx",
+      "community": 13,
+      "community_name": "useTasks.ts",
       "norm_label": "usetasks()"
     },
     {
@@ -8611,7 +8633,7 @@
       "_origin": "ast",
       "id": "src_lib_avatars",
       "community": 18,
-      "community_name": "Profile.tsx",
+      "community_name": "avatars.ts",
       "norm_label": "avatars.ts"
     },
     {
@@ -8622,7 +8644,7 @@
       "_origin": "ast",
       "id": "src_lib_avatars_accepted_avatar_types",
       "community": 18,
-      "community_name": "Profile.tsx",
+      "community_name": "avatars.ts",
       "norm_label": "accepted_avatar_types"
     },
     {
@@ -8633,7 +8655,7 @@
       "_origin": "ast",
       "id": "src_lib_avatars_max_avatar_bytes",
       "community": 18,
-      "community_name": "Profile.tsx",
+      "community_name": "avatars.ts",
       "norm_label": "max_avatar_bytes"
     },
     {
@@ -8644,7 +8666,7 @@
       "_origin": "ast",
       "id": "src_lib_avatars_accept_attribute",
       "community": 18,
-      "community_name": "Profile.tsx",
+      "community_name": "avatars.ts",
       "norm_label": "accept_attribute"
     },
     {
@@ -8655,7 +8677,7 @@
       "_origin": "ast",
       "id": "src_lib_avatars_validateavatarfile",
       "community": 18,
-      "community_name": "Profile.tsx",
+      "community_name": "avatars.ts",
       "norm_label": "validateavatarfile()"
     },
     {
@@ -8666,7 +8688,7 @@
       "_origin": "ast",
       "id": "src_lib_avatars_file_extensions",
       "community": 18,
-      "community_name": "Profile.tsx",
+      "community_name": "avatars.ts",
       "norm_label": "file_extensions"
     },
     {
@@ -8677,7 +8699,7 @@
       "_origin": "ast",
       "id": "src_lib_avatars_removeexistingobjects",
       "community": 18,
-      "community_name": "Profile.tsx",
+      "community_name": "avatars.ts",
       "norm_label": "removeexistingobjects()"
     },
     {
@@ -8688,7 +8710,7 @@
       "_origin": "ast",
       "id": "src_lib_avatars_uploadavatar",
       "community": 18,
-      "community_name": "Profile.tsx",
+      "community_name": "avatars.ts",
       "norm_label": "uploadavatar()"
     },
     {
@@ -8699,7 +8721,7 @@
       "_origin": "ast",
       "id": "src_lib_avatars_removeavatar",
       "community": 18,
-      "community_name": "Profile.tsx",
+      "community_name": "avatars.ts",
       "norm_label": "removeavatar()"
     },
     {
@@ -8710,7 +8732,7 @@
       "_origin": "ast",
       "id": "src_lib_avatars_importprovideravatar",
       "community": 18,
-      "community_name": "Profile.tsx",
+      "community_name": "avatars.ts",
       "norm_label": "importprovideravatar()"
     },
     {
@@ -8830,8 +8852,8 @@
       "source_location": "L16",
       "_origin": "ast",
       "id": "src_lib_profilepii_profilename",
-      "community": 100,
-      "community_name": "useAuth",
+      "community": 13,
+      "community_name": "useTasks.ts",
       "norm_label": "profilename()"
     },
     {
@@ -8841,8 +8863,8 @@
       "source_location": "L20",
       "_origin": "ast",
       "id": "src_lib_profilepii_getcurrentprofile",
-      "community": 100,
-      "community_name": "useAuth",
+      "community": 8,
+      "community_name": "Dashboard.tsx",
       "norm_label": "getcurrentprofile()"
     },
     {
@@ -8929,8 +8951,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_lib_taskdragpermission_test",
-      "community": 26,
-      "community_name": "PriorityMatrix.tsx",
+      "community": 22,
+      "community_name": "Tasks.tsx",
       "norm_label": "taskdragpermission.test.ts"
     },
     {
@@ -8940,8 +8962,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_lib_taskdragpermission",
-      "community": 26,
-      "community_name": "PriorityMatrix.tsx",
+      "community": 22,
+      "community_name": "Tasks.tsx",
       "norm_label": "taskdragpermission.ts"
     },
     {
@@ -8951,8 +8973,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_lib_taskdragpermission_taskdragcandidate",
-      "community": 26,
-      "community_name": "PriorityMatrix.tsx",
+      "community": 22,
+      "community_name": "Tasks.tsx",
       "norm_label": "taskdragcandidate"
     },
     {
@@ -8962,8 +8984,8 @@
       "source_location": "L6",
       "_origin": "ast",
       "id": "src_lib_taskdragpermission_candragtask",
-      "community": 26,
-      "community_name": "PriorityMatrix.tsx",
+      "community": 22,
+      "community_name": "Tasks.tsx",
       "norm_label": "candragtask()"
     },
     {
@@ -8974,7 +8996,7 @@
       "_origin": "ast",
       "id": "src_lib_taskpriority_test",
       "community": 22,
-      "community_name": "taskPriority.ts",
+      "community_name": "Tasks.tsx",
       "norm_label": "taskpriority.test.ts"
     },
     {
@@ -8985,7 +9007,7 @@
       "_origin": "ast",
       "id": "src_lib_taskpriority",
       "community": 22,
-      "community_name": "taskPriority.ts",
+      "community_name": "Tasks.tsx",
       "norm_label": "taskpriority.ts"
     },
     {
@@ -8996,7 +9018,7 @@
       "_origin": "ast",
       "id": "src_lib_taskpriority_ranks",
       "community": 22,
-      "community_name": "taskPriority.ts",
+      "community_name": "Tasks.tsx",
       "norm_label": "ranks"
     },
     {
@@ -9007,7 +9029,7 @@
       "_origin": "ast",
       "id": "src_lib_taskpriority_comparetaskpriority",
       "community": 22,
-      "community_name": "taskPriority.ts",
+      "community_name": "Tasks.tsx",
       "norm_label": "comparetaskpriority()"
     },
     {
@@ -9094,8 +9116,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_pages_courses",
-      "community": 100,
-      "community_name": "useAuth",
+      "community": 6,
+      "community_name": "Skeleton.tsx",
       "norm_label": "courses.tsx"
     },
     {
@@ -9105,8 +9127,8 @@
       "source_location": "L16",
       "_origin": "ast",
       "id": "src_pages_courses_coursecolor",
-      "community": 100,
-      "community_name": "useAuth",
+      "community": 6,
+      "community_name": "Skeleton.tsx",
       "norm_label": "coursecolor"
     },
     {
@@ -9116,8 +9138,8 @@
       "source_location": "L18",
       "_origin": "ast",
       "id": "src_pages_courses_course",
-      "community": 100,
-      "community_name": "useAuth",
+      "community": 6,
+      "community_name": "Skeleton.tsx",
       "norm_label": "course"
     },
     {
@@ -9127,8 +9149,8 @@
       "source_location": "L31",
       "_origin": "ast",
       "id": "src_pages_courses_coursesectionrow",
-      "community": 100,
-      "community_name": "useAuth",
+      "community": 6,
+      "community_name": "Skeleton.tsx",
       "norm_label": "coursesectionrow"
     },
     {
@@ -9138,8 +9160,8 @@
       "source_location": "L42",
       "_origin": "ast",
       "id": "src_pages_courses_workspaceform",
-      "community": 100,
-      "community_name": "useAuth",
+      "community": 6,
+      "community_name": "Skeleton.tsx",
       "norm_label": "workspaceform"
     },
     {
@@ -9149,8 +9171,8 @@
       "source_location": "L48",
       "_origin": "ast",
       "id": "src_pages_courses_enrollmentcourserow",
-      "community": 100,
-      "community_name": "useAuth",
+      "community": 6,
+      "community_name": "Skeleton.tsx",
       "norm_label": "enrollmentcourserow"
     },
     {
@@ -9160,8 +9182,8 @@
       "source_location": "L52",
       "_origin": "ast",
       "id": "src_pages_courses_colorcycle",
-      "community": 100,
-      "community_name": "useAuth",
+      "community": 6,
+      "community_name": "Skeleton.tsx",
       "norm_label": "colorcycle"
     },
     {
@@ -9171,8 +9193,8 @@
       "source_location": "L53",
       "_origin": "ast",
       "id": "src_pages_courses_section_options",
-      "community": 100,
-      "community_name": "useAuth",
+      "community": 6,
+      "community_name": "Skeleton.tsx",
       "norm_label": "section_options"
     },
     {
@@ -9182,8 +9204,8 @@
       "source_location": "L54",
       "_origin": "ast",
       "id": "src_pages_courses_emptyworkspaceform",
-      "community": 100,
-      "community_name": "useAuth",
+      "community": 6,
+      "community_name": "Skeleton.tsx",
       "norm_label": "emptyworkspaceform"
     },
     {
@@ -9204,8 +9226,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_pages_dashboard",
-      "community": 100,
-      "community_name": "useAuth",
+      "community": 8,
+      "community_name": "Dashboard.tsx",
       "norm_label": "dashboard.tsx"
     },
     {
@@ -9215,8 +9237,8 @@
       "source_location": "L24",
       "_origin": "ast",
       "id": "src_pages_dashboard_dashboard",
-      "community": 100,
-      "community_name": "useAuth",
+      "community": 8,
+      "community_name": "Dashboard.tsx",
       "norm_label": "dashboard()"
     },
     {
@@ -9479,8 +9501,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_pages_prioritymatrix_test",
-      "community": 13,
-      "community_name": "Tasks.tsx",
+      "community": 28,
+      "community_name": "Task",
       "norm_label": "prioritymatrix.test.tsx"
     },
     {
@@ -9490,8 +9512,8 @@
       "source_location": "L7",
       "_origin": "ast",
       "id": "src_pages_prioritymatrix_test_mock",
-      "community": 13,
-      "community_name": "Tasks.tsx",
+      "community": 28,
+      "community_name": "Task",
       "norm_label": "mock"
     },
     {
@@ -9501,8 +9523,8 @@
       "source_location": "L13",
       "_origin": "ast",
       "id": "src_pages_prioritymatrix_test_scroll",
-      "community": 13,
-      "community_name": "Tasks.tsx",
+      "community": 28,
+      "community_name": "Task",
       "norm_label": "scroll"
     },
     {
@@ -9534,8 +9556,8 @@
       "source_location": "L19",
       "_origin": "ast",
       "id": "src_pages_prioritymatrix_test_task",
-      "community": 13,
-      "community_name": "Tasks.tsx",
+      "community": 28,
+      "community_name": "Task",
       "norm_label": "task()"
     },
     {
@@ -9553,7 +9575,7 @@
       "label": "QuadrantKey",
       "file_type": "code",
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L24",
+      "source_location": "L23",
       "_origin": "ast",
       "id": "src_pages_prioritymatrix_quadrantkey",
       "community": 26,
@@ -9564,7 +9586,7 @@
       "label": "QuadrantDef",
       "file_type": "code",
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L26",
+      "source_location": "L25",
       "_origin": "ast",
       "id": "src_pages_prioritymatrix_quadrantdef",
       "community": 26,
@@ -9575,7 +9597,7 @@
       "label": "quadrantDefs",
       "file_type": "code",
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L36",
+      "source_location": "L35",
       "_origin": "ast",
       "id": "src_pages_prioritymatrix_quadrantdefs",
       "community": 26,
@@ -9586,7 +9608,7 @@
       "label": "daysUntil()",
       "file_type": "code",
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L75",
+      "source_location": "L74",
       "_origin": "ast",
       "id": "src_pages_prioritymatrix_daysuntil",
       "community": 26,
@@ -9597,7 +9619,7 @@
       "label": "classifyTask()",
       "file_type": "code",
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L81",
+      "source_location": "L80",
       "_origin": "ast",
       "id": "src_pages_prioritymatrix_classifytask",
       "community": 26,
@@ -9608,7 +9630,7 @@
       "label": "MatrixTask",
       "file_type": "code",
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L92",
+      "source_location": "L91",
       "_origin": "ast",
       "id": "src_pages_prioritymatrix_matrixtask",
       "community": 26,
@@ -9619,7 +9641,7 @@
       "label": "TaskCard()",
       "file_type": "code",
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L105",
+      "source_location": "L104",
       "_origin": "ast",
       "id": "src_pages_prioritymatrix_taskcard",
       "community": 26,
@@ -9630,7 +9652,7 @@
       "label": "QuadrantSkeleton()",
       "file_type": "code",
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L133",
+      "source_location": "L132",
       "_origin": "ast",
       "id": "src_pages_prioritymatrix_quadrantskeleton",
       "community": 26,
@@ -9641,7 +9663,7 @@
       "label": "Quadrant()",
       "file_type": "code",
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L151",
+      "source_location": "L150",
       "_origin": "ast",
       "id": "src_pages_prioritymatrix_quadrant",
       "community": 26,
@@ -9652,7 +9674,7 @@
       "label": "PriorityMatrix()",
       "file_type": "code",
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L188",
+      "source_location": "L187",
       "_origin": "ast",
       "id": "src_pages_prioritymatrix_prioritymatrix",
       "community": 26,
@@ -9666,7 +9688,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_pages_profile",
-      "community": 18,
+      "community": 182,
       "community_name": "Profile.tsx",
       "norm_label": "profile.tsx"
     },
@@ -9677,7 +9699,7 @@
       "source_location": "L18",
       "_origin": "ast",
       "id": "src_pages_profile_studentsectionrow",
-      "community": 18,
+      "community": 182,
       "community_name": "Profile.tsx",
       "norm_label": "studentsectionrow"
     },
@@ -9688,7 +9710,7 @@
       "source_location": "L32",
       "_origin": "ast",
       "id": "src_pages_profile_singlesection",
-      "community": 18,
+      "community": 182,
       "community_name": "Profile.tsx",
       "norm_label": "singlesection()"
     },
@@ -9699,7 +9721,7 @@
       "source_location": "L36",
       "_origin": "ast",
       "id": "src_pages_profile_coursename",
-      "community": 18,
+      "community": 182,
       "community_name": "Profile.tsx",
       "norm_label": "coursename()"
     },
@@ -9710,7 +9732,7 @@
       "source_location": "L40",
       "_origin": "ast",
       "id": "src_pages_profile_section_options",
-      "community": 18,
+      "community": 182,
       "community_name": "Profile.tsx",
       "norm_label": "section_options"
     },
@@ -9721,7 +9743,7 @@
       "source_location": "L42",
       "_origin": "ast",
       "id": "src_pages_profile_sectionselectvalue",
-      "community": 18,
+      "community": 182,
       "community_name": "Profile.tsx",
       "norm_label": "sectionselectvalue()"
     },
@@ -9732,7 +9754,7 @@
       "source_location": "L46",
       "_origin": "ast",
       "id": "src_pages_profile_year_options",
-      "community": 18,
+      "community": 182,
       "community_name": "Profile.tsx",
       "norm_label": "year_options"
     },
@@ -9743,7 +9765,7 @@
       "source_location": "L54",
       "_origin": "ast",
       "id": "src_pages_profile_avatar_bg",
-      "community": 18,
+      "community": 182,
       "community_name": "Profile.tsx",
       "norm_label": "avatar_bg"
     },
@@ -9754,7 +9776,7 @@
       "source_location": "L60",
       "_origin": "ast",
       "id": "src_pages_profile_profile",
-      "community": 18,
+      "community": 182,
       "community_name": "Profile.tsx",
       "norm_label": "profile()"
     },
@@ -9765,8 +9787,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_pages_progress",
-      "community": 99,
-      "community_name": "Progress.tsx",
+      "community": 6,
+      "community_name": "Skeleton.tsx",
       "norm_label": "progress.tsx"
     },
     {
@@ -9776,8 +9798,8 @@
       "source_location": "L14",
       "_origin": "ast",
       "id": "src_pages_progress_taskcounts",
-      "community": 99,
-      "community_name": "Progress.tsx",
+      "community": 6,
+      "community_name": "Skeleton.tsx",
       "norm_label": "taskcounts"
     },
     {
@@ -9787,8 +9809,8 @@
       "source_location": "L23",
       "_origin": "ast",
       "id": "src_pages_progress_progress",
-      "community": 99,
-      "community_name": "Progress.tsx",
+      "community": 41,
+      "community_name": "taskDisplayStatus",
       "norm_label": "progress()"
     },
     {
@@ -9974,8 +9996,8 @@
       "source_location": "L150",
       "_origin": "ast",
       "id": "src_pages_projects_projects",
-      "community": 100,
-      "community_name": "useAuth",
+      "community": 5,
+      "community_name": "Projects.tsx",
       "norm_label": "projects()"
     },
     {
@@ -10106,8 +10128,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_pages_tasks_test",
-      "community": 13,
-      "community_name": "Tasks.tsx",
+      "community": 28,
+      "community_name": "Task",
       "norm_label": "tasks.test.tsx"
     },
     {
@@ -10117,15 +10139,15 @@
       "source_location": "L7",
       "_origin": "ast",
       "id": "src_pages_tasks_test_mock",
-      "community": 13,
-      "community_name": "Tasks.tsx",
+      "community": 28,
+      "community_name": "Task",
       "norm_label": "mock"
     },
     {
       "label": ".showModal()",
       "file_type": "code",
       "source_file": "src/pages/Tasks.test.tsx",
-      "source_location": "L27",
+      "source_location": "L28",
       "_origin": "ast",
       "id": "src_pages_tasks_test_htmldialogelement_showmodal",
       "community": 272,
@@ -10136,7 +10158,7 @@
       "label": ".close()",
       "file_type": "code",
       "source_file": "src/pages/Tasks.test.tsx",
-      "source_location": "L28",
+      "source_location": "L29",
       "_origin": "ast",
       "id": "src_pages_tasks_test_htmldialogelement_close",
       "community": 271,
@@ -10147,11 +10169,11 @@
       "label": "task()",
       "file_type": "code",
       "source_file": "src/pages/Tasks.test.tsx",
-      "source_location": "L31",
+      "source_location": "L36",
       "_origin": "ast",
       "id": "src_pages_tasks_test_task",
-      "community": 13,
-      "community_name": "Tasks.tsx",
+      "community": 28,
+      "community_name": "Task",
       "norm_label": "task()"
     },
     {
@@ -10161,7 +10183,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_pages_tasks",
-      "community": 13,
+      "community": 22,
       "community_name": "Tasks.tsx",
       "norm_label": "tasks.tsx"
     },
@@ -10172,7 +10194,7 @@
       "source_location": "L43",
       "_origin": "ast",
       "id": "src_pages_tasks_columns",
-      "community": 13,
+      "community": 22,
       "community_name": "Tasks.tsx",
       "norm_label": "columns"
     },
@@ -10183,7 +10205,7 @@
       "source_location": "L50",
       "_origin": "ast",
       "id": "src_pages_tasks_priority_pill_color",
-      "community": 13,
+      "community": 22,
       "community_name": "Tasks.tsx",
       "norm_label": "priority_pill_color"
     },
@@ -10194,7 +10216,7 @@
       "source_location": "L58",
       "_origin": "ast",
       "id": "src_pages_tasks_clamp2",
-      "community": 13,
+      "community": 22,
       "community_name": "Tasks.tsx",
       "norm_label": "clamp2"
     },
@@ -10205,18 +10227,18 @@
       "source_location": "L61",
       "_origin": "ast",
       "id": "src_pages_tasks_taskcardbody",
-      "community": 99,
-      "community_name": "Progress.tsx",
+      "community": 41,
+      "community_name": "taskDisplayStatus",
       "norm_label": "taskcardbody()"
     },
     {
       "label": "DraggableTaskRenderArgs",
       "file_type": "code",
       "source_file": "src/pages/Tasks.tsx",
-      "source_location": "L106",
+      "source_location": "L110",
       "_origin": "ast",
       "id": "src_pages_tasks_draggabletaskrenderargs",
-      "community": 13,
+      "community": 22,
       "community_name": "Tasks.tsx",
       "norm_label": "draggabletaskrenderargs"
     },
@@ -10224,10 +10246,10 @@
       "label": "DraggableTask()",
       "file_type": "code",
       "source_file": "src/pages/Tasks.tsx",
-      "source_location": "L115",
+      "source_location": "L119",
       "_origin": "ast",
       "id": "src_pages_tasks_draggabletask",
-      "community": 13,
+      "community": 22,
       "community_name": "Tasks.tsx",
       "norm_label": "draggabletask()"
     },
@@ -10235,10 +10257,10 @@
       "label": "DroppableColumn()",
       "file_type": "code",
       "source_file": "src/pages/Tasks.tsx",
-      "source_location": "L130",
+      "source_location": "L134",
       "_origin": "ast",
       "id": "src_pages_tasks_droppablecolumn",
-      "community": 13,
+      "community": 22,
       "community_name": "Tasks.tsx",
       "norm_label": "droppablecolumn()"
     },
@@ -10246,11 +10268,11 @@
       "label": "Tasks()",
       "file_type": "code",
       "source_file": "src/pages/Tasks.tsx",
-      "source_location": "L141",
+      "source_location": "L145",
       "_origin": "ast",
       "id": "src_pages_tasks_tasks",
-      "community": 99,
-      "community_name": "Progress.tsx",
+      "community": 28,
+      "community_name": "Task",
       "norm_label": "tasks()"
     },
     {
@@ -10283,7 +10305,7 @@
       "_origin": "ast",
       "id": "src_pages_tests_dashboard_group_projects_test",
       "community": 8,
-      "community_name": "dashboardGroupProjectsModel.ts",
+      "community_name": "Dashboard.tsx",
       "norm_label": "dashboard-group-projects.test.ts"
     },
     {
@@ -10975,8 +10997,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_pages_instructor_calendartab",
-      "community": 100,
-      "community_name": "useAuth",
+      "community": 256,
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "instructor/calendartab.tsx"
     },
     {
@@ -10986,8 +11008,8 @@
       "source_location": "L3",
       "_origin": "ast",
       "id": "src_pages_instructor_calendartab_calendartab",
-      "community": 100,
-      "community_name": "useAuth",
+      "community": 256,
+      "community_name": "AcademicCalendar.tsx",
       "norm_label": "calendartab()"
     },
     {
@@ -11041,8 +11063,8 @@
       "source_location": "L44",
       "_origin": "ast",
       "id": "src_pages_instructor_dashboardtab_dashboardtab",
-      "community": 99,
-      "community_name": "Progress.tsx",
+      "community": 100,
+      "community_name": "useAuth",
       "norm_label": "dashboardtab()"
     },
     {
@@ -11130,7 +11152,7 @@
       "_origin": "ast",
       "id": "src_pages_instructor_scheduletab",
       "community": 116,
-      "community_name": "Skeleton.tsx",
+      "community_name": "instructor/ScheduleTab.tsx",
       "norm_label": "instructor/scheduletab.tsx"
     },
     {
@@ -11141,7 +11163,7 @@
       "_origin": "ast",
       "id": "src_pages_instructor_scheduletab_weekday_names",
       "community": 116,
-      "community_name": "Skeleton.tsx",
+      "community_name": "instructor/ScheduleTab.tsx",
       "norm_label": "weekday_names"
     },
     {
@@ -11152,7 +11174,7 @@
       "_origin": "ast",
       "id": "src_pages_instructor_scheduletab_weekday_order",
       "community": 116,
-      "community_name": "Skeleton.tsx",
+      "community_name": "instructor/ScheduleTab.tsx",
       "norm_label": "weekday_order"
     },
     {
@@ -11163,7 +11185,7 @@
       "_origin": "ast",
       "id": "src_pages_instructor_scheduletab_scheduleentry",
       "community": 116,
-      "community_name": "Skeleton.tsx",
+      "community_name": "instructor/ScheduleTab.tsx",
       "norm_label": "scheduleentry"
     },
     {
@@ -11174,7 +11196,7 @@
       "_origin": "ast",
       "id": "src_pages_instructor_scheduletab_deadlineentry",
       "community": 116,
-      "community_name": "Skeleton.tsx",
+      "community_name": "instructor/ScheduleTab.tsx",
       "norm_label": "deadlineentry"
     },
     {
@@ -11185,7 +11207,7 @@
       "_origin": "ast",
       "id": "src_pages_instructor_scheduletab_institutionaleventrow",
       "community": 116,
-      "community_name": "Skeleton.tsx",
+      "community_name": "instructor/ScheduleTab.tsx",
       "norm_label": "institutionaleventrow"
     },
     {
@@ -11196,7 +11218,7 @@
       "_origin": "ast",
       "id": "src_pages_instructor_scheduletab_formatdate",
       "community": 116,
-      "community_name": "Skeleton.tsx",
+      "community_name": "instructor/ScheduleTab.tsx",
       "norm_label": "formatdate()"
     },
     {
@@ -11207,7 +11229,7 @@
       "_origin": "ast",
       "id": "src_pages_instructor_scheduletab_scheduletab",
       "community": 116,
-      "community_name": "Skeleton.tsx",
+      "community_name": "instructor/ScheduleTab.tsx",
       "norm_label": "scheduletab()"
     },
     {
@@ -14467,6 +14489,83 @@
       "norm_label": "public.notification_settings"
     },
     {
+      "label": "20260923100033_ensure_notification_reads_realtime.sql",
+      "file_type": "code",
+      "source_file": "supabase/migrations/20260923100033_ensure_notification_reads_realtime.sql",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "supabase_migrations_20260923100033_ensure_notification_reads_realtime",
+      "community": 276,
+      "community_name": "20260923100033_ensure_notification_reads_realtime.sql",
+      "norm_label": "20260923100033_ensure_notification_reads_realtime.sql"
+    },
+    {
+      "label": "20260923100424_notify_course_announcements.sql",
+      "file_type": "code",
+      "source_file": "supabase/migrations/20260923100424_notify_course_announcements.sql",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "supabase_migrations_20260923100424_notify_course_announcements",
+      "community": 259,
+      "community_name": "20260923100424_notify_course_announcements.sql",
+      "norm_label": "20260923100424_notify_course_announcements.sql"
+    },
+    {
+      "label": "public.notify_course_announcement()",
+      "file_type": "code",
+      "source_file": "supabase/migrations/20260923100424_notify_course_announcements.sql",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "supabase_migrations_20260923100424_notify_course_announcements_public_notify_course_announcement",
+      "community": 259,
+      "community_name": "20260923100424_notify_course_announcements.sql",
+      "norm_label": "public.notify_course_announcement()"
+    },
+    {
+      "label": "public.enrollments",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "_origin": "ast",
+      "id": "supabase_migrations_20260923100424_notify_course_announcements_sql_public_enrollments",
+      "community": 259,
+      "community_name": "20260923100424_notify_course_announcements.sql",
+      "norm_label": "public.enrollments"
+    },
+    {
+      "label": "notify_course_announcement",
+      "file_type": "code",
+      "source_file": "supabase/migrations/20260923100424_notify_course_announcements.sql",
+      "source_location": "L27",
+      "_origin": "ast",
+      "id": "supabase_migrations_20260923100424_notify_course_announcements_notify_course_announcement",
+      "community": 259,
+      "community_name": "20260923100424_notify_course_announcements.sql",
+      "norm_label": "notify_course_announcement"
+    },
+    {
+      "label": "public.notify_course_announcement",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "_origin": "ast",
+      "id": "public_notify_course_announcement",
+      "community": 259,
+      "community_name": "20260923100424_notify_course_announcements.sql",
+      "norm_label": "public.notify_course_announcement"
+    },
+    {
+      "label": "20260923101353_harden_project_announcement_events.sql",
+      "file_type": "code",
+      "source_file": "supabase/migrations/20260923101353_harden_project_announcement_events.sql",
+      "source_location": null,
+      "_origin": "ast",
+      "id": "supabase_migrations_20260923101353_harden_project_announcement_events",
+      "community": 277,
+      "community_name": "20260923101353_harden_project_announcement_events.sql",
+      "norm_label": "20260923101353_harden_project_announcement_events.sql"
+    },
+    {
       "label": "seed.sql",
       "file_type": "code",
       "source_file": "supabase/seed.sql",
@@ -16233,7 +16332,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "agents_skills_mdbook_skill",
-      "community": 124,
+      "community": 49,
       "community_name": "mdbook/SKILL.md",
       "norm_label": "mdbook/skill.md"
     },
@@ -16244,8 +16343,8 @@
       "source_location": "L6",
       "_origin": "ast",
       "id": "agents_skills_mdbook_skill_mdbook",
-      "community": 41,
-      "community_name": "mdBook",
+      "community": 49,
+      "community_name": "mdbook/SKILL.md",
       "norm_label": "mdbook"
     },
     {
@@ -16255,8 +16354,8 @@
       "source_location": "L10",
       "_origin": "ast",
       "id": "agents_skills_mdbook_skill_workflow",
-      "community": 41,
-      "community_name": "mdBook",
+      "community": 49,
+      "community_name": "mdbook/SKILL.md",
       "norm_label": "workflow"
     },
     {
@@ -16266,8 +16365,8 @@
       "source_location": "L25",
       "_origin": "ast",
       "id": "agents_skills_mdbook_skill_reference_routing",
-      "community": 41,
-      "community_name": "mdBook",
+      "community": 49,
+      "community_name": "mdbook/SKILL.md",
       "norm_label": "reference routing"
     },
     {
@@ -16277,8 +16376,8 @@
       "source_location": "L48",
       "_origin": "ast",
       "id": "agents_skills_mdbook_skill_reference_maintenance",
-      "community": 41,
-      "community_name": "mdBook",
+      "community": 49,
+      "community_name": "mdbook/SKILL.md",
       "norm_label": "reference maintenance"
     },
     {
@@ -16288,8 +16387,8 @@
       "source_location": "L54",
       "_origin": "ast",
       "id": "agents_skills_mdbook_skill_validation",
-      "community": 41,
-      "community_name": "mdBook",
+      "community": 49,
+      "community_name": "mdbook/SKILL.md",
       "norm_label": "validation"
     },
     {
@@ -17169,7 +17268,7 @@
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_for_developers",
       "community": 49,
-      "community_name": "for-developers.md",
+      "community_name": "mdbook/SKILL.md",
       "norm_label": "for-developers.md"
     },
     {
@@ -17180,7 +17279,7 @@
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_for_developers_mdbook_for_developers_preprocessors_backends",
       "community": 49,
-      "community_name": "for-developers.md",
+      "community_name": "mdbook/SKILL.md",
       "norm_label": "mdbook for developers (preprocessors & backends)"
     },
     {
@@ -17191,7 +17290,7 @@
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_for_developers_for_developers",
       "community": 49,
-      "community_name": "for-developers.md",
+      "community_name": "mdbook/SKILL.md",
       "norm_label": "for developers"
     },
     {
@@ -17202,7 +17301,7 @@
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_for_developers_the_build_process",
       "community": 49,
-      "community_name": "for-developers.md",
+      "community_name": "mdbook/SKILL.md",
       "norm_label": "the build process"
     },
     {
@@ -17213,7 +17312,7 @@
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_for_developers_using_mdbook_as_a_library",
       "community": 49,
-      "community_name": "for-developers.md",
+      "community_name": "mdbook/SKILL.md",
       "norm_label": "using `mdbook` as a library"
     },
     {
@@ -17224,7 +17323,7 @@
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_for_developers_preprocessors",
       "community": 49,
-      "community_name": "for-developers.md",
+      "community_name": "mdbook/SKILL.md",
       "norm_label": "preprocessors"
     },
     {
@@ -17235,7 +17334,7 @@
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_for_developers_hooking_into_mdbook",
       "community": 49,
-      "community_name": "for-developers.md",
+      "community_name": "mdbook/SKILL.md",
       "norm_label": "hooking into mdbook"
     },
     {
@@ -17246,7 +17345,7 @@
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_for_developers_hints_for_implementing_a_preprocessor",
       "community": 49,
-      "community_name": "for-developers.md",
+      "community_name": "mdbook/SKILL.md",
       "norm_label": "hints for implementing a preprocessor"
     },
     {
@@ -17257,7 +17356,7 @@
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_for_developers_implementing_a_preprocessor_with_a_different_language",
       "community": 49,
-      "community_name": "for-developers.md",
+      "community_name": "mdbook/SKILL.md",
       "norm_label": "implementing a preprocessor with a different language"
     },
     {
@@ -17411,7 +17510,7 @@
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_kdp",
       "community": 124,
-      "community_name": "mdbook/SKILL.md",
+      "community_name": "KDP manuscript workflow",
       "norm_label": "kdp.md"
     },
     {
@@ -17422,7 +17521,7 @@
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_kdp_kdp_manuscript_workflow",
       "community": 124,
-      "community_name": "mdbook/SKILL.md",
+      "community_name": "KDP manuscript workflow",
       "norm_label": "kdp manuscript workflow"
     },
     {
@@ -17433,7 +17532,7 @@
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_kdp_source_structure",
       "community": 124,
-      "community_name": "mdbook/SKILL.md",
+      "community_name": "KDP manuscript workflow",
       "norm_label": "source structure"
     },
     {
@@ -17444,7 +17543,7 @@
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_kdp_outputs",
       "community": 124,
-      "community_name": "mdbook/SKILL.md",
+      "community_name": "KDP manuscript workflow",
       "norm_label": "outputs"
     },
     {
@@ -17455,7 +17554,7 @@
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_kdp_validation",
       "community": 124,
-      "community_name": "mdbook/SKILL.md",
+      "community_name": "KDP manuscript workflow",
       "norm_label": "validation"
     },
     {
@@ -17465,8 +17564,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_markdown",
-      "community": 124,
-      "community_name": "mdbook/SKILL.md",
+      "community": 21,
+      "community_name": "Markdown",
       "norm_label": "markdown.md"
     },
     {
@@ -17674,8 +17773,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_mathjax",
-      "community": 124,
-      "community_name": "mdbook/SKILL.md",
+      "community": 261,
+      "community_name": "MathJax support",
       "norm_label": "mathjax.md"
     },
     {
@@ -17685,8 +17784,8 @@
       "source_location": "L5",
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_mathjax_mathjax_support",
-      "community": 124,
-      "community_name": "mdbook/SKILL.md",
+      "community": 261,
+      "community_name": "MathJax support",
       "norm_label": "mathjax support"
     },
     {
@@ -17696,8 +17795,8 @@
       "source_location": "L28",
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_mathjax_inline_equations",
-      "community": 124,
-      "community_name": "mdbook/SKILL.md",
+      "community": 261,
+      "community_name": "MathJax support",
       "norm_label": "inline equations"
     },
     {
@@ -17707,8 +17806,8 @@
       "source_location": "L36",
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_mathjax_block_equations",
-      "community": 124,
-      "community_name": "mdbook/SKILL.md",
+      "community": 261,
+      "community_name": "MathJax support",
       "norm_label": "block equations"
     },
     {
@@ -17729,8 +17828,8 @@
       "source_location": "L5",
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_mdbook_specific_mdbook_specific_features",
-      "community": 32,
-      "community_name": "mdBook-specific features",
+      "community": 68,
+      "community_name": "}",
       "norm_label": "mdbook-specific features"
     },
     {
@@ -17740,8 +17839,8 @@
       "source_location": "L7",
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_mdbook_specific_hiding_code_lines",
-      "community": 32,
-      "community_name": "mdBook-specific features",
+      "community": 68,
+      "community_name": "}",
       "norm_label": "hiding code lines"
     },
     {
@@ -17751,8 +17850,8 @@
       "source_location": "L78",
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_mdbook_specific_rust_playground",
-      "community": 32,
-      "community_name": "mdBook-specific features",
+      "community": 68,
+      "community_name": "}",
       "norm_label": "rust playground"
     },
     {
@@ -17762,8 +17861,8 @@
       "source_location": "L106",
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_mdbook_specific_rust_code_block_attributes",
-      "community": 32,
-      "community_name": "mdBook-specific features",
+      "community": 68,
+      "community_name": "}",
       "norm_label": "rust code block attributes"
     },
     {
@@ -17773,8 +17872,8 @@
       "source_location": "L137",
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_mdbook_specific_including_files",
-      "community": 32,
-      "community_name": "mdBook-specific features",
+      "community": 68,
+      "community_name": "}",
       "norm_label": "including files"
     },
     {
@@ -17784,8 +17883,8 @@
       "source_location": "L158",
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_mdbook_specific_including_portions_of_a_file",
-      "community": 32,
-      "community_name": "mdBook-specific features",
+      "community": 68,
+      "community_name": "}",
       "norm_label": "including portions of a file"
     },
     {
@@ -17795,8 +17894,8 @@
       "source_location": "L219",
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_mdbook_specific_including_a_file_but_initially_hiding_all_except_specified_lines",
-      "community": 32,
-      "community_name": "mdBook-specific features",
+      "community": 68,
+      "community_name": "}",
       "norm_label": "including a file but initially hiding all except specified lines"
     },
     {
@@ -18037,8 +18136,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_summary_format",
-      "community": 124,
-      "community_name": "mdbook/SKILL.md",
+      "community": 266,
+      "community_name": "SUMMARY.md",
       "norm_label": "summary-format.md"
     },
     {
@@ -18048,8 +18147,8 @@
       "source_location": "L5",
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_summary_format_summary_md",
-      "community": 124,
-      "community_name": "mdbook/SKILL.md",
+      "community": 266,
+      "community_name": "SUMMARY.md",
       "norm_label": "summary.md"
     },
     {
@@ -18059,8 +18158,8 @@
       "source_location": "L16",
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_summary_format_structure",
-      "community": 124,
-      "community_name": "mdbook/SKILL.md",
+      "community": 266,
+      "community_name": "SUMMARY.md",
       "norm_label": "structure"
     },
     {
@@ -18070,8 +18169,8 @@
       "source_location": "L97",
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_summary_format_example",
-      "community": 124,
-      "community_name": "mdbook/SKILL.md",
+      "community": 266,
+      "community_name": "SUMMARY.md",
       "norm_label": "example"
     },
     {
@@ -18158,8 +18257,8 @@
       "source_location": "L66",
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_theme_index_hbs",
-      "community": 34,
-      "community_name": "theme.md",
+      "community": 239,
+      "community_name": "Handlebars helpers",
       "norm_label": "index.hbs"
     },
     {
@@ -18169,8 +18268,8 @@
       "source_location": "L74",
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_theme_data",
-      "community": 34,
-      "community_name": "theme.md",
+      "community": 239,
+      "community_name": "Handlebars helpers",
       "norm_label": "data"
     },
     {
@@ -18180,8 +18279,8 @@
       "source_location": "L106",
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_theme_handlebars_helpers",
-      "community": 34,
-      "community_name": "theme.md",
+      "community": 239,
+      "community_name": "Handlebars helpers",
       "norm_label": "handlebars helpers"
     },
     {
@@ -18191,8 +18290,8 @@
       "source_location": "L111",
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_theme_toc",
-      "community": 34,
-      "community_name": "theme.md",
+      "community": 239,
+      "community_name": "Handlebars helpers",
       "norm_label": "toc"
     },
     {
@@ -18202,8 +18301,8 @@
       "source_location": "L145",
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_theme_resource",
-      "community": 34,
-      "community_name": "theme.md",
+      "community": 239,
+      "community_name": "Handlebars helpers",
       "norm_label": "resource"
     },
     {
@@ -18213,8 +18312,8 @@
       "source_location": "L155",
       "_origin": "ast",
       "id": "agents_skills_mdbook_references_theme_fa",
-      "community": 34,
-      "community_name": "theme.md",
+      "community": 239,
+      "community_name": "Handlebars helpers",
       "norm_label": "fa"
     },
     {
@@ -24001,7 +24100,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "scripts/contrast-audit.test.ts",
-      "source_location": "L6",
+      "source_location": "L7",
       "weight": 1.0,
       "_origin": "ast",
       "source": "scripts_contrast_audit_test",
@@ -24012,7 +24111,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "scripts/contrast-audit.test.ts",
-      "source_location": "L7",
+      "source_location": "L8",
       "weight": 1.0,
       "_origin": "ast",
       "source": "scripts_contrast_audit_test",
@@ -24033,8 +24132,43 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
+      "source_file": "scripts/contrast-audit.test.ts",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "scripts_contrast_audit_test",
+      "target": "scripts_contrast_audit_test_resolvebrowserexecutable",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "scripts/contrast-audit.test.ts",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "scripts_contrast_audit_test",
+      "target": "scripts_contrast_browser",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "scripts/contrast-audit.test.ts",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "scripts_contrast_audit_test",
+      "target": "scripts_contrast_browser_resolvebrowserexecutable",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
       "source_file": "scripts/contrast-browser.cjs",
-      "source_location": "L3",
+      "source_location": "L4",
       "weight": 1.0,
       "_origin": "ast",
       "source": "scripts_contrast_browser",
@@ -24045,13 +24179,24 @@
       "relation": "indirect_call",
       "confidence": "INFERRED",
       "source_file": "scripts/contrast-browser.cjs",
-      "source_location": "L89",
+      "source_location": "L101",
       "weight": 1.0,
       "_origin": "ast",
       "context": "collection",
       "source": "scripts_contrast_browser",
       "target": "scripts_contrast_browser_collectcontrast",
       "confidence_score": 0.5
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "scripts/contrast-browser.cjs",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "scripts_contrast_browser",
+      "target": "scripts_contrast_browser_fs",
+      "confidence_score": 1.0
     },
     {
       "relation": "contains",
@@ -24068,7 +24213,7 @@
       "relation": "indirect_call",
       "confidence": "INFERRED",
       "source_file": "scripts/contrast-browser.cjs",
-      "source_location": "L89",
+      "source_location": "L101",
       "weight": 1.0,
       "_origin": "ast",
       "context": "collection",
@@ -24080,7 +24225,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "scripts/contrast-browser.cjs",
-      "source_location": "L2",
+      "source_location": "L3",
       "weight": 1.0,
       "_origin": "ast",
       "source": "scripts_contrast_browser",
@@ -24088,10 +24233,22 @@
       "confidence_score": 1.0
     },
     {
+      "relation": "indirect_call",
+      "confidence": "INFERRED",
+      "source_file": "scripts/contrast-browser.cjs",
+      "source_location": "L101",
+      "weight": 1.0,
+      "_origin": "ast",
+      "context": "collection",
+      "source": "scripts_contrast_browser",
+      "target": "scripts_contrast_browser_resolvebrowserexecutable",
+      "confidence_score": 0.5
+    },
+    {
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "scripts/contrast-browser.cjs",
-      "source_location": "L4",
+      "source_location": "L5",
       "weight": 1.0,
       "_origin": "ast",
       "source": "scripts_contrast_browser",
@@ -24102,7 +24259,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "scripts/contrast-browser.cjs",
-      "source_location": "L6",
+      "source_location": "L7",
       "weight": 1.0,
       "_origin": "ast",
       "source": "scripts_contrast_browser",
@@ -24115,7 +24272,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "scripts/contrast-browser.cjs",
-      "source_location": "L44",
+      "source_location": "L54",
       "weight": 1.0,
       "_origin": "ast",
       "source": "scripts_contrast_browser_collectcontrast",
@@ -24127,7 +24284,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "scripts/contrast-browser.cjs",
-      "source_location": "L82",
+      "source_location": "L94",
       "weight": 1.0,
       "_origin": "ast",
       "source": "scripts_contrast_browser_collectcontrast",
@@ -24138,7 +24295,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "scripts/contrast-browser.cjs",
-      "source_location": "L54",
+      "source_location": "L65",
       "weight": 1.0,
       "_origin": "ast",
       "source": "scripts_contrast_browser_collectcontrast",
@@ -24150,7 +24307,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "scripts/contrast-browser.cjs",
-      "source_location": "L13",
+      "source_location": "L14",
       "weight": 1.0,
       "_origin": "ast",
       "source": "scripts_contrast_browser_parseevaluation",
@@ -24162,11 +24319,23 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "scripts/contrast-browser.cjs",
-      "source_location": "L58",
+      "source_location": "L70",
       "weight": 1.0,
       "_origin": "ast",
       "source": "scripts_contrast_browser_collectcontrast",
       "target": "scripts_contrast_browser_parseevaluation",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "scripts/contrast-browser.cjs",
+      "source_location": "L43",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "scripts_contrast_browser_collectcontrast",
+      "target": "scripts_contrast_browser_resolvebrowserexecutable",
       "confidence_score": 1.0
     },
     {
@@ -30931,7 +31100,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/pages/Tasks.tsx",
-      "source_location": "L433",
+      "source_location": "L437",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_tasks_tasks",
@@ -32072,7 +32241,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/features/projects/ProjectWorkspaceScreen.tsx",
-      "source_location": "L857",
+      "source_location": "L858",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_features_projects_projectworkspacescreen_projectworkspace",
@@ -32155,7 +32324,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/features/courses/CourseWorkspaceScreen.tsx",
-      "source_location": "L1001",
+      "source_location": "L1003",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_features_courses_courseworkspacescreen_courseworkspace",
@@ -32203,7 +32372,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/features/projects/ProjectWorkspaceScreen.tsx",
-      "source_location": "L803",
+      "source_location": "L804",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_features_projects_projectworkspacescreen_projectworkspace",
@@ -32405,7 +32574,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L208",
+      "source_location": "L207",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_prioritymatrix_prioritymatrix",
@@ -32453,7 +32622,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/pages/Tasks.tsx",
-      "source_location": "L92",
+      "source_location": "L96",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_tasks_taskcardbody",
@@ -32465,7 +32634,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/pages/Tasks.tsx",
-      "source_location": "L229",
+      "source_location": "L233",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_tasks_tasks",
@@ -32475,7 +32644,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/features/app-shell/AppShell.tsx",
-      "source_location": "L119",
+      "source_location": "L120",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_features_app_shell_appshell",
@@ -32486,7 +32655,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/features/app-shell/AppShell.tsx",
-      "source_location": "L128",
+      "source_location": "L129",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_features_app_shell_appshell",
@@ -32497,7 +32666,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/features/app-shell/AppShell.tsx",
-      "source_location": "L47",
+      "source_location": "L48",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_features_app_shell_appshell",
@@ -32508,7 +32677,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/features/app-shell/AppShell.tsx",
-      "source_location": "L22",
+      "source_location": "L23",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_features_app_shell_appshell",
@@ -32519,7 +32688,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/features/app-shell/AppShell.tsx",
-      "source_location": "L74",
+      "source_location": "L75",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_features_app_shell_appshell",
@@ -32723,6 +32892,30 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "src/features/app-shell/AppShell.tsx",
+      "source_location": "L18",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_features_app_shell_appshell",
+      "target": "src_features_tasks_taskscope",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/features/app-shell/AppShell.tsx",
+      "source_location": "L18",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_features_app_shell_appshell",
+      "target": "src_features_tasks_taskscope_istaskinroleworkload",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/features/app-shell/AppShell.tsx",
       "source_location": "L3",
       "weight": 1.0,
       "_origin": "ast",
@@ -32868,7 +33061,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/features/app-shell/AppShell.tsx",
-      "source_location": "L134",
+      "source_location": "L135",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_features_app_shell_appshell_layout",
@@ -32880,7 +33073,19 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/features/app-shell/AppShell.tsx",
-      "source_location": "L129",
+      "source_location": "L153",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_features_app_shell_appshell_layout",
+      "target": "src_features_tasks_taskscope_istaskinroleworkload"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "src/features/app-shell/AppShell.tsx",
+      "source_location": "L130",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_features_app_shell_appshell_layout",
@@ -32892,7 +33097,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/features/app-shell/AppShell.tsx",
-      "source_location": "L130",
+      "source_location": "L131",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_features_app_shell_appshell_layout",
@@ -33536,7 +33741,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "src/features/courses/CourseProjectAdministration.test.tsx",
-      "source_location": "L6",
+      "source_location": "L5",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_features_courses_courseprojectadministration_test",
@@ -33548,118 +33753,11 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "src/features/courses/CourseProjectAdministration.test.tsx",
-      "source_location": "L6",
+      "source_location": "L5",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_features_courses_courseprojectadministration_test",
       "target": "src_features_courses_courseprojectadministration_courseprojectadministration",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "src/features/courses/CourseProjectAdministration.test.tsx",
-      "source_location": "L4",
-      "weight": 1.0,
-      "_origin": "ast",
-      "source": "src_features_courses_courseprojectadministration_test",
-      "target": "src_features_courses_courseprojectadministration_test_rpc",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "src/features/courses/CourseProjectAdministration.test.tsx",
-      "source_location": "L7",
-      "weight": 1.0,
-      "_origin": "ast",
-      "source": "src_features_courses_courseprojectadministration_test",
-      "target": "src_features_courses_courseprojectroster",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "src/features/courses/CourseProjectAdministration.test.tsx",
-      "source_location": "L7",
-      "weight": 1.0,
-      "_origin": "ast",
-      "source": "src_features_courses_courseprojectadministration_test",
-      "target": "src_features_courses_courseprojectroster_createcourseprojectwithroster",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "src/features/courses/CourseProjectAdministration.test.tsx",
-      "source_location": "L7",
-      "weight": 1.0,
-      "_origin": "ast",
-      "source": "src_features_courses_courseprojectadministration_test",
-      "target": "src_features_courses_courseprojectroster_createindividualcourseprojects",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "src/features/courses/CourseProjectAdministration.test.tsx",
-      "source_location": "L7",
-      "weight": 1.0,
-      "_origin": "ast",
-      "source": "src_features_courses_courseprojectadministration_test",
-      "target": "src_features_courses_courseprojectroster_persistcourseprojectroster",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "src/features/courses/CourseProjectAdministration.test.tsx",
-      "source_location": "L8",
-      "weight": 1.0,
-      "_origin": "ast",
-      "source": "src_features_courses_courseprojectadministration_test",
-      "target": "src_features_courses_courseworkspacetypes",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "src/features/courses/CourseProjectAdministration.test.tsx",
-      "source_location": "L8",
-      "weight": 1.0,
-      "_origin": "ast",
-      "source": "src_features_courses_courseprojectadministration_test",
-      "target": "src_features_courses_courseworkspacetypes_courseproject",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "src/features/courses/CourseProjectAdministration.test.tsx",
-      "source_location": "L8",
-      "weight": 1.0,
-      "_origin": "ast",
-      "source": "src_features_courses_courseprojectadministration_test",
-      "target": "src_features_courses_courseworkspacetypes_enrollment",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "src/features/courses/CourseProjectAdministration.test.tsx",
-      "source_location": "L8",
-      "weight": 1.0,
-      "_origin": "ast",
-      "source": "src_features_courses_courseprojectadministration_test",
-      "target": "src_features_courses_courseworkspacetypes_projectmembersummary",
       "confidence_score": 1.0
     },
     {
@@ -34176,7 +34274,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/features/courses/CourseWorkspaceScreen.tsx",
-      "source_location": "L784",
+      "source_location": "L786",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_features_courses_courseworkspacescreen_courseworkspace",
@@ -34188,7 +34286,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/features/courses/CourseWorkspaceScreen.tsx",
-      "source_location": "L789",
+      "source_location": "L791",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_features_courses_courseworkspacescreen_courseworkspace",
@@ -36492,7 +36590,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/features/projects/ProjectWorkspaceScreen.tsx",
-      "source_location": "L721",
+      "source_location": "L720",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_features_projects_projectworkspacescreen_projectworkspace",
@@ -37586,7 +37684,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/pages/Tasks.tsx",
-      "source_location": "L444",
+      "source_location": "L448",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_tasks_tasks",
@@ -37832,7 +37930,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/hooks/useTasks.ts",
-      "source_location": "L258",
+      "source_location": "L254",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_hooks_usetasks_usetasks",
@@ -37916,7 +38014,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/pages/Tasks.tsx",
-      "source_location": "L235",
+      "source_location": "L239",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_tasks_tasks",
@@ -37964,7 +38062,7 @@
       "confidence": "INFERRED",
       "confidence_score": 0.8,
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L195",
+      "source_location": "L194",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_prioritymatrix_prioritymatrix",
@@ -38114,7 +38212,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L110",
+      "source_location": "L109",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_prioritymatrix_taskcard",
@@ -38139,7 +38237,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/pages/Tasks.tsx",
-      "source_location": "L165",
+      "source_location": "L169",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_tasks_tasks",
@@ -38296,20 +38394,8 @@
       "relation": "imports_from",
       "context": "import",
       "confidence": "EXTRACTED",
-      "source_file": "src/hooks/useTasks.ts",
-      "source_location": "L7",
-      "weight": 1.0,
-      "_origin": "ast",
-      "source": "src_hooks_usetasks",
-      "target": "src_features_tasks_taskscope",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L22",
+      "source_location": "L21",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_prioritymatrix",
@@ -38393,7 +38479,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/Tasks.tsx",
-      "source_location": "L92",
+      "source_location": "L96",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_tasks_taskcardbody",
@@ -38404,32 +38490,8 @@
       "relation": "imports",
       "context": "import",
       "confidence": "EXTRACTED",
-      "source_file": "src/hooks/useTasks.ts",
-      "source_location": "L7",
-      "weight": 1.0,
-      "_origin": "ast",
-      "source": "src_hooks_usetasks",
-      "target": "src_features_tasks_taskscope_istaskinroleworkload",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "calls",
-      "context": "call",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "src/hooks/useTasks.ts",
-      "source_location": "L112",
-      "weight": 1.0,
-      "_origin": "ast",
-      "source": "src_hooks_usetasks_usetasks",
-      "target": "src_features_tasks_taskscope_istaskinroleworkload"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L22",
+      "source_location": "L21",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_prioritymatrix",
@@ -38442,7 +38504,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L195",
+      "source_location": "L194",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_prioritymatrix_prioritymatrix",
@@ -38466,7 +38528,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/pages/Tasks.tsx",
-      "source_location": "L192",
+      "source_location": "L196",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_tasks_tasks",
@@ -38810,7 +38872,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/hooks/useTasks.ts",
-      "source_location": "L83",
+      "source_location": "L82",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_hooks_usetasks_usetasks",
@@ -39002,7 +39064,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L190",
+      "source_location": "L189",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_prioritymatrix_prioritymatrix",
@@ -39122,7 +39184,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/pages/Tasks.tsx",
-      "source_location": "L144",
+      "source_location": "L148",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_tasks_tasks",
@@ -39180,7 +39242,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/pages/Tasks.tsx",
-      "source_location": "L163",
+      "source_location": "L167",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_tasks_tasks",
@@ -39895,7 +39957,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/hooks/useTasks.ts",
-      "source_location": "L168",
+      "source_location": "L164",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_hooks_usetasks_usetasks",
@@ -39988,7 +40050,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/hooks/useTasks.ts",
-      "source_location": "L67",
+      "source_location": "L66",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_hooks_usetasks",
@@ -39999,7 +40061,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/hooks/useTasks.ts",
-      "source_location": "L12",
+      "source_location": "L11",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_hooks_usetasks",
@@ -40010,7 +40072,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/hooks/useTasks.ts",
-      "source_location": "L43",
+      "source_location": "L42",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_hooks_usetasks",
@@ -40021,7 +40083,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/hooks/useTasks.ts",
-      "source_location": "L10",
+      "source_location": "L9",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_hooks_usetasks",
@@ -40032,7 +40094,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/hooks/useTasks.ts",
-      "source_location": "L33",
+      "source_location": "L32",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_hooks_usetasks",
@@ -40043,7 +40105,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/hooks/useTasks.ts",
-      "source_location": "L9",
+      "source_location": "L8",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_hooks_usetasks",
@@ -40054,7 +40116,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/hooks/useTasks.ts",
-      "source_location": "L55",
+      "source_location": "L54",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_hooks_usetasks",
@@ -40065,7 +40127,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/hooks/useTasks.ts",
-      "source_location": "L82",
+      "source_location": "L81",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_hooks_usetasks",
@@ -40269,7 +40331,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/hooks/useTasks.ts",
-      "source_location": "L178",
+      "source_location": "L174",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_hooks_usetasks_usetasks",
@@ -40282,7 +40344,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/hooks/useTasks.ts",
-      "source_location": "L121",
+      "source_location": "L117",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_hooks_usetasks_usetasks",
@@ -40294,7 +40356,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/hooks/useTasks.ts",
-      "source_location": "L124",
+      "source_location": "L120",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_hooks_usetasks_usetasks",
@@ -40342,7 +40404,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L189",
+      "source_location": "L188",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_prioritymatrix_prioritymatrix",
@@ -40390,7 +40452,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/pages/Tasks.tsx",
-      "source_location": "L142",
+      "source_location": "L146",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_tasks_tasks",
@@ -41876,18 +41938,6 @@
       "relation": "imports_from",
       "context": "import",
       "confidence": "EXTRACTED",
-      "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L21",
-      "weight": 1.0,
-      "_origin": "ast",
-      "source": "src_pages_prioritymatrix",
-      "target": "src_lib_taskdragpermission",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
       "source_file": "src/pages/Tasks.tsx",
       "source_location": "L30",
       "weight": 1.0,
@@ -41895,30 +41945,6 @@
       "source": "src_pages_tasks",
       "target": "src_lib_taskdragpermission",
       "confidence_score": 1.0
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L21",
-      "weight": 1.0,
-      "_origin": "ast",
-      "source": "src_pages_prioritymatrix",
-      "target": "src_lib_taskdragpermission_candragtask",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "calls",
-      "context": "call",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L227",
-      "weight": 1.0,
-      "_origin": "ast",
-      "source": "src_pages_prioritymatrix_prioritymatrix",
-      "target": "src_lib_taskdragpermission_candragtask"
     },
     {
       "relation": "imports",
@@ -41938,7 +41964,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/pages/Tasks.tsx",
-      "source_location": "L422",
+      "source_location": "L426",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_tasks_tasks",
@@ -42908,7 +42934,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L81",
+      "source_location": "L80",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_prioritymatrix",
@@ -42919,7 +42945,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L75",
+      "source_location": "L74",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_prioritymatrix",
@@ -42930,7 +42956,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L92",
+      "source_location": "L91",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_prioritymatrix",
@@ -42941,7 +42967,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L188",
+      "source_location": "L187",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_prioritymatrix",
@@ -42952,7 +42978,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L151",
+      "source_location": "L150",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_prioritymatrix",
@@ -42963,7 +42989,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L26",
+      "source_location": "L25",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_prioritymatrix",
@@ -42974,7 +43000,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L36",
+      "source_location": "L35",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_prioritymatrix",
@@ -42985,7 +43011,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L24",
+      "source_location": "L23",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_prioritymatrix",
@@ -42996,7 +43022,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L133",
+      "source_location": "L132",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_prioritymatrix",
@@ -43007,7 +43033,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L105",
+      "source_location": "L104",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_prioritymatrix",
@@ -43019,7 +43045,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L82",
+      "source_location": "L81",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_prioritymatrix_classifytask",
@@ -43031,7 +43057,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L106",
+      "source_location": "L105",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_prioritymatrix_taskcard",
@@ -43043,7 +43069,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/PriorityMatrix.tsx",
-      "source_location": "L216",
+      "source_location": "L215",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_prioritymatrix_prioritymatrix",
@@ -43620,7 +43646,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/Tasks.test.tsx",
-      "source_location": "L25",
+      "source_location": "L26",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_tasks_test",
@@ -43632,7 +43658,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/Tasks.test.tsx",
-      "source_location": "L25",
+      "source_location": "L26",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_tasks_test",
@@ -43654,7 +43680,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/Tasks.test.tsx",
-      "source_location": "L31",
+      "source_location": "L36",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_tasks_test",
@@ -43687,7 +43713,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/Tasks.tsx",
-      "source_location": "L115",
+      "source_location": "L119",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_tasks",
@@ -43698,7 +43724,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/Tasks.tsx",
-      "source_location": "L106",
+      "source_location": "L110",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_tasks",
@@ -43709,7 +43735,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/Tasks.tsx",
-      "source_location": "L130",
+      "source_location": "L134",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_tasks",
@@ -43742,7 +43768,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/Tasks.tsx",
-      "source_location": "L141",
+      "source_location": "L145",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_tasks",
@@ -47631,6 +47657,50 @@
       "_origin": "ast",
       "source": "supabase_migrations_20260920_003_project_announcements_touch_project_announcement_updated_at",
       "target": "public_touch_project_announcement_updated_at",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "supabase/migrations/20260923100424_notify_course_announcements.sql",
+      "source_location": "L27",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "supabase_migrations_20260923100424_notify_course_announcements",
+      "target": "supabase_migrations_20260923100424_notify_course_announcements_notify_course_announcement",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "supabase/migrations/20260923100424_notify_course_announcements.sql",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "supabase_migrations_20260923100424_notify_course_announcements",
+      "target": "supabase_migrations_20260923100424_notify_course_announcements_public_notify_course_announcement",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "reads_from",
+      "confidence": "EXTRACTED",
+      "source_file": "supabase/migrations/20260923100424_notify_course_announcements.sql",
+      "source_location": "L15",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "supabase_migrations_20260923100424_notify_course_announcements_public_notify_course_announcement",
+      "target": "supabase_migrations_20260923100424_notify_course_announcements_sql_public_enrollments",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "triggers",
+      "confidence": "EXTRACTED",
+      "source_file": "supabase/migrations/20260923100424_notify_course_announcements.sql",
+      "source_location": "L27",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "supabase_migrations_20260923100424_notify_course_announcements_notify_course_announcement",
+      "target": "public_notify_course_announcement",
       "confidence_score": 1.0
     },
     {
@@ -55081,5 +55151,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "88df06181ae2513aa15ceb9e05582a8aba923d91"
+  "built_at_commit": "e1f300c57e1256a1538cfe6263aafbfb423ca7d5"
 }

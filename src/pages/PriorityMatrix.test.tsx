@@ -52,10 +52,11 @@ it('waits for tasks to load before focusing a direct link', async () => {
 it.each([
   ['task board', <MemoryRouter><Tasks /></MemoryRouter>],
   ['priority matrix', <MemoryRouter><PriorityMatrix /></MemoryRouter>],
-])('shows assignees only on course-linked project cards in the %s', (_surface, tree) => {
+])('shows project-task assignees when another member owns the work in the %s', (_surface, tree) => {
   mock.tasks = [
     task('course-project-task', { project_id: 'course-project', projectSectionId: 'section-1', assigned_to: 'demo', assigneeName: 'Alex Student' }),
     task('personal-project-task', { project_id: 'personal-project', projectSectionId: null, assigned_to: 'demo', assigneeName: 'Hidden Student' }),
+    task('delegated-project-task', { project_id: 'personal-project', projectSectionId: null, assigned_to: 'member-1', assigneeName: 'Student Member' }),
   ]
   mock.loading = false
 
@@ -63,6 +64,7 @@ it.each([
 
   expect(screen.getByText('Assigned to Alex Student')).toBeTruthy()
   expect(screen.queryByText('Assigned to Hidden Student')).toBeNull()
+  expect(screen.getByText('Assigned to Student Member')).toBeTruthy()
 })
 
 it('shows the class recipient on a view-only course assignment card', () => {

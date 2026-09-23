@@ -18,7 +18,6 @@ import { taskContextLabel } from '../features/academic/taskContext'
 import { Skeleton } from '../components/Skeleton'
 import { TaskAssigneeDetail } from '../features/tasks/TaskAssigneeDetail'
 import { taskWorkspaceHref } from '../features/tasks/taskNavigation'
-import { canDragTask } from '../lib/taskDragPermission'
 import { isTaskInRoleWorkload } from '../features/tasks/taskScope'
 
 type QuadrantKey = 'q1' | 'q2' | 'q3' | 'q4'
@@ -224,7 +223,7 @@ export default function PriorityMatrix() {
         project_id: t.project_id,
         projectSectionId: t.projectSectionId,
         assigneeName: t.assigneeName,
-        showOnPersonalProject: !canDragTask(t, user?.id),
+        showOnPersonalProject: t.assigned_to !== user?.id,
       })
     }
     return map
