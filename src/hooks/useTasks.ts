@@ -27,6 +27,7 @@ export type Task = {
   submissionStatus?: SubmissionState | null
   assigneeName?: string | null
   projectSectionId?: string | null
+  projectCreatedBy?: string | null
 }
 
 type TasksState = {
@@ -108,17 +109,18 @@ export default function useTasks(projectId?: string): TasksState {
 
       const rows = (data || []) as Task[]
       const projectIds = [...new Set(rows.map(task => task.project_id).filter((id): id is string => Boolean(id)))]
-      const projectSections = new Map<string, string | null>()
+      const projectDetails = new Map<string, { sectionId: string | null; createdBy: string }>()
       if (projectIds.length > 0) {
-        const result = await supabase.from('projects').select('id,section_id').in('id', projectIds)
+        const result = await supabase.from('projects').select('id,section_id,created_by').in('id', projectIds)
         if (result.error) throw result.error
-        for (const project of result.data ?? []) projectSections.set(project.id, project.section_id)
+        for (const project of result.data ?? []) projectDetails.set(project.id, { sectionId: project.section_id, createdBy: project.created_by })
       }
       const profilesById = await getProfiles(rows.map(task => task.assigned_to))
       const enrichedRows = rows.map(task => ({
         ...task,
         assigneeName: task.assigned_to ? profileName(profilesById.get(task.assigned_to), 'Unknown assignee') : null,
-        projectSectionId: task.project_id ? projectSections.get(task.project_id) ?? null : null,
+        projectSectionId: task.project_id ? projectDetails.get(task.project_id)?.sectionId ?? null : null,
+        projectCreatedBy: task.project_id ? projectDetails.get(task.project_id)?.createdBy ?? null : null,
       }))
       const ownSubmissions: Record<string, SubmissionState> = {}
       if (role === 'student') {

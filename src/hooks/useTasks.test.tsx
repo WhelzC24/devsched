@@ -13,7 +13,7 @@ const mock = vi.hoisted(() => ({
   releaseTasks: () => {},
   created: false,
   taskRows: [] as Array<Record<string, unknown>>,
-  projectRows: [] as Array<{ id: string; section_id: string | null }>,
+  projectRows: [] as Array<{ id: string; section_id: string | null; created_by: string }>,
   profileRows: [] as Array<{ id: string; full_name: string | null; email: string | null; role: string }>,
 }))
 vi.mock('./useAuth', () => ({ default: () => ({ user: mock.user, loading: false }) }))
@@ -96,7 +96,7 @@ it('keeps all RLS-visible instructor tasks for calendar and progress consumers',
     { id: 'course-task', status: 'todo', section_id: 'section-1', project_id: null, assigned_to: null, created_by: 'viewer' },
     { id: 'project-task', status: 'todo', section_id: null, project_id: 'project-1', assigned_to: 'student-1', created_by: 'student-1' },
   ]
-  mock.projectRows = [{ id: 'project-1', section_id: 'section-1' }]
+  mock.projectRows = [{ id: 'project-1', section_id: 'section-1', created_by: 'student-1' }]
 
   const { result } = renderHook(() => useTasks())
   await waitFor(() => expect(result.current.loading).toBe(false))
@@ -115,7 +115,7 @@ it('keeps all RLS-visible student tasks for shared consumers', async () => {
     { id: 'assigned-project', status: 'todo', section_id: null, project_id: 'project-1', assigned_to: 'viewer', created_by: 'leader' },
     { id: 'foreign-project', status: 'todo', section_id: null, project_id: 'project-1', assigned_to: 'student-1', created_by: 'leader' },
   ]
-  mock.projectRows = [{ id: 'project-1', section_id: 'section-1' }]
+  mock.projectRows = [{ id: 'project-1', section_id: 'section-1', created_by: 'leader' }]
 
   const { result } = renderHook(() => useTasks())
   await waitFor(() => expect(result.current.loading).toBe(false))
@@ -131,8 +131,8 @@ it('adds assignee presentation data and distinguishes personal projects', async 
     { id: 'personal-project-task', status: 'todo', section_id: null, project_id: 'personal-project', assigned_to: 'a', created_by: 'student-2' },
   ]
   mock.projectRows = [
-    { id: 'course-project', section_id: 'section-1' },
-    { id: 'personal-project', section_id: null },
+    { id: 'course-project', section_id: 'section-1', created_by: 'teacher' },
+    { id: 'personal-project', section_id: null, created_by: 'a' },
   ]
   mock.profileRows = [{ id: 'a', full_name: 'Alex Student', email: 'alex@example.com', role: 'student' }]
 
@@ -142,9 +142,11 @@ it('adds assignee presentation data and distinguishes personal projects', async 
   expect(result.current.tasks.find(task => task.id === 'course-task')).toMatchObject({
     assigneeName: 'Alex Student',
     projectSectionId: 'section-1',
+    projectCreatedBy: 'teacher',
   })
   expect(result.current.tasks.find(task => task.id === 'personal-project-task')).toMatchObject({
     assigneeName: 'Alex Student',
     projectSectionId: null,
+    projectCreatedBy: 'a',
   })
 })

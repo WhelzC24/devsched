@@ -58,7 +58,7 @@ const PRIORITY_PILL_COLOR: Record<string, 'error' | 'warning' | 'success'> = {
 const clamp2: React.CSSProperties = { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }
 
 /** Task card body — shared between the in-column card and its `DragOverlay` clone. */
-function TaskCardBody({ task, editable = true }: { task: Task; editable?: boolean }) {
+function TaskCardBody({ task, editable = true, currentUserId }: { task: Task; editable?: boolean; currentUserId?: string }) {
   return (
     <>
       <h4 className="fw-semibold mb-2" style={{ ...clamp2, fontSize: '0.75rem', color: 'var(--color-deep-50)', lineHeight: 1.375 }}>{task.title}</h4>
@@ -97,7 +97,7 @@ function TaskCardBody({ task, editable = true }: { task: Task; editable?: boolea
         projectSectionId={task.projectSectionId}
         taskSectionId={task.section_id}
         assigneeName={task.assigneeName}
-        showOnPersonalProject={!editable}
+        showOnPersonalProject={!editable || task.projectCreatedBy !== currentUserId}
       />
     </>
   )
@@ -440,7 +440,7 @@ export default function Tasks() {
                                   {...listeners}
                                   title={!editable ? 'Only the task creator or assignee can move this task.' : undefined}
                                 >
-                                  <TaskCardBody task={task} editable={editable} />
+                                  <TaskCardBody task={task} editable={editable} currentUserId={user?.id} />
                                   {canManagePersonalTask(task, user?.id) && (
                                     <div className="d-flex justify-content-end mt-3 pt-2 border-top" style={{ borderColor: 'var(--color-border-cream)' }}>
                                       <button
@@ -477,7 +477,7 @@ export default function Tasks() {
         <DragOverlay>
           {activeTask ? (
             <Card noPadding className={`p-3 shadow-lg ${statusEdgeClass(activeTask.due_date, activeTask.status)}`} style={{ cursor: 'grabbing' }}>
-              <TaskCardBody task={activeTask} />
+              <TaskCardBody task={activeTask} currentUserId={user?.id} />
             </Card>
           ) : null}
         </DragOverlay>

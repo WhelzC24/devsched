@@ -719,6 +719,8 @@ export default function ProjectWorkspace() {
                 if (!task) return null
                 const draggable = canMoveProjectTask(task, user?.id, capabilities)
                 const editable = canEditProjectTask(task, user?.id, capabilities)
+                const assignedToCurrentUser = task.assigned_to === user?.id
+                const accessLabel = assignedToCurrentUser ? 'Your task' : editable ? 'Manage' : 'View only'
                 return (
                   <div style={{ minWidth: 0 }}>
                     <div className="d-flex align-items-start justify-content-between gap-1">
@@ -734,7 +736,7 @@ export default function ProjectWorkspace() {
                         assigneeName={task.profiles?.full_name || task.profiles?.email}
                         showOnPersonalProject
                       />
-                      <Pill size="sm" color={draggable ? 'success' : 'neutral'}>{draggable ? 'Your task' : 'View only'}</Pill>
+                      <Pill size="sm" color={assignedToCurrentUser ? 'success' : 'neutral'}>{accessLabel}</Pill>
                       {editable && <button type="button" className="btn btn-sm btn-outline-secondary" aria-label={`Edit task: ${task.title}`} onClick={() => setEditingTask(task)}>Edit</button>}
                     </div>
                   </div>
