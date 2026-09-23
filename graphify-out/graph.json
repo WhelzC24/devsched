@@ -661,8 +661,8 @@
       "source_location": "L30",
       "_origin": "ast",
       "id": "package_dependencies_bootstrap",
-      "community": 275,
-      "community_name": "bootstrap",
+      "community": 20,
+      "community_name": "dependencies",
       "norm_label": "bootstrap"
     },
     {
@@ -672,8 +672,8 @@
       "source_location": "L30",
       "_origin": "ast",
       "id": "bootstrap",
-      "community": 275,
-      "community_name": "bootstrap",
+      "community": 20,
+      "community_name": "dependencies",
       "norm_label": "bootstrap"
     },
     {
@@ -705,8 +705,8 @@
       "source_location": "L32",
       "_origin": "ast",
       "id": "package_dependencies_framer_motion",
-      "community": 20,
-      "community_name": "dependencies",
+      "community": 275,
+      "community_name": "framer-motion",
       "norm_label": "framer-motion"
     },
     {
@@ -716,8 +716,8 @@
       "source_location": "L32",
       "_origin": "ast",
       "id": "framer_motion",
-      "community": 20,
-      "community_name": "dependencies",
+      "community": 275,
+      "community_name": "framer-motion",
       "norm_label": "framer-motion"
     },
     {
@@ -1670,7 +1670,7 @@
       "label": "collectContrast()",
       "file_type": "code",
       "source_file": "scripts/contrast-browser.cjs",
-      "source_location": "L27",
+      "source_location": "L32",
       "_origin": "ast",
       "id": "scripts_contrast_browser_collectcontrast",
       "community": 138,
@@ -24179,7 +24179,7 @@
       "relation": "indirect_call",
       "confidence": "INFERRED",
       "source_file": "scripts/contrast-browser.cjs",
-      "source_location": "L101",
+      "source_location": "L106",
       "weight": 1.0,
       "_origin": "ast",
       "context": "collection",
@@ -24213,7 +24213,7 @@
       "relation": "indirect_call",
       "confidence": "INFERRED",
       "source_file": "scripts/contrast-browser.cjs",
-      "source_location": "L101",
+      "source_location": "L106",
       "weight": 1.0,
       "_origin": "ast",
       "context": "collection",
@@ -24236,7 +24236,7 @@
       "relation": "indirect_call",
       "confidence": "INFERRED",
       "source_file": "scripts/contrast-browser.cjs",
-      "source_location": "L101",
+      "source_location": "L106",
       "weight": 1.0,
       "_origin": "ast",
       "context": "collection",
@@ -24272,7 +24272,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "scripts/contrast-browser.cjs",
-      "source_location": "L54",
+      "source_location": "L59",
       "weight": 1.0,
       "_origin": "ast",
       "source": "scripts_contrast_browser_collectcontrast",
@@ -24284,7 +24284,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "scripts/contrast-browser.cjs",
-      "source_location": "L94",
+      "source_location": "L99",
       "weight": 1.0,
       "_origin": "ast",
       "source": "scripts_contrast_browser_collectcontrast",
@@ -24295,7 +24295,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "scripts/contrast-browser.cjs",
-      "source_location": "L65",
+      "source_location": "L70",
       "weight": 1.0,
       "_origin": "ast",
       "source": "scripts_contrast_browser_collectcontrast",
@@ -24319,7 +24319,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "scripts/contrast-browser.cjs",
-      "source_location": "L70",
+      "source_location": "L75",
       "weight": 1.0,
       "_origin": "ast",
       "source": "scripts_contrast_browser_collectcontrast",
@@ -24331,7 +24331,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "scripts/contrast-browser.cjs",
-      "source_location": "L43",
+      "source_location": "L48",
       "weight": 1.0,
       "_origin": "ast",
       "source": "scripts_contrast_browser_collectcontrast",
@@ -55151,5 +55151,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "e1f300c57e1256a1538cfe6263aafbfb423ca7d5"
+  "built_at_commit": "9c9a8d30e94f55fd609d07a0850549c4741ebb11"
 }

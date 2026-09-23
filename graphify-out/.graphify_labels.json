@@ -274,7 +274,7 @@
   "272": ".showModal",
   "273": "public.project_activity",
   "274": "project_authority.sql",
-  "275": "bootstrap",
+  "275": "framer-motion",
   "276": "20260923100033_ensure_notification_reads_realtime.sql",
   "277": "20260923101353_harden_project_announcement_events.sql"
 }

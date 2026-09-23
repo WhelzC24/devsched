@@ -20,8 +20,13 @@ function resolveBrowserExecutable(env = process.env, exists = fs.existsSync) {
   if (env.CHROME_PATH) return env.CHROME_PATH
   if (env.HELIUM_PATH) return env.HELIUM_PATH
 
-  const heliumPath = env.LOCALAPPDATA && path.join(env.LOCALAPPDATA, 'imput', 'Helium', 'Application', 'chrome.exe')
-  return heliumPath && exists(heliumPath) ? heliumPath : undefined
+  const candidates = []
+  if (env.LOCALAPPDATA) {
+    candidates.push(
+      path.win32.join(env.LOCALAPPDATA, 'imput', 'Helium', 'Application', 'chrome.exe')
+    )
+  }
+  return candidates.find(exists)
 }
 
 async function collectContrast(css, probes) {

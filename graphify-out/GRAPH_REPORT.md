@@ -1,7 +1,7 @@
 # Graph Report - devsched  (2026-09-23)
 
 ## Corpus Check
-- 353 files · ~193,036 words
+- 353 files · ~193,035 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -10,7 +10,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e1f300c5`
+- Built from commit: `9c9a8d30`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -219,7 +219,7 @@
 - public.notification_settings
 - test-project-authority.mjs
 - public.project_activity
-- bootstrap
+- framer-motion
 
 ## God Nodes (most connected - your core abstractions)
 1. `useAuth()` - 46 edges
@@ -332,7 +332,7 @@ Nodes (24): For /graphify add and --watch, For /graphify query, For the commit h
 
 ### Community 20 - "dependencies"
 Cohesion: 0.13
-Nodes (15): date-fns, @dnd-kit/core, @fontsource/archivo, @fontsource/ibm-plex-sans, framer-motion, dependencies, date-fns, @dnd-kit/core (+7 more)
+Nodes (15): bootstrap, date-fns, @dnd-kit/core, @fontsource/archivo, @fontsource/ibm-plex-sans, dependencies, bootstrap, date-fns (+7 more)
 
 ### Community 21 - "Markdown"
 Cohesion: 0.20
