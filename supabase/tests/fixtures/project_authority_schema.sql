@@ -96,6 +96,21 @@ returns boolean language sql stable security definer set search_path = public as
   )
 $$;
 
+create function private.is_enrolled_in_section(section_uuid uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.enrollments
+    where section_id = section_uuid and student_id = (select auth.uid())
+  )
+$$;
+
+create function private.set_course_section_class_code()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  return new;
+end
+$$;
+
 create function private.can_manage_project(project_uuid uuid)
 returns boolean language sql stable security definer set search_path = public as $$
   select exists (
