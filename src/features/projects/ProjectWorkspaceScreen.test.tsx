@@ -9,21 +9,35 @@ const mock = vi.hoisted(() => ({
   rows: {} as Record<string, unknown[]>,
   profiles: new Map<string, Record<string, unknown>>(),
   inserts: [] as Array<{ table: string; value: unknown }>,
+  updates: [] as Array<{ table: string; value: unknown }>,
+  updateOptions: [] as Array<{ table: string; options: unknown }>,
+  updateCount: 1,
+  toastError: vi.fn(),
 }))
 
 vi.mock('../../hooks/useAuth', () => ({ default: () => ({ user: mock.user }) }))
 vi.mock('../../hooks/useRealtimeRefresh', () => ({ useRealtimeRefresh: () => undefined }))
 vi.mock('../../lib/profilePii', () => ({ getProfiles: async () => mock.profiles }))
-vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
+vi.mock('sonner', () => ({ toast: { error: mock.toastError, success: vi.fn() } }))
 vi.mock('../../components/ProjectBoard', () => ({ default: (props: {
   tasks: Array<{ id: string; title: string }>
   canDragTask: (task: { id: string; title: string; created_by: string | null; assigned_to: string | null }) => boolean
+  onStatusChange: (taskId: string, status: string) => void
   renderTaskDetails: (task: { id: string; title: string }) => React.ReactNode
-}) => <div data-testid="project-board">{props.tasks.map(task => <div key={task.id} data-testid={`board-${task.id}`} data-draggable={String(props.canDragTask(task as never))}>{props.renderTaskDetails(task)}</div>)}</div> }))
+}) => <div data-testid="project-board">
+  {props.tasks.map(task => <div key={task.id} data-testid={`board-${task.id}`} data-draggable={String(props.canDragTask(task as never))}>{props.renderTaskDetails(task)}</div>)}
+  <button onClick={() => props.onStatusChange(props.tasks[0]!.id, 'in_progress')}>Move first task to doing</button>
+</div> }))
 vi.mock('../../lib/supabase', () => ({ supabase: { rpc: vi.fn(async () => ({ error: null })), from: (table: string) => {
   const builder = {
     select: () => builder, eq: () => builder, order: () => builder, limit: () => builder,
-    insert: async (value: unknown) => { mock.inserts.push({ table, value }); return { error: null } }, update: () => builder, delete: () => builder,
+    insert: async (value: unknown) => { mock.inserts.push({ table, value }); return { error: null } },
+    update: (value: unknown, options?: unknown) => {
+      mock.updates.push({ table, value })
+      mock.updateOptions.push({ table, options })
+      return { eq: () => ({ error: null, count: mock.updateCount }) }
+    },
+    delete: () => builder,
     single: async () => table === 'projects' ? { data: mock.project, error: null } : { data: { id: 'changed' }, error: null },
     then: (resolve: (value: unknown) => void) => resolve({ data: mock.rows[table] ?? [], error: null }),
   }
@@ -31,6 +45,9 @@ vi.mock('../../lib/supabase', () => ({ supabase: { rpc: vi.fn(async () => ({ err
 } } }))
 
 import ProjectWorkspace from './ProjectWorkspaceScreen'
+
+HTMLDialogElement.prototype.showModal = function () { this.open = true }
+HTMLDialogElement.prototype.close = function () { this.open = false }
 
 function profile(id: string, name: string, role: string) {
   return { id, full_name: name, email: `${id}@example.com`, role, avatar_url: null }
@@ -41,7 +58,11 @@ function renderWorkspace() {
 }
 
 beforeEach(() => {
+  vi.clearAllMocks()
   mock.inserts = []
+  mock.updates = []
+  mock.updateOptions = []
+  mock.updateCount = 1
   mock.user = { id: 'teacher', role: 'instructor' }
   mock.project = {
     id: 'project-1', name: 'Capstone', description: null, status: 'active', due_date: null, archived_at: null,
@@ -140,4 +161,35 @@ it('limits an individual owner assignee choices to the owner and hides transfer'
   fireEvent.click(await screen.findByRole('button', { name: 'Add Task' }))
   expect(within(screen.getByLabelText('Assignee')).getAllByRole('option').map(option => option.textContent)).toEqual(['Unassigned', 'Student Leader'])
   expect(screen.queryByRole('button', { name: 'Request Transfer' })).toBeNull()
+})
+
+it('persists permitted task moves and edits without requiring an RLS-protected representation', async () => {
+  mock.user = { id: 'leader', role: 'student' }
+  renderWorkspace()
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Move first task to doing' }))
+  await waitFor(() => expect(mock.updates).toContainEqual({ table: 'tasks', value: { status: 'in_progress' } }))
+  await new Promise(resolve => setTimeout(resolve, 25))
+  expect(mock.toastError).not.toHaveBeenCalled()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Edit task: Leader task' }))
+  fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Renamed leader task' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save task' }))
+  await waitFor(() => expect(mock.updates).toContainEqual({ table: 'tasks', value: expect.objectContaining({ title: 'Renamed leader task' }) }))
+  await new Promise(resolve => setTimeout(resolve, 25))
+  expect(mock.toastError).not.toHaveBeenCalled()
+})
+
+it('keeps a task editor open when RLS filters its update to zero rows', async () => {
+  mock.user = { id: 'leader', role: 'student' }
+  mock.updateCount = 0
+  renderWorkspace()
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit task: Leader task' }))
+  fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Renamed leader task' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save task' }))
+
+  expect(await screen.findByText('This task can no longer be edited.')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Save task' })).toBeTruthy()
+  expect(mock.updateOptions).toContainEqual({ table: 'tasks', options: { count: 'exact' } })
 })

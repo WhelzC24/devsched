@@ -1,0 +1,54 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
+
+const mock = vi.hoisted(() => ({
+  insertProject: vi.fn(() => ({ error: null })),
+  projectSelect: vi.fn(() => ({ order: async () => ({ data: [] }) })),
+  enrollmentSelect: vi.fn(() => ({ eq: async () => ({ data: [] }) })),
+  user: { id: 'student-1', role: 'student' },
+}))
+
+vi.mock('../hooks/useAuth', () => ({ default: () => ({ user: mock.user }) }))
+vi.mock('../hooks/useRealtimeRefresh', () => ({ useRealtimeRefresh: () => undefined }))
+vi.mock('../features/projects/useProjectHealthClock', () => ({ useProjectHealthClock: () => new Date('2026-09-28') }))
+vi.mock('../lib/profilePii', () => ({ getProfiles: async () => new Map() }))
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
+vi.mock('../lib/supabase', () => ({
+  supabase: {
+    from: (table: string) => {
+      if (table === 'projects') return { insert: mock.insertProject, select: mock.projectSelect }
+      if (table === 'enrollments') return { select: mock.enrollmentSelect }
+      throw new Error(`Unexpected table: ${table}`)
+    },
+  },
+}))
+
+import Projects from './Projects'
+
+HTMLDialogElement.prototype.showModal = function () { this.open = true }
+HTMLDialogElement.prototype.close = function () { this.open = false }
+
+afterEach(() => {
+  cleanup()
+  vi.clearAllMocks()
+  mock.user = { id: 'student-1', role: 'student' }
+})
+
+it('creates a personal project without requesting an RLS-protected return representation', async () => {
+  render(<MemoryRouter><Projects /></MemoryRouter>)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'New Project' }))
+  fireEvent.change(screen.getByPlaceholderText('e.g. Thesis Project'), { target: { value: 'My personal project' } })
+  fireEvent.change(screen.getAllByRole('combobox')[1]!, { target: { value: 'individual' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Create Project' }))
+
+  await waitFor(() => expect(mock.insertProject).toHaveBeenCalledWith({
+    name: 'My personal project',
+    created_by: 'student-1',
+    section_id: null,
+    project_type: 'individual',
+  }))
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New Project' })).toBeNull())
+})

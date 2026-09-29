@@ -330,8 +330,12 @@ export default function ProjectWorkspace() {
     const currentTasks = [...tasks]
     setTasks(currentTasks.map((item) => (item.id === taskId ? { ...item, status: newStatus as ProjectTask['status'] } : item)))
     try {
-      const { error } = await supabase.from('tasks').update({ status: newStatus }).eq('id', taskId).select('id').single()
-      if (error) { setTasks(currentTasks); throw error }
+      // Request an exact count without a representation: task visibility is
+      // evaluated after the update commits, when the background refresh reads
+      // the board again.
+      const { error, count } = await supabase.from('tasks').update({ status: newStatus }, { count: 'exact' }).eq('id', taskId)
+      if (error) throw error
+      if (count !== 1) throw new Error('This task can no longer be updated.')
     } catch (error) {
       setTasks(currentTasks)
       toast.error('Task status update failed', {
@@ -341,7 +345,7 @@ export default function ProjectWorkspace() {
     // `background: true` matters here. The bare `loadWorkspace()` runs
     // `setLoading(true)` + `clearWorkspace()`, so every drop repainted the optimistic
     // move and then immediately blanked the whole board to a skeleton before refetching
-    // — which read as "the drag needs a refresh". The refetch is still worth doing (it
+    // -- which read as "the drag needs a refresh". The refetch is still worth doing (it
     // picks up derived data like activity and progress), just not at the cost of wiping
     // state we already updated correctly.
     void loadWorkspace(true)
@@ -350,8 +354,9 @@ export default function ProjectWorkspace() {
   async function saveTask(taskId: string, updates: ProjectTaskUpdate) {
     const task = tasks.find(item => item.id === taskId)
     if (!task || !canEditProjectTask(task, user?.id, capabilities)) throw new Error('You cannot edit this task.')
-    const { error } = await supabase.from('tasks').update(updates).eq('id', taskId).select('id').single()
+    const { error, count } = await supabase.from('tasks').update(updates, { count: 'exact' }).eq('id', taskId)
     if (error) throw error
+    if (count !== 1) throw new Error('This task can no longer be edited.')
     await loadWorkspace(true)
   }
 

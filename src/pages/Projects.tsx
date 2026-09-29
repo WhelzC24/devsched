@@ -241,19 +241,16 @@ export default function Projects() {
   async function createProject() {
     if (!newProjectName.trim()) return
     setCreatingProject(true)
+    // Do not request a representation here: the RLS visibility policy evaluates
+    // before a new personal project is available to a separate SELECT request.
     const { error } = await supabase
       .from('projects')
       .insert({
         name: newProjectName.trim(),
         created_by: user?.id,
-        // Empty means "no course". The column is nullable and the insert policy's first
-        // clause is `section_id IS NULL`, so a course-less project is something the
-        // database was built to accept, not something being smuggled past it.
         section_id: newProjectSectionId || null,
         project_type: newProjectType,
       })
-      .select('id')
-      .single()
     if (error) {
       toast.error('Failed to create project', { description: error.message })
     } else {
