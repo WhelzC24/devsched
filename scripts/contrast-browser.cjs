@@ -64,14 +64,28 @@ async function collectContrast(css, probes) {
     })
     await client.connect(transport, { timeout: 30000 })
     const results = []
-    const pageIds = []
+    let pageId
     for (const theme of ['light', 'dark']) {
       const url = `http://127.0.0.1:${server.address().port}/audit.html?theme=${theme}`
-      const pages = toolText(await call('new_page', { url, timeout: 30000 }))
-      const page = pages.split('\n').find(line => line.includes(url))?.match(/^(\d+):/)
-      if (!page) throw new Error('DevTools MCP did not return the audit page ID')
-      const pageId = Number(page[1])
-      pageIds.push(pageId)
+      if (pageId === undefined) {
+        const pages = toolText(await call('new_page', { url, timeout: 30000 }))
+        const page = pages.split('\n').find(line => line.includes(url))?.match(/^(\d+):/)
+        if (!page) throw new Error('DevTools MCP did not return the audit page ID')
+        pageId = Number(page[1])
+      } else {
+        let lastError
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            toolText(await call('navigate_page', { pageId, type: 'url', url, timeout: 30000 }))
+            lastError = undefined
+            break
+          } catch (error) {
+            lastError = error
+            if (!String(error?.message).includes('net::ERR_ABORTED') || attempt === 1) throw error
+          }
+        }
+        if (lastError) throw lastError
+      }
       const data = parseEvaluation(await call('evaluate_script', {
         pageId,
         waitForStableDom: false,
@@ -89,7 +103,7 @@ async function collectContrast(css, probes) {
       }))
       results.push({ theme, data })
     }
-    for (const pageId of pageIds) toolText(await call('close_page', { pageId }))
+    if (pageId !== undefined) toolText(await call('close_page', { pageId }))
     return results
   } catch (error) {
     throw new Error(`${error.message}${diagnostics ? `\nDevTools MCP: ${diagnostics.trim()}` : ''}`)
