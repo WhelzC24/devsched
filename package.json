@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:db": "node scripts/test-project-movements.mjs && node scripts/test-project-authority.mjs",
+    "test:db": "node scripts/test-project-movements.mjs && node scripts/test-project-authority.mjs && node scripts/test-notification-broadcast-migration.mjs",
     "preview": "vite preview",
     "icons": "python3 scripts/generate-icons.py && python3 scripts/generate-splash.py",
     "verify:pwa": "python3 scripts/verify-pwa.py",
@@ -17,7 +17,7 @@
     "design:lint": "designmd lint DESIGN.md",
     "design:tokens": "node scripts/design-tokens.cjs",
     "verify:design-md": "npm run design:lint && npm run design:tokens",
-    "gate": "tsc -b && eslint . && vitest run && vite build && npm run design:lint && npm run design:tokens && npm run verify:pwa && npm run verify:contrast"
+    "gate": "tsc -b && eslint . && vitest run && npm run test:db && vite build && npm run design:lint && npm run design:tokens && npm run verify:pwa && npm run verify:contrast"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
