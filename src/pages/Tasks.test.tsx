@@ -8,8 +8,11 @@ const mock = vi.hoisted(() => ({
   createTask: vi.fn(async () => ({})),
   updateTask: vi.fn(async () => ({})),
   deleteTask: vi.fn(async () => undefined),
+  publishDraft: vi.fn(async () => undefined),
+  discardDraft: vi.fn(async () => undefined),
   tasks: [] as Task[],
   user: { id: 'instructor-1', role: 'instructor' as 'student' | 'instructor' },
+  isOnline: true,
 }))
 
 vi.mock('../hooks/useAuth', () => ({ default: () => ({ user: mock.user }) }))
@@ -21,7 +24,10 @@ vi.mock('../hooks/useTasks', () => ({ default: () => ({
   createTask: mock.createTask,
   updateTask: mock.updateTask,
   deleteTask: mock.deleteTask,
+  publishDraft: mock.publishDraft,
+  discardDraft: mock.discardDraft,
 }) }))
+vi.mock('../hooks/useOnlineStatus', () => ({ default: () => mock.isOnline }))
 
 import Tasks from './Tasks'
 
@@ -31,6 +37,7 @@ afterEach(() => {
   cleanup()
   vi.clearAllMocks()
   mock.user = { id: 'instructor-1', role: 'instructor' }
+  mock.isOnline = true
 })
 
 function task(id: string, overrides: Partial<Task> = {}): Task {
@@ -95,4 +102,26 @@ it('labels a student-owned project task assigned to another member as manageable
   expect(screen.getByText('Manage')).toBeTruthy()
   expect(screen.queryByText('Your task')).toBeNull()
   expect(screen.getByText('Assigned to Student Member')).toBeTruthy()
+})
+
+it('does not offer offline dragging for a course or project task', () => {
+  mock.isOnline = false
+  mock.user = { id: 'student-1', role: 'student' }
+  mock.tasks = [task('Online project task', { project_id: 'project-1', created_by: 'student-1', assigned_to: 'student-1' })]
+
+  render(<MemoryRouter><Tasks /></MemoryRouter>)
+
+  expect(screen.getByTitle('Requires an internet connection to move this task.')).toBeTruthy()
+})
+
+it('shows an explicit create action for a local draft without normal edit or drag controls', async () => {
+  mock.tasks = [task('Saved copy', { id: 'local-draft', offlineMutationState: 'draft' })]
+  render(<MemoryRouter><Tasks /></MemoryRouter>)
+
+  expect(screen.getByText('Local draft')).toBeTruthy()
+  expect(screen.getByTitle('Create this local draft before moving it.')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Edit task: Saved copy' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Create task' }).closest('[aria-disabled="true"]')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Create task' }))
+  await waitFor(() => expect(mock.publishDraft).toHaveBeenCalledWith('local-draft'))
 })

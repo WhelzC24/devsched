@@ -16,6 +16,7 @@ it('keeps roster selections open after a rejected save', async () => {
         { id: 'enrollment-2', student_id: 'student-2', profiles: { full_name: 'Student Two', email: null } },
       ]}
       members={[{ project_id: 'project', user_id: 'student-1', role: 'manager', profiles: null }]}
+      isOnline
       onSaveRoster={onSaveRoster}
       onArchive={async () => {}}
       onDelete={async () => {}}
@@ -30,4 +31,23 @@ it('keeps roster selections open after a rejected save', async () => {
   await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Roster changed on the server'))
   expect((screen.getByLabelText('Student Two') as HTMLInputElement).checked).toBe(true)
   expect((screen.getByLabelText('Group Leader') as HTMLSelectElement).value).toBe('student-2')
+})
+
+it('keeps course project administration actions unavailable while offline', () => {
+  render(
+    <CourseProjectAdministration
+      project={{ id: 'project', name: 'Group', project_type: 'group', status: 'active', due_date: null, archived_at: null, progress: 0, taskCount: 0, completedTaskCount: 0, openTaskCount: 0, overdueTaskCount: 0, myTaskCount: 0, memberCount: 1, groupLeader: 'Student One', ownerName: 'Student One', latestActivity: null }}
+      roster={[]}
+      members={[]}
+      isOnline={false}
+      onSaveRoster={async () => {}}
+      onArchive={async () => {}}
+      onDelete={async () => {}}
+    />,
+  )
+
+  expect(screen.getByText('Reconnect to manage project members or lifecycle.')).toBeTruthy()
+  expect((screen.getByRole('button', { name: 'Manage Group' }) as HTMLButtonElement).disabled).toBe(true)
+  expect((screen.getByRole('button', { name: 'Archive Project' }) as HTMLButtonElement).disabled).toBe(true)
+  expect((screen.getByRole('button', { name: 'Delete Project' }) as HTMLButtonElement).disabled).toBe(true)
 })

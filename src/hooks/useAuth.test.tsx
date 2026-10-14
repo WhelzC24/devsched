@@ -1,0 +1,277 @@
+// @vitest-environment jsdom
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react'
+import type { ComponentType, ReactNode } from 'react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+
+const mock = vi.hoisted(() => ({
+  listener: undefined as undefined | ((event: string, session: unknown) => void),
+  subscribe: vi.fn(),
+  releasePurge: undefined as undefined | (() => void),
+  purgeAccount: vi.fn(),
+  blockAccountWrites: vi.fn(),
+  allowAccountWrites: vi.fn(),
+  upsert: vi.fn(async () => ({ error: null })),
+  getCurrentProfile: vi.fn(async () => ({
+    id: 'student-a', role: 'student', full_name: 'Student A', avatar_url: null, onboarding_completed: true,
+  })),
+}))
+
+vi.mock('../lib/offline/offlineStore', () => ({
+  offlineStore: { purgeAccount: mock.purgeAccount, blockAccountWrites: mock.blockAccountWrites, allowAccountWrites: mock.allowAccountWrites },
+}))
+vi.mock('../lib/profilePii', () => ({
+  getCurrentProfile: () => mock.getCurrentProfile(),
+}))
+vi.mock('../lib/avatars', () => ({ importProviderAvatar: async () => null }))
+vi.mock('../lib/supabase', () => ({
+  supabase: {
+    auth: {
+      getSession: async () => ({ data: { session: { user: { id: 'student-a', email: 'student-a@example.com' } } } }),
+      onAuthStateChange: (listener: (event: string, session: unknown) => void) => {
+        mock.listener = listener
+        mock.subscribe(listener)
+        return { data: { subscription: { unsubscribe: () => {} } } }
+      },
+      signOut: async () => {},
+    },
+    from: () => ({ insert: async () => ({ error: null }), upsert: mock.upsert }),
+  },
+}))
+
+import * as authModule from './useAuth'
+import {
+  clearWelcomeCompletionForSession,
+  hasWelcomeCompletionInSession,
+  markWelcomeCompleteForSession,
+} from '../features/guidance/welcomeSession'
+
+const useAuth = authModule.default
+const AuthProvider = authModule.AuthProvider as ComponentType<{ children: ReactNode }>
+
+function AuthTestProvider({ children }: { children: ReactNode }) {
+  return <AuthProvider>{children}</AuthProvider>
+}
+
+const profileStorage = new Map<string, string>()
+
+beforeEach(() => {
+  clearWelcomeCompletionForSession('student-a')
+  mock.listener = undefined
+  mock.subscribe.mockClear()
+  mock.purgeAccount.mockResolvedValue(undefined)
+  mock.blockAccountWrites.mockClear()
+  mock.allowAccountWrites.mockClear()
+  mock.upsert.mockReset().mockResolvedValue({ error: null })
+  Object.defineProperty(window, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (key: string) => profileStorage.get(key) ?? null,
+      setItem: (key: string, value: string) => { profileStorage.set(key, value) },
+      removeItem: (key: string) => { profileStorage.delete(key) },
+      clear: () => { profileStorage.clear() },
+    },
+  })
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  mock.getCurrentProfile.mockReset()
+  mock.getCurrentProfile.mockResolvedValue({
+    id: 'student-a', role: 'student', full_name: 'Student A', avatar_url: null, onboarding_completed: true,
+  })
+  profileStorage.clear()
+  clearWelcomeCompletionForSession('student-a')
+  Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
+})
+
+it('clears the visible session before account cache cleanup completes', async () => {
+  mock.purgeAccount.mockImplementationOnce(() => new Promise<void>(resolve => {
+    mock.releasePurge = resolve
+  }))
+
+  const { result } = renderHook(() => useAuth(), { wrapper: AuthTestProvider })
+  await waitFor(() => expect(result.current.user?.id).toBe('student-a'))
+
+  act(() => mock.listener?.('SIGNED_OUT', null))
+
+  expect(mock.blockAccountWrites).toHaveBeenCalledWith('student-a')
+  await waitFor(() => expect(mock.purgeAccount).toHaveBeenCalledWith('student-a'))
+  await waitFor(() => expect(result.current.user).toBeNull())
+
+  await act(async () => { mock.releasePurge?.() })
+})
+
+it('clears the legacy authenticated response cache before fetching a signed-in profile', async () => {
+  let releaseCacheClear: (() => void) | undefined
+  const deleteCache = vi.fn(() => new Promise<boolean>(resolve => {
+    releaseCacheClear = () => resolve(true)
+  }))
+  vi.stubGlobal('caches', { delete: deleteCache })
+
+  const { result } = renderHook(() => useAuth(), { wrapper: AuthTestProvider })
+
+  await waitFor(() => expect(deleteCache).toHaveBeenCalledWith('api-cache'))
+  expect(mock.getCurrentProfile).not.toHaveBeenCalled()
+
+  await act(async () => { releaseCacheClear?.() })
+  await waitFor(() => expect(result.current.user?.id).toBe('student-a'))
+})
+
+it('shares one auth observer across multiple consumers', async () => {
+  function Consumers() {
+    const first = useAuth()
+    const second = useAuth()
+    return <output>{`${first.user?.id}:${second.user?.id}`}</output>
+  }
+
+  render(<AuthProvider><Consumers /></AuthProvider>)
+
+  await screen.findByText('student-a:student-a')
+  expect(mock.subscribe).toHaveBeenCalledTimes(1)
+})
+
+it('hides the previous account before cache cleanup during a direct account switch', async () => {
+  mock.purgeAccount.mockImplementationOnce(() => new Promise<void>(resolve => {
+    mock.releasePurge = resolve
+  }))
+
+  const { result } = renderHook(() => useAuth(), { wrapper: AuthTestProvider })
+  await waitFor(() => expect(result.current.user?.id).toBe('student-a'))
+
+  mock.getCurrentProfile.mockResolvedValueOnce({
+    id: 'student-b', role: 'student', full_name: 'Student B', avatar_url: null, onboarding_completed: true,
+  })
+  act(() => mock.listener?.('SIGNED_IN', { user: { id: 'student-b', email: 'student-b@example.com' } }))
+
+  await waitFor(() => expect(mock.purgeAccount).toHaveBeenCalledWith('student-a'))
+  await waitFor(() => expect(result.current).toMatchObject({ loading: true, user: null }))
+
+  await act(async () => { mock.releasePurge?.() })
+  await waitFor(() => expect(result.current.user?.id).toBe('student-b'))
+})
+
+it('uses the cached account profile after an offline session restore', async () => {
+  window.localStorage.setItem('devsched.profile.v1.student-a', JSON.stringify({
+    role: 'instructor', full_name: 'Offline Instructor', avatar_url: null, onboarding_completed: true,
+  }))
+  mock.getCurrentProfile.mockRejectedValueOnce(new Error('Network unavailable'))
+  Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
+
+  const { result } = renderHook(() => useAuth(), { wrapper: AuthTestProvider })
+
+  await waitFor(() => expect(result.current.user).toMatchObject({ id: 'student-a', role: 'instructor' }))
+  expect(result.current.needsOnboarding).toBe(false)
+  Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
+})
+
+it('keeps required onboarding when an offline session has no profile cache', async () => {
+  mock.getCurrentProfile.mockRejectedValueOnce(new Error('Network unavailable'))
+  Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
+
+  const { result } = renderHook(() => useAuth(), { wrapper: AuthTestProvider })
+
+  await waitFor(() => expect(result.current.user?.id).toBe('student-a'))
+  expect(result.current.needsOnboarding).toBe(true)
+})
+
+it('caches only the profile fields required for an offline session restore', async () => {
+  mock.getCurrentProfile.mockResolvedValueOnce({
+    id: 'student-a',
+    role: 'student',
+    full_name: 'Student A',
+    avatar_url: null,
+    onboarding_completed: true,
+    student_id: '2026001',
+    department: 'Computer Studies',
+    year_level: '4',
+  } as never)
+
+  renderHook(() => useAuth(), { wrapper: AuthTestProvider })
+
+  await waitFor(() => expect(profileStorage.get('devsched.profile.v1.student-a')).toBeTruthy())
+  expect(JSON.parse(profileStorage.get('devsched.profile.v1.student-a') ?? '{}')).toEqual({
+    role: 'student',
+    full_name: 'Student A',
+    avatar_url: null,
+    onboarding_completed: true,
+  })
+})
+
+it('rechecks a cached profile on reconnect so role and onboarding changes take effect', async () => {
+  window.localStorage.setItem('devsched.profile.v1.student-a', JSON.stringify({
+    role: 'instructor', full_name: 'Offline Instructor', avatar_url: null, onboarding_completed: true,
+  }))
+  mock.getCurrentProfile
+    .mockRejectedValueOnce(new Error('Network unavailable'))
+    .mockResolvedValueOnce({
+      id: 'student-a', role: 'student', full_name: 'Current Student', avatar_url: null, onboarding_completed: false,
+    })
+  Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
+  const { result } = renderHook(() => useAuth(), { wrapper: AuthTestProvider })
+  await waitFor(() => expect(result.current.user?.role).toBe('instructor'))
+
+  Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
+  act(() => window.dispatchEvent(new Event('online')))
+
+  await waitFor(() => expect(result.current.user).toMatchObject({ role: 'student', full_name: 'Current Student' }))
+  expect(result.current.needsOnboarding).toBe(true)
+})
+
+it('refreshes the cached profile and onboarding state after a profile update', async () => {
+  mock.getCurrentProfile
+    .mockResolvedValueOnce({
+      id: 'student-a', role: 'student', full_name: 'Student A', avatar_url: null, onboarding_completed: false,
+    })
+    .mockResolvedValueOnce({
+      id: 'student-a', role: 'student', full_name: 'Student A', avatar_url: null, onboarding_completed: true,
+    })
+
+  const { result } = renderHook(() => useAuth(), { wrapper: AuthTestProvider })
+  await waitFor(() => expect(result.current.needsOnboarding).toBe(true))
+
+  act(() => window.dispatchEvent(new Event('devsched-profile-updated')))
+
+  await waitFor(() => expect(result.current.needsOnboarding).toBe(false))
+  expect(JSON.parse(profileStorage.get('devsched.profile.v1.student-a') ?? '{}')).toMatchObject({
+    onboarding_completed: true,
+  })
+})
+
+it('clears an account profile cache after sign out', async () => {
+  const { result } = renderHook(() => useAuth(), { wrapper: AuthTestProvider })
+  await waitFor(() => expect(result.current.user?.id).toBe('student-a'))
+  expect(profileStorage.get('devsched.profile.v1.student-a')).toBeTruthy()
+
+  act(() => mock.listener?.('SIGNED_OUT', null))
+
+  await waitFor(() => expect(result.current.user).toBeNull())
+  expect(profileStorage.get('devsched.profile.v1.student-a')).toBeUndefined()
+})
+
+it('does not recache a profile when sign-out happens during its first upsert', async () => {
+  let releaseUpsert: (() => void) | undefined
+  mock.getCurrentProfile.mockResolvedValueOnce(null as never)
+  mock.upsert.mockImplementationOnce(() => new Promise(resolve => {
+    releaseUpsert = () => resolve({ error: null })
+  }))
+  const { result } = renderHook(() => useAuth(), { wrapper: AuthTestProvider })
+  await waitFor(() => expect(mock.upsert).toHaveBeenCalledOnce())
+
+  act(() => mock.listener?.('SIGNED_OUT', null))
+  await waitFor(() => expect(result.current.user).toBeNull())
+  await act(async () => { releaseUpsert?.() })
+
+  expect(profileStorage.has('devsched.profile.v1.student-a')).toBe(false)
+})
+
+it('clears the session-only welcome marker when an account signs out', async () => {
+  markWelcomeCompleteForSession('student-a')
+  expect(hasWelcomeCompletionInSession('student-a')).toBe(true)
+  const { result } = renderHook(() => useAuth(), { wrapper: AuthTestProvider })
+  await waitFor(() => expect(result.current.user?.id).toBe('student-a'))
+
+  act(() => mock.listener?.('SIGNED_OUT', null))
+
+  await waitFor(() => expect(result.current.user).toBeNull())
+  expect(hasWelcomeCompletionInSession('student-a')).toBe(false)
+})

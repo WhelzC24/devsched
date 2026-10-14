@@ -23,6 +23,7 @@ import {
 } from '@dnd-kit/core'
 import type { DragEndEvent, DragStartEvent, DraggableAttributes, DraggableSyntheticListeners } from '@dnd-kit/core'
 import { useDragSensors, DRAG_TOUCH_STYLE } from '../hooks/useDragSensors'
+import useOnlineStatus from '../hooks/useOnlineStatus'
 import type { Task, TaskStatus, TaskPriority } from '../hooks/useTasks'
 import { taskContextLabel } from '../features/academic/taskContext'
 import { toast } from 'sonner'
@@ -59,10 +60,10 @@ const clamp2: React.CSSProperties = { display: '-webkit-box', WebkitLineClamp: 2
 
 /** Task card body — shared between the in-column card and its `DragOverlay` clone. */
 function TaskCardBody({ task, editable = true, currentUserId }: { task: Task; editable?: boolean; currentUserId?: string }) {
-  const accessLabel = task.project_id
+  const accessLabel = task.offlineMutationState === 'draft' ? 'Local draft' : task.project_id
     ? task.assigned_to === currentUserId ? 'Your task' : editable ? 'Manage' : 'View only'
     : editable ? 'Your task' : 'View only'
-  const accessColor = accessLabel === 'Your task' ? 'success' : accessLabel === 'Manage' ? 'info' : 'neutral'
+  const accessColor = accessLabel === 'Your task' ? 'success' : accessLabel === 'Manage' || accessLabel === 'Local draft' ? 'info' : 'neutral'
   return (
     <>
       <h4 className="fw-semibold mb-2" style={{ ...clamp2, fontSize: '0.75rem', color: 'var(--color-deep-50)', lineHeight: 1.375 }}>{task.title}</h4>
@@ -75,6 +76,8 @@ function TaskCardBody({ task, editable = true, currentUserId }: { task: Task; ed
             {task.priority ? task.priority.toUpperCase() : 'NORMAL'}
           </Pill>
           <Pill color={accessColor} size="sm">{accessLabel}</Pill>
+          {task.offlineMutationState === 'pending' && <Pill color="warning" size="sm">Saved locally</Pill>}
+          {task.offlineMutationState === 'needs-attention' && <Pill color="error" size="sm">Sync needs attention</Pill>}
           {task.submissionStatus && <Pill color="neutral" size="sm">{task.submissionStatus === 'graded' ? 'Graded' : task.submissionStatus === 'returned' ? 'Returned' : 'Submitted'}</Pill>}
         </div>
         {task.due_date && (
@@ -143,9 +146,10 @@ function DroppableColumn({
 }
 
 export default function Tasks() {
-  const { tasks, createTask, updateTask, deleteTask, loading, error, refresh } = useTasks()
+  const { tasks, createTask, updateTask, deleteTask, publishDraft, discardDraft, loading, error, refresh } = useTasks(undefined, { includeLocalDrafts: true })
   const [editingTask, setEditingTask] = useState<Task | null>(null)
   const { user } = useAuth()
+  const isOnline = useOnlineStatus()
   const location = useLocation()
   const linkedTaskId = new URLSearchParams(location.search).get('task')
   const [search, setSearch] = useState('')
@@ -258,7 +262,8 @@ export default function Tasks() {
     const taskId = String(active.id)
     const targetStatus = String(over.id) as TaskStatus
     const task = workloadTasks.find((t) => t.id === taskId)
-    if (!task || task.status === targetStatus) return
+    if (!task || task.status === targetStatus || task.offlineMutationState === 'draft') return
+    if (!isOnline && (task.project_id || task.section_id)) return
     try {
       await updateTask(taskId, { status: targetStatus })
     } catch (err) {
@@ -391,6 +396,7 @@ export default function Tasks() {
       {loading ? (
         <KanbanSkeleton />
       ) : (
+      <div data-tour-target="task-board">
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
         <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
           {columns.map((column) => {
@@ -423,7 +429,13 @@ export default function Tasks() {
                         }}
                       >
                         {columnTasks.map((task) => {
-                          const editable = canDragTask(task, user?.id)
+                          const requiresConnection = !isOnline && Boolean(task.project_id || task.section_id)
+                          const editable = task.offlineMutationState !== 'draft' && !requiresConnection && canDragTask(task, user?.id)
+                          const dragDisabledReason = task.offlineMutationState === 'draft'
+                            ? 'Create this local draft before moving it.'
+                            : requiresConnection
+                            ? 'Requires an internet connection to move this task.'
+                            : 'Only the task creator or assignee can move this task.'
                           return (
                             <DraggableTask key={task.id} id={task.id} disabled={!editable}>
                               {({ setNodeRef, style, attributes, listeners, isDragging }) => (
@@ -439,13 +451,24 @@ export default function Tasks() {
                                   // dimmed opacity that marks this card as the placeholder the
                                   // DragOverlay was lifted from. Setting opacity after the spread
                                   // clobbered it, leaving two identical solid cards mid-drag.
-                                  style={{ cursor: editable ? 'grab' : 'not-allowed', opacity: editable ? 1 : 0.8, ...style }}
-                                  {...attributes}
-                                  {...listeners}
-                                  title={!editable ? 'Only the task creator or assignee can move this task.' : undefined}
+                                  style={{ cursor: task.offlineMutationState === 'draft' ? 'default' : editable ? 'grab' : 'not-allowed', opacity: editable || task.offlineMutationState === 'draft' ? 1 : 0.8, ...style }}
+                                  {...(editable ? attributes : {})}
+                                  {...(editable ? listeners : {})}
+                                  title={!editable ? dragDisabledReason : undefined}
                                 >
                                   <TaskCardBody task={task} editable={editable} currentUserId={user?.id} />
-                                  {canManagePersonalTask(task, user?.id) && (
+                                  {task.offlineMutationState === 'draft' && (
+                                    <div className="mt-3 pt-2 border-top" style={{ borderColor: 'var(--color-border-cream)' }}>
+                                      <p className="small text-secondary mb-2">This copy stays on this device until you create it.</p>
+                                      <div className="d-flex flex-wrap justify-content-end gap-2">
+                                        <button type="button" className="btn btn-sm btn-outline-danger" onPointerDown={(event) => event.stopPropagation()} onClick={() => {
+                                          if (window.confirm('Discard this local draft?')) void discardDraft(task.id).catch(error => toast.error('Could not discard draft', { description: (error as Error).message }))
+                                        }}>Discard draft</button>
+                                        <button type="button" className="btn btn-sm btn-primary" onPointerDown={(event) => event.stopPropagation()} onClick={() => void publishDraft(task.id).catch(error => toast.error('Could not create task', { description: (error as Error).message }))}>Create task</button>
+                                      </div>
+                                    </div>
+                                  )}
+                                  {task.offlineMutationState !== 'draft' && canManagePersonalTask(task, user?.id) && (
                                     <div className="d-flex justify-content-end mt-3 pt-2 border-top" style={{ borderColor: 'var(--color-border-cream)' }}>
                                       <button
                                         type="button"
@@ -486,6 +509,7 @@ export default function Tasks() {
           ) : null}
         </DragOverlay>
       </DndContext>
+      </div>
       )}
       </div>
     </PageLayout>

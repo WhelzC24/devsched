@@ -40,3 +40,11 @@ it('confirms deletion', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))
   await waitFor(() => expect(onDelete).toHaveBeenCalledWith('task-1'))
 })
+
+it('keeps project task mutations available while offline', () => {
+  render(<ProjectTaskEditor task={task} members={members} onSave={vi.fn()} onDelete={vi.fn()} onClose={vi.fn()} />)
+
+  expect(screen.getByText('Changes save locally while offline and sync when you reconnect.')).toBeTruthy()
+  expect((screen.getByRole('button', { name: 'Save task' }) as HTMLButtonElement).disabled).toBe(false)
+  expect((screen.getByRole('button', { name: 'Delete task' }) as HTMLButtonElement).disabled).toBe(false)
+})

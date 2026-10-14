@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-export const SIDEBAR_CLOSE_ANIMATION_MS = 300
+export const SIDEBAR_CLOSE_ANIMATION_MS = 240
 
 export function useSidebarTransition(isOpen: boolean) {
   const [isRendered, setIsRendered] = useState(false)

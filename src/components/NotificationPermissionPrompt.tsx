@@ -8,22 +8,38 @@ import useAuth from '@/hooks/useAuth'
 
 const DISMISS_KEY = 'devsched-notif-prompt-dismissed'
 
+function readDismissed() {
+  try {
+    return localStorage.getItem(DISMISS_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function persistDismissal() {
+  try {
+    localStorage.setItem(DISMISS_KEY, '1')
+  } catch {
+    // The prompt is still dismissed in memory when browser storage is unavailable.
+  }
+}
+
 /**
  * Opt-in banner for Web Push. Mirrors `InstallPrompt`'s structure exactly; both are rendered
- * in-flow inside the shared `.pwa-banner-stack` container (see App.tsx's `ChromeOverlays`),
- * which handles fixed positioning and stacking so the two banners never overlap.
+ * in-flow inside the shared `StatusSurfaceStack`, which handles fixed positioning
+ * and stacking so persistent PWA status surfaces never overlap.
  * Dismissal is UI-chrome only (persisted separately from the actual subscription in
  * `notification_settings`) — a dismissed user can still re-enable push from Preferences.
  */
-export default function NotificationPermissionPrompt() {
+export default function NotificationPermissionPrompt({ suppressed = false }: { suppressed?: boolean }) {
   const { user } = useAuth()
   const { permission, subscribe } = usePushNotifications()
-  const [dismissed, setDismissed] = useState(() => localStorage.getItem(DISMISS_KEY) === '1')
+  const [dismissed, setDismissed] = useState(readDismissed)
   const [enabling, setEnabling] = useState(false)
 
   function dismiss() {
     setDismissed(true)
-    localStorage.setItem(DISMISS_KEY, '1')
+    persistDismissal()
   }
 
   async function enable() {
@@ -41,12 +57,12 @@ export default function NotificationPermissionPrompt() {
 
   const supported = typeof window !== 'undefined' && 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window
 
-  if (!user || !supported || dismissed || permission === 'granted' || permission === 'denied') return null
+  if (suppressed || !user || !supported || dismissed || permission === 'granted' || permission === 'denied') return null
 
   return (
     <Card
       role="status"
-      className="d-flex align-items-center gap-3 shadow-lg"
+      className="pwa-notification-prompt d-flex align-items-center gap-3 shadow-lg"
       style={{ maxWidth: 384 }}
     >
       <div className="d-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary flex-shrink-0" style={{ width: 40, height: 40 }}>

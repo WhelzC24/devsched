@@ -12,6 +12,7 @@ interface ScheduleTabProps {
   onFileDropped: (file: File) => void
   onDownloadTemplate: () => void
   importing: boolean
+  isOnline: boolean
   importResult: ImportResult | null
   recentEvents: Array<{
     id: string
@@ -41,9 +42,12 @@ export default function ScheduleTab({
   onFileDropped,
   onDownloadTemplate,
   importing,
+  isOnline,
   importResult,
   recentEvents,
 }: ScheduleTabProps) {
+  const canImport = isOnline && !importing
+
   return (
     <div className="d-flex flex-column gap-4">
       {/* Bulk Upload Section */}
@@ -60,11 +64,12 @@ export default function ScheduleTab({
             borderColor: uploadDrag ? 'var(--color-accent)' : 'color-mix(in srgb, var(--color-border-warm) 50%, transparent)',
             backgroundColor: uploadDrag ? 'color-mix(in srgb, var(--color-accent) 5%, transparent)' : 'color-mix(in srgb, var(--color-surface-warm) 20%, transparent)',
           }}
-          onDragEnter={() => setUploadDrag(true)}
-          onDragLeave={() => setUploadDrag(false)}
+          onDragEnter={() => { if (canImport) setUploadDrag(true) }}
+          onDragLeave={() => { if (canImport) setUploadDrag(false) }}
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault()
+            if (!canImport) return
             setUploadDrag(false)
             const file = e.dataTransfer.files?.[0]
             if (file) onFileDropped(file)
@@ -78,6 +83,7 @@ export default function ScheduleTab({
             accept=".csv,text/csv"
             className="d-none"
             onChange={onFileSelected}
+            disabled={!canImport}
           />
           <div className="d-flex align-items-center justify-content-center rounded-3 bg-primary-subtle mb-4" style={{ width: 56, height: 56 }}>
             <Upload size={24} className="text-primary" />
@@ -86,6 +92,7 @@ export default function ScheduleTab({
           <p className="text-center mb-4" style={{ fontSize: '11px', color: 'var(--color-deep-400)', maxWidth: '20rem' }}>
             Columns: Title, Type, Date (YYYY-MM-DD), Start Time, End Time, Location, Description. Imported events appear on every user&apos;s Institutional Calendar.
           </p>
+          {!isOnline && <p className="small text-center text-secondary mb-3" role="status">An internet connection is required to import a schedule.</p>}
           <div className="d-flex gap-2 mb-4">
             <Pill color="coral" size="sm" uppercase>CSV</Pill>
           </div>
@@ -94,7 +101,8 @@ export default function ScheduleTab({
             size="sm"
             iconLeading={importing ? Loader2 : Upload}
             onClick={() => fileInputRef.current?.click()}
-            isDisabled={importing}
+            isDisabled={!canImport}
+            title={!isOnline ? 'Requires an internet connection to import a schedule.' : undefined}
           >
             {importing ? 'Importing…' : 'Choose CSV File to Upload'}
           </Button>
@@ -131,7 +139,7 @@ export default function ScheduleTab({
             <div className="border border-dashed rounded-3 p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
               <CalendarDays size={24} className="d-block mx-auto mb-2" style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
               <p className="mb-3" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-400)' }}>No institutional events yet. Upload a CSV to publish them to every calendar.</p>
-              <Button color="tertiary" size="sm" iconLeading={Upload} onClick={() => fileInputRef.current?.click()} isDisabled={importing}>
+              <Button color="tertiary" size="sm" iconLeading={Upload} onClick={() => fileInputRef.current?.click()} isDisabled={!canImport} title={!isOnline ? 'Requires an internet connection to import a schedule.' : undefined}>
                 Choose CSV File
               </Button>
             </div>

@@ -9,30 +9,33 @@ import useOnlineStatus from '@/hooks/useOnlineStatus'
  * Layout.tsx) so it renders identically across every role's shell without touching that
  * already-complex file.
  */
-export default function OfflineIndicator() {
+export default function OfflineIndicator({ suppressed = false }: { suppressed?: boolean }) {
   const isOnline = useOnlineStatus()
   const wasOnline = useRef(isOnline)
 
   useEffect(() => {
-    if (wasOnline.current === isOnline) return
+    if (suppressed || wasOnline.current === isOnline) {
+      wasOnline.current = isOnline
+      return
+    }
     wasOnline.current = isOnline
     if (isOnline) {
       toast.success('Back online', { duration: 2500 })
     } else {
-      toast.error('You are offline', { description: 'Some actions may be unavailable until your connection returns.', duration: 4000 })
+      toast.error('You are offline', { description: 'Personal task edits are saved locally and will sync when you reconnect.', duration: 4000 })
     }
-  }, [isOnline])
+  }, [isOnline, suppressed])
 
-  if (isOnline) return null
+  if (suppressed || isOnline) return null
 
   return (
     <div
       role="status"
-      className="position-fixed top-0 start-50 translate-middle-x mt-2 d-flex align-items-center gap-2 rounded-pill border border-warning-subtle bg-warning-subtle text-warning-emphasis px-3 py-2 fw-semibold shadow"
-      style={{ zIndex: 1050, fontSize: '0.7rem' }}
+      className="offline-indicator d-flex align-items-center gap-2 rounded-pill border border-warning-subtle bg-warning-subtle text-warning-emphasis px-3 py-2 fw-semibold shadow"
+      style={{ fontSize: '0.7rem' }}
     >
       <WifiOff size={14} />
-      Offline
+      Offline - personal task edits save locally
     </div>
   )
 }

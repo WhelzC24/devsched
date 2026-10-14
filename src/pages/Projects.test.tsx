@@ -8,9 +8,11 @@ const mock = vi.hoisted(() => ({
   projectSelect: vi.fn(() => ({ order: async () => ({ data: [] }) })),
   enrollmentSelect: vi.fn(() => ({ eq: async () => ({ data: [] }) })),
   user: { id: 'student-1', role: 'student' },
+  isOnline: true,
 }))
 
 vi.mock('../hooks/useAuth', () => ({ default: () => ({ user: mock.user }) }))
+vi.mock('../hooks/useOnlineStatus', () => ({ default: () => mock.isOnline }))
 vi.mock('../hooks/useRealtimeRefresh', () => ({ useRealtimeRefresh: () => undefined }))
 vi.mock('../features/projects/useProjectHealthClock', () => ({ useProjectHealthClock: () => new Date('2026-09-28') }))
 vi.mock('../lib/profilePii', () => ({ getProfiles: async () => new Map() }))
@@ -34,6 +36,18 @@ afterEach(() => {
   cleanup()
   vi.clearAllMocks()
   mock.user = { id: 'student-1', role: 'student' }
+  mock.isOnline = true
+})
+
+it('disables standalone project creation while offline', async () => {
+  mock.isOnline = false
+
+  render(<MemoryRouter><Projects /></MemoryRouter>)
+
+  const button = await screen.findByRole('button', { name: 'New Project' })
+  expect((button as HTMLButtonElement).disabled).toBe(true)
+  expect(button.getAttribute('title')).toBe('Requires an internet connection to create a project.')
+  expect(screen.getByRole('status').textContent).toBe('Project creation requires an internet connection.')
 })
 
 it('creates a personal project without requesting an RLS-protected return representation', async () => {

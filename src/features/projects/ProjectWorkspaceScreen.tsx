@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Activity, Archive, ArrowLeft, CalendarDays, CheckCircle2, Clock, Loader2, Plus, RotateCcw, Trash2, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import useAuth from '../../hooks/useAuth'
+import useOnlineStatus from '../../hooks/useOnlineStatus'
 import { useRealtimeRefresh } from '../../hooks/useRealtimeRefresh'
 import { supabase } from '../../lib/supabase'
+import { offlineStore } from '../../lib/offline/offlineStore'
 import { getProfiles } from '../../lib/profilePii'
 import ProjectBoard from '../../components/ProjectBoard'
 import { Card } from '../../components/base/card/card'
@@ -27,6 +29,17 @@ import { ProjectTaskEditor, type ProjectTaskUpdate } from './ProjectTaskEditor'
 import { ProjectComments } from './ProjectComments'
 import { ProjectAnnouncements } from './ProjectAnnouncements'
 import { useLinkedElementFocus } from '../tasks/taskNavigation'
+import {
+  cacheProjectWorkspaceSnapshot,
+  queueProjectCommentCreate,
+  queueProjectCommentDelete,
+  queueProjectCommentUpdate,
+  queueProjectTaskCreate,
+  queueProjectTaskDelete,
+  queueProjectTaskStatus,
+  queueProjectTaskUpdate,
+  type ProjectWorkspaceOfflineSnapshot,
+} from './offlineProjectCommands'
 
 
 const boardColumns: Array<{ id: ProjectTask['status']; label: string; hint: string }> = [
@@ -46,6 +59,18 @@ const priorityPillColor: Record<ProjectTask['priority'], Extract<PillColor, 'suc
 /** Clamp long text to two lines — no Bootstrap utility for this, so it's a small shared inline style. */
 const clamp2: React.CSSProperties = { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }
 
+type ProjectWorkspaceCache = ProjectWorkspaceOfflineSnapshot & {
+  project: Project
+  members: ProjectMember[]
+  availableStudents: Profile[]
+  announcements: ProjectAnnouncement[]
+  activity: ProjectActivity[]
+  leaderTransfers: LeaderTransferRequest[]
+}
+
+function projectWorkspaceResourceKey(projectId: string) {
+  return `project-workspace:${projectId}`
+}
 
 
 function projectRoleLabel(role: string | null, profileRole?: string | null, projectType: 'individual' | 'group' = 'group') {
@@ -68,12 +93,31 @@ function singleCourse(course: CourseSection | CourseSection[] | null) {
   return Array.isArray(course) ? course[0] ?? null : course
 }
 
+function canRestoreCachedWorkspace(error: unknown) {
+  if (error instanceof TypeError) return true
+  if (!error || typeof error !== 'object') return false
+  const { code, status } = error as { code?: unknown; status?: unknown }
+  if (typeof status === 'number' && status >= 500 && status < 600) return true
+  return (status === 0 || status == null) && (code === '' || code === 'PGRST000')
+}
+
+function workspaceQueryError(error: Error, status: number) {
+  return Object.assign(error, { status })
+}
+
 
 export default function ProjectWorkspace() {
   const { projectId } = useParams()
   const location = useLocation()
   const navigate = useNavigate()
   const { user } = useAuth()
+  const userId = user?.id
+  const activeAccountId = useRef(userId)
+  const loadVersion = useRef(0)
+  useLayoutEffect(() => {
+    activeAccountId.current = userId
+  }, [userId])
+  const isOnline = useOnlineStatus()
   const [loading, setLoading] = useState(true)
   const [project, setProject] = useState<Project | null>(null)
   const [members, setMembers] = useState<ProjectMember[]>([])
@@ -149,7 +193,12 @@ export default function ProjectWorkspace() {
   )
 
   const loadWorkspace = useCallback(async (background = false) => {
-    if (!projectId) {
+    const accountId = userId
+    const requestVersion = ++loadVersion.current
+    const isCurrentLoad = () => loadVersion.current === requestVersion && activeAccountId.current === accountId
+
+    if (!projectId || !accountId) {
+      if (!isCurrentLoad()) return
       clearWorkspace()
       setLoading(false)
       return
@@ -160,13 +209,14 @@ export default function ProjectWorkspace() {
     }
 
     try {
-      const { data: projectData, error: projectError } = await supabase
+      const { data: projectData, error: projectError, status: projectStatus } = await supabase
         .from('projects')
         .select('id, name, description, status, due_date, archived_at, project_type, section_id, created_by, course_sections(id, name, code, year_level, section, instructor_id)')
         .eq('id', projectId)
         .single()
 
-      if (projectError) throw projectError
+      if (!isCurrentLoad()) return
+      if (projectError) throw workspaceQueryError(projectError, projectStatus)
 
       const projectRow = projectData as unknown as ProjectQueryRow
       const ownerId = projectRow.created_by
@@ -187,7 +237,7 @@ export default function ProjectWorkspace() {
           .order('created_at', { ascending: true }),
         supabase
           .from('project_comments')
-          .select('id, body, created_at, author_id')
+          .select('id, body, created_at, updated_at, author_id')
           .eq('project_id', projectId)
           .order('created_at', { ascending: false })
           .limit(20),
@@ -211,13 +261,14 @@ export default function ProjectWorkspace() {
           .limit(1),
       ])
 
-      if (membersResult.error) throw membersResult.error
-      if (studentsResult.error) throw studentsResult.error
-      if (tasksResult.error) throw tasksResult.error
-      if (commentsResult.error) throw commentsResult.error
-      if (announcementsResult.error) throw announcementsResult.error
-      if (activityResult.error) throw activityResult.error
-      if (transferResult.error) throw transferResult.error
+      if (!isCurrentLoad()) return
+      if (membersResult.error) throw workspaceQueryError(membersResult.error, membersResult.status)
+      if (studentsResult.error) throw workspaceQueryError(studentsResult.error, studentsResult.status)
+      if (tasksResult.error) throw workspaceQueryError(tasksResult.error, tasksResult.status)
+      if (commentsResult.error) throw workspaceQueryError(commentsResult.error, commentsResult.status)
+      if (announcementsResult.error) throw workspaceQueryError(announcementsResult.error, announcementsResult.status)
+      if (activityResult.error) throw workspaceQueryError(activityResult.error, activityResult.status)
+      if (transferResult.error) throw workspaceQueryError(transferResult.error, transferResult.status)
 
       const rawMembers = (membersResult.data ?? []) as unknown as ProjectMember[]
       const availableStudentIds = ((studentsResult.data ?? []) as Array<{ id: string }>).map(row => row.id)
@@ -236,6 +287,7 @@ export default function ProjectWorkspace() {
         ...rawTransfers.flatMap(request => [request.requested_by, request.requested_to]),
         ...availableStudentIds,
       ])
+      if (!isCurrentLoad()) return
       const availableStudentRows: Profile[] = availableStudentIds
         .flatMap(id => {
           const profile = profilesById.get(id)
@@ -243,30 +295,92 @@ export default function ProjectWorkspace() {
         })
         .sort((a, b) => (a.full_name || a.email || '').localeCompare(b.full_name || b.email || ''))
 
-      setProject({ ...projectRow, project_type: projectRow.project_type === 'individual' ? 'individual' : 'group', course_sections: singleCourse(projectRow.course_sections), profiles: profilesById.get(ownerId) ?? null })
-      setMembers(rawMembers.map(member => ({ ...member, profiles: profilesById.get(member.user_id) ?? null })))
-      setAvailableStudents(availableStudentRows)
-      setTasks(rawTasks.map(task => ({ ...task, profiles: task.assigned_to ? profilesById.get(task.assigned_to) ?? null : null })))
-      setComments(rawComments.map(comment => ({ ...comment, profiles: profilesById.get(comment.author_id) ?? null })))
-      setAnnouncements(rawAnnouncements.map(announcement => ({ ...announcement, profiles: profilesById.get(announcement.author_id) ?? null })))
-      setActivity(rawActivity.map(item => ({ ...item, profiles: item.actor_id ? profilesById.get(item.actor_id) ?? null : null })))
-      setLeaderTransfers(rawTransfers.map(request => ({
+      const freshWorkspace: ProjectWorkspaceCache = {
+        project: { ...projectRow, project_type: projectRow.project_type === 'individual' ? 'individual' : 'group', course_sections: singleCourse(projectRow.course_sections), profiles: profilesById.get(ownerId) ?? null },
+        members: rawMembers.map(member => ({ ...member, profiles: profilesById.get(member.user_id) ?? null })),
+        availableStudents: availableStudentRows,
+        tasks: rawTasks.map(task => ({ ...task, profiles: task.assigned_to ? profilesById.get(task.assigned_to) ?? null : null })),
+        comments: rawComments.map(comment => ({ ...comment, profiles: profilesById.get(comment.author_id) ?? null })),
+        announcements: rawAnnouncements.map(announcement => ({ ...announcement, profiles: profilesById.get(announcement.author_id) ?? null })),
+        activity: rawActivity.map(item => ({ ...item, profiles: item.actor_id ? profilesById.get(item.actor_id) ?? null : null })),
+        leaderTransfers: rawTransfers.map(request => ({
         ...request,
         requester: profilesById.get(request.requested_by) ?? null,
         replacement: profilesById.get(request.requested_to) ?? null,
-      })))
+        })),
+      }
+      let workspace = freshWorkspace
+      if (accountId) {
+        try {
+          workspace = await cacheProjectWorkspaceSnapshot(offlineStore, accountId, projectWorkspaceResourceKey(projectId), freshWorkspace)
+          if (!isCurrentLoad()) return
+        } catch {
+          // Cached data is an enhancement. A browser that blocks IndexedDB must
+          // still be able to use the online project workspace.
+        }
+      }
+      if (!isCurrentLoad()) return
+      setProject(workspace.project)
+      setMembers(workspace.members)
+      setAvailableStudents(workspace.availableStudents)
+      setTasks(workspace.tasks)
+      setComments(workspace.comments)
+      setAnnouncements(workspace.announcements)
+      setActivity(workspace.activity)
+      setLeaderTransfers(workspace.leaderTransfers)
     } catch (error) {
-      if (!background) clearWorkspace()
-      toast.error('Project workspace failed to load', {
-        description: error instanceof Error ? error.message : 'Please try again.',
-      })
+      if (!isCurrentLoad()) return
+      if (!canRestoreCachedWorkspace(error)) {
+        clearWorkspace()
+        void offlineStore.removeResource(accountId, projectWorkspaceResourceKey(projectId)).catch(() => undefined)
+        toast.error('Project workspace failed to load', {
+          description: error instanceof Error ? error.message : 'This project is no longer available.',
+        })
+        return
+      }
+      let cached: Awaited<ReturnType<typeof offlineStore.loadResource<ProjectWorkspaceCache>>>
+      if (accountId) {
+        try {
+          cached = await offlineStore.loadResource<ProjectWorkspaceCache>(accountId, projectWorkspaceResourceKey(projectId))
+        } catch {
+          cached = undefined
+        }
+      }
+      if (!isCurrentLoad()) return
+      if (cached) {
+        setProject(cached.value.project)
+        setMembers(cached.value.members)
+        setAvailableStudents(cached.value.availableStudents)
+        setTasks(cached.value.tasks)
+        setComments(cached.value.comments)
+        setAnnouncements(cached.value.announcements)
+        setActivity(cached.value.activity)
+        setLeaderTransfers(cached.value.leaderTransfers)
+      } else {
+        if (!background) clearWorkspace()
+        toast.error('Project workspace failed to load', {
+          description: error instanceof Error ? error.message : 'Please try again.',
+        })
+      }
     } finally {
-      setLoading(false)
+      if (isCurrentLoad()) setLoading(false)
     }
-  }, [clearWorkspace, projectId])
+  }, [clearWorkspace, projectId, userId])
 
   useEffect(() => {
+    const loadVersionRef = loadVersion
     void Promise.resolve().then(() => loadWorkspace())
+    return () => { loadVersionRef.current++ }
+  }, [loadWorkspace])
+
+  useEffect(() => {
+    const refreshAfterSync = () => { void loadWorkspace(true) }
+    window.addEventListener('devsched-offline-sync-updated', refreshAfterSync)
+    window.addEventListener('devsched-offline-sync-discarded', refreshAfterSync)
+    return () => {
+      window.removeEventListener('devsched-offline-sync-updated', refreshAfterSync)
+      window.removeEventListener('devsched-offline-sync-discarded', refreshAfterSync)
+    }
   }, [loadWorkspace])
 
   const realtimeSubscriptions = useMemo(() => projectId ? [
@@ -286,30 +400,42 @@ export default function ProjectWorkspace() {
   })
 
   async function logActivity(action: string, summary: string) {
-    if (!projectId || !user?.id) return
+    if (!isOnline || !projectId || !user?.id) return
     await supabase.from('project_activity').insert({ project_id: projectId, actor_id: user.id, action, summary })
+  }
+
+  function workspaceSnapshot(): ProjectWorkspaceCache {
+    if (!project) throw new Error('Project workspace is unavailable.')
+    return { project, members, availableStudents, tasks, comments, announcements, activity, leaderTransfers }
   }
 
   async function createTask() {
     if (!projectId || !user?.id || !taskForm.title.trim() || !capabilities.canCreateTask) return
     setSaving(true)
     try {
-      const { error } = await supabase.from('tasks').insert({
-        project_id: projectId,
-        created_by: user.id,
-        title: taskForm.title.trim(),
-        description: taskForm.description.trim() || null,
-        priority: taskForm.priority,
-        due_date: taskForm.dueDate || null,
-        assigned_to: taskForm.assignedTo || null,
-        status: 'todo',
-      })
-      if (error) throw error
-      await logActivity('added_task', `added task "${taskForm.title.trim()}"`)
-      toast.success('Project task added')
+      try {
+        const result = await queueProjectTaskCreate({
+          accountId: user.id, projectId, authorId: user.id, title: taskForm.title,
+          description: taskForm.description, priority: taskForm.priority,
+          dueDate: taskForm.dueDate || null, assignedTo: taskForm.assignedTo || null,
+          snapshot: workspaceSnapshot(),
+        })
+        setTasks(current => [...current, result.task])
+        toast.success(isOnline ? 'Project task saved' : 'Project task saved locally')
+      } catch (cacheError) {
+        if (!isOnline) throw cacheError
+        const { error } = await supabase.from('tasks').insert({
+          project_id: projectId, created_by: user.id, title: taskForm.title.trim(),
+          description: taskForm.description.trim() || null, priority: taskForm.priority,
+          due_date: taskForm.dueDate || null, assigned_to: taskForm.assignedTo || null, status: 'todo',
+        })
+        if (error) throw error
+        await logActivity('added_task', `added task "${taskForm.title.trim()}"`)
+        toast.success('Project task added')
+        void loadWorkspace(true)
+      }
       setTaskForm({ title: '', description: '', dueDate: '', priority: 'medium', assignedTo: '' })
       setShowTaskForm(false)
-      await loadWorkspace()
     } catch (error) {
       toast.error('Task was not saved', { description: error instanceof Error ? error.message : 'Please try again.' })
     } finally {
@@ -327,56 +453,82 @@ export default function ProjectWorkspace() {
       toast.error('You can only move tasks you created or are assigned to.')
       return
     }
-    const currentTasks = [...tasks]
-    setTasks(currentTasks.map((item) => (item.id === taskId ? { ...item, status: newStatus as ProjectTask['status'] } : item)))
+    if (!projectId || !user?.id) return
     try {
-      // Request an exact count without a representation: task visibility is
-      // evaluated after the update commits, when the background refresh reads
-      // the board again.
-      const { error, count } = await supabase.from('tasks').update({ status: newStatus }, { count: 'exact' }).eq('id', taskId)
-      if (error) throw error
-      if (count !== 1) throw new Error('This task can no longer be updated.')
+      try {
+        await queueProjectTaskStatus({
+          accountId: user.id, projectId, task,
+          status: newStatus as ProjectTask['status'], snapshot: workspaceSnapshot(),
+        })
+        setTasks(current => current.map(item => item.id === taskId ? { ...item, status: newStatus as ProjectTask['status'], offlineMutationState: 'pending' } : item))
+      } catch (cacheError) {
+        if (!isOnline) throw cacheError
+        const { error, count } = await supabase.from('tasks').update({ status: newStatus }, { count: 'exact' }).eq('id', taskId).eq('updated_at', task.updated_at ?? '')
+        if (error) throw error
+        if (count !== 1) throw new Error('This task can no longer be updated.')
+        setTasks(current => current.map(item => item.id === taskId ? { ...item, status: newStatus as ProjectTask['status'] } : item))
+        void loadWorkspace(true)
+      }
     } catch (error) {
-      setTasks(currentTasks)
       toast.error('Task status update failed', {
         description: error instanceof Error ? error.message : 'Please try again.',
       })
     }
-    // `background: true` matters here. The bare `loadWorkspace()` runs
-    // `setLoading(true)` + `clearWorkspace()`, so every drop repainted the optimistic
-    // move and then immediately blanked the whole board to a skeleton before refetching
-    // -- which read as "the drag needs a refresh". The refetch is still worth doing (it
-    // picks up derived data like activity and progress), just not at the cost of wiping
-    // state we already updated correctly.
-    void loadWorkspace(true)
   }
 
   async function saveTask(taskId: string, updates: ProjectTaskUpdate) {
     const task = tasks.find(item => item.id === taskId)
     if (!task || !canEditProjectTask(task, user?.id, capabilities)) throw new Error('You cannot edit this task.')
-    const { error, count } = await supabase.from('tasks').update(updates, { count: 'exact' }).eq('id', taskId)
-    if (error) throw error
-    if (count !== 1) throw new Error('This task can no longer be edited.')
-    await loadWorkspace(true)
+    if (!projectId || !user?.id) throw new Error('Project workspace is unavailable.')
+    try {
+      await queueProjectTaskUpdate({ accountId: user.id, projectId, task, updates, snapshot: workspaceSnapshot() })
+      setTasks(current => current.map(item => item.id === taskId ? { ...item, ...updates, offlineMutationState: 'pending' } : item))
+    } catch (cacheError) {
+      if (!isOnline) throw cacheError
+      const { error, count } = await supabase.from('tasks').update(updates, { count: 'exact' }).eq('id', taskId).eq('updated_at', task.updated_at ?? '')
+      if (error) throw error
+      if (count !== 1) throw new Error('This task can no longer be edited.')
+      setTasks(current => current.map(item => item.id === taskId ? { ...item, ...updates } : item))
+      void loadWorkspace(true)
+    }
   }
 
   async function deleteTask(taskId: string) {
     const task = tasks.find(item => item.id === taskId)
     if (!task || !canEditProjectTask(task, user?.id, capabilities)) throw new Error('You cannot delete this task.')
-    const { error } = await supabase.from('tasks').delete().eq('id', taskId).select('id').single()
-    if (error) throw error
-    await loadWorkspace(true)
+    if (!projectId || !user?.id) throw new Error('Project workspace is unavailable.')
+    try {
+      await queueProjectTaskDelete({ accountId: user.id, projectId, task, snapshot: workspaceSnapshot() })
+      setTasks(current => current.filter(item => item.id !== taskId))
+    } catch (cacheError) {
+      if (!isOnline) throw cacheError
+      const { error, count } = await supabase.from('tasks').delete({ count: 'exact' }).eq('id', taskId).eq('updated_at', task.updated_at ?? '')
+      if (error) throw error
+      if (count !== 1) throw new Error('This task changed or no longer exists.')
+      setTasks(current => current.filter(item => item.id !== taskId))
+      void loadWorkspace(true)
+    }
   }
 
   async function addComment(body: string) {
     if (!projectId || !user?.id || !capabilities.canComment || isArchived) throw new Error('Comments are unavailable.')
-    const { error } = await supabase.from('project_comments').insert({ project_id: projectId, author_id: user.id, body })
-    if (error) throw error
-    await logActivity('commented', 'posted a project comment')
-    await loadWorkspace(true)
+    try {
+      const result = await queueProjectCommentCreate({ accountId: user.id, projectId, authorId: user.id, body, snapshot: workspaceSnapshot() })
+      setComments(current => [result.comment, ...current])
+    } catch (cacheError) {
+      if (!isOnline) throw cacheError
+      const { error } = await supabase.from('project_comments').insert({ project_id: projectId, author_id: user.id, body })
+      if (error) throw error
+      await logActivity('commented', 'posted a project comment')
+      void loadWorkspace(true)
+    }
   }
 
   async function inviteMember() {
+    if (!isOnline) {
+      toast.error('Requires an internet connection to add a project member.')
+      return
+    }
     if (!projectId || !user?.id || !inviteForm.userId || !capabilities.canManageMembersInWorkspace) return
     const invitedStudent = inviteCandidates.find(student => student.id === inviteForm.userId)
     if (!invitedStudent) return
@@ -405,21 +557,43 @@ export default function ProjectWorkspace() {
     if (isArchived || !capabilities.canComment) throw new Error('Restore the project before editing comments.')
     const comment = comments.find(item => item.id === commentId)
     if (!comment || comment.author_id !== user?.id) throw new Error('You cannot edit this comment.')
-    const { error } = await supabase.from('project_comments').update({ body }).eq('id', commentId)
-    if (error) throw error
-    await loadWorkspace(true)
+    if (!projectId || !user?.id) throw new Error('Project workspace is unavailable.')
+    try {
+      const result = await queueProjectCommentUpdate({ accountId: user.id, projectId, comment, body, snapshot: workspaceSnapshot() })
+      setComments(current => current.map(item => item.id === commentId ? { ...item, body: result.comment.body, offlineMutationState: 'pending' } : item))
+    } catch (cacheError) {
+      if (!isOnline) throw cacheError
+      const { error, count } = await supabase.from('project_comments').update({ body }, { count: 'exact' }).eq('id', commentId).eq('updated_at', comment.updated_at ?? '')
+      if (error) throw error
+      if (count !== 1) throw new Error('This comment changed or no longer exists.')
+      setComments(current => current.map(item => item.id === commentId ? { ...item, body } : item))
+      void loadWorkspace(true)
+    }
   }
 
   async function deleteComment(commentId: string) {
     if (isArchived || !capabilities.canComment) throw new Error('Restore the project before deleting comments.')
     const comment = comments.find(item => item.id === commentId)
     if (!comment || comment.author_id !== user?.id) throw new Error('You cannot delete this comment.')
-    const { error } = await supabase.from('project_comments').delete().eq('id', commentId)
-    if (error) throw error
-    await loadWorkspace(true)
+    if (!projectId || !user?.id) throw new Error('Project workspace is unavailable.')
+    try {
+      await queueProjectCommentDelete({ accountId: user.id, projectId, comment, snapshot: workspaceSnapshot() })
+      setComments(current => current.filter(item => item.id !== commentId))
+    } catch (cacheError) {
+      if (!isOnline) throw cacheError
+      const { error, count } = await supabase.from('project_comments').delete({ count: 'exact' }).eq('id', commentId).eq('updated_at', comment.updated_at ?? '')
+      if (error) throw error
+      if (count !== 1) throw new Error('This comment changed or no longer exists.')
+      setComments(current => current.filter(item => item.id !== commentId))
+      void loadWorkspace(true)
+    }
   }
 
   async function requestLeaderTransfer(nextLeader: ProjectMember) {
+    if (!isOnline) {
+      toast.error('Requires an internet connection to request a leadership transfer.')
+      return
+    }
     if (!projectId || !user?.id || nextLeader.profiles?.role !== 'student' || !canRequestLeaderTransfer || pendingLeaderTransfer) return
     const nextLeaderName = nextLeader.profiles?.full_name || nextLeader.profiles?.email || 'this student'
     if (!window.confirm(`Ask ${nextLeaderName} to accept Group Leader responsibility?`)) return
@@ -444,6 +618,10 @@ export default function ProjectWorkspace() {
   }
 
   async function respondToLeaderTransfer(request: LeaderTransferRequest, accept: boolean) {
+    if (!isOnline) {
+      toast.error('Requires an internet connection to respond to a leadership transfer.')
+      return
+    }
     if (!projectId || !user?.id || request.requested_to !== user.id || isArchived) return
     if (accept && !window.confirm('Accept Group Leader responsibility for this project?')) return
 
@@ -466,6 +644,10 @@ export default function ProjectWorkspace() {
   }
 
   async function cancelLeaderTransfer(request: LeaderTransferRequest) {
+    if (!isOnline) {
+      toast.error('Requires an internet connection to cancel a leadership transfer.')
+      return
+    }
     if (!user?.id || request.requested_by !== user.id) return
     setSaving(true)
     try {
@@ -485,6 +667,10 @@ export default function ProjectWorkspace() {
   }
 
   async function setArchived(nextArchived: boolean) {
+    if (!isOnline) {
+      toast.error('Requires an internet connection to update a project.')
+      return
+    }
     if (!projectId || !canManageStandaloneLifecycle) return
     const verb = nextArchived ? 'Archive' : 'Restore'
     if (!window.confirm(`${verb} this project?`)) return
@@ -511,6 +697,10 @@ export default function ProjectWorkspace() {
   }
 
   async function deleteProject() {
+    if (!isOnline) {
+      toast.error('Requires an internet connection to delete a project.')
+      return
+    }
     if (!projectId || !canManageStandaloneLifecycle) return
     if (!window.confirm('Delete this project permanently? This also removes its project board tasks.')) return
 
@@ -586,10 +776,10 @@ export default function ProjectWorkspace() {
           <div className="d-flex flex-column gap-3">
             {canManageStandaloneLifecycle && (
               <div className="d-flex flex-wrap justify-content-start justify-content-lg-end gap-2">
-                <Button color="secondary" size="sm" iconLeading={isArchived ? RotateCcw : Archive} onClick={() => void setArchived(!isArchived)} isDisabled={saving}>
+                <Button color="secondary" size="sm" iconLeading={isArchived ? RotateCcw : Archive} onClick={() => void setArchived(!isArchived)} isDisabled={!isOnline || saving} title={!isOnline ? 'Requires an internet connection.' : undefined}>
                   {isArchived ? 'Restore Project' : 'Archive Project'}
                 </Button>
-                <Button color="tertiary-destructive" size="sm" iconLeading={Trash2} onClick={() => void deleteProject()} isDisabled={saving}>
+                <Button color="tertiary-destructive" size="sm" iconLeading={Trash2} onClick={() => void deleteProject()} isDisabled={!isOnline || saving} title={!isOnline ? 'Requires an internet connection.' : undefined}>
                   Delete Project
                 </Button>
               </div>
@@ -618,6 +808,12 @@ export default function ProjectWorkspace() {
         </Card>
       )}
 
+      {!isOnline && (
+        <Card variant="gold" noPadding className="px-4 py-3" style={{ fontSize: '0.75rem', color: 'var(--color-amber-dark)' }}>
+          Project task and comment changes will be saved locally and synced when you reconnect. Announcements and project membership changes still require an internet connection.
+        </Card>
+      )}
+
       {!isIndividualProject && pendingLeaderTransfer && !isArchived && (
         <Card variant="coral" noPadding className="px-4 py-3" style={{ fontSize: '0.75rem', color: 'var(--color-deep-200)' }}>
           <div className="d-flex flex-column gap-3 flex-md-row align-items-md-center justify-content-md-between">
@@ -626,12 +822,12 @@ export default function ProjectWorkspace() {
             </p>
             {incomingLeaderTransfer && (
               <div className="d-flex gap-2">
-                <Button color="primary" size="sm" onClick={() => void respondToLeaderTransfer(incomingLeaderTransfer, true)} isDisabled={saving}>Accept Leadership</Button>
-                <Button color="secondary" size="sm" onClick={() => void respondToLeaderTransfer(incomingLeaderTransfer, false)} isDisabled={saving}>Decline</Button>
+                <Button color="primary" size="sm" onClick={() => void respondToLeaderTransfer(incomingLeaderTransfer, true)} isDisabled={!isOnline || saving} title={!isOnline ? 'Requires an internet connection.' : undefined}>Accept Leadership</Button>
+                <Button color="secondary" size="sm" onClick={() => void respondToLeaderTransfer(incomingLeaderTransfer, false)} isDisabled={!isOnline || saving} title={!isOnline ? 'Requires an internet connection.' : undefined}>Decline</Button>
               </div>
             )}
             {outgoingLeaderTransfer && (
-              <Button color="secondary" size="sm" onClick={() => void cancelLeaderTransfer(outgoingLeaderTransfer)} isDisabled={saving}>Cancel Request</Button>
+              <Button color="secondary" size="sm" onClick={() => void cancelLeaderTransfer(outgoingLeaderTransfer)} isDisabled={!isOnline || saving} title={!isOnline ? 'Requires an internet connection.' : undefined}>Cancel Request</Button>
             )}
           </div>
         </Card>
@@ -741,6 +937,7 @@ export default function ProjectWorkspace() {
                         showOnPersonalProject
                       />
                       <Pill size="sm" color={assignedToCurrentUser ? 'success' : 'neutral'}>{accessLabel}</Pill>
+                      {task.offlineMutationState && <Pill size="sm" color={task.offlineMutationState === 'needs-attention' ? 'error' : 'warning'}>{task.offlineMutationState === 'needs-attention' ? 'Sync issue' : 'Saving'}</Pill>}
                       {editable && <button type="button" className="btn btn-sm btn-outline-secondary" aria-label={`Edit task: ${task.title}`} onClick={() => setEditingTask(task)}>Edit</button>}
                     </div>
                   </div>
@@ -764,7 +961,7 @@ export default function ProjectWorkspace() {
                 </div>
               </div>
               {capabilities.canManageMembersInWorkspace && (
-                <Button color="secondary" size="sm" iconLeading={Plus} onClick={() => setShowInviteForm(value => !value)}>
+                <Button color="secondary" size="sm" iconLeading={Plus} onClick={() => setShowInviteForm(value => !value)} isDisabled={!isOnline} title={!isOnline ? 'Requires an internet connection.' : undefined}>
                   Invite
                 </Button>
               )}
@@ -783,7 +980,7 @@ export default function ProjectWorkspace() {
                   ))}
                 </Select>
                 {inviteCandidates.length === 0 && <p className="mt-2 mb-0" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-400)' }}>All available students are already on this project.</p>}
-                <Button color="primary" size="sm" className="mt-2" onClick={inviteMember} isDisabled={saving || !inviteForm.userId}>
+                <Button color="primary" size="sm" className="mt-2" onClick={inviteMember} isDisabled={!isOnline || saving || !inviteForm.userId} title={!isOnline ? 'Requires an internet connection.' : undefined}>
                   Add Member
                 </Button>
               </div>
@@ -831,7 +1028,7 @@ export default function ProjectWorkspace() {
                           pendingLeaderTransfer?.requested_to === member.user_id ? (
                             <Pill size="sm" color="coral">Transfer requested</Pill>
                           ) : (
-                            <button onClick={() => requestLeaderTransfer(member)} disabled={saving || Boolean(pendingLeaderTransfer)} className="btn rounded-2 border fw-semibold" style={{ padding: '4px 8px', fontSize: '0.625rem', color: 'var(--color-deep-300)', borderColor: 'var(--color-border-warm)' }}>
+                            <button onClick={() => requestLeaderTransfer(member)} disabled={!isOnline || saving || Boolean(pendingLeaderTransfer)} title={!isOnline ? 'Requires an internet connection.' : undefined} className="btn rounded-2 border fw-semibold" style={{ padding: '4px 8px', fontSize: '0.625rem', color: 'var(--color-deep-300)', borderColor: 'var(--color-border-warm)' }}>
                               Request Transfer
                             </button>
                           )

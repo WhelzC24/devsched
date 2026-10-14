@@ -31,6 +31,7 @@ jobs:
         test -n "$VITE_SUPABASE_ANON_KEY" || { echo "::error::VITE_SUPABASE_ANON_KEY is not configured"; exit 1; }
         npm ci
         npm run build
+        npm run verify:pwa
 
     # Step 3: Sync ONLY the generated build contents to the server
     - name: Sync files

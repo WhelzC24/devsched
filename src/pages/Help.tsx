@@ -1,5 +1,6 @@
 import { Accordion } from '@/components/base/accordion/accordion'
 import { Pill } from '@/components/base/badges/pill'
+import { useGuidance } from '../features/guidance/useGuidance'
 
 const faqs = [
   {
@@ -52,6 +53,12 @@ const shortcuts = [
 ]
 
 export default function Help() {
+  const { startTour } = useGuidance()
+
+  function requestInstall() {
+    window.dispatchEvent(new Event('devsched-request-install-prompt'))
+  }
+
   return (
     <div className="d-flex flex-column gap-4">
       <header>
@@ -65,6 +72,22 @@ export default function Help() {
           </Accordion.Item>
         ))}
       </Accordion>
+
+      <section className="rounded-3 border px-4 py-4 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+        <div>
+          <h2 className="h6 mb-1">Take a quick product tour</h2>
+          <p className="small text-secondary mb-0">Review the parts of DevSched that matter for your account.</p>
+        </div>
+        <button type="button" className="btn btn-primary flex-shrink-0" onClick={() => startTour({ pathname: '/help', search: '' })}>Start product tour</button>
+      </section>
+
+      <section className="rounded-3 border px-4 py-4 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+        <div>
+          <h2 className="h6 mb-1">Install DevSched</h2>
+          <p className="small text-secondary mb-0">Reopen the installation steps to add DevSched to this device.</p>
+        </div>
+        <button type="button" className="btn btn-outline-primary flex-shrink-0" onClick={requestInstall}>Install DevSched</button>
+      </section>
 
       <section className="rounded-3 border px-4 py-4" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
         <h2 className="text-uppercase fw-semibold mb-3" style={{ fontSize: '0.6875rem', letterSpacing: '0.12em', color: 'var(--color-deep-400)' }}>Keyboard Shortcuts</h2>

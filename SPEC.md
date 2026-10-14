@@ -107,8 +107,9 @@ Collaborative Project Tracking.**
 
 ## Authority
 
-The authoritative requirements live in `docs/[CHECKED 05.22] LANIBA & MAGALLEN CHAPTER 1-2.docx`,
-approved by the thesis panel. **This file is derived from it, not a substitute for it.** Where the
+The authoritative requirements live in the thesis document approved by the thesis panel. Its local
+path is recorded in the ignored `LOCAL_REFERENCES.md` file when that file is available. **This file
+is derived from it, not a substitute for it.** Where the
 two disagree, the thesis document wins and this file is the one that needs fixing.
 
 Scope is set by the panel, not by preference. Treat any change to it as the user's decision: flag
@@ -120,7 +121,6 @@ Read only the documents needed for the task:
 
 - `docs/testing/data-gathering-readiness-checklist.md` for per-role verification scripts.
 - `docs/context/CONTEXT.md` when a domain term is unclear.
-- `.omp/AGENTS.md` for how to work in this repository.
 
 ## Problem
 

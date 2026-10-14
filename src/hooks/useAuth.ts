@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { createContext, createElement, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
-import { getCurrentProfile } from '../lib/profilePii'
+import { getCurrentProfile, type DecryptedProfile } from '../lib/profilePii'
 import { importProviderAvatar } from '../lib/avatars'
+import { offlineStore } from '../lib/offline/offlineStore'
+import { clearWelcomeCompletionForSession } from '../features/guidance/welcomeSession'
 
 type ProfileRole = 'student' | 'instructor' | 'admin'
 
@@ -10,6 +12,69 @@ type SessionState = {
   user: { id: string; email?: string; role?: ProfileRole; full_name?: string; avatar_url?: string | null } | null
   needsOnboarding: boolean
   logout: () => Promise<void>
+}
+
+const AuthContext = createContext<SessionState | null>(null)
+
+type CachedProfile = {
+  role: ProfileRole
+  full_name: string | null
+  avatar_url: string | null
+  onboarding_completed: boolean | null
+}
+
+function cachedProfileKey(accountId: string) {
+  return `devsched.profile.v1.${accountId}`
+}
+
+function isProfileRole(value: unknown): value is ProfileRole {
+  return value === 'student' || value === 'instructor' || value === 'admin'
+}
+
+function readCachedProfile(accountId: string): CachedProfile | null {
+  try {
+    const stored = window.localStorage.getItem(cachedProfileKey(accountId))
+    if (!stored) return null
+    const parsed = JSON.parse(stored) as Partial<CachedProfile>
+    if (!isProfileRole(parsed?.role)) return null
+    return {
+      role: parsed.role,
+      full_name: typeof parsed.full_name === 'string' ? parsed.full_name : null,
+      avatar_url: typeof parsed.avatar_url === 'string' ? parsed.avatar_url : null,
+      onboarding_completed: typeof parsed.onboarding_completed === 'boolean' ? parsed.onboarding_completed : null,
+    }
+  } catch {
+    return null
+  }
+}
+
+function cacheProfile(accountId: string, profile: Pick<DecryptedProfile, 'role' | 'full_name' | 'avatar_url' | 'onboarding_completed'>) {
+  const cached: CachedProfile = {
+    role: isProfileRole(profile.role) ? profile.role : 'student',
+    full_name: typeof profile.full_name === 'string' ? profile.full_name : null,
+    avatar_url: typeof profile.avatar_url === 'string' ? profile.avatar_url : null,
+    onboarding_completed: typeof profile.onboarding_completed === 'boolean' ? profile.onboarding_completed : null,
+  }
+  try {
+    window.localStorage.setItem(cachedProfileKey(accountId), JSON.stringify(cached))
+  } catch {
+    // A private or full browser store should not block sign-in.
+  }
+}
+
+function clearCachedProfile(accountId: string) {
+  try {
+    window.localStorage.removeItem(cachedProfileKey(accountId))
+  } catch {
+    // A private or full browser store should not block sign-out.
+  }
+}
+
+async function clearLegacyAuthenticatedResponseCache() {
+  // Older workers cached authenticated Supabase responses without an account
+  // boundary. Clear that cache before this account can issue a profile request.
+  if (!('caches' in globalThis)) return
+  await globalThis.caches.delete('api-cache').catch(() => false)
 }
 
 async function logAuditEvent(userId: string | undefined, email: string | undefined, eventType: string) {
@@ -30,119 +95,170 @@ async function logAuditEvent(userId: string | undefined, email: string | undefin
   } catch { /* silent — audit shouldn't break auth */ }
 }
 
-export default function useAuth() {
+function useAuthState() {
   const [state, setState] = useState<SessionState>({ loading: true, user: null, needsOnboarding: false, logout: async () => {} })
+  const cachedAccountId = useRef<string | null>(null)
+  const requestedAccountId = useRef<string | null>(null)
+  const accountTransition = useRef(Promise.resolve())
 
   useEffect(() => {
     let active = true
 
-    const loadSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession()
-      if (!active) return
+    const transitionAccount = (nextAccountId: string | null) => {
+      requestedAccountId.current = nextAccountId
+      accountTransition.current = accountTransition.current
+        .catch(() => undefined)
+        .then(async () => {
+          await clearLegacyAuthenticatedResponseCache()
+          const previousAccountId = cachedAccountId.current
+          if (previousAccountId && previousAccountId !== nextAccountId) {
+            clearWelcomeCompletionForSession(previousAccountId)
+            clearCachedProfile(previousAccountId)
+            await offlineStore.purgeAccount(previousAccountId).catch(() => undefined)
+          }
+          cachedAccountId.current = nextAccountId
+          if (active && nextAccountId && requestedAccountId.current === nextAccountId) {
+            offlineStore.allowAccountWrites(nextAccountId)
+          }
+        })
+      return accountTransition.current
+    }
 
-      if (!session?.user) {
-        setState({ loading: false, user: null, needsOnboarding: false, logout: async () => {} })
-        return
+    const applySignedInUser = async (
+      sessionUser: {
+        id: string
+        email?: string
+        user_metadata?: Record<string, unknown>
+      },
+      recordLogin: boolean,
+    ) => {
+      if (cachedAccountId.current && cachedAccountId.current !== sessionUser.id) {
+        // Supabase can emit a new SIGNED_IN event without an intervening
+        // SIGNED_OUT. Do not render the former account while its local cache
+        // is being cleared for the incoming session.
+        requestedAccountId.current = sessionUser.id
+        offlineStore.blockAccountWrites(cachedAccountId.current)
+        setState({ loading: true, user: null, needsOnboarding: false, logout: async () => {} })
+      }
+      await transitionAccount(sessionUser.id)
+      if (!active || requestedAccountId.current !== sessionUser.id) return
+
+      if (recordLogin) logAuditEvent(sessionUser.id, sessionUser.email, 'login')
+
+      let data: DecryptedProfile | null = null
+      let profileLookupFailed = false
+      try {
+        data = await getCurrentProfile()
+      } catch {
+        profileLookupFailed = true
+      }
+      if (!active || requestedAccountId.current !== sessionUser.id) return
+
+      let needsOnboard: boolean
+      if (!data) {
+        const cached = readCachedProfile(sessionUser.id)
+        if (profileLookupFailed || !navigator.onLine) {
+          data = cached
+            ? { id: sessionUser.id, email: sessionUser.email ?? null, ...cached }
+            : {
+                id: sessionUser.id,
+                email: sessionUser.email ?? null,
+                role: 'student',
+                full_name: sessionUser.email?.split('@')[0] ?? null,
+                avatar_url: null,
+                onboarding_completed: false,
+              }
+          needsOnboard = data.role === 'student' && data.onboarding_completed === false
+        } else {
+        const suppliedName = sessionUser.user_metadata?.full_name
+          || sessionUser.user_metadata?.name
+        const fullName = typeof suppliedName === 'string'
+          ? suppliedName
+          : sessionUser.email?.split('@')[0] ?? null
+        await supabase.from('profiles').upsert({
+          id: sessionUser.id,
+          email: sessionUser.email,
+          full_name: fullName,
+          role: 'student',
+          onboarding_completed: false,
+        }, { onConflict: 'id' })
+        needsOnboard = true
+        data = {
+          id: sessionUser.id,
+          email: sessionUser.email ?? null,
+          role: 'student',
+          full_name: fullName,
+          onboarding_completed: false,
+        }
+        }
+      } else {
+        needsOnboard = data.role === 'student' && data.onboarding_completed === false
       }
 
-      const data = await getCurrentProfile().catch(() => null)
+      if (!active || requestedAccountId.current !== sessionUser.id) return
+      cacheProfile(sessionUser.id, data)
 
       const logout = async () => {
-        await logAuditEvent(session?.user?.id, session?.user?.email, 'logout')
+        await logAuditEvent(sessionUser.id, sessionUser.email, 'logout')
         await supabase.auth.signOut()
       }
 
       setState({
         loading: false,
         user: {
-          id: session.user.id,
-          email: session.user.email ?? undefined,
+          id: sessionUser.id,
+          email: sessionUser.email ?? undefined,
           role: (data?.role as ProfileRole) ?? 'student',
           full_name: data?.full_name ?? undefined,
           avatar_url: data?.avatar_url ?? null,
         },
-        needsOnboarding: data?.role === 'student' && data?.onboarding_completed === false,
+        needsOnboarding: needsOnboard,
         logout,
       })
+
+      const providerPicture = sessionUser.user_metadata?.avatar_url
+        || sessionUser.user_metadata?.picture
+      if (!data?.avatar_url && typeof providerPicture === 'string' && providerPicture) {
+        void importProviderAvatar(sessionUser.id, providerPicture).then(url => {
+          if (!active || requestedAccountId.current !== sessionUser.id || !url) return
+          setState(previous => previous.user ? { ...previous, user: { ...previous.user, avatar_url: url } } : previous)
+        })
+      }
     }
 
-    loadSession()
+    const applySignedOutState = async () => {
+      // Hide the previous session before IndexedDB cleanup begins. A cache purge can be
+      // slow, but a signed-out browser must never keep rendering the former account.
+      requestedAccountId.current = null
+      if (cachedAccountId.current) offlineStore.blockAccountWrites(cachedAccountId.current)
+      setState({ loading: false, user: null, needsOnboarding: false, logout: async () => {} })
+      await transitionAccount(null)
+    }
+
+    const loadSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!active) return
+
+      if (!session?.user) {
+        await applySignedOutState()
+        return
+      }
+
+      await applySignedInUser(session.user, false)
+    }
+
+    void loadSession()
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
         if (!active) return
 
         if (event === 'SIGNED_IN' && session?.user) {
-          logAuditEvent(session.user.id, session.user.email, 'login')
-
-          getCurrentProfile()
-            .catch(() => null)
-            .then(async data => {
-              if (!active) return
-
-              let needsOnboard: boolean
-
-              // Auto-create profile if trigger didn't (e.g. OAuth race condition)
-              if (!data) {
-                const fullName = session.user!.user_metadata?.full_name
-                  || session.user!.user_metadata?.name
-                  || session.user!.email?.split('@')[0]
-                await supabase.from('profiles').upsert({
-                  id: session.user!.id,
-                  email: session.user!.email ?? undefined,
-                  full_name: fullName,
-                  role: 'student',
-                  onboarding_completed: false,
-                }, { onConflict: 'id' })
-                needsOnboard = true
-                data = {
-                  id: session.user!.id,
-                  email: session.user!.email ?? null,
-                  role: 'student',
-                  full_name: fullName,
-                  onboarding_completed: false,
-                }
-              } else {
-                needsOnboard = data!.role === 'student' && data!.onboarding_completed === false
-              }
-
-              const logout = async () => {
-                await logAuditEvent(session.user!.id, session.user!.email, 'logout')
-                await supabase.auth.signOut()
-              }
-              setState({
-                loading: false,
-                user: {
-                  id: session.user!.id,
-                  email: session.user!.email ?? undefined,
-                  role: (data?.role as ProfileRole) ?? 'student',
-                  full_name: data?.full_name ?? undefined,
-                  avatar_url: data?.avatar_url ?? null,
-                },
-                needsOnboarding: needsOnboard,
-                logout,
-              })
-
-              // First sign-in with a provider that supplies a picture: copy it into our
-              // own storage so the user starts with a real avatar instead of initials.
-              // Only when the profile has none — re-importing on every sign-in would
-              // silently overwrite a picture the user deliberately uploaded or removed.
-              // Deliberately not awaited: the copy involves two network round-trips and
-              // nobody should watch a spinner for a cosmetic nicety. State is patched
-              // when it lands, so the avatar appears on its own a moment later.
-              const providerPicture = session.user!.user_metadata?.avatar_url
-                || session.user!.user_metadata?.picture
-              if (!data?.avatar_url && typeof providerPicture === 'string' && providerPicture) {
-                void importProviderAvatar(session.user!.id, providerPicture).then(url => {
-                  if (!active || !url) return
-                  setState(prev => prev.user ? { ...prev, user: { ...prev.user, avatar_url: url } } : prev)
-                })
-              }
-            })
+          void applySignedInUser(session.user, true)
         } else if (event === 'SIGNED_OUT') {
-          setState({ loading: false, user: null, needsOnboarding: false, logout: async () => {} })
+          void applySignedOutState()
         }
-      }
+      },
     )
 
     return () => {
@@ -156,24 +272,43 @@ export default function useAuth() {
 
     const refreshProfile = async () => {
       const data = await getCurrentProfile().catch(() => null)
-      if (!active || !data) return
-      setState(prev => prev.user ? {
-        ...prev,
-        user: {
-          ...prev.user,
-          role: (data.role as ProfileRole) ?? prev.user.role,
-          full_name: data.full_name ?? undefined,
-          avatar_url: data.avatar_url ?? null,
-        },
-      } : prev)
+      if (!active || !data || requestedAccountId.current !== data.id) return
+
+      cacheProfile(data.id, data)
+      setState(previous => {
+        if (!previous.user || previous.user.id !== data.id) return previous
+        return {
+          ...previous,
+          user: {
+            ...previous.user,
+            role: (data.role as ProfileRole) ?? previous.user.role,
+            full_name: data.full_name ?? undefined,
+            avatar_url: data.avatar_url ?? null,
+          },
+          needsOnboarding: data.role === 'student' && data.onboarding_completed === false,
+        }
+      })
     }
 
     window.addEventListener('devsched-profile-updated', refreshProfile)
+    window.addEventListener('online', refreshProfile)
     return () => {
       active = false
       window.removeEventListener('devsched-profile-updated', refreshProfile)
+      window.removeEventListener('online', refreshProfile)
     }
   }, [])
 
+  return state
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const state = useAuthState()
+  return createElement(AuthContext.Provider, { value: state }, children)
+}
+
+export default function useAuth() {
+  const state = useContext(AuthContext)
+  if (!state) throw new Error('useAuth must be used within AuthProvider')
   return state
 }

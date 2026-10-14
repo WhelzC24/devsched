@@ -47,3 +47,15 @@ it('updates title and body and deletes only an authored announcement', async () 
   await waitFor(() => expect(mock.remove).toHaveBeenCalledWith('id', 'a1'))
   expect(onRefresh).toHaveBeenCalledTimes(2)
 })
+
+it('keeps project announcement mutations unavailable while offline', () => {
+  Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
+  render(<ProjectAnnouncements projectId="p1" announcements={announcements} canPublish onRefresh={vi.fn()} />)
+
+  expect(screen.getByText('Reconnect to publish, edit, or delete project announcements.')).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Announcement title'), { target: { value: 'Saved later' } })
+  expect((screen.getByRole('button', { name: 'Publish' }) as HTMLButtonElement).disabled).toBe(true)
+  expect((screen.getByRole('button', { name: 'Edit announcement' }) as HTMLButtonElement).disabled).toBe(true)
+  expect((screen.getByRole('button', { name: 'Delete announcement' }) as HTMLButtonElement).disabled).toBe(true)
+  Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
+})

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { BookOpen, GraduationCap, Plus, UserPlus, Users } from 'lucide-react'
 import useAuth from '../hooks/useAuth'
+import useOnlineStatus from '../hooks/useOnlineStatus'
 import { supabase } from '../lib/supabase'
 import { getProfiles, profileName } from '../lib/profilePii'
 import { toast } from 'sonner'
@@ -56,6 +57,7 @@ const emptyWorkspaceForm: WorkspaceForm = { name: '', yearLevel: '3rd Year', sec
 
 export default function Courses() {
   const { user } = useAuth()
+  const isOnline = useOnlineStatus()
   const [courses, setCourses] = useState<Course[]>([])
   const [loading, setLoading] = useState(true)
   const [classCode, setClassCode] = useState('')
@@ -119,6 +121,10 @@ export default function Courses() {
 
   async function joinCourse(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (!isOnline) {
+      toast.error('Requires an internet connection to join a course.')
+      return
+    }
     if (!classCode.trim()) return
 
     setJoining(true)
@@ -137,6 +143,10 @@ export default function Courses() {
 
   async function createWorkspace(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (!isOnline) {
+      toast.error('Requires an internet connection to create a course workspace.')
+      return
+    }
     if (!user || user.role !== 'instructor') return
     if (!workspaceForm.name.trim() || !workspaceForm.section) {
       toast.error('Add a course name and section block.')
@@ -168,7 +178,7 @@ export default function Courses() {
   const averageClassSize = courses.length > 0 ? Math.round(totalEnrollments / courses.length) : 0
 
   return (
-    <div className="d-flex flex-column gap-4">
+    <div className="d-flex flex-column gap-4" data-tour-target="course-list">
       <header className="d-flex align-items-end justify-content-between gap-3">
         <div>
           <h2 className="fs-4 fw-bold mb-0" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)', letterSpacing: 'var(--tracking-display)' }}>My Courses</h2>
@@ -181,6 +191,8 @@ export default function Courses() {
           </p>
         </div>
       </header>
+
+      {!isOnline && <p className="mb-0 small text-secondary" role="status">Course enrollment and workspace creation require an internet connection.</p>}
 
       {!loading && courses.length > 0 && user?.role !== 'student' && (
         <div className="row row-cols-2 row-cols-sm-3 g-3">
@@ -228,7 +240,7 @@ export default function Courses() {
                 style={{ letterSpacing: '0.05em' }}
               />
             </div>
-            <Button type="submit" color="primary" iconLeading={UserPlus} isDisabled={joining || !classCode.trim()} isLoading={joining}>
+            <Button type="submit" color="primary" iconLeading={UserPlus} isDisabled={!isOnline || joining || !classCode.trim()} isLoading={joining} title={!isOnline ? 'Requires an internet connection to join a course.' : undefined}>
               {joining ? 'Joining...' : 'Join Course'}
             </Button>
           </form>
@@ -273,7 +285,8 @@ export default function Courses() {
               color="primary"
               className="w-100 justify-content-center"
               iconLeading={Plus}
-              isDisabled={creatingWorkspace || !workspaceForm.name.trim() || !workspaceForm.section}
+              isDisabled={!isOnline || creatingWorkspace || !workspaceForm.name.trim() || !workspaceForm.section}
+              title={!isOnline ? 'Requires an internet connection to create a course workspace.' : undefined}
               isLoading={creatingWorkspace}
             >
               {creatingWorkspace ? 'Creating...' : 'Create Course Workspace'}
