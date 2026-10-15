@@ -16,16 +16,24 @@ function locationFromPath(path: string): GuidanceLocation {
 }
 
 export function GuidanceProvider({ children, role, accountId }: { children: ReactNode; role: Role; accountId: string | null }) {
-  return <AccountGuidanceProvider key={accountId ?? 'signed-out'} role={role}>{children}</AccountGuidanceProvider>
+  return <AccountGuidanceProvider role={role} accountId={accountId}>{children}</AccountGuidanceProvider>
 }
 
-function AccountGuidanceProvider({ children, role }: { children: ReactNode; role: Role }) {
+function AccountGuidanceProvider({ children, role, accountId }: { children: ReactNode; role: Role; accountId: string | null }) {
   const navigate = useNavigate()
   const location = useLocation()
   const steps = useMemo(() => tourStepsForRole(role), [role])
   const [isGuidanceVisible, setIsGuidanceVisible] = useState(false)
   const [stepIndex, setStepIndex] = useState(0)
   const [returnTo, setReturnTo] = useState<GuidanceLocation>({ pathname: '/', search: '' })
+  const [activeAccountId, setActiveAccountId] = useState(accountId)
+  // Reset account-scoped tour state without remounting the sign-in route below.
+  if (activeAccountId !== accountId) {
+    setActiveAccountId(accountId)
+    setIsGuidanceVisible(false)
+    setStepIndex(0)
+    setReturnTo({ pathname: '/', search: '' })
+  }
 
   const closeTour = useCallback(() => {
     setIsGuidanceVisible(false)
@@ -62,8 +70,9 @@ function AccountGuidanceProvider({ children, role }: { children: ReactNode; role
     navigate(locationPath(steps[nextIndex].route))
   }, [closeTour, navigate, stepIndex, steps])
 
-  const value = useMemo<GuidanceContextValue>(() => ({ role, isGuidanceVisible, startTour, closeTour }), [closeTour, isGuidanceVisible, role, startTour])
-  const step = isGuidanceVisible ? steps[stepIndex] : null
+  const visible = isGuidanceVisible && activeAccountId === accountId
+  const value = useMemo<GuidanceContextValue>(() => ({ role, isGuidanceVisible: visible, startTour, closeTour }), [closeTour, role, startTour, visible])
+  const step = visible ? steps[stepIndex] : null
 
   return (
     <GuidanceContext.Provider value={value}>
