@@ -11,7 +11,7 @@ import { Dropdown } from '../../components/base/dropdown/dropdown'
 import { Button } from '../../components/base/buttons/button'
 import { AlertTriangle, Bell, HelpCircle, Info, LogOut, Menu, Settings, User } from 'lucide-react'
 import { type Role } from '../../components/navConfig'
-import { ACADEMIC_LINKS, ADMIN_LINKS, currentNavigationTab, INFORMATION_LINKS, INSTRUCTOR_LINKS, MAIN_LINKS } from './navigationConfig'
+import { ACADEMIC_LINKS, ADMIN_ACADEMIC_LINKS, ADMIN_MAIN_LINKS, ADMIN_MANAGEMENT_LINKS, currentNavigationTab, INFORMATION_LINKS, INSTRUCTOR_ACADEMIC_LINKS, INSTRUCTOR_MAIN_LINKS, MAIN_LINKS } from './navigationConfig'
 import { NavigationSection } from './navigation'
 import { useSidebarTransition } from './useSidebarTransition'
 import useDesktopDrawer from './useDesktopDrawer'
@@ -374,10 +374,17 @@ export default function Layout() {
         </>
       )}
       {role === 'instructor' && (
-        <NavigationSection title="Instructor" links={INSTRUCTOR_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} onClick={onLinkClick} />
+        <>
+          <NavigationSection title="Main" links={INSTRUCTOR_MAIN_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} onClick={onLinkClick} />
+          <NavigationSection title="Academic" links={INSTRUCTOR_ACADEMIC_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} onClick={onLinkClick} />
+        </>
       )}
       {role === 'admin' && (
-        <NavigationSection title="Admin" links={ADMIN_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} onClick={onLinkClick} />
+        <>
+          <NavigationSection title="Main" links={ADMIN_MAIN_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} onClick={onLinkClick} />
+          <NavigationSection title="Academic" links={ADMIN_ACADEMIC_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} onClick={onLinkClick} />
+          <NavigationSection title="Administration" links={ADMIN_MANAGEMENT_LINKS} search={search} currentPathname={location.pathname} currentTab={currentTab} onClick={onLinkClick} />
+        </>
       )}
       <NavigationSection title="Information" links={INFORMATION_LINKS} search={search} currentPathname={location.pathname} onClick={onLinkClick} />
     </>

@@ -40,23 +40,32 @@ export const ACADEMIC_LINKS: NavigationLink[] = [
 
 export const INFORMATION_LINKS: NavigationLink[] = [{ to: '/about', label: 'About', icon: Info }]
 
-export const INSTRUCTOR_LINKS: NavigationLink[] = [
+export const INSTRUCTOR_MAIN_LINKS: NavigationLink[] = [
   { to: '/instructor-dashboard?tab=dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/tasks', label: 'My Tasks', icon: CheckSquare },
+  { to: '/calendar', label: 'Calendar', icon: CalendarDays },
+]
+
+export const INSTRUCTOR_ACADEMIC_LINKS: NavigationLink[] = [
   { to: '/courses', label: 'Courses', icon: BookOpen },
   { to: '/instructor-dashboard?tab=students', label: 'My Students', icon: Users },
-  { to: '/calendar', label: 'Calendar', icon: CalendarDays },
   { to: '/instructor-dashboard?tab=schedule', label: 'Course Schedule', icon: Calendar },
   { to: '/priority-matrix', label: 'Priority Matrix', icon: Grid3X3 },
 ]
 
-export const ADMIN_LINKS: NavigationLink[] = [
+export const ADMIN_MAIN_LINKS: NavigationLink[] = [
+  { to: '/admin-dashboard?tab=overview', label: 'Overview', icon: LayoutDashboard },
   { to: '/admin-dashboard?tab=calendar', label: 'Institutional Calendar', icon: CalendarDays },
-  { to: '/admin-dashboard?tab=schedule', label: 'Class Schedules', icon: Upload },
   { to: '/admin-dashboard?tab=announcements', label: 'Announcements', icon: Megaphone },
+]
+
+export const ADMIN_ACADEMIC_LINKS: NavigationLink[] = [
+  { to: '/admin-dashboard?tab=schedule', label: 'Class Schedules', icon: Upload },
   { to: '/admin-dashboard?tab=courses', label: 'Course Oversight', icon: BookOpen },
   { to: '/admin-dashboard?tab=projects', label: 'Project Oversight', icon: Briefcase },
-  { to: '/admin-dashboard?tab=overview', label: 'Overview', icon: LayoutDashboard },
+]
+
+export const ADMIN_MANAGEMENT_LINKS: NavigationLink[] = [
   { to: '/admin-dashboard?tab=users', label: 'Users', icon: Users },
   { to: '/admin-dashboard?tab=audit', label: 'Audit Log', icon: Shield },
 ]
