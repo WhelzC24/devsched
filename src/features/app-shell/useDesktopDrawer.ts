@@ -6,6 +6,7 @@ export default function useDesktopDrawer() {
   const [isOpen, setIsOpen] = useState(false)
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const hasFocus = useRef(false)
+  const hasPointer = useRef(false)
 
   const clearCloseTimer = useCallback(() => {
     if (closeTimer.current === null) return
@@ -22,18 +23,20 @@ export default function useDesktopDrawer() {
     clearCloseTimer()
     closeTimer.current = setTimeout(() => {
       closeTimer.current = null
-      if (!hasFocus.current) setIsOpen(false)
+      if (!hasFocus.current && !hasPointer.current) setIsOpen(false)
     }, DESKTOP_DRAWER_LEAVE_GRACE_MS)
   }, [clearCloseTimer])
 
   useEffect(() => clearCloseTimer, [clearCloseTimer])
 
   const onPointerEnter = useCallback(() => {
+    hasPointer.current = true
     clearCloseTimer()
     setIsOpen(true)
   }, [clearCloseTimer])
 
   const onPointerLeave = useCallback(() => {
+    hasPointer.current = false
     if (!hasFocus.current) scheduleClose()
   }, [scheduleClose])
 
@@ -46,7 +49,7 @@ export default function useDesktopDrawer() {
   const onBlurCapture = useCallback((event: FocusEvent<HTMLElement>) => {
     if (event.currentTarget.contains(event.relatedTarget as Node | null)) return
     hasFocus.current = false
-    scheduleClose()
+    if (!hasPointer.current) scheduleClose()
   }, [scheduleClose])
 
   const onKeyDown = useCallback((event: KeyboardEvent<HTMLElement>) => {

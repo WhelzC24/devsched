@@ -36,6 +36,24 @@ describe('useDesktopDrawer', () => {
     expect(result.current.isOpen).toBe(true)
   })
 
+  it('stays open when a click moves focus away while the pointer is still inside', () => {
+    vi.useFakeTimers()
+    const { result } = renderHook(() => useDesktopDrawer())
+    const drawer = document.createElement('aside')
+    const outside = document.createElement('button')
+
+    act(() => result.current.onPointerEnter())
+    act(() => result.current.onFocusCapture())
+    act(() => result.current.onBlurCapture({ currentTarget: drawer, relatedTarget: outside } as unknown as React.FocusEvent<HTMLElement>))
+    act(() => vi.advanceTimersByTime(120))
+
+    expect(result.current.isOpen).toBe(true)
+
+    act(() => result.current.onPointerLeave())
+    act(() => vi.advanceTimersByTime(120))
+    expect(result.current.isOpen).toBe(false)
+  })
+
   it('opens for focus, keeps focus moves inside, and closes with Escape', () => {
     const { result } = renderHook(() => useDesktopDrawer())
     const drawer = document.createElement('aside')
