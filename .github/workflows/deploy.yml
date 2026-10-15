@@ -20,6 +20,14 @@ jobs:
         node-version: '24'
         cache: 'npm'
 
+    - name: Set up Python for PWA verification
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Install PWA verifier dependency
+      run: python3 -m pip install Pillow==12.3.0
+
     # Step 2: Install dependencies and compile the production build
     - name: Install dependencies and Build
       env:
