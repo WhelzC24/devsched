@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import useAuth from '../../hooks/useAuth'
 import { consumeOAuthRedirectError } from '../../lib/oauthRedirectError'
 import { startGoogleSignIn } from './googleOAuth'
 import { studentIdValidationError } from './onboarding'
@@ -10,6 +11,7 @@ type SignupStep = 'form' | 'student-id'
 
 export function useAuthFlow() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const [flipDirection, setFlipDirection] = useState<1 | -1>(1)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -21,6 +23,7 @@ export function useAuthFlow() {
   const [signupStep, setSignupStep] = useState<SignupStep>('form')
   const [studentId, setStudentId] = useState('')
   const [pendingUserId, setPendingUserId] = useState<string | null>(null)
+  const [pendingSignInId, setPendingSignInId] = useState<string | null>(null)
   const studentIdInputRef = useRef<HTMLInputElement>(null)
   const onboardingParam = new URLSearchParams(window.location.search).get('onboarding') === 'true'
 
@@ -37,17 +40,22 @@ export function useAuthFlow() {
     if (signupStep === 'student-id') studentIdInputRef.current?.focus()
   }, [signupStep])
 
+  useEffect(() => {
+    if (!pendingSignInId || user?.id !== pendingSignInId) return
+    navigate('/', { replace: true })
+  }, [navigate, pendingSignInId, user?.id])
+
   async function handleSignIn(event: FormEvent) {
     event.preventDefault()
     setError('')
     setLoading(true)
-    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password })
-    setLoading(false)
+    const { data, error: signInError } = await supabase.auth.signInWithPassword({ email, password })
     if (signInError) {
+      setLoading(false)
       setError(signInError.message.includes('Invalid login credentials') ? 'Invalid email or password. Please try again.' : signInError.message)
       return
     }
-    navigate('/', { replace: true })
+    if (data.user) setPendingSignInId(data.user.id)
   }
 
   async function handleSignUp(event: FormEvent) {

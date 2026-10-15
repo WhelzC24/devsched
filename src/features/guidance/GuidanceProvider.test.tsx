@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from '@testing-library/react'
+import { useState } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { expect, it } from 'vitest'
 import { GuidanceProvider } from './GuidanceProvider'
@@ -11,6 +12,24 @@ function StartTour() {
   const { startTour } = useGuidance()
   return <button onClick={() => startTour({ pathname: '/tasks', search: '' })}>Start tour</button>
 }
+
+function StatefulSignInForm() {
+  const [email, setEmail] = useState('')
+  return <input aria-label="Email" value={email} onChange={event => setEmail(event.target.value)} />
+}
+
+it('preserves the sign-in form while the account changes from signed out to signed in', () => {
+  const view = render(<MemoryRouter>
+    <GuidanceProvider role={accountRole} accountId={null}><StatefulSignInForm /></GuidanceProvider>
+  </MemoryRouter>)
+
+  fireEvent.change(screen.getByRole('textbox', { name: 'Email' }), { target: { value: 'student@example.com' } })
+  view.rerender(<MemoryRouter>
+    <GuidanceProvider role={accountRole} accountId="student-a"><StatefulSignInForm /></GuidanceProvider>
+  </MemoryRouter>)
+
+  expect((screen.getByRole('textbox', { name: 'Email' }) as HTMLInputElement).value).toBe('student@example.com')
+})
 
 it('dismisses the active tour when the account signs out', () => {
   const view = render(<MemoryRouter initialEntries={['/tasks']}>
