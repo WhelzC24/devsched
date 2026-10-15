@@ -13,7 +13,6 @@ import { AlertTriangle, Bell, HelpCircle, Info, LogOut, Menu, Settings, User } f
 import { type Role } from '../../components/navConfig'
 import { ACADEMIC_LINKS, ADMIN_LINKS, currentNavigationTab, INFORMATION_LINKS, INSTRUCTOR_LINKS, MAIN_LINKS } from './navigationConfig'
 import { NavigationSection } from './navigation'
-import { formatCourseSection, singleStudentSection, type CourseSection } from './studentSection'
 import { useSidebarTransition } from './useSidebarTransition'
 import useDesktopDrawer from './useDesktopDrawer'
 import useCloseMobileDrawerOnDesktop from './useCloseMobileDrawerOnDesktop'
@@ -148,7 +147,6 @@ export default function Layout() {
   const navbarNavigation = navbarAccessibility(sidebarOpen, isGuidanceVisible)
   const [taskCount, setTaskCount] = useState(0)
   const [signingOut, setSigningOut] = useState(false)
-  const [studentSection, setStudentSection] = useState<CourseSection | null>(null)
   const [missingStudentId, setMissingStudentId] = useState(false)
   const search = location.search
   const mainLinks = useMemo(
@@ -175,29 +173,6 @@ export default function Layout() {
         id: user.id,
         role: user.role ?? 'student',
       })).length)
-    })
-    return () => { cancelled = true }
-  }, [user?.id, user?.role])
-
-  useEffect(() => {
-    let cancelled = false
-    queueMicrotask(() => {
-      if (cancelled) return
-      if (user?.role !== 'student' || !user.id) {
-        setStudentSection(null)
-        return
-      }
-
-      supabase
-        .from('enrollments')
-        .select('course_sections(name, code, year_level, section)')
-        .eq('student_id', user.id)
-        .limit(1)
-        .then(({ data }) => {
-          if (cancelled) return
-          const row = (data?.[0] ?? null) as { course_sections: CourseSection | CourseSection[] | null } | null
-          setStudentSection(singleStudentSection(row))
-        })
     })
     return () => { cancelled = true }
   }, [user?.id, user?.role])
@@ -528,23 +503,6 @@ export default function Layout() {
               </div>
               <div className="offcanvas-body d-flex flex-column">
                 <nav className="flex-grow-1">{navSections(() => setSidebarOpen(false))}</nav>
-                <button
-                  onClick={() => { navigate('/profile'); setSidebarOpen(false) }}
-                  className="btn btn-outline-light d-flex align-items-center gap-2 text-start mt-2"
-                >
-                  <NavAvatar initials={initials} avatarUrl={user?.avatar_url} size={36} />
-                  <span className="text-truncate">
-                    <span className="d-block small fw-semibold">{displayName}</span>
-                    <span className="d-block text-white-50" style={{ fontSize: '0.7rem' }}>{roleSubtitle}</span>
-                    {role === 'student' && studentSection && (
-                      <>
-                        <span className="d-block text-white-50" style={{ fontSize: '0.65rem' }}>Course: {formatCourseSection(studentSection)}</span>
-                        <span className="d-block text-white-50" style={{ fontSize: '0.65rem' }}>Year: {studentSection.year_level || 'No year'}</span>
-                        <span className="d-block text-white-50" style={{ fontSize: '0.65rem' }}>Section: {studentSection.section || 'No section'}</span>
-                      </>
-                    )}
-                  </span>
-                </button>
               </div>
             </div>
           </>

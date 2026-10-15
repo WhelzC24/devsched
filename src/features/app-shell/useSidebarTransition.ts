@@ -8,11 +8,23 @@ export function useSidebarTransition(isOpen: boolean) {
 
   useEffect(() => {
     if (isOpen) {
+      let cancelled = false
+      let firstFrame = 0
+      let secondFrame = 0
+
       queueMicrotask(() => {
+        if (cancelled) return
         setIsRendered(true)
-        setIsVisible(true)
+        firstFrame = requestAnimationFrame(() => {
+          secondFrame = requestAnimationFrame(() => setIsVisible(true))
+        })
       })
-      return
+
+      return () => {
+        cancelled = true
+        cancelAnimationFrame(firstFrame)
+        cancelAnimationFrame(secondFrame)
+      }
     }
 
     queueMicrotask(() => setIsVisible(false))
