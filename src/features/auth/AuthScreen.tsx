@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
@@ -11,6 +12,7 @@ import { GraduationCap, Shield, UserCheck, Mail, Lock, Eye, EyeOff, ArrowRight, 
 import { GoogleLogo } from './authPresentation'
 import { authCardFlipVariants, authCardStyle, authPageStyles, fieldLabelStyle, reducedMotionCardVariants } from './authStyles'
 import { useAuthFlow } from './useAuthFlow'
+import AuthIntro from './AuthIntro'
 
 
 export default function Auth() {
@@ -24,11 +26,24 @@ export default function Auth() {
   } = useAuthFlow()
   const showDemoCredentials = import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO_CREDENTIALS === 'true'
   const isSuccessMessage = error.includes('created') || error.includes('Check your email')
+  const [showIntro, setShowIntro] = useState(() =>
+    !onboardingParam && !error && new URLSearchParams(window.location.search).get('view') !== 'signin',
+  )
+
+  function openAuth(nextMode: 'signin' | 'signup') {
+    setFlipDirection(nextMode === 'signin' ? -1 : 1)
+    setMode(nextMode)
+    setError('')
+    setShowIntro(false)
+  }
 
   return (
     <>
       <style>{authPageStyles}</style>
 
+    {showIntro && signupStep === 'form' ? (
+      <AuthIntro onSignIn={() => openAuth('signin')} onRegister={() => openAuth('signup')} />
+    ) : (
     <div className="auth-bg d-flex align-items-stretch" style={{ minHeight: '100vh' }}>
       <div className="auth-layout d-flex w-100">
 
@@ -64,6 +79,11 @@ export default function Auth() {
         {/* Right: Auth form */}
         <div className="d-flex align-items-center justify-content-center position-relative flex-grow-1 px-4" style={{ paddingTop: '3rem', paddingBottom: '3rem' }}>
           <div className="auth-form-card position-relative w-100" style={{ maxWidth: '400px', zIndex: 10 }}>
+            {signupStep === 'form' && !onboardingParam && (
+              <button type="button" className="auth-intro-back" onClick={() => { navigate('/auth', { replace: true }); setShowIntro(true) }}>
+                <ArrowRight size={15} aria-hidden="true" /> About DevSched
+              </button>
+            )}
             {/* Mobile logo */}
             <div className="d-flex d-lg-none align-items-center justify-content-center gap-3 mb-4">
               <DevSchedIcon size={40} variant="primary" />
@@ -426,6 +446,7 @@ export default function Auth() {
         </div>
       </div>
     </div>
+    )}
 
     {loading && <AuthLoading />}
     </>
