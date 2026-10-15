@@ -100,7 +100,7 @@ export default function ForgotPassword() {
                   className="mb-4"
                   style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}
                   iconLeading={<ArrowRight size={14} style={{ transform: 'rotate(180deg)' }} />}
-                  onClick={() => navigate('/auth')}
+                  onClick={() => navigate('/auth?view=signin')}
                 >
                   Back to Sign In
                 </Button>
@@ -168,7 +168,7 @@ export default function ForgotPassword() {
                     size="sm"
                     style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}
                     iconLeading={<ArrowRight size={14} style={{ transform: 'rotate(180deg)' }} />}
-                    onClick={() => navigate('/auth')}
+                    onClick={() => navigate('/auth?view=signin')}
                   >
                     Back to Sign In
                   </Button>
