@@ -35,6 +35,8 @@ vi.mock('../hooks/useOfflineSync', () => ({
   }),
 }))
 
+vi.mock('../lib/supabase', () => ({ supabase: {} }))
+
 import OfflineSyncPanel from './OfflineSyncPanel'
 
 afterEach(() => {
