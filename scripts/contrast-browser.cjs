@@ -64,34 +64,32 @@ async function collectContrast(css, probes) {
     })
     await client.connect(transport, { timeout: 30000 })
     const results = []
-    let pageId
     for (const theme of ['light', 'dark']) {
       const url = `http://127.0.0.1:${server.address().port}/audit.html?theme=${theme}`
-      if (pageId === undefined) {
-        const pages = toolText(await call('new_page', { url, timeout: 30000 }))
-        const page = pages.split('\n').find(line => line.includes(url))?.match(/^(\d+):/)
-        if (!page) throw new Error('DevTools MCP did not return the audit page ID')
-        pageId = Number(page[1])
-      } else {
-        let lastError
-        for (let attempt = 0; attempt < 2; attempt++) {
-          try {
-            toolText(await call('navigate_page', { pageId, type: 'url', url, timeout: 30000 }))
-            lastError = undefined
-            break
-          } catch (error) {
-            lastError = error
-            if (!String(error?.message).includes('net::ERR_ABORTED') || attempt === 1) throw error
-          }
+      let pageId
+      let pages
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          pages = toolText(await call('new_page', { url, timeout: 30000 }))
+          break
+        } catch (error) {
+          if (!String(error?.message).includes('net::ERR_ABORTED') || attempt === 1) throw error
         }
-        if (lastError) throw lastError
       }
+      const page = pages?.split('\n').find(line => line.includes(url))?.match(/^(\d+):/)
+      if (!page) throw new Error('DevTools MCP did not return the audit page ID')
+      pageId = Number(page[1])
       const data = parseEvaluation(await call('evaluate_script', {
         pageId,
         waitForStableDom: false,
-        function: `() => {
-          if (document.readyState !== 'complete' || !document.styleSheets.length ||
-              !getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim()) {
+        function: `async () => {
+          const stylesheetReady = () => document.readyState === 'complete' &&
+            document.styleSheets.length > 0 &&
+            getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim();
+          for (let attempt = 0; attempt < 30 && !stylesheetReady(); attempt++) {
+            await new Promise(resolve => setTimeout(resolve, 100));
+          }
+          if (!stylesheetReady()) {
             throw new Error('Audit stylesheet did not load');
           }
           const read = (sel) => [...document.querySelectorAll(sel)].map((el) => {
@@ -102,8 +100,8 @@ async function collectContrast(css, probes) {
         }`,
       }))
       results.push({ theme, data })
+      toolText(await call('close_page', { pageId }))
     }
-    if (pageId !== undefined) toolText(await call('close_page', { pageId }))
     return results
   } catch (error) {
     throw new Error(`${error.message}${diagnostics ? `\nDevTools MCP: ${diagnostics.trim()}` : ''}`)

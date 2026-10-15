@@ -105,6 +105,7 @@ export default function InstructorDashboard() {
         </PageSidebar>
       }
     >
+      <div data-tour-target="instructor-dashboard">
       <TabTransition tabKey={tab}>
         {tab === 'dashboard' && <DashboardTab stats={statCards} statsLoading={statsLoading} />}
         {tab === 'students' && <StudentsTab />}
@@ -112,6 +113,7 @@ export default function InstructorDashboard() {
         {tab === 'calendar' && <CalendarTab />}
         {tab === 'schedule' && <ScheduleTab />}
       </TabTransition>
+      </div>
     </PageLayout>
   )
 }

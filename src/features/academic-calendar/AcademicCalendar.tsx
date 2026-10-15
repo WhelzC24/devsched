@@ -13,9 +13,10 @@ import { supabase } from '../../lib/supabase'
 import useTasks from '../../hooks/useTasks'
 import { TaskLoadError } from '../tasks/TaskLoadError'
 import useAuth from '../../hooks/useAuth'
+import useOnlineStatus from '../../hooks/useOnlineStatus'
 import type { Task } from '../../hooks/useTasks'
 import { format, startOfWeek, addDays, isSameDay, isToday, parseISO } from 'date-fns'
-import { ChevronLeft, ChevronRight, Plus, X, Trash2 } from 'lucide-react'
+import { AlertTriangle, ChevronLeft, ChevronRight, CloudUpload, Plus, X, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card } from '@/components/base/card/card'
 import { Button } from '@/components/base/buttons/button'
@@ -38,9 +39,42 @@ interface AcademicCalendarProps {
   onEventAdded?: () => void
 }
 
+function isPersonalTask(task: Task) {
+  return !task.project_id && !task.section_id
+}
+
+function TaskSyncMarker({ state }: { state?: Task['offlineMutationState'] }) {
+  if (state === 'pending' || state === 'pending-delete') {
+    return (
+      <span
+        aria-label="Saved locally; syncs when online."
+        className="d-inline-flex flex-shrink-0 align-items-center"
+        title="Saved locally; syncs when online."
+      >
+        <CloudUpload size={11} aria-hidden="true" />
+      </span>
+    )
+  }
+
+  if (state === 'needs-attention') {
+    return (
+      <span
+        aria-label="Sync needs attention. Review this task on the task board."
+        className="d-inline-flex flex-shrink-0 align-items-center"
+        title="Sync needs attention. Review this task on the task board."
+      >
+        <AlertTriangle size={11} aria-hidden="true" />
+      </span>
+    )
+  }
+
+  return null
+}
+
 export default function AcademicCalendar({ embedded = false, showDelete = false, onEventAdded }: AcademicCalendarProps) {
-  const { tasks, createTask, error: taskError, refresh: refreshTasks } = useTasks()
+  const { tasks, createTask, updateTask, error: taskError, refresh: refreshTasks } = useTasks()
   const { user } = useAuth()
+  const isOnline = useOnlineStatus()
   const navigate = useNavigate()
   const today = useMemo(() => new Date(), [])
   const [year, setYear] = useState(today.getFullYear())
@@ -83,8 +117,22 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
   // Drag reschedules are optimistic; creation uses the shared task list.
   const [dueDateOverrides, setDueDateOverrides] = useState<Record<string, string>>({})
 
+  useEffect(() => {
+    const clearResolvedOverrides = () => setDueDateOverrides({})
+    window.addEventListener('devsched-offline-sync-discarded', clearResolvedOverrides)
+    window.addEventListener('devsched-offline-sync-updated', clearResolvedOverrides)
+    return () => {
+      window.removeEventListener('devsched-offline-sync-discarded', clearResolvedOverrides)
+      window.removeEventListener('devsched-offline-sync-updated', clearResolvedOverrides)
+    }
+  }, [])
+
   async function handleAddEvent(e: React.FormEvent) {
     e.preventDefault()
+    if (!isOnline) {
+      setEventError('An internet connection is required to create calendar events.')
+      return
+    }
     if (!eventForm.title.trim()) { setEventError('Title is required'); return }
     setSaving(true)
     setEventError('')
@@ -119,6 +167,10 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
 
   async function handleDeleteEvent() {
     if (!eventPendingDelete) return
+    if (!isOnline) {
+      toast.error('An internet connection is required to delete calendar events.')
+      return
+    }
     const { id, title } = eventPendingDelete
     setDeletingEvent(true)
     const { error } = await supabase.from('institutional_events').delete().eq('id', id)
@@ -161,6 +213,23 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
       .filter(t => t.assigned_to === user?.id || t.created_by === user?.id)
       .map(t => (dueDateOverrides[t.id] ? { ...t, due_date: dueDateOverrides[t.id] } : t))
   }, [tasks, dueDateOverrides, user?.id])
+
+  const tasksById = useMemo(
+    () => new Map(myEffectiveTasks.map(task => [task.id, task])),
+    [myEffectiveTasks],
+  )
+
+  const canDragTask = (event: CalendarEvent) => {
+    const task = event.kind === 'task' ? tasksById.get(String(event.id)) : undefined
+    return Boolean(task && event.createdBy === user?.id && (isOnline || isPersonalTask(task)))
+  }
+
+  const taskChipTitle = (event: CalendarEvent) => {
+    if (event.kind === 'task' && event.createdBy === user?.id && !canDragTask(event)) {
+      return `${event.title} - Requires an internet connection to reschedule`
+    }
+    return event.title
+  }
 
   // Tasks by date
   const tasksByDate = useMemo(() => {
@@ -312,19 +381,23 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
     if (!/^\d{4}-\d{2}-\d{2}$/.test(newDate)) return
     const oldDate = taskDateKey(task.due_date)
     if (!oldDate || oldDate === newDate) return
-    // Optimistic local update; revert on error
+    // Only personal task moves can be persisted while offline. Course and project
+    // work stays put until its online-only authority path is available.
+    if (!isOnline && !isPersonalTask(task)) return
     setDueDateOverrides(cur => ({ ...cur, [taskId]: newDate }))
-    const { error } = await supabase.from('tasks').update({ due_date: newDate }).eq('id', taskId)
-    if (error) {
+    try {
+      await updateTask(taskId, { due_date: newDate })
+      toast.success(`Task moved to ${newDate}`, { description: task.title })
+    } catch (error) {
       setDueDateOverrides(cur => {
         const next = { ...cur }
         delete next[taskId]
         return next
       })
-      toast.error('Failed to reschedule task', { description: error.message })
-      return
+      toast.error('Failed to reschedule task', {
+        description: error instanceof Error ? error.message : 'Unable to save the new date.',
+      })
     }
-    toast.success(`Task moved to ${newDate}`, { description: task.title })
   }
 
   return (
@@ -344,7 +417,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
               onChange={(id) => setView(id as 'day' | 'week' | 'month')}
             />
             {user?.role !== 'student' && (
-              <Button size="sm" color="primary" iconLeading={Plus} onClick={() => setShowEventModal(true)}>
+              <Button size="sm" color="primary" iconLeading={Plus} isDisabled={!isOnline} title={!isOnline ? 'Requires an internet connection to create calendar events.' : undefined} onClick={() => setShowEventModal(true)}>
                 {user?.role === 'instructor' ? 'Add Class' : 'Add Event'}
               </Button>
             )}
@@ -450,16 +523,20 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                             fontSize: '0.625rem',
                             lineHeight: 1.2,
                           }
+                          const task = ev.kind === 'task' ? tasksById.get(String(ev.id)) : undefined
                           const body = (
                             <>
                               <span className="rounded-circle flex-shrink-0 mt-1" style={{ height: 6, width: 6, backgroundColor: c.dot }} />
                               <span className="flex-grow-1 text-truncate">{compactEventTitle(ev.title)}</span>
+                              <TaskSyncMarker state={task?.offlineMutationState} />
                               {showDelete && ev.kind === 'event' && (
                                 <button
                                   onClick={(e) => { e.stopPropagation(); setEventPendingDelete({ id: String(ev.id), title: ev.title }) }}
                                   className="btn btn-link p-0 ms-1 flex-shrink-0 text-danger position-relative d-inline-flex align-items-center justify-content-center"
                                   style={{ width: 14, height: 14 }}
                                   aria-label={`Delete ${ev.title}`}
+                                  disabled={!isOnline}
+                                  title={!isOnline ? 'Requires an internet connection to delete calendar events.' : undefined}
                                 >
                                   <Trash2 size={10} />
                                   {/* Hit slop: keeps the glyph visually tiny inside the dense chip while
@@ -474,7 +551,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                             </>
                           )
                           return ev.kind === 'task' && ev.createdBy === user?.id ? (
-                            <DraggableChip key={`${ev.id}-${i}`} id={String(ev.id)} className="border rounded-1 px-1 py-1 d-flex align-items-start gap-1" style={chipStyle} title={ev.title} onClick={handleChipClick(ev)}>
+                            <DraggableChip key={`${ev.id}-${i}`} id={String(ev.id)} disabled={!canDragTask(ev)} className="border rounded-1 px-1 py-1 d-flex align-items-start gap-1" style={chipStyle} title={taskChipTitle(ev)} onClick={handleChipClick(ev)}>
                               {body}
                             </DraggableChip>
                           ) : (
@@ -590,14 +667,16 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                         {dayEvents.slice(0, 6).map((ev: CalendarEvent, i: number) => {
                           const c = MOCKUP_COLORS[ev.type] || MOCKUP_COLORS.class
                           const chipStyle: React.CSSProperties = { backgroundColor: c.bg, borderColor: c.border, color: c.text, fontSize: '0.625rem', lineHeight: 1.2 }
+                          const task = ev.kind === 'task' ? tasksById.get(String(ev.id)) : undefined
                           const body = (
                             <>
                               {ev.time && <span className="fw-semibold">{ev.time} </span>}
-                              {ev.title}
+                              <span>{ev.title}</span>
+                              <TaskSyncMarker state={task?.offlineMutationState} />
                             </>
                           )
                           return ev.kind === 'task' && ev.createdBy === user?.id ? (
-                            <DraggableChip key={`${ev.id}-${i}`} id={String(ev.id)} className="calendar-week-chip border rounded-1 px-1 py-1 text-truncate" style={chipStyle} title={ev.title} onClick={handleChipClick(ev)}>
+                            <DraggableChip key={`${ev.id}-${i}`} id={String(ev.id)} disabled={!canDragTask(ev)} className="calendar-week-chip border rounded-1 px-1 py-1 text-truncate" style={chipStyle} title={taskChipTitle(ev)} onClick={handleChipClick(ev)}>
                               {body}
                             </DraggableChip>
                           ) : (
@@ -672,6 +751,8 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                                         className="btn btn-link p-0 text-danger d-inline-flex align-items-center justify-content-center flex-shrink-0"
                                         style={{ width: 32, height: 32 }}
                                         aria-label={`Delete ${ev.title}`}
+                                        disabled={!isOnline}
+                                        title={!isOnline ? 'Requires an internet connection to delete calendar events.' : undefined}
                                       >
                                         <Trash2 size={14} />
                                       </button>
@@ -835,7 +916,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
           )}
           <div className="d-flex gap-2 pt-1">
             <Button type="button" color="secondary" size="sm" className="flex-grow-1" onClick={() => setShowEventModal(false)}>Cancel</Button>
-            <Button type="submit" color="primary" size="sm" className="flex-grow-1" isDisabled={saving}>
+            <Button type="submit" color="primary" size="sm" className="flex-grow-1" isDisabled={saving || !isOnline} title={!isOnline ? 'Requires an internet connection to create calendar events.' : undefined}>
               {saving ? 'Saving...' : user?.role === 'instructor' ? 'Create Class' : 'Create Event'}
             </Button>
           </div>
@@ -892,7 +973,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
         </div>
         <div className="d-flex gap-2">
           <Button type="button" color="secondary" size="sm" className="flex-grow-1" onClick={() => setEventPendingDelete(null)}>Cancel</Button>
-          <Button type="button" color="primary-destructive" size="sm" className="flex-grow-1" isDisabled={deletingEvent} onClick={handleDeleteEvent}>
+          <Button type="button" color="primary-destructive" size="sm" className="flex-grow-1" isDisabled={deletingEvent || !isOnline} title={!isOnline ? 'Requires an internet connection to delete calendar events.' : undefined} onClick={handleDeleteEvent}>
             {deletingEvent ? 'Deleting...' : 'Delete Event'}
           </Button>
         </div>

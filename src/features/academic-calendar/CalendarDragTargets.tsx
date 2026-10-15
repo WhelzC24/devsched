@@ -40,6 +40,7 @@ export function DroppableDay({ id, className, style, onClick, children }: Droppa
 
 type DraggableChipProps = {
   id: string
+  disabled?: boolean
   className: string
   style?: React.CSSProperties
   title: string
@@ -47,8 +48,8 @@ type DraggableChipProps = {
   children: React.ReactNode
 }
 
-export function DraggableChip({ id, className, style, title, onClick, children }: DraggableChipProps) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id })
+export function DraggableChip({ id, disabled = false, className, style, title, onClick, children }: DraggableChipProps) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id, disabled })
 
   return (
     <div
@@ -58,7 +59,12 @@ export function DraggableChip({ id, className, style, title, onClick, children }
       role="button"
       tabIndex={0}
       className={className}
-      style={{ ...DRAG_TOUCH_STYLE, ...style, opacity: isDragging ? 0.4 : 1, cursor: isDragging ? 'grabbing' : 'grab' }}
+      style={{
+        ...DRAG_TOUCH_STYLE,
+        ...style,
+        opacity: isDragging ? 0.4 : 1,
+        cursor: isDragging ? 'grabbing' : disabled ? 'pointer' : 'grab',
+      }}
       title={title}
       onClick={onClick}
       onKeyDown={(event) => {

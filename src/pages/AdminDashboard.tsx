@@ -16,6 +16,7 @@ import { Card } from '@/components/base/card/card'
 import { PageLayout } from '../components/PageLayout'
 import { PageSidebar } from '../components/PageSidebar'
 import { CALENDAR_EVENT_TYPES, parseScheduleCsv } from '../features/academic-calendar/scheduleCsv'
+import useOnlineStatus from '../hooks/useOnlineStatus'
 
 type LiveEvent = {
   id: string
@@ -34,6 +35,7 @@ export type ImportResult = {
 export default function AdminDashboard() {
   const [searchParams, setSearchParams] = useSearchParams()
   const tab = searchParams.get('tab') || 'calendar'
+  const isOnline = useOnlineStatus()
 
   const [liveEvents, setLiveEvents] = useState<LiveEvent[]>([])
   const [uploadDrag, setUploadDrag] = useState(false)
@@ -55,6 +57,11 @@ export default function AdminDashboard() {
   function switchTab(tabId: string) { setSearchParams({ tab: tabId }) }
 
   async function importScheduleFile(file: File) {
+    if (!isOnline) {
+      toast.error('Requires an internet connection to import a schedule.')
+      if (fileInputRef.current) fileInputRef.current.value = ''
+      return
+    }
     setImporting(true)
     setImportResult(null)
     try {
@@ -177,7 +184,7 @@ export default function AdminDashboard() {
         </PageSidebar>
       }
     >
-      <div className="d-flex flex-column gap-5">
+      <div className="d-flex flex-column gap-5" data-tour-target="admin-workspace">
         <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
           <div className="d-flex align-items-center gap-2">
             {(() => {
@@ -189,7 +196,7 @@ export default function AdminDashboard() {
         </div>
         <TabTransition tabKey={tab}>
           {tab === 'calendar' && <CalendarTab />}
-          {tab === 'schedule' && <ScheduleTab uploadDrag={uploadDrag} setUploadDrag={setUploadDrag} fileInputRef={fileInputRef} onFileSelected={handleFileSelected} onFileDropped={importScheduleFile} onDownloadTemplate={handleDownloadTemplate} importing={importing} importResult={importResult} recentEvents={liveEvents} />}
+          {tab === 'schedule' && <ScheduleTab uploadDrag={uploadDrag} setUploadDrag={setUploadDrag} fileInputRef={fileInputRef} onFileSelected={handleFileSelected} onFileDropped={importScheduleFile} onDownloadTemplate={handleDownloadTemplate} importing={importing} importResult={importResult} recentEvents={liveEvents} isOnline={isOnline} />}
           {tab === 'announcements' && <AnnouncementsTab />}
           {tab === 'courses' && <CoursesOversightTab />}
           {tab === 'projects' && <ProjectsOversightTab />}

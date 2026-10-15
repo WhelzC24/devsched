@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { ArrowLeft, BookOpen, CheckCircle2, ExternalLink, FileText, Loader2, MessageSquare, Plus, Send, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import useAuth from '../../hooks/useAuth'
+import useOnlineStatus from '../../hooks/useOnlineStatus'
 import { useRealtimeRefresh } from '../../hooks/useRealtimeRefresh'
 import { supabase } from '../../lib/supabase'
 import { getProfiles } from '../../lib/profilePii'
@@ -65,6 +66,7 @@ export default function CourseWorkspace() {
   const { courseId } = useParams()
   const location = useLocation()
   const { user } = useAuth()
+  const isOnline = useOnlineStatus()
   const [loading, setLoading] = useState(true)
   const [course, setCourse] = useState<CourseSection | null>(null)
   const [posts, setPosts] = useState<CoursePost[]>([])
@@ -315,6 +317,10 @@ export default function CourseWorkspace() {
   })
 
   async function createPost() {
+    if (!isOnline) {
+      toast.error('Requires an internet connection to publish a course post.')
+      return
+    }
     if (!courseId || !user?.id || !postForm.title.trim()) return
     setSaving(true)
     try {
@@ -337,6 +343,10 @@ export default function CourseWorkspace() {
   }
 
   async function addMaterial() {
+    if (!isOnline) {
+      toast.error('Requires an internet connection to add course material.')
+      return
+    }
     if (!courseId || !user?.id || !materialForm.title.trim() || !materialForm.url.trim()) return
     setSaving(true)
     try {
@@ -359,6 +369,10 @@ export default function CourseWorkspace() {
   }
 
   async function createAssignment() {
+    if (!isOnline) {
+      toast.error('Requires an internet connection to create an assignment.')
+      return
+    }
     if (!courseId || !user?.id || !course || !assignmentForm.title.trim()) return
     setSaving(true)
     try {
@@ -400,6 +414,10 @@ export default function CourseWorkspace() {
   }
 
   async function createCourseProject() {
+    if (!isOnline) {
+      toast.error('Requires an internet connection to create a course project.')
+      return
+    }
     if (!courseId || !user?.id || !projectForm.name.trim()) return
     if (projectForm.projectType === 'group' && !projectForm.leaderId) return
     if (projectForm.projectType === 'individual' && roster.length === 0) return
@@ -440,6 +458,7 @@ export default function CourseWorkspace() {
   }
 
   async function saveCourseProjectRoster(projectId: string, memberIds: string[], leaderId: string) {
+    if (!isOnline) throw new Error('Requires an internet connection to update a project group.')
     if (!canTeach) throw new Error('You cannot manage this project group.')
     await persistCourseProjectRoster(projectId, memberIds, leaderId)
     toast.success('Project group updated')
@@ -447,6 +466,7 @@ export default function CourseWorkspace() {
   }
 
   async function archiveCourseProject(projectId: string, archived: boolean) {
+    if (!isOnline) throw new Error('Requires an internet connection to update a course project.')
     if (!canTeach) throw new Error('You cannot update this project.')
     const { error } = await supabase.from('projects').update({
       archived_at: archived ? new Date().toISOString() : null,
@@ -458,6 +478,7 @@ export default function CourseWorkspace() {
   }
 
   async function deleteCourseProject(projectId: string) {
+    if (!isOnline) throw new Error('Requires an internet connection to delete a course project.')
     if (!canTeach) throw new Error('You cannot delete this project.')
     if (!window.confirm('Delete this course project permanently?')) return
     const { error } = await supabase.from('projects').delete().eq('id', projectId)
@@ -467,6 +488,10 @@ export default function CourseWorkspace() {
   }
 
   async function submitAssignment(taskId: string) {
+    if (!isOnline) {
+      toast.error('Requires an internet connection to submit an assignment.')
+      return
+    }
     if (!user?.id) return
     const content = submissionDrafts[taskId]?.trim()
     if (!content) return
@@ -491,6 +516,10 @@ export default function CourseWorkspace() {
   }
 
   async function reviewSubmission(submission: AssignmentSubmission) {
+    if (!isOnline) {
+      toast.error('Requires an internet connection to review an assignment.')
+      return
+    }
     const draft = reviewDrafts[submission.id]
     if (!draft?.feedback.trim() && !draft?.grade.trim()) return
     setSaving(true)
@@ -616,6 +645,11 @@ export default function CourseWorkspace() {
 
   return (
     <div className="d-flex flex-column gap-4">
+      {!isOnline && (
+        <Card variant="gold" noPadding className="px-4 py-3" style={{ fontSize: '12px', color: 'var(--color-amber-dark)' }}>
+          Course posts, materials, assignments, submissions, grades, and project administration require an internet connection. Personal task changes can still be saved locally.
+        </Card>
+      )}
       <Card>
         <Link to="/courses" className="mb-4 d-inline-flex align-items-center gap-2 fw-semibold text-decoration-none" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>
           <ArrowLeft size={14} />
@@ -683,7 +717,7 @@ export default function CourseWorkspace() {
                     value={postForm.body}
                     onChange={e => setPostForm(form => ({ ...form, body: e.target.value }))}
                   />
-                  <Button color="primary" size="sm" iconLeading={Send} className="mt-2" onClick={createPost} isDisabled={saving || !postForm.title.trim()} isLoading={saving}>
+                  <Button color="primary" size="sm" iconLeading={Send} className="mt-2" onClick={createPost} isDisabled={!isOnline || saving || !postForm.title.trim()} title={!isOnline ? 'Requires an internet connection.' : undefined} isLoading={saving}>
                     Publish Post
                   </Button>
                 </div>
@@ -761,7 +795,7 @@ export default function CourseWorkspace() {
                     value={assignmentForm.description}
                     onChange={e => setAssignmentForm(form => ({ ...form, description: e.target.value }))}
                   />
-                  <Button color="primary" size="sm" iconLeading={Plus} className="mt-2" onClick={createAssignment} isDisabled={saving || !assignmentForm.title.trim()} isLoading={saving}>
+                  <Button color="primary" size="sm" iconLeading={Plus} className="mt-2" onClick={createAssignment} isDisabled={!isOnline || saving || !assignmentForm.title.trim()} title={!isOnline ? 'Requires an internet connection.' : undefined} isLoading={saving}>
                     Create Assignment
                   </Button>
                 </div>
@@ -810,7 +844,7 @@ export default function CourseWorkspace() {
                                 value={submissionDrafts[assignment.id] || ''}
                                 onChange={e => setSubmissionDrafts(current => ({ ...current, [assignment.id]: e.target.value }))}
                               />
-                              <Button color="primary" size="sm" className="mt-2" onClick={() => submitAssignment(assignment.id)} isDisabled={saving || !submissionDrafts[assignment.id]?.trim()} isLoading={saving}>
+                              <Button color="primary" size="sm" className="mt-2" onClick={() => submitAssignment(assignment.id)} isDisabled={!isOnline || saving || !submissionDrafts[assignment.id]?.trim()} title={!isOnline ? 'Requires an internet connection.' : undefined} isLoading={saving}>
                                 Submit Assignment
                               </Button>
                             </>
@@ -849,7 +883,7 @@ export default function CourseWorkspace() {
                                     />
                                   </div>
                                   <div className="col-12 col-md-3">
-                                    <Button color="primary" size="sm" className="w-100 justify-content-center" onClick={() => reviewSubmission(submission)} isDisabled={saving} isLoading={saving}>
+                                    <Button color="primary" size="sm" className="w-100 justify-content-center" onClick={() => reviewSubmission(submission)} isDisabled={!isOnline || saving} title={!isOnline ? 'Requires an internet connection.' : undefined} isLoading={saving}>
                                       Review
                                     </Button>
                                   </div>
@@ -960,7 +994,7 @@ export default function CourseWorkspace() {
                   <Input aria-label="Material title" placeholder="Material title" value={materialForm.title} onChange={e => setMaterialForm(form => ({ ...form, title: e.target.value }))} />
                   <Input aria-label="Material link" placeholder="https://resource-link" value={materialForm.url} onChange={e => setMaterialForm(form => ({ ...form, url: e.target.value }))} />
                   <Textarea aria-label="Material note" placeholder="Optional note" rows={2} value={materialForm.description} onChange={e => setMaterialForm(form => ({ ...form, description: e.target.value }))} />
-                  <Button color="primary" size="sm" onClick={addMaterial} isDisabled={saving || !materialForm.title.trim() || !materialForm.url.trim()} isLoading={saving}>Add Material</Button>
+                  <Button color="primary" size="sm" onClick={addMaterial} isDisabled={!isOnline || saving || !materialForm.title.trim() || !materialForm.url.trim()} title={!isOnline ? 'Requires an internet connection.' : undefined} isLoading={saving}>Add Material</Button>
                 </div>
               )}
 
@@ -1087,7 +1121,8 @@ export default function CourseWorkspace() {
                     size="sm"
                     iconLeading={Plus}
                     onClick={createCourseProject}
-                    isDisabled={saving || !projectForm.name.trim() || (projectForm.projectType === 'group' ? !projectForm.leaderId : roster.length === 0)}
+                    isDisabled={!isOnline || saving || !projectForm.name.trim() || (projectForm.projectType === 'group' ? !projectForm.leaderId : roster.length === 0)}
+                    title={!isOnline ? 'Requires an internet connection.' : undefined}
                     isLoading={saving}
                   >
                     {projectForm.projectType === 'individual' ? 'Create for All Enrolled Students' : 'Create Group Project'}
@@ -1144,6 +1179,7 @@ export default function CourseWorkspace() {
                         project={project}
                         roster={roster}
                         members={projectMemberSummaries}
+                        isOnline={isOnline}
                         onSaveRoster={saveCourseProjectRoster}
                         onArchive={archiveCourseProject}
                         onDelete={deleteCourseProject}

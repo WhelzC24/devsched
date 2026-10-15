@@ -5,13 +5,17 @@ import Layout from './features/app-shell/AppShell'
 import AmbientBackground from './components/AmbientBackground'
 import ProtectedRoute from './components/ProtectedRoute'
 import PageTransition from './components/PageTransition'
-import InstallPrompt from './components/InstallPrompt'
+import StatusSurfaceStack from './components/StatusSurfaceStack'
 import UpdateToast from './components/UpdateToast'
-import OfflineIndicator from './components/OfflineIndicator'
-import NotificationPermissionPrompt from './components/NotificationPermissionPrompt'
-import useAuth from './hooks/useAuth'
+import useAuth, { AuthProvider } from './hooks/useAuth'
 import { DashboardSkeleton, KanbanSkeleton, CalendarSkeleton } from './components/Skeleton'
 import RouteErrorBoundary from './components/RouteErrorBoundary'
+import { GuidanceProvider } from './features/guidance/GuidanceProvider'
+import { useGuidance } from './features/guidance/useGuidance'
+import WelcomeGate from './features/guidance/WelcomeGate'
+import { readWelcomeState } from './features/guidance/guidance'
+import { hasWelcomeCompletionInSession } from './features/guidance/welcomeSession'
+import { toastOffset } from './components/toastOffset'
 
 // Lazy loaded pages — each becomes its own chunk
 const Dashboard = lazy(() => import('./pages/Dashboard'))
@@ -34,6 +38,7 @@ const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
 const Progress = lazy(() => import('./pages/Progress'))
 const Profile = lazy(() => import('./pages/Profile'))
 const Offline = lazy(() => import('./pages/Offline'))
+const WelcomeScreen = lazy(() => import('./features/guidance/WelcomeScreen'))
 
 function CatchAllRedirect() {
   const location = useLocation()
@@ -53,14 +58,25 @@ function IndexRedirect() {
 }
 
 /** Wraps the PWA install/notification-permission banners in a shared bottom-right stack, hidden on routes where they'd collide with in-flight page chrome (the unguarded /auth flow, the /offline fallback). */
-function ChromeOverlays() {
+export function ChromeOverlays() {
   const { pathname } = useLocation()
-  if (pathname.startsWith('/auth') || pathname === '/offline') return null
+  const { user, loading } = useAuth()
+  const { isGuidanceVisible } = useGuidance()
+  const isPublicRoute = pathname.startsWith('/auth') || pathname === '/offline'
+  const welcomePending = Boolean(
+    user
+    && !isPublicRoute
+    && pathname !== '/welcome'
+    && !readWelcomeState(user.id).seen
+    && !hasWelcomeCompletionInSession(user.id),
+  )
+  const suppressed = loading || !user || isPublicRoute || pathname === '/welcome' || welcomePending || isGuidanceVisible
+
   return (
-    <div className="pwa-banner-stack">
-      <InstallPrompt />
-      <NotificationPermissionPrompt />
-    </div>
+    <>
+      <UpdateToast suppressed={suppressed} />
+      {!isPublicRoute && <StatusSurfaceStack suppressed={suppressed} />}
+    </>
   )
 }
 
@@ -84,7 +100,7 @@ function LazyPage({
   return (
     <RouteErrorBoundary key={pathname} surface={surface}>
       <Suspense fallback={skeleton}>
-        <Component />
+        <PageTransition><Component /></PageTransition>
       </Suspense>
     </RouteErrorBoundary>
   )
@@ -101,13 +117,14 @@ const AuthRouteFallback = (
 )
 
 
-export default function App() {
+function AppContent() {
+  const { user } = useAuth()
+  const role = user?.role ?? 'student'
+
   return (
-    <>
+    <GuidanceProvider role={role} accountId={user?.id ?? null}>
       <AmbientBackground />
-      <OfflineIndicator />
       <ChromeOverlays />
-      <UpdateToast />
       <Routes>
         <Route path="/offline" element={
           <Suspense fallback={null}>
@@ -129,10 +146,24 @@ export default function App() {
           </RouteErrorBoundary>
         } />
         <Route
+          path="/welcome"
+          element={
+            <ProtectedRoute>
+              <LazyPage
+                component={WelcomeScreen}
+                skeleton={<div className="welcome-screen" aria-busy="true" />}
+                surface="Welcome"
+              />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/"
           element={
             <ProtectedRoute>
-              <Layout />
+              <WelcomeGate>
+                <Layout />
+              </WelcomeGate>
             </ProtectedRoute>
           }
         >
@@ -168,8 +199,9 @@ export default function App() {
         <Route path="*" element={<CatchAllRedirect />} />
       </Routes>
       <Toaster
-        position="bottom-right"
-        mobileOffset={{ bottom: 'calc(4.5rem + env(safe-area-inset-bottom))' }}
+        position="top-right"
+        offset={toastOffset}
+        mobileOffset={{ ...toastOffset, left: '1rem' }}
         toastOptions={{
           style: {
             background: 'var(--color-surface)',
@@ -179,6 +211,10 @@ export default function App() {
           },
         }}
       />
-    </>
+    </GuidanceProvider>
   )
+}
+
+export default function App() {
+  return <AuthProvider><AppContent /></AuthProvider>
 }

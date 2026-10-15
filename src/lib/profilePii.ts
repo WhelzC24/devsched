@@ -27,8 +27,8 @@ export async function getProfiles(ids: Array<string | null | undefined>) {
   const uniqueIds = [...new Set(ids.filter((id): id is string => Boolean(id)))]
   if (uniqueIds.length === 0) return new Map<string, DecryptedProfile>()
 
-  const { data, error } = await supabase.rpc('get_profiles_decrypted', { profile_ids: uniqueIds })
-  if (error) throw error
+  const { data, error, status } = await supabase.rpc('get_profiles_decrypted', { profile_ids: uniqueIds })
+  if (error) throw Object.assign(error, { status })
   return new Map(((data ?? []) as DecryptedProfile[]).map(profile => [profile.id, profile]))
 }
 

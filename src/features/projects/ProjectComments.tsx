@@ -59,6 +59,7 @@ export function ProjectComments({ comments, currentUserId, canComment, onCreate,
       <div><h2 className="fw-bold mb-0 small">Project Comments</h2><p className="mt-1 mb-0 small text-body-secondary">Team discussion and quick status notes.</p></div>
     </div>
     {canComment && <div className="mb-4 rounded-3 border p-3">
+      <p className="mb-2 small text-body-secondary">Comments save locally while offline and sync when you reconnect.</p>
       <Textarea aria-label="Project comment" placeholder="Post a project comment..." rows={3} value={draft} onChange={event => setDraft(event.target.value)} />
       <Button color="primary" size="sm" iconLeading={Send} className="mt-2" onClick={() => void submit()} isDisabled={busy || !draft.trim()}>Post Comment</Button>
     </div>}
@@ -68,9 +69,10 @@ export function ProjectComments({ comments, currentUserId, canComment, onCreate,
         const own = comment.author_id === currentUserId
         return <article key={comment.id} className="rounded-3 border px-3 py-3">
           <div className="d-flex align-items-center gap-2"><Avatar size="xs" src={comment.profiles?.avatar_url ?? undefined} alt="" initials={initialsFromName(name, 'PM')} /><div><p className="mb-0 fw-semibold small">{name}</p><p className="mb-0 small text-body-secondary">{formatAcademicDateTime(comment.created_at)}</p></div></div>
-          {editingId === comment.id ? <div className="mt-3"><Textarea aria-label="Edit project comment" value={editBody} onChange={event => setEditBody(event.target.value)} /><Button color="primary" size="sm" className="mt-2" onClick={() => void saveEdit()}>Save comment</Button></div>
+          {editingId === comment.id ? <div className="mt-3"><Textarea aria-label="Edit project comment" value={editBody} onChange={event => setEditBody(event.target.value)} /><Button color="primary" size="sm" className="mt-2" onClick={() => void saveEdit()} isDisabled={busy || !editBody.trim()}>Save comment</Button></div>
             : <p className="mt-3 mb-0" style={{ whiteSpace: 'pre-wrap' }}>{comment.body}</p>}
-          {own && canComment && editingId !== comment.id && <div className="mt-2 d-flex gap-2"><button type="button" className="btn btn-sm btn-outline-secondary" aria-label="Edit comment" onClick={() => { setEditingId(comment.id); setEditBody(comment.body) }}>Edit</button><button type="button" className="btn btn-sm btn-outline-danger" aria-label="Delete comment" disabled={busy} onClick={() => void remove(comment.id)}>Delete</button></div>}
+          {comment.offlineMutationState && <p className="mt-2 mb-0 small text-body-secondary">{comment.offlineMutationState === 'needs-attention' ? 'Saved comment needs attention before it can sync.' : 'Saved locally - waiting to sync.'}</p>}
+          {own && canComment && editingId !== comment.id && <div className="mt-2 d-flex gap-2"><button type="button" className="btn btn-sm btn-outline-secondary" aria-label="Edit comment" disabled={busy} onClick={() => { setEditingId(comment.id); setEditBody(comment.body) }}>Edit</button><button type="button" className="btn btn-sm btn-outline-danger" aria-label="Delete comment" disabled={busy} onClick={() => void remove(comment.id)}>Delete</button></div>}
         </article>
       })}
     </div>

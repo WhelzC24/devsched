@@ -5,6 +5,8 @@ import { format } from 'date-fns'
 import { toast } from 'sonner'
 import { supabase } from '../../lib/supabase'
 import useAuth from '../../hooks/useAuth'
+import useTasks from '../../hooks/useTasks'
+import useOnlineStatus from '../../hooks/useOnlineStatus'
 import WorkloadHeatmap from './WorkloadHeatmap'
 import GroupProjectsOverview from './GroupProjectsOverview'
 import StudentTableOverview from './StudentTableOverview'
@@ -15,6 +17,7 @@ import { Card } from '@/components/base/card/card'
 import { Button } from '@/components/base/buttons/button'
 import { Modal } from '@/components/base/modal/modal'
 import { Skeleton } from '../../components/Skeleton'
+import { canSaveDeadlineReschedules } from './dashboardRescheduleModel'
 
 type BottleneckTask = {
   id: string
@@ -44,6 +47,8 @@ type DashboardStat = {
 function DashboardTab({ stats, statsLoading }: { stats: DashboardStat[]; statsLoading: boolean }) {
   const navigate = useNavigate()
   const { user } = useAuth()
+  const { updateTask } = useTasks()
+  const isOnline = useOnlineStatus()
   const [searchParams] = useSearchParams()
   const search = searchParams.toString() ? `?${searchParams.toString()}` : ''
   const displayName = user?.full_name || user?.email?.split('@')[0] || 'Instructor'
@@ -121,7 +126,7 @@ function DashboardTab({ stats, statsLoading }: { stats: DashboardStat[]; statsLo
   }, [user])
 
   async function handleReschedule() {
-    if (!user) return
+    if (!user || !isOnline) return
     setSaving(true)
     let updated = 0
     let failed = 0
@@ -130,17 +135,14 @@ function DashboardTab({ stats, statsLoading }: { stats: DashboardStat[]; statsLo
       const newDate = rescheduleDate[task.id]
       if (!task.isOwn || newDate === task.due_date) continue
 
-      const { error } = await supabase
-        .from('tasks')
-        .update({ due_date: newDate })
-        .eq('id', task.id)
-        .eq('created_by', user.id)
-
-      if (error) {
-        failed++
-        toast.error(`Failed to reschedule "${task.title}"`, { description: error.message })
-      } else {
+      try {
+        await updateTask(task.id, { due_date: newDate })
         updated++
+      } catch (error) {
+        failed++
+        toast.error(`Failed to reschedule "${task.title}"`, {
+          description: error instanceof Error ? error.message : 'Unable to save the new date.',
+        })
       }
     }
 
@@ -254,7 +256,7 @@ function DashboardTab({ stats, statsLoading }: { stats: DashboardStat[]; statsLo
                 )}
               </p>
             </div>
-            <Button size="sm" color="primary" iconLeading={Calendar} className="flex-shrink-0" onClick={() => setShowReschedule(true)}>
+            <Button size="sm" color="primary" iconLeading={Calendar} className="flex-shrink-0" isDisabled={!isOnline} title={!isOnline ? 'Requires an internet connection to reschedule course or project tasks.' : undefined} onClick={() => setShowReschedule(true)}>
               Reschedule Recommended Deadline
             </Button>
           </div>
@@ -343,7 +345,8 @@ function DashboardTab({ stats, statsLoading }: { stats: DashboardStat[]; statsLo
                 color="primary"
                 iconLeading={Save}
                 className="flex-grow-1 justify-content-center"
-                isDisabled={saving || ownTasksInBottleneck.length === 0}
+                isDisabled={!canSaveDeadlineReschedules(isOnline, saving, ownTasksInBottleneck.length)}
+                title={!isOnline ? 'Requires an internet connection to reschedule course or project tasks.' : undefined}
                 isLoading={saving}
                 onClick={handleReschedule}
               >

@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import 'fake-indexeddb/auto'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { offlineStore } from '../../lib/offline/offlineStore'
 
 const mock = vi.hoisted(() => ({
   user: { id: 'teacher', role: 'instructor' },
@@ -11,11 +13,15 @@ const mock = vi.hoisted(() => ({
   inserts: [] as Array<{ table: string; value: unknown }>,
   updates: [] as Array<{ table: string; value: unknown }>,
   updateOptions: [] as Array<{ table: string; options: unknown }>,
+  filters: [] as Array<{ table: string; column: string; value: unknown }>,
   updateCount: 1,
+  projectLoad: null as Promise<{ data: Record<string, unknown> | null; error: unknown }> | null,
+  isOnline: true,
   toastError: vi.fn(),
 }))
 
 vi.mock('../../hooks/useAuth', () => ({ default: () => ({ user: mock.user }) }))
+vi.mock('../../hooks/useOnlineStatus', () => ({ default: () => mock.isOnline }))
 vi.mock('../../hooks/useRealtimeRefresh', () => ({ useRealtimeRefresh: () => undefined }))
 vi.mock('../../lib/profilePii', () => ({ getProfiles: async () => mock.profiles }))
 vi.mock('sonner', () => ({ toast: { error: mock.toastError, success: vi.fn() } }))
@@ -30,16 +36,25 @@ vi.mock('../../components/ProjectBoard', () => ({ default: (props: {
 </div> }))
 vi.mock('../../lib/supabase', () => ({ supabase: { rpc: vi.fn(async () => ({ error: null })), from: (table: string) => {
   const builder = {
-    select: () => builder, eq: () => builder, order: () => builder, limit: () => builder,
+    select: () => builder,
+    eq: (column: string, value: unknown) => {
+      mock.filters.push({ table, column, value })
+      return builder
+    },
+    order: () => builder,
+    limit: () => builder,
     insert: async (value: unknown) => { mock.inserts.push({ table, value }); return { error: null } },
     update: (value: unknown, options?: unknown) => {
       mock.updates.push({ table, value })
       mock.updateOptions.push({ table, options })
-      return { eq: () => ({ error: null, count: mock.updateCount }) }
+      return builder
     },
     delete: () => builder,
-    single: async () => table === 'projects' ? { data: mock.project, error: null } : { data: { id: 'changed' }, error: null },
-    then: (resolve: (value: unknown) => void) => resolve({ data: mock.rows[table] ?? [], error: null }),
+    single: () => table === 'projects'
+      ? mock.projectLoad ?? Promise.resolve({ data: mock.project, error: null })
+      : Promise.resolve({ data: { id: 'changed' }, error: null }),
+    maybeSingle: () => Promise.resolve({ data: mock.updateCount === 1 ? { id: 'changed' } : null, error: null }),
+    then: (resolve: (value: unknown) => void) => resolve({ data: mock.rows[table] ?? [], error: null, count: mock.updateCount }),
   }
   return builder
 } } }))
@@ -53,16 +68,24 @@ function profile(id: string, name: string, role: string) {
   return { id, full_name: name, email: `${id}@example.com`, role, avatar_url: null }
 }
 
+function workspaceTree() {
+  return <MemoryRouter initialEntries={['/projects/project-1']}><Routes><Route path="/projects/:projectId" element={<ProjectWorkspace />} /></Routes></MemoryRouter>
+}
+
 function renderWorkspace() {
-  return render(<MemoryRouter initialEntries={['/projects/project-1']}><Routes><Route path="/projects/:projectId" element={<ProjectWorkspace />} /></Routes></MemoryRouter>)
+  return render(workspaceTree())
 }
 
 beforeEach(() => {
+  for (const accountId of ['teacher', 'leader', 'member', 'admin']) offlineStore.allowAccountWrites(accountId)
   vi.clearAllMocks()
   mock.inserts = []
   mock.updates = []
   mock.updateOptions = []
+  mock.filters = []
   mock.updateCount = 1
+  mock.projectLoad = null
+  mock.isOnline = true
   mock.user = { id: 'teacher', role: 'instructor' }
   mock.project = {
     id: 'project-1', name: 'Capstone', description: null, status: 'active', due_date: null, archived_at: null,
@@ -87,7 +110,11 @@ beforeEach(() => {
     ['member', profile('member', 'Student Member', 'student')],
   ])
 })
-afterEach(cleanup)
+afterEach(async () => {
+  vi.restoreAllMocks()
+  cleanup()
+  await Promise.all(['teacher', 'leader', 'member', 'admin'].map(accountId => offlineStore.purgeAccount(accountId)))
+})
 
 it('gives a responsible instructor view-only oversight and comments', async () => {
   renderWorkspace()
@@ -153,6 +180,19 @@ it('lets a regular member move only their assigned tasks without creation contro
   expect(screen.getByTestId('board-historical').getAttribute('data-draggable')).toBe('true')
 })
 
+it('saves supported project workspace writes locally while offline', async () => {
+  mock.user = { id: 'leader', role: 'student' }
+  mock.isOnline = false
+  renderWorkspace()
+
+  expect(await screen.findByText(/Project task and comment changes will be saved locally/)).toBeTruthy()
+  expect((screen.getByRole('button', { name: 'Add Task' }) as HTMLButtonElement).disabled).toBe(false)
+  expect(screen.getByTestId('board-owned').getAttribute('data-draggable')).toBe('true')
+  fireEvent.click(screen.getByRole('button', { name: 'Move first task to doing' }))
+  await waitFor(() => expect(offlineStore.listMutations('leader')).resolves.toMatchObject([{ kind: 'project-task', operation: 'status' }]))
+  expect(mock.updates).toEqual([])
+})
+
 it('limits an individual owner assignee choices to the owner and hides transfer', async () => {
   mock.user = { id: 'leader', role: 'student' }
   mock.project = { ...mock.project, project_type: 'individual', section_id: null, created_by: 'leader', course_sections: null }
@@ -163,33 +203,154 @@ it('limits an individual owner assignee choices to the owner and hides transfer'
   expect(screen.queryByRole('button', { name: 'Request Transfer' })).toBeNull()
 })
 
-it('persists permitted task moves and edits without requiring an RLS-protected representation', async () => {
+it('persists permitted task moves and edits through the offline queue', async () => {
   mock.user = { id: 'leader', role: 'student' }
   renderWorkspace()
 
   fireEvent.click(await screen.findByRole('button', { name: 'Move first task to doing' }))
-  await waitFor(() => expect(mock.updates).toContainEqual({ table: 'tasks', value: { status: 'in_progress' } }))
+  await waitFor(() => expect(offlineStore.listMutations('leader')).resolves.toMatchObject([{ kind: 'project-task', operation: 'status' }]))
   await new Promise(resolve => setTimeout(resolve, 25))
   expect(mock.toastError).not.toHaveBeenCalled()
 
   fireEvent.click(screen.getByRole('button', { name: 'Edit task: Leader task' }))
   fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Renamed leader task' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save task' }))
-  await waitFor(() => expect(mock.updates).toContainEqual({ table: 'tasks', value: expect.objectContaining({ title: 'Renamed leader task' }) }))
+  await waitFor(() => expect(offlineStore.listMutations('leader')).resolves.toMatchObject([
+    { kind: 'project-task', operation: 'status' },
+    { kind: 'project-task', operation: 'update', payload: expect.objectContaining({ updates: expect.objectContaining({ title: 'Renamed leader task' }) }) },
+  ]))
   await new Promise(resolve => setTimeout(resolve, 25))
+  expect(mock.updates).toEqual([])
   expect(mock.toastError).not.toHaveBeenCalled()
 })
 
-it('keeps a task editor open when RLS filters its update to zero rows', async () => {
+it('falls back to the server when online project persistence cannot use IndexedDB', async () => {
   mock.user = { id: 'leader', role: 'student' }
-  mock.updateCount = 0
+  vi.spyOn(offlineStore, 'saveResourceAndEnqueueMutation').mockRejectedValueOnce(new DOMException('Storage is unavailable', 'QuotaExceededError'))
+  renderWorkspace()
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Add Task' }))
+  fireEvent.change(screen.getByLabelText('Task title'), { target: { value: 'Server fallback task' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save Task' }))
+
+  await waitFor(() => expect(mock.inserts).toContainEqual({
+    table: 'tasks',
+    value: expect.objectContaining({ project_id: 'project-1', created_by: 'leader', title: 'Server fallback task' }),
+  }))
+  expect(mock.toastError).not.toHaveBeenCalled()
+})
+
+it('does not restore cached workspace data after project access is revoked', async () => {
+  const firstView = renderWorkspace()
+  expect(await screen.findByText('Capstone')).toBeTruthy()
+  await waitFor(async () => expect(await offlineStore.loadResource('teacher', 'project-workspace:project-1')).toBeDefined())
+  firstView.unmount()
+
+  mock.projectLoad = Promise.resolve({
+    data: null,
+    error: { code: 'PGRST116', status: 406, message: 'The result contains 0 rows' },
+  })
+  renderWorkspace()
+
+  await waitFor(() => expect(mock.toastError).toHaveBeenCalledWith(
+    'Project workspace failed to load',
+    expect.objectContaining({ description: 'This project is no longer available.' }),
+  ))
+  expect(screen.queryByText('Capstone')).toBeNull()
+  await expect(offlineStore.loadResource('teacher', 'project-workspace:project-1')).resolves.toBeUndefined()
+})
+
+it('restores cached workspace data after a transient project load failure', async () => {
+  const firstView = renderWorkspace()
+  expect(await screen.findByText('Capstone')).toBeTruthy()
+  await waitFor(async () => expect(await offlineStore.loadResource('teacher', 'project-workspace:project-1')).toBeDefined())
+  firstView.unmount()
+
+  mock.projectLoad = Promise.resolve({
+    data: null,
+    error: { code: '', status: 0, message: 'TypeError: Failed to fetch' },
+  })
+  renderWorkspace()
+
+  expect(await screen.findByText('Capstone')).toBeTruthy()
+  expect(mock.toastError).not.toHaveBeenCalled()
+})
+
+it('keeps the cached workspace during a temporary server outage', async () => {
+  const firstView = renderWorkspace()
+  expect(await screen.findByText('Capstone')).toBeTruthy()
+  await waitFor(async () => expect(await offlineStore.loadResource('teacher', 'project-workspace:project-1')).toBeDefined())
+  firstView.unmount()
+
+  mock.projectLoad = Promise.resolve({
+    data: null,
+    error: { code: 'XX000', message: 'Database unavailable' },
+    status: 503,
+  })
+  renderWorkspace()
+
+  expect(await screen.findByText('Capstone')).toBeTruthy()
+  expect(mock.toastError).not.toHaveBeenCalled()
+  await expect(offlineStore.loadResource('teacher', 'project-workspace:project-1')).resolves.toBeDefined()
+})
+
+it('keeps the task revision predicate when an online status fallback bypasses IndexedDB', async () => {
+  mock.user = { id: 'leader', role: 'student' }
+  mock.rows.tasks = (mock.rows.tasks as Array<Record<string, unknown>>).map(task => task.id === 'owned'
+    ? { ...task, updated_at: '2026-10-11T00:00:00.000Z' }
+    : task)
+  vi.spyOn(offlineStore, 'saveResourceAndEnqueueMutation').mockRejectedValueOnce(new DOMException('Storage is unavailable', 'QuotaExceededError'))
+  renderWorkspace()
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Move first task to doing' }))
+
+  await waitFor(() => expect(mock.filters).toContainEqual({
+    table: 'tasks', column: 'updated_at', value: '2026-10-11T00:00:00.000Z',
+  }))
+})
+
+it('does not restore a signed-out account cache after its workspace unmounts', async () => {
+  let releaseProject: ((result: { data: Record<string, unknown>; error: null }) => void) | undefined
+  mock.projectLoad = new Promise(resolve => { releaseProject = resolve })
+  const saveResource = vi.spyOn(offlineStore, 'saveResourceWithMutations')
+  const view = renderWorkspace()
+
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)) })
+  await act(async () => {
+    view.unmount()
+    releaseProject?.({ data: mock.project, error: null })
+    await new Promise(resolve => setTimeout(resolve, 25))
+  })
+  expect(saveResource).not.toHaveBeenCalledWith('teacher', 'project-workspace:project-1', expect.anything())
+})
+
+it('refreshes an open workspace after resolved offline project changes', async () => {
+  renderWorkspace()
+  expect(await screen.findByText('Leader task')).toBeTruthy()
+
+  mock.rows.tasks = (mock.rows.tasks as Array<Record<string, unknown>>).map(task => task.id === 'owned'
+    ? { ...task, title: 'Refreshed after retry' }
+    : task)
+  act(() => window.dispatchEvent(new Event('devsched-offline-sync-updated')))
+  expect(await screen.findByText('Refreshed after retry')).toBeTruthy()
+
+  mock.rows.tasks = (mock.rows.tasks as Array<Record<string, unknown>>).map(task => task.id === 'owned'
+    ? { ...task, title: 'Restored after discard' }
+    : task)
+  act(() => window.dispatchEvent(new Event('devsched-offline-sync-discarded')))
+  expect(await screen.findByText('Restored after discard')).toBeTruthy()
+})
+
+it('closes a task editor after saving an optimistic project task edit', async () => {
+  mock.user = { id: 'leader', role: 'student' }
   renderWorkspace()
 
   fireEvent.click(await screen.findByRole('button', { name: 'Edit task: Leader task' }))
   fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Renamed leader task' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save task' }))
 
-  expect(await screen.findByText('This task can no longer be edited.')).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Save task' })).toBeTruthy()
-  expect(mock.updateOptions).toContainEqual({ table: 'tasks', options: { count: 'exact' } })
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Save task' })).toBeNull())
+  await expect(offlineStore.listMutations('leader')).resolves.toMatchObject([
+    { kind: 'project-task', operation: 'update' },
+  ])
 })

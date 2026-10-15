@@ -1,45 +1,178 @@
 // @vitest-environment jsdom
-import { render, cleanup } from '@testing-library/react'
+import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import UpdateToast from './UpdateToast'
+import { updateNoticeKey } from './updateNotice'
 
-const { useRegisterSW, toast } = vi.hoisted(() => ({ useRegisterSW: vi.fn(), toast: vi.fn() }))
+const { useRegisterSW, toast } = vi.hoisted(() => {
+  type UpdateNotice = { action: { onClick: () => void } }
+  const toast = Object.assign(vi.fn<(title: string, notice: UpdateNotice) => string>(() => 'update-toast'), { dismiss: vi.fn() })
+  return { useRegisterSW: vi.fn(), toast }
+})
+const fetchWorker = vi.hoisted(() => vi.fn())
 
 vi.mock('virtual:pwa-register/react', () => ({ useRegisterSW }))
 vi.mock('sonner', () => ({ toast }))
 vi.mock('lucide-react', () => ({ RefreshCw: () => null }))
 
+type Registration = { waiting?: { scriptURL: string }; update: ReturnType<typeof vi.fn> }
+
+const state = {
+  needRefresh: false,
+  setNeedRefresh: vi.fn(),
+  updateServiceWorker: vi.fn().mockResolvedValue(undefined),
+}
+
+function registration(scriptURL: string): Registration {
+  return { waiting: { scriptURL }, update: vi.fn() }
+}
+
+function workerSource(source: string) {
+  return { ok: true, text: vi.fn().mockResolvedValue(source) }
+}
+
+function renderWithWaitingWorker(scriptURL: string, suppressed = false) {
+  state.needRefresh = false
+  const view = render(<UpdateToast suppressed={suppressed} />)
+  const options = useRegisterSW.mock.calls.at(-1)?.[0]
+  if (!options) throw new Error('Expected service worker registration options')
+  act(() => {
+    options.onRegisteredSW('/sw.js', registration(scriptURL))
+    state.needRefresh = true
+    view.rerender(<UpdateToast suppressed={suppressed} />)
+  })
+  return { ...view, options }
+}
+
 describe('UpdateToast', () => {
   beforeEach(() => {
-    Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { addEventListener: vi.fn() } })
-    useRegisterSW.mockReturnValue({
+    sessionStorage.clear()
+    state.needRefresh = false
+    state.setNeedRefresh.mockReset()
+    state.updateServiceWorker.mockReset().mockResolvedValue(undefined)
+    toast.mockReset().mockReturnValue('update-toast')
+    toast.dismiss.mockReset()
+    fetchWorker.mockReset().mockResolvedValue(workerSource('worker revision A'))
+    vi.stubGlobal('fetch', fetchWorker)
+    useRegisterSW.mockImplementation(() => ({
       offlineReady: [false, vi.fn()],
-      needRefresh: [true, vi.fn()],
-      updateServiceWorker: vi.fn().mockResolvedValue(undefined),
-    })
+      needRefresh: [state.needRefresh, state.setNeedRefresh],
+      updateServiceWorker: state.updateServiceWorker,
+    }))
+    Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { addEventListener: vi.fn(), removeEventListener: vi.fn() } })
   })
 
   afterEach(() => {
     cleanup()
+    vi.unstubAllGlobals()
     vi.clearAllMocks()
   })
 
-  it('uses the service worker controlling callback for reloads after an OAuth redirect', async () => {
-    render(<UpdateToast />)
+  it('shows a waiting worker only once per session', async () => {
+    const workerUrl = 'https://devsched.dcsbisu.com/sw.js'
+    expect(updateNoticeKey(workerUrl)).toBe(`devsched.update-notice.${workerUrl}`)
 
-    const options = useRegisterSW.mock.calls[0][0]
+    const first = renderWithWaitingWorker(workerUrl)
+    await waitFor(() => expect(toast).toHaveBeenCalledTimes(1))
+    expect(sessionStorage.length).toBe(1)
+
+    first.unmount()
+    toast.mockClear()
+    renderWithWaitingWorker(workerUrl)
+    await waitFor(() => expect(toast).not.toHaveBeenCalled())
+  })
+
+  it('shows a later worker revision even when its script URL is unchanged', async () => {
+    const workerUrl = 'https://devsched.dcsbisu.com/sw.js'
+    fetchWorker.mockReset()
+      .mockResolvedValueOnce(workerSource('worker revision A'))
+      .mockResolvedValueOnce(workerSource('worker revision B'))
+
+    const first = renderWithWaitingWorker(workerUrl)
+    await waitFor(() => expect(toast).toHaveBeenCalledTimes(1))
+
+    first.unmount()
+    toast.mockClear()
+    renderWithWaitingWorker(workerUrl)
+
+    await waitFor(() => expect(toast).toHaveBeenCalledTimes(1))
+  })
+
+  it('waits for the actual waiting worker instead of seeding a prompt from the active worker', async () => {
+    const activeWorkerUrl = 'https://devsched.dcsbisu.com/sw.js?v=active'
+    const waitingWorkerUrl = 'https://devsched.dcsbisu.com/sw.js?v=waiting'
+    let resolveActiveWorker: ((response: ReturnType<typeof workerSource>) => void) | undefined
+    fetchWorker.mockImplementation((url: string) => {
+      if (url === activeWorkerUrl) {
+        return new Promise(resolve => { resolveActiveWorker = resolve })
+      }
+      return Promise.resolve(workerSource('waiting worker'))
+    })
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: {
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        getRegistration: vi.fn().mockResolvedValue(registration(waitingWorkerUrl)),
+      },
+    })
+
+    const view = render(<UpdateToast />)
+    const options = useRegisterSW.mock.calls.at(-1)?.[0]
+    if (!options) throw new Error('Expected service worker registration options')
+    act(() => {
+      options.onRegisteredSW(activeWorkerUrl, { update: vi.fn() })
+      state.needRefresh = true
+      view.rerender(<UpdateToast />)
+      options.onNeedRefresh()
+    })
+
+    await waitFor(() => expect(toast).toHaveBeenCalledTimes(1))
+    await act(async () => { resolveActiveWorker?.(workerSource('active worker')) })
+
+    expect(toast).toHaveBeenCalledTimes(1)
+    expect(fetchWorker).toHaveBeenCalledTimes(1)
+  })
+
+  it('defers visual update feedback while suppressed and clears the marker when the worker controls the page', async () => {
+    const workerUrl = 'https://devsched.dcsbisu.com/sw.js?v=43'
+    const view = renderWithWaitingWorker(workerUrl, true)
+
+    await waitFor(() => expect(toast).not.toHaveBeenCalled())
+    expect(sessionStorage.length).toBe(0)
+
+    view.rerender(<UpdateToast suppressed={false} />)
+    await waitFor(() => expect(toast).toHaveBeenCalledTimes(1))
+
+    const controllerChange = (navigator.serviceWorker.addEventListener as ReturnType<typeof vi.fn>).mock.calls
+      .find(([event]) => event === 'controllerchange')?.[1] as (() => void)
+    act(() => controllerChange())
+    expect(sessionStorage.length).toBe(0)
+  })
+
+  it('dismisses an existing update notice while guidance is visible and restores it afterward', async () => {
+    const view = renderWithWaitingWorker('https://devsched.dcsbisu.com/sw.js?v=45')
+    await waitFor(() => expect(toast).toHaveBeenCalledTimes(1))
+
+    view.rerender(<UpdateToast suppressed />)
+
+    await waitFor(() => expect(toast.dismiss).toHaveBeenCalledWith('update-toast'))
+    expect(state.setNeedRefresh).not.toHaveBeenCalledWith(false)
+
+    view.rerender(<UpdateToast suppressed={false} />)
+    await waitFor(() => expect(toast).toHaveBeenCalledTimes(2))
+  })
+
+  it('uses the service worker callback for reload after an accepted update action', async () => {
+    const { options } = renderWithWaitingWorker('https://devsched.dcsbisu.com/sw.js?v=44')
+    await waitFor(() => expect(toast).toHaveBeenCalledTimes(1))
+
+    const notification = toast.mock.calls[0]?.[1]
+    expect(notification).toBeDefined()
+    act(() => notification?.action.onClick())
+
     expect(options.onNeedReload).toEqual(expect.any(Function))
-
-    const update = useRegisterSW.mock.results[0].value.updateServiceWorker
-    const setNeedRefresh = useRegisterSW.mock.results[0].value.needRefresh[1]
-    const notification = toast.mock.calls[0][1]
-
-    notification.action.onClick()
-    expect(setNeedRefresh).toHaveBeenCalledWith(false)
-    expect(update).toHaveBeenCalledOnce()
-
-    // The callback is owned by vite-plugin-pwa's controlling event, so an
-    // OAuth navigation cannot race a second navigator.serviceWorker listener.
-    expect(navigator.serviceWorker.addEventListener).not.toHaveBeenCalled()
+    expect(state.setNeedRefresh).toHaveBeenCalledWith(false)
+    expect(state.updateServiceWorker).toHaveBeenCalledOnce()
   })
 })

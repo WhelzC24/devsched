@@ -5,7 +5,7 @@ import { ProjectComments } from './ProjectComments'
 import type { ProjectComment } from './projectWorkspaceTypes'
 
 afterEach(cleanup)
-const comments = [{ id: 'c1', body: 'Existing note', created_at: '2026-09-20', author_id: 'other', profiles: { id: 'other', full_name: 'Other Student', email: null } }] satisfies ProjectComment[]
+const comments = [{ id: 'c1', body: 'Existing note', created_at: '2026-09-20', updated_at: '2026-09-20', author_id: 'other', profiles: { id: 'other', full_name: 'Other Student', email: null } }] satisfies ProjectComment[]
 
 it.each(['instructor', 'member'])('lets an authorized %s post without managing another author comment', async () => {
   const onCreate = vi.fn(async () => undefined)
@@ -43,4 +43,16 @@ it('hides author mutation controls when comments are read-only', () => {
   render(<ProjectComments comments={[{ ...comments[0], author_id: 'viewer' }]} currentUserId="viewer" canComment={false} onCreate={vi.fn()} onUpdate={vi.fn()} onDelete={vi.fn()} />)
   expect(screen.queryByRole('button', { name: 'Edit comment' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Delete comment' })).toBeNull()
+})
+
+it('keeps project comment mutations available while offline', () => {
+  Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
+  render(<ProjectComments comments={[{ ...comments[0], author_id: 'viewer' }]} currentUserId="viewer" canComment onCreate={vi.fn()} onUpdate={vi.fn()} onDelete={vi.fn()} />)
+
+  expect(screen.getByText('Comments save locally while offline and sync when you reconnect.')).toBeTruthy()
+  fireEvent.change(screen.getByRole('textbox', { name: 'Project comment' }), { target: { value: 'Saved later' } })
+  expect((screen.getByRole('button', { name: 'Post Comment' }) as HTMLButtonElement).disabled).toBe(false)
+  expect((screen.getByRole('button', { name: 'Edit comment' }) as HTMLButtonElement).disabled).toBe(false)
+  expect((screen.getByRole('button', { name: 'Delete comment' }) as HTMLButtonElement).disabled).toBe(false)
+  Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
 })

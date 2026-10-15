@@ -18,43 +18,79 @@ function isStandalone() {
   return window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
 }
 
+function readDismissed() {
+  try {
+    return localStorage.getItem(DISMISS_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function persistDismissal() {
+  try {
+    localStorage.setItem(DISMISS_KEY, '1')
+  } catch {
+    // Storage can be blocked in private or restricted browser contexts. The
+    // in-memory dismissed state still prevents this prompt during the session.
+  }
+}
+
+function clearDismissal() {
+  try {
+    localStorage.removeItem(DISMISS_KEY)
+  } catch {
+    // The in-memory dismissed state is still cleared when storage is blocked.
+  }
+}
+
 /**
  * Custom "Add to Home Screen" banner. Chrome/Edge/Android fire `beforeinstallprompt`,
  * which we intercept and replay from our own button so the OS-native mini-infobar never
  * appears unprompted. iOS Safari never fires that event, so it gets a one-time manual
  * instruction banner instead (Share -> Add to Home Screen).
  */
-export default function InstallPrompt() {
+export default function InstallPrompt({ suppressed = false }: { suppressed?: boolean }) {
   const [deferredEvent, setDeferredEvent] = useState<BeforeInstallPromptEvent | null>(null)
   const showIosHint = isIos()
-  const [dismissed, setDismissed] = useState(() => localStorage.getItem(DISMISS_KEY) === '1')
+  const [dismissed, setDismissed] = useState(readDismissed)
+  const [manualRequested, setManualRequested] = useState(false)
 
   useEffect(() => {
-    if (isStandalone() || dismissed) return
+    if (isStandalone()) return
 
     function onBeforeInstallPrompt(event: Event) {
       event.preventDefault()
       setDeferredEvent(event as BeforeInstallPromptEvent)
     }
 
+    function onInstallRequest() {
+      clearDismissal()
+      setDismissed(false)
+      setManualRequested(true)
+    }
+
     function onInstalled() {
       setDeferredEvent(null)
       setDismissed(true)
-      localStorage.setItem(DISMISS_KEY, '1')
+      setManualRequested(false)
+      persistDismissal()
     }
 
     window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt)
+    window.addEventListener('devsched-request-install-prompt', onInstallRequest)
     window.addEventListener('appinstalled', onInstalled)
 
     return () => {
       window.removeEventListener('beforeinstallprompt', onBeforeInstallPrompt)
+      window.removeEventListener('devsched-request-install-prompt', onInstallRequest)
       window.removeEventListener('appinstalled', onInstalled)
     }
-  }, [dismissed])
+  }, [])
 
   function dismiss() {
     setDismissed(true)
-    localStorage.setItem(DISMISS_KEY, '1')
+    setManualRequested(false)
+    persistDismissal()
   }
 
   async function install() {
@@ -65,12 +101,12 @@ export default function InstallPrompt() {
     if (outcome === 'accepted') dismiss()
   }
 
-  if (isStandalone() || dismissed || (!deferredEvent && !showIosHint)) return null
+  if (suppressed || isStandalone() || dismissed || (!deferredEvent && !showIosHint && !manualRequested)) return null
 
   return (
     <Card
       role="status"
-      className="d-flex align-items-center gap-3 shadow-lg"
+      className="pwa-install-prompt d-flex align-items-center gap-3 shadow-lg"
       style={{ maxWidth: 384 }}
     >
       <div className="d-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary flex-shrink-0" style={{ width: 40, height: 40 }}>
@@ -80,9 +116,13 @@ export default function InstallPrompt() {
         <p className="small fw-semibold mb-0">Install DevSched</p>
         {deferredEvent ? (
           <p className="text-secondary mb-0" style={{ fontSize: '0.7rem' }}>Add it to your home screen for quick, offline-ready access.</p>
-        ) : (
+        ) : showIosHint ? (
           <p className="text-secondary mb-0 d-flex flex-wrap align-items-center gap-1" style={{ fontSize: '0.7rem' }}>
             Tap <Share className="d-inline" size={12} /> then <SquarePlus className="d-inline" size={12} /> "Add to Home Screen".
+          </p>
+        ) : (
+          <p className="text-secondary mb-0" style={{ fontSize: '0.7rem' }}>
+            Open your browser menu and choose "Install DevSched" or "Install app". If unavailable, try a supported browser.
           </p>
         )}
       </div>

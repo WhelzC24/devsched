@@ -59,6 +59,8 @@ target/
 
 # Local tool caches
 .cache/
+.playwright-mcp/
+artifacts/
 .parcel-cache/
 .turbo/
 
@@ -74,3 +76,6 @@ archived_sessions/
 shell_snapshots/
 plugins/
 models_cache.json
+
+# Machine-local reference paths
+LOCAL_REFERENCES.md

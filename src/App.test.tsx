@@ -1,0 +1,85 @@
+// @vitest-environment jsdom
+import { render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('./components/StatusSurfaceStack', () => ({
+  default: ({ suppressed }: { suppressed: boolean }) => <output data-testid="status-stack">{String(suppressed)}</output>,
+}))
+vi.mock('./components/UpdateToast', () => ({
+  default: ({ suppressed }: { suppressed: boolean }) => <output data-testid="update-registrar">{String(suppressed)}</output>,
+}))
+vi.mock('./features/guidance/useGuidance', () => ({
+  useGuidance: () => ({ isGuidanceVisible: false }),
+}))
+const auth = vi.hoisted(() => ({
+  user: null as { id: string; role: 'student' | 'instructor' | 'admin' } | null,
+  loading: false,
+}))
+
+vi.mock('./hooks/useAuth', () => ({
+  default: () => auth,
+  AuthProvider: ({ children }: { children: React.ReactNode }) => children,
+}))
+const welcome = vi.hoisted(() => ({ seen: true, completedInSession: false }))
+
+vi.mock('./features/guidance/guidance', () => ({
+  readWelcomeState: () => ({ seen: welcome.seen, persistent: true }),
+}))
+vi.mock('./features/guidance/welcomeSession', () => ({
+  hasWelcomeCompletionInSession: () => welcome.completedInSession,
+}))
+vi.mock('./features/app-shell/AppShell', () => ({ default: () => null }))
+
+import * as AppModule from './App'
+import { toastOffset } from './components/toastOffset'
+
+const { ChromeOverlays } = AppModule
+
+describe('ChromeOverlays', () => {
+  afterEach(() => {
+    auth.user = null
+    welcome.seen = true
+    welcome.completedInSession = false
+  })
+
+  it('reserves header clearance for desktop toasts', () => {
+    expect(toastOffset).toEqual({
+      top: 'calc(3.5rem + env(safe-area-inset-top))',
+      right: '1rem',
+    })
+  })
+
+  it('keeps the service-worker registrar mounted while auth feedback is suppressed', () => {
+    auth.user = null
+    render(<MemoryRouter initialEntries={['/auth']}><ChromeOverlays /></MemoryRouter>)
+
+    expect(screen.getByTestId('update-registrar').textContent).toBe('true')
+    expect(screen.queryByTestId('status-stack')).toBeNull()
+  })
+
+  it('suppresses PWA prompts on a protected route until authentication resolves', () => {
+    auth.user = null
+    render(<MemoryRouter initialEntries={['/tasks']}><ChromeOverlays /></MemoryRouter>)
+
+    expect(screen.getByTestId('update-registrar').textContent).toBe('true')
+    expect(screen.getByTestId('status-stack').textContent).toBe('true')
+  })
+
+  it('suppresses PWA prompts while a first-time account is redirected to Welcome', () => {
+    auth.user = { id: 'student-1', role: 'student' }
+    welcome.seen = false
+    render(<MemoryRouter initialEntries={['/tasks']}><ChromeOverlays /></MemoryRouter>)
+
+    expect(screen.getByTestId('update-registrar').textContent).toBe('true')
+    expect(screen.getByTestId('status-stack').textContent).toBe('true')
+  })
+
+  it('shows PWA prompts after authentication', () => {
+    auth.user = { id: 'student-1', role: 'student' }
+    render(<MemoryRouter initialEntries={['/tasks']}><ChromeOverlays /></MemoryRouter>)
+
+    expect(screen.getByTestId('update-registrar').textContent).toBe('false')
+    expect(screen.getByTestId('status-stack').textContent).toBe('false')
+  })
+})

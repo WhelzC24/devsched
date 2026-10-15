@@ -5,6 +5,7 @@ import { format, parseISO } from 'date-fns'
 import { Plus, Calendar, Briefcase, X } from 'lucide-react'
 import { toast } from 'sonner'
 import useAuth from '../hooks/useAuth'
+import useOnlineStatus from '../hooks/useOnlineStatus'
 import TabTransition from '../components/TabTransition'
 import { getProfiles } from '../lib/profilePii'
 import { Card } from '../components/base/card/card'
@@ -150,6 +151,7 @@ const HEALTH_SUBSCRIPTIONS = [{ table: "projects" }, { table: "tasks" }]
 export default function Projects() {
   const healthNow = useProjectHealthClock()
   const { user } = useAuth()
+  const isOnline = useOnlineStatus()
   const [projectView, setProjectView] = useState<'active' | 'archived'>('active')
   const [projects, setProjects] = useState<ProjectSummary[]>([])
   const [loading, setLoading] = useState(true)
@@ -239,6 +241,10 @@ export default function Projects() {
   const roleAccent = ROLE_ACCENT[(user?.role as Role) ?? 'student']
 
   async function createProject() {
+    if (!isOnline) {
+      toast.error('Requires an internet connection to create a project.')
+      return
+    }
     if (!newProjectName.trim()) return
     setCreatingProject(true)
     // Do not request a representation here: the RLS visibility policy evaluates
@@ -265,7 +271,7 @@ export default function Projects() {
   }
 
   return (
-    <div>
+    <div data-tour-target="project-list">
       {/* Header */}
       <div className="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3 mb-4">
         <div className="d-flex align-items-center gap-3">
@@ -283,11 +289,13 @@ export default function Projects() {
             value={projectView}
             onChange={(id) => setProjectView(id as 'active' | 'archived')}
           />
-          <Button color="primary" size="sm" iconLeading={Plus} onClick={() => setShowNewProject(true)}>
+          <Button color="primary" size="sm" iconLeading={Plus} onClick={() => setShowNewProject(true)} isDisabled={!isOnline} title={!isOnline ? 'Requires an internet connection to create a project.' : undefined}>
             New Project
           </Button>
         </div>
       </div>
+
+      {!isOnline && <p className="mb-4 small text-secondary" role="status">Project creation requires an internet connection.</p>}
 
       {/* Project grid */}
       <TabTransition tabKey={projectView}>
@@ -418,7 +426,8 @@ export default function Projects() {
               color="primary"
               size="sm"
               onClick={createProject}
-              isDisabled={creatingProject || !newProjectName.trim()}
+              isDisabled={!isOnline || creatingProject || !newProjectName.trim()}
+              title={!isOnline ? 'Requires an internet connection to create a project.' : undefined}
               isLoading={creatingProject}
             >
               {creatingProject ? 'Creating...' : 'Create Project'}

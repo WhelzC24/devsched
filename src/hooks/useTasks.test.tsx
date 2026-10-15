@@ -12,18 +12,70 @@ const mock = vi.hoisted(() => ({
   deferTasks: false,
   releaseTasks: () => {},
   created: false,
+  writeError: false,
+  offlinePersistenceError: false,
+  offlineResources: new Map<string, { value: unknown }>(),
+  savedResources: [] as Array<{ accountId: string; resourceKey: string; value: unknown }>,
+  atomicWrites: [] as Array<{ accountId: string; resourceKey: string; value: unknown; mutation: Record<string, unknown> }>,
+  offlineMutations: [] as Array<Record<string, unknown>>,
   taskRows: [] as Array<Record<string, unknown>>,
   projectRows: [] as Array<{ id: string; section_id: string | null; created_by: string }>,
   profileRows: [] as Array<{ id: string; full_name: string | null; email: string | null; role: string }>,
 }))
 vi.mock('./useAuth', () => ({ default: () => ({ user: mock.user, loading: false }) }))
 vi.mock('./useRealtimeRefresh', () => ({ useRealtimeRefresh: (options: { onRefresh: () => void }) => { mock.refresh = options.onRefresh } }))
+vi.mock('../lib/offline/offlineStore', () => ({ offlineStore: {
+  getAccountWriteGeneration: () => 0,
+  assertAccountWriteGeneration: () => {},
+  loadResource: async (accountId: string, resourceKey: string) => mock.offlineResources.get(`${accountId}:${resourceKey}`),
+  saveResource: async (accountId: string, resourceKey: string, value: unknown) => {
+    const resource = { accountId, resourceKey, value }
+    mock.offlineResources.set(`${accountId}:${resourceKey}`, resource)
+    mock.savedResources.push(resource)
+    return resource
+  },
+  saveResourceWithMutations: async (accountId: string, resourceKey: string, value: unknown, apply: (value: unknown, mutations: Record<string, unknown>[], cached?: unknown) => unknown) => {
+    const cached = mock.offlineResources.get(`${accountId}:${resourceKey}`)?.value
+    const resource = { accountId, resourceKey, value: apply(value, mock.offlineMutations, cached) }
+    mock.offlineResources.set(`${accountId}:${resourceKey}`, resource)
+    mock.savedResources.push(resource)
+    return resource
+  },
+  saveResourceAndEnqueueMutation: async (accountId: string, resourceKey: string, value: unknown, mutation: Record<string, unknown>, mergeCached?: (cached: unknown) => unknown) => {
+    if (mock.offlinePersistenceError) throw new Error('IndexedDB unavailable')
+    const cached = mock.offlineResources.get(`${accountId}:${resourceKey}`)?.value
+    const resource = { accountId, resourceKey, value: cached && mergeCached ? mergeCached(cached) : value }
+    const stored = { ...mutation, state: 'pending', retryCount: 0, createdAt: Date.now(), updatedAt: Date.now(), queueOrder: mock.offlineMutations.length }
+    mock.offlineResources.set(`${accountId}:${resourceKey}`, resource)
+    mock.atomicWrites.push({ accountId, resourceKey, value, mutation: stored })
+    mock.offlineMutations.push(stored)
+    return stored
+  },
+  enqueueMutation: async (_accountId: string, mutation: Record<string, unknown>) => {
+    const stored = { ...mutation, state: 'pending', retryCount: 0, createdAt: Date.now(), updatedAt: Date.now(), queueOrder: mock.offlineMutations.length }
+    mock.offlineMutations.push(stored)
+    return stored
+  },
+  listMutations: async (_accountId: string, state?: string) => state ? mock.offlineMutations.filter(mutation => mutation.state === state) : mock.offlineMutations,
+  updateMutation: async (_accountId: string, id: string, update: Record<string, unknown>) => {
+    const mutation = mock.offlineMutations.find(candidate => candidate.id === id)
+    if (mutation) Object.assign(mutation, update)
+    return mutation
+  },
+  removeMutation: async (_accountId: string, id: string) => {
+    mock.offlineMutations = mock.offlineMutations.filter(mutation => mutation.id !== id)
+  },
+} }))
 vi.mock('../lib/supabase', () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: mock.user.id } } } }) }, rpc: async () => ({ data: mock.profileRows, error: null }), from: (table: string) => {
   mock.calls.push(table)
   const builder = {
     select: () => builder, order: () => builder, in: () => builder,
     insert: () => { mock.created = true; return builder },
-    single: async () => ({ data: { id: 'personal', title: 'New task', status: 'todo', section_id: null, project_id: null, created_by: mock.user.id }, error: null }),
+    update: () => builder,
+    delete: () => builder,
+    single: async () => mock.writeError
+      ? ({ data: null, error: new TypeError('Failed to fetch') })
+      : ({ data: { id: 'personal', title: 'New task', status: 'todo', section_id: null, project_id: null, created_by: mock.user.id }, error: null }),
     eq: (key: string, value: string) => { if (key === 'student_id') mock.filter = value; return builder },
     then: (resolve: (v: unknown) => void) => {
       const result = table === 'tasks'
@@ -37,7 +89,7 @@ vi.mock('../lib/supabase', () => ({ supabase: { auth: { getSession: async () => 
   }
   return builder
 } } }))
-import useTasks from './useTasks'
+import useTasks, { type Task } from './useTasks'
 beforeEach(() => {
   mock.user = { id: 'a', role: 'student' }
   mock.failed = false
@@ -45,11 +97,20 @@ beforeEach(() => {
   mock.calls = []
   mock.deferTasks = false
   mock.created = false
+  mock.writeError = false
+  mock.offlinePersistenceError = false
+  mock.offlineResources.clear()
+  mock.savedResources = []
+  mock.atomicWrites = []
+  mock.offlineMutations = []
   mock.taskRows = [{ id: 'assignment', status: 'todo', section_id: 'course', project_id: null, assigned_to: null }]
   mock.projectRows = []
   mock.profileRows = []
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
+})
 
 it('finishes loading when a task is created before the initial list arrives', async () => {
   mock.deferTasks = true
@@ -57,7 +118,7 @@ it('finishes loading when a task is created before the initial list arrives', as
   await waitFor(() => expect(mock.calls).toContain('tasks'))
   await act(async () => { await result.current.createTask('New task'); mock.releaseTasks() })
   await waitFor(() => expect(result.current.loading).toBe(false))
-  expect(result.current.tasks.filter(t => t.id === 'personal')).toHaveLength(1)
+  expect(result.current.tasks.filter(t => t.title === 'New task')).toHaveLength(1)
   expect(result.current.tasks.find(t => t.id === 'assignment')?.effectiveStatus).toBe('completed')
 })
 
@@ -79,6 +140,250 @@ it('does not show misleading raw statuses if enrichment fails', async () => {
   const { result } = renderHook(() => useTasks())
   await waitFor(() => expect(result.current.error).toBe('Submission unavailable'))
   expect(result.current.tasks).toEqual([])
+})
+
+it('keeps a cached task snapshot visible when the refreshed request fails', async () => {
+  mock.failed = true
+  mock.offlineResources.set('a:tasks:all:student', {
+    value: {
+      tasks: [{ id: 'cached', status: 'todo', section_id: null, project_id: null, assigned_to: null, created_by: 'a' }],
+      submissions: {},
+    },
+  })
+
+  const { result } = renderHook(() => useTasks())
+
+  await waitFor(() => expect(result.current.tasks.map(task => task.id)).toEqual(['cached']))
+  expect(result.current.error).toBe('Submission unavailable')
+})
+
+it('keeps a local draft visible after a successful server refresh without queueing it', async () => {
+  mock.taskRows = []
+  mock.offlineResources.set('a:tasks:all:student', {
+    value: {
+      tasks: [{ id: 'local-draft', title: 'Saved copy', status: 'todo', priority: 'medium', section_id: null, project_id: null, assigned_to: null, created_by: 'a', offlineMutationState: 'draft' }],
+      submissions: {},
+    },
+  })
+
+  const { result } = renderHook(() => useTasks(undefined, { includeLocalDrafts: true }))
+
+  await waitFor(() => expect(result.current.tasks).toMatchObject([{ id: 'local-draft', offlineMutationState: 'draft' }]))
+  await act(async () => mock.refresh())
+  expect(result.current.tasks).toMatchObject([{ id: 'local-draft', offlineMutationState: 'draft' }])
+  expect(mock.offlineMutations).toEqual([])
+})
+
+it('shows queued project edits and creates in the shared task views', async () => {
+  mock.taskRows = [{
+    id: 'project-task-1', project_id: 'project-1', title: 'Server title', status: 'todo', priority: 'medium',
+    section_id: null, assigned_to: 'a', created_by: 'a', updated_at: 'server-revision',
+  }]
+  mock.projectRows = [{ id: 'project-1', section_id: 'course-1', created_by: 'a' }]
+  mock.offlineMutations = [
+    { kind: 'project-task', operation: 'update', resourceId: 'project-task-1', resourceKey: 'project-workspace:project-1',
+      payload: { projectId: 'project-1', updates: { title: 'Saved offline' } }, state: 'pending', createdAt: Date.now() },
+    { kind: 'project-task', operation: 'create', resourceId: 'project-task-2', resourceKey: 'project-workspace:project-1',
+      payload: { projectId: 'project-1', task: { id: 'project-task-2', title: 'Created offline', description: null,
+        status: 'todo', priority: 'high', due_date: null, assigned_to: 'a', created_by: 'a', updated_at: 'local-revision' } },
+      state: 'pending', createdAt: Date.now() },
+  ]
+
+  const { result } = renderHook(() => useTasks())
+  await waitFor(() => expect(result.current.loading).toBe(false))
+
+  expect(result.current.tasks).toMatchObject([
+    { id: 'project-task-2', project_id: 'project-1', title: 'Created offline', offlineMutationState: 'pending' },
+    { id: 'project-task-1', title: 'Saved offline', offlineMutationState: 'pending' },
+  ])
+})
+
+it('shows a newly queued project task in the shared board while fully offline', async () => {
+  Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
+  mock.taskRows = []
+  mock.offlineMutations = [{
+    kind: 'project-task', operation: 'create', resourceId: 'offline-project-task',
+    resourceKey: 'project-workspace:project-1', state: 'pending', createdAt: Date.now(),
+    payload: { projectId: 'project-1', task: { id: 'offline-project-task', title: 'Created in workspace',
+      description: null, status: 'todo', priority: 'high', due_date: null, assigned_to: 'a',
+      created_by: 'a', updated_at: 'local-revision' } },
+  }]
+
+  const { result } = renderHook(() => useTasks())
+  await waitFor(() => expect(result.current.loading).toBe(false))
+
+  expect(result.current.tasks).toMatchObject([{
+    id: 'offline-project-task', project_id: 'project-1', title: 'Created in workspace', offlineMutationState: 'pending',
+  }])
+})
+
+it('keeps local drafts off other task views', async () => {
+  mock.taskRows = []
+  mock.offlineResources.set('a:tasks:all:student', {
+    value: {
+      tasks: [{ id: 'local-draft', title: 'Saved copy', status: 'todo', priority: 'medium', section_id: null, project_id: null, assigned_to: null, created_by: 'a', offlineMutationState: 'draft' }],
+      submissions: {},
+    },
+  })
+
+  const { result } = renderHook(() => useTasks())
+
+  await waitFor(() => expect(result.current.loading).toBe(false))
+  expect(result.current.tasks).toEqual([])
+})
+
+it('replaces a cached task snapshot with a fresh response', async () => {
+  mock.offlineResources.set('a:tasks:all:student', {
+    value: {
+      tasks: [{ id: 'cached', status: 'todo', section_id: null, project_id: null, assigned_to: null, created_by: 'a' }],
+      submissions: {},
+    },
+  })
+  mock.taskRows = [{ id: 'fresh', status: 'todo', section_id: null, project_id: null, assigned_to: null, created_by: 'a' }]
+
+  const { result } = renderHook(() => useTasks())
+
+  await waitFor(() => expect(result.current.tasks.map(task => task.id)).toEqual(['fresh']))
+  expect(mock.savedResources).toContainEqual({
+    accountId: 'a',
+    resourceKey: 'tasks:all:student',
+    value: expect.objectContaining({ tasks: expect.arrayContaining([expect.objectContaining({ id: 'fresh' })]) }),
+  })
+})
+
+it('keeps the populated task board visible while a background refresh is pending', async () => {
+  const { result } = renderHook(() => useTasks())
+  await waitFor(() => expect(result.current.tasks.map(task => task.id)).toEqual(['assignment']))
+
+  mock.deferTasks = true
+  let refresh!: Promise<void>
+  act(() => { refresh = result.current.refresh() })
+  await waitFor(() => expect(mock.deferTasks).toBe(false))
+
+  expect(result.current.loading).toBe(false)
+  expect(result.current.tasks.map(task => task.id)).toEqual(['assignment'])
+  await act(async () => { mock.releaseTasks(); await refresh })
+})
+
+it('does not show a previous account cached tasks after the account changes', async () => {
+  mock.failed = true
+  mock.offlineResources.set('a:tasks:all:student', {
+    value: {
+      tasks: [{ id: 'student-a-task', status: 'todo', section_id: null, project_id: null, assigned_to: null, created_by: 'a' }],
+      submissions: {},
+    },
+  })
+
+  const { result, rerender } = renderHook(() => useTasks())
+  await waitFor(() => expect(result.current.tasks.map(task => task.id)).toEqual(['student-a-task']))
+
+  mock.user = { id: 'b', role: 'student' }
+  rerender()
+
+  await waitFor(() => expect(result.current.loading).toBe(false))
+  expect(result.current.tasks).toEqual([])
+})
+
+it('creates a personal task locally when the browser is offline', async () => {
+  Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
+  mock.taskRows = []
+  const { result } = renderHook(() => useTasks())
+  await waitFor(() => expect(result.current.loading).toBe(false))
+
+  await act(async () => { await result.current.createTask('Queued locally') })
+
+  expect(result.current.tasks).toMatchObject([{ title: 'Queued locally', offlineMutationState: 'pending' }])
+  expect(mock.offlineMutations).toContainEqual(expect.objectContaining({ kind: 'personal-task', operation: 'create' }))
+  expect(mock.atomicWrites).toContainEqual(expect.objectContaining({
+    accountId: 'a',
+    resourceKey: 'tasks:all:student',
+    value: expect.objectContaining({ tasks: expect.arrayContaining([expect.objectContaining({ title: 'Queued locally' })]) }),
+  }))
+  Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
+})
+
+it('restores every queued personal create when the cached snapshot contains only the latest one', async () => {
+  Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
+  mock.taskRows = []
+  const first = { id: 'first', title: 'First offline task', description: null, status: 'todo', priority: 'medium', due_date: null,
+    assigned_to: null, created_by: 'a', course: null, section_id: null, project_id: null, created_at: '2026-10-14T00:00:00Z', updated_at: '2026-10-14T00:00:00Z' }
+  const second = { ...first, id: 'second', title: 'Second offline task' }
+  mock.offlineResources.set('a:tasks:all:student', { value: { tasks: [second], submissions: {} } })
+  mock.offlineMutations = [first, second].map((task, index) => ({
+    id: `mutation-${index}`, accountId: 'a', kind: 'personal-task', operation: 'create', resourceId: task.id,
+    resourceKey: 'tasks:all:student', payload: { task }, state: 'pending', queueOrder: index,
+  }))
+
+  const { result } = renderHook(() => useTasks())
+  await waitFor(() => expect(result.current.loading).toBe(false))
+
+  expect(result.current.tasks.map(task => task.title).sort()).toEqual([
+    'First offline task', 'Second offline task',
+  ])
+})
+
+it('persists an online personal task as one client command before attempting sync', async () => {
+  mock.taskRows = []
+  const { result } = renderHook(() => useTasks())
+  await waitFor(() => expect(result.current.loading).toBe(false))
+
+  const created = { task: undefined as Task | undefined }
+  await act(async () => { created.task = await result.current.createTask('Durable online task') })
+
+  expect(created.task?.offlineMutationState).toBe('pending')
+  expect(mock.offlineMutations).toContainEqual(expect.objectContaining({
+    kind: 'personal-task',
+    operation: 'create',
+    resourceId: created.task?.id,
+  }))
+  expect(mock.atomicWrites).toHaveLength(1)
+  expect(mock.created).toBe(false)
+})
+
+it('falls back to the online task write when durable local storage is unavailable', async () => {
+  mock.taskRows = []
+  mock.offlinePersistenceError = true
+  const { result } = renderHook(() => useTasks())
+  await waitFor(() => expect(result.current.loading).toBe(false))
+
+  const created = { task: undefined as Task | undefined }
+  await act(async () => { created.task = await result.current.createTask('Save online') })
+
+  expect(mock.created).toBe(true)
+  expect(created.task).toMatchObject({ id: 'personal' })
+  expect(created.task?.offlineMutationState).toBeUndefined()
+})
+
+it('queues a personal task update after a transient online write failure', async () => {
+  mock.taskRows = [{ id: 'personal', title: 'Before', status: 'todo', priority: 'medium', section_id: null, project_id: null, assigned_to: null, created_by: 'a' }]
+  mock.writeError = true
+  const { result } = renderHook(() => useTasks())
+  await waitFor(() => expect(result.current.tasks[0]?.id).toBe('personal'))
+
+  await act(async () => { await result.current.updateTask('personal', { title: 'Saved locally' }) })
+
+  expect(result.current.tasks).toMatchObject([{ id: 'personal', title: 'Saved locally', offlineMutationState: 'pending' }])
+  expect(mock.offlineMutations).toContainEqual(expect.objectContaining({ kind: 'personal-task', operation: 'update' }))
+
+  await act(async () => { mock.refresh() })
+
+  expect(result.current.tasks).toMatchObject([{ id: 'personal', title: 'Saved locally', offlineMutationState: 'pending' }])
+})
+
+it('restores a rejected personal-task delete with an attention marker', async () => {
+  mock.taskRows = [{ id: 'personal', title: 'Keep me', status: 'todo', priority: 'medium', section_id: null, project_id: null, assigned_to: null, created_by: 'a' }]
+  const { result } = renderHook(() => useTasks())
+  await waitFor(() => expect(result.current.tasks[0]?.id).toBe('personal'))
+
+  await act(async () => { await result.current.deleteTask('personal') })
+  expect(result.current.tasks).toEqual([])
+
+  mock.offlineMutations[0].state = 'needs-attention'
+  await act(async () => { mock.refresh() })
+
+  await waitFor(() => expect(result.current.tasks).toMatchObject([
+    { id: 'personal', title: 'Keep me', offlineMutationState: 'needs-attention' },
+  ]))
 })
 
 it('does not fetch student submissions for instructors', async () => {

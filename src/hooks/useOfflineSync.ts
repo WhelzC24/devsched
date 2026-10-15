@@ -1,0 +1,311 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import useAuth from "./useAuth";
+import useOnlineStatus from "./useOnlineStatus";
+import {
+  offlineStore,
+  type PendingMutation,
+} from "../lib/offline/offlineStore";
+import {
+  discardRejectedPersonalTaskMutation,
+  refreshRejectedPersonalTaskMutation,
+  keepRejectedPersonalTaskAsDraft,
+  retryRejectedPersonalTaskMutation,
+  syncPendingMutations,
+  type SyncResult,
+} from "../features/tasks/offlineTaskCommands";
+import {
+  discardRejectedProjectMutation,
+  refreshRejectedProjectMutation,
+  retryRejectedProjectMutation,
+} from "../features/projects/offlineProjectCommands";
+
+export type OfflineSyncState = SyncResult & {
+  syncing: boolean;
+  needsAttentionMutations: PendingMutation[];
+};
+
+type AccountScopedOfflineSyncState = OfflineSyncState & { accountId?: string };
+
+type OfflineSyncOptions = {
+  suppressFeedback?: boolean;
+};
+
+type DeferredSyncFeedback = {
+  accountId: string;
+  completed: number;
+};
+
+function emptyState(): OfflineSyncState {
+  return {
+    completed: 0,
+    pending: 0,
+    needsAttention: 0,
+    needsAttentionMutations: [],
+    syncing: false,
+  };
+}
+
+export function useOfflineSync({ suppressFeedback = false }: OfflineSyncOptions = {}) {
+  const { user } = useAuth();
+  const userId = user?.id;
+  const isOnline = useOnlineStatus();
+  const activeAccountId = useRef(userId);
+  const suppressFeedbackRef = useRef(suppressFeedback);
+  const deferredFeedback = useRef<DeferredSyncFeedback | null>(null);
+  useLayoutEffect(() => {
+    activeAccountId.current = userId;
+    suppressFeedbackRef.current = suppressFeedback;
+  }, [suppressFeedback, userId]);
+  const inFlight = useRef<{
+    accountId: string;
+    operation: Promise<SyncResult>;
+  } | null>(null);
+  const syncRequestedDuringFlight = useRef(new Set<string>());
+  const [state, setState] = useState<AccountScopedOfflineSyncState>(emptyState);
+
+  const updateStateForAccount = useCallback(
+    (
+      accountId: string,
+      update: (current: OfflineSyncState) => OfflineSyncState,
+    ) => {
+      if (activeAccountId.current !== accountId) return;
+      setState((current) => {
+        if (activeAccountId.current !== accountId) return current;
+        const scoped =
+          current.accountId === accountId
+            ? current
+            : { ...emptyState(), accountId };
+        return { ...update(scoped), accountId };
+      });
+    },
+    [],
+  );
+
+  const isActiveAccount = useCallback(
+    (accountId: string) => activeAccountId.current === accountId,
+    [],
+  );
+
+  const refreshCounts = useCallback(async () => {
+    const accountId = userId;
+    if (!accountId) return;
+    try {
+      const mutations = await offlineStore.listMutations(accountId);
+      const needsAttentionMutations = mutations.filter(
+        (mutation) => mutation.state === "needs-attention",
+      );
+      updateStateForAccount(accountId, (current) => ({
+        ...current,
+        pending: mutations.filter(
+          (mutation) =>
+            mutation.state === "pending" || mutation.state === "syncing",
+        ).length,
+        needsAttention: needsAttentionMutations.length,
+        needsAttentionMutations,
+      }));
+    } catch {
+      updateStateForAccount(accountId, () => emptyState());
+    }
+  }, [updateStateForAccount, userId]);
+
+  const sync = useCallback(
+    async function sync(): Promise<SyncResult> {
+      const accountId = userId;
+      if (!accountId || !isOnline)
+        return { completed: 0, pending: 0, needsAttention: 0 };
+      const activeSync = inFlight.current;
+      if (activeSync?.accountId === accountId) {
+        syncRequestedDuringFlight.current.add(accountId);
+        return activeSync.operation;
+      }
+
+      updateStateForAccount(accountId, (current) => ({
+        ...current,
+        syncing: true,
+      }));
+      const operation = syncPendingMutations(accountId, {
+        isAccountActive: () => isActiveAccount(accountId),
+      });
+      inFlight.current = { accountId, operation };
+      try {
+        const result = await operation;
+        const needsAttentionMutations = await offlineStore.listMutations(
+          accountId,
+          "needs-attention",
+        );
+        updateStateForAccount(accountId, () => ({
+          ...result,
+          needsAttentionMutations,
+          syncing: false,
+        }));
+        if (isActiveAccount(accountId)) {
+          if (result.completed) {
+            if (suppressFeedbackRef.current) {
+              const priorFeedback = deferredFeedback.current;
+              deferredFeedback.current = {
+                accountId,
+                completed:
+                  priorFeedback?.accountId === accountId
+                    ? priorFeedback.completed + result.completed
+                    : result.completed,
+              };
+            } else {
+              toast.success(
+                `${result.completed} saved change${result.completed === 1 ? "" : "s"} synced`,
+              );
+            }
+          }
+          window.dispatchEvent(new Event("devsched-offline-sync-updated"));
+        }
+        return result;
+      } catch {
+        updateStateForAccount(accountId, () => emptyState());
+        return { completed: 0, pending: 0, needsAttention: 0 };
+      } finally {
+        const ownsActiveSync = inFlight.current?.operation === operation;
+        const followUpRequested =
+          ownsActiveSync && syncRequestedDuringFlight.current.delete(accountId);
+        if (ownsActiveSync) inFlight.current = null;
+        updateStateForAccount(accountId, (current) => ({
+          ...current,
+          syncing: false,
+        }));
+        if (followUpRequested && isActiveAccount(accountId) && isOnline) {
+          queueMicrotask(() => void sync());
+        }
+      }
+    },
+    [isActiveAccount, isOnline, updateStateForAccount, userId],
+  );
+
+  useEffect(() => {
+    const feedback = deferredFeedback.current;
+    if (!feedback) return;
+    if (feedback.accountId !== userId) {
+      deferredFeedback.current = null;
+      return;
+    }
+    if (suppressFeedback) return;
+
+    deferredFeedback.current = null;
+    toast.success(
+      `${feedback.completed} saved change${feedback.completed === 1 ? "" : "s"} synced`,
+    );
+  }, [suppressFeedback, userId]);
+
+  const refreshMutation = useCallback(
+    async (mutationId: string) => {
+      const accountId = userId;
+      if (!accountId || !isOnline) return;
+      const refreshed = (await refreshRejectedPersonalTaskMutation(
+        accountId,
+        mutationId,
+      )) || (await refreshRejectedProjectMutation(accountId, mutationId));
+      if (!refreshed) {
+        if (isActiveAccount(accountId))
+          toast.error("Could not refresh the saved change", {
+            description: "The latest record is unavailable. It may have been deleted or you may no longer have access. Discard the saved change if you no longer need it.",
+          });
+        return;
+      }
+      await refreshCounts();
+      if (isActiveAccount(accountId))
+        window.dispatchEvent(new Event("devsched-offline-sync-updated"));
+    },
+    [isActiveAccount, isOnline, refreshCounts, userId],
+  );
+
+  const discardMutation = useCallback(
+    async (mutationId: string) => {
+      const accountId = userId;
+      if (!accountId) return;
+      const discarded = (await discardRejectedPersonalTaskMutation(
+        accountId,
+        mutationId,
+      )) || (await discardRejectedProjectMutation(accountId, mutationId));
+      if (!discarded) return;
+      await refreshCounts();
+      if (isActiveAccount(accountId))
+        window.dispatchEvent(new Event("devsched-offline-sync-discarded"));
+    },
+    [isActiveAccount, refreshCounts, userId],
+  );
+
+  const retryMutation = useCallback(
+    async (mutationId: string) => {
+      const accountId = userId;
+      if (!accountId || !isOnline) return;
+      const retried = (await retryRejectedPersonalTaskMutation(
+        accountId,
+        mutationId,
+      )) || (await retryRejectedProjectMutation(accountId, mutationId));
+      if (!retried) return;
+      await refreshCounts();
+      if (isActiveAccount(accountId))
+        window.dispatchEvent(new Event("devsched-offline-sync-updated"));
+      await sync();
+    },
+    [isActiveAccount, isOnline, refreshCounts, sync, userId],
+  );
+
+  const keepMutationAsDraft = useCallback(
+    async (mutationId: string) => {
+      const accountId = userId;
+      if (!accountId) return;
+      const draft = await keepRejectedPersonalTaskAsDraft(
+        accountId,
+        mutationId,
+      );
+      if (!draft) return;
+      await refreshCounts();
+      if (isActiveAccount(accountId))
+        window.dispatchEvent(new Event("devsched-offline-sync-discarded"));
+    },
+    [isActiveAccount, refreshCounts, userId],
+  );
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      void refreshCounts();
+      if (isOnline) void sync();
+    });
+  }, [isOnline, refreshCounts, sync]);
+
+  useEffect(() => {
+    const handleFocus = () => {
+      if (isOnline) void sync();
+    };
+    window.addEventListener("focus", handleFocus);
+    return () => window.removeEventListener("focus", handleFocus);
+  }, [isOnline, sync]);
+
+  useEffect(() => {
+    const handleMutationEnqueued = () => {
+      void refreshCounts().then(() => {
+        if (isOnline) void sync();
+      });
+    };
+    window.addEventListener(
+      "devsched-offline-mutation-enqueued",
+      handleMutationEnqueued,
+    );
+    return () =>
+      window.removeEventListener(
+        "devsched-offline-mutation-enqueued",
+        handleMutationEnqueued,
+      );
+  }, [isOnline, refreshCounts, sync]);
+
+  const visibleState = state.accountId === userId ? state : emptyState();
+  return {
+    ...visibleState,
+    sync,
+    refreshCounts,
+    discardMutation,
+    refreshMutation,
+    retryMutation,
+    keepMutationAsDraft,
+    isOnline,
+  };
+}

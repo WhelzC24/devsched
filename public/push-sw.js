@@ -1,3 +1,9 @@
+// Older DevSched workers cached authenticated Supabase responses under this name.
+// Remove that account-agnostic cache as soon as the upgraded worker activates.
+self.addEventListener('activate', (event) => {
+  event.waitUntil(caches.delete('api-cache'))
+})
+
 self.addEventListener('push', (event) => {
   let data = {}
   try {

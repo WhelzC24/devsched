@@ -57,6 +57,8 @@ export default function BottomNav({ role, taskCount, moreOpen, onOpenMore }: Bot
   return (
     <nav
       aria-label="Primary"
+      aria-hidden={moreOpen}
+      inert={moreOpen}
       className="d-md-none fixed-bottom d-flex bg-body border-top px-1 pt-1"
       style={{ paddingBottom: 'max(0.375rem, env(safe-area-inset-bottom))', zIndex: 1040 }}
     >

@@ -131,6 +131,7 @@ for f, label in [('sw.js', 'service worker'), ('manifest.webmanifest', 'manifest
     if not ok:
         fails.append(f'{label} not emitted')
 sw = open(os.path.join(DIST, 'sw.js'), encoding='utf-8').read()
+push_sw = open(os.path.join(DIST, 'push-sw.js'), encoding='utf-8').read()
 for needle, label in [('precacheAndRoute', 'precache manifest'),
                       ('NavigationRoute', 'navigation fallback'),
                       ('push-sw.js', 'push handler import')]:
@@ -138,6 +139,16 @@ for needle, label in [('precacheAndRoute', 'precache manifest'),
     print(f"  {'ok ' if ok else 'FAIL'} {label}")
     if not ok:
         fails.append(f'sw.js missing {label}')
+
+if 'NetworkFirst' in sw:
+    fails.append('sw.js runtime-caches authenticated API responses')
+else:
+    print('  ok  no authenticated API runtime cache')
+
+if "caches.delete('api-cache')" not in push_sw and 'caches.delete("api-cache")' not in push_sw:
+    fails.append('sw.js does not purge the legacy authenticated API cache')
+else:
+    print('  ok  legacy authenticated API cache purge')
 
 print('\noffline route')
 print(f"  {'ok ' if os.path.exists(os.path.join(DIST,'index.html')) else 'FAIL'} index.html present for navigateFallback")

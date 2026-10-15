@@ -103,6 +103,21 @@
 
   --ease-devsched: cubic-bezier(0.2, 0, 0, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --motion-feedback: 130ms;
+  --motion-drawer: 220ms;
+  --motion-mobile-drawer: 240ms;
+  --motion-backdrop: 180ms;
+  --motion-route: 160ms;
+
+  --z-global-rail: 1030;
+  --z-global-drawer: 1035;
+  --z-mobile-backdrop: 1054;
+  --z-mobile-drawer: 1055;
+  --z-status-surface: 1050;
+  --z-guidance-backdrop: 1060;
+  --z-guidance-target: 1062;
+  --z-guidance-dialog: 1063;
 }
 
 [data-bs-theme="dark"] {
@@ -414,11 +429,11 @@ td {
 // specificity, so omitting them would delete every button's hover easing.
 .btn {
   transition:
-    color 0.15s ease-in-out,
-    background-color 0.15s ease-in-out,
-    border-color 0.15s ease-in-out,
-    box-shadow 0.15s ease-in-out,
-    transform 100ms ease-out;
+    color var(--motion-feedback) var(--ease-devsched),
+    background-color var(--motion-feedback) var(--ease-devsched),
+    border-color var(--motion-feedback) var(--ease-devsched),
+    box-shadow var(--motion-feedback) var(--ease-devsched),
+    transform var(--motion-feedback) var(--ease-devsched);
 }
 .btn:active:not(:disabled):not(.disabled) {
   transform: scale(0.98);
@@ -540,7 +555,7 @@ td {
 
 .calendar-add-btn {
   opacity: 0;
-  transition: opacity 150ms ease-out;
+  transition: opacity var(--motion-feedback) var(--ease-devsched);
 }
 .calendar-add-btn:focus-visible {
   opacity: 1;
@@ -616,21 +631,21 @@ thead th .btn {
   border-style: dashed !important;
 }
 
-// ── PWA chrome banner stack (InstallPrompt, NotificationPermissionPrompt) ──
-// Keeps both fixed-position, non-overlapping, and clear of the mobile
-// bottom nav instead of each hand-rolling its own offsets.
-.pwa-banner-stack {
+// ── PWA status surfaces ─────────────────────────────────────────────
+// One fixed owner keeps installation, permission, and local-sync feedback
+// clear of the mobile bottom navigation without independent offsets.
+.status-surface-stack {
   position: fixed;
   right: 1rem;
   bottom: calc(1rem + env(safe-area-inset-bottom));
-  z-index: 1040;
+  z-index: var(--z-status-surface);
   display: flex;
   flex-direction: column-reverse;
   gap: 0.75rem;
   max-width: 384px;
 }
 @media (max-width: 767.98px) {
-  .pwa-banner-stack {
+  .status-surface-stack {
     left: 1rem;
     right: 1rem;
     max-width: none;
@@ -777,10 +792,10 @@ body {
   // Buttons keep their colour easing (comprehension) but lose the press scale.
   .btn {
     transition:
-      color 0.15s ease-in-out,
-      background-color 0.15s ease-in-out,
-      border-color 0.15s ease-in-out,
-      box-shadow 0.15s ease-in-out;
+      color var(--motion-feedback) var(--ease-devsched),
+      background-color var(--motion-feedback) var(--ease-devsched),
+      border-color var(--motion-feedback) var(--ease-devsched),
+      box-shadow var(--motion-feedback) var(--ease-devsched);
   }
   .btn:active:not(:disabled):not(.disabled),
   .card-interactive,
@@ -804,12 +819,10 @@ body {
 }
 
 // ── Animations ───────────────────────────────────────────────────────
-@keyframes badge-glow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(214, 64, 47, 0.45); }
-  50% { box-shadow: 0 0 0 5px rgba(214, 64, 47, 0); }
-}
+// Unread notification counts remain distinct through their filled badge.
+// They do not replay a looping glow while someone is working.
 .badge-pulse {
-  animation: badge-glow 2.2s ease-in-out infinite;
+  animation: none;
 }
 
 @keyframes skeleton-pulse {
@@ -871,6 +884,51 @@ body {
   min-width: 0;
 }
 
+// ── Product tour ────────────────────────────────────────────────────
+.guided-tour-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-guidance-backdrop);
+  background: rgba(20, 16, 18, .2);
+  pointer-events: auto;
+}
+
+.guided-tour {
+  position: fixed;
+  z-index: var(--z-guidance-dialog);
+  width: min(20rem, calc(100vw - 2rem));
+  padding: 1rem;
+  border: 1px solid var(--color-border-warm);
+  border-radius: var(--bs-border-radius-lg);
+  background: var(--color-surface);
+  box-shadow: 0 16px 36px rgba(25, 18, 20, .2);
+}
+
+.guided-tour--center {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.guided-tour--sheet {
+  right: 1rem;
+  bottom: calc(4.5rem + env(safe-area-inset-bottom) + 1rem);
+  left: 1rem;
+  width: auto;
+}
+
+.guided-tour-target-active {
+  position: relative;
+  z-index: var(--z-guidance-target);
+  outline: 2px solid color-mix(in srgb, var(--color-accent) 70%, transparent);
+  outline-offset: 4px;
+}
+
+.sidebar-desktop-rail.guided-tour-target-active,
+.navbar:has(.guided-tour-target-active) {
+  z-index: var(--z-guidance-target) !important;
+}
+
 @media (max-width: 767.98px) {
   .page-context-layout {
     display: flex;
@@ -887,4 +945,338 @@ body {
   .page-context-sidebar {
     order: -1;
   }
+}
+
+// ── First-use welcome ────────────────────────────────────────────────
+.welcome-screen {
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  padding: clamp(1rem, 4vw, 3rem);
+  background: var(--color-canvas);
+}
+
+.welcome-screen__panel {
+  width: min(100%, 48rem);
+  padding: clamp(1.5rem, 4vw, 3rem);
+  border: 1px solid var(--color-border-cream);
+  border-radius: var(--bs-border-radius-lg);
+  background: var(--color-surface);
+  box-shadow: 0 1.25rem 3.5rem rgba(23, 18, 22, .1);
+}
+
+.welcome-screen__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .625rem;
+  color: var(--color-deep-50);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: var(--tracking-display);
+}
+
+.welcome-screen__brand-mark {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border: 1px solid var(--color-border-cream);
+  border-radius: var(--bs-border-radius);
+  background: var(--color-surface-raised);
+}
+
+.welcome-screen__intro {
+  max-width: 37rem;
+  margin-top: clamp(1.5rem, 4vw, 2.5rem);
+}
+
+.welcome-screen__intro h1 {
+  margin: 0;
+  color: var(--color-deep-50);
+  font-family: var(--font-display);
+  font-size: clamp(1.625rem, 3vw, 2.25rem);
+  font-weight: 650;
+  letter-spacing: var(--tracking-display);
+}
+
+.welcome-screen__intro > p:last-child {
+  max-width: 39rem;
+  margin: .75rem 0 0;
+  color: var(--color-deep-300);
+  font-size: var(--text-md);
+  line-height: 1.6;
+}
+
+.welcome-screen__capabilities {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .75rem;
+  margin-top: 1.75rem;
+}
+
+.welcome-screen__capability {
+  display: flex;
+  gap: .75rem;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--color-border-cream);
+  border-radius: var(--bs-border-radius);
+  background: var(--color-surface-raised);
+}
+
+.welcome-screen__capability-icon {
+  display: grid;
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: var(--bs-border-radius-sm);
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  color: var(--color-accent);
+}
+
+.welcome-screen__capability h2 {
+  margin: .125rem 0 0;
+  color: var(--color-deep-100);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.welcome-screen__capability p {
+  margin: .375rem 0 0;
+  color: var(--color-deep-400);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.welcome-screen__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+  margin-top: 1.75rem;
+}
+
+.welcome-screen__actions .btn-link {
+  padding-right: .25rem;
+  padding-left: .25rem;
+  color: var(--color-deep-300);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+@media (max-width: 767.98px) {
+  .welcome-screen__panel {
+    padding: 1.5rem;
+  }
+
+  .welcome-screen__capabilities {
+    grid-template-columns: 1fr;
+  }
+
+  .welcome-screen__actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .welcome-screen__actions .btn {
+    min-height: 2.75rem;
+  }
+}
+
+// ── Global navigation drawers ────────────────────────────────────────
+.app-content-shell {
+  margin-left: 68px;
+}
+
+.sidebar-desktop-rail {
+  width: 68px;
+  z-index: var(--z-global-rail);
+}
+
+.sidebar-desktop-rail .sidebar-label {
+  flex-grow: 0 !important;
+  flex-basis: 0;
+  width: 0;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.sidebar-desktop-rail .sidebar-section-label {
+  height: 0;
+  margin: 0 !important;
+  overflow: hidden;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  opacity: 0;
+}
+
+.sidebar-desktop-rail .badge {
+  flex-basis: 0;
+  width: 0;
+  overflow: hidden;
+  padding: 0;
+  opacity: 0;
+}
+
+.sidebar-desktop-rail .sidebar-row {
+  justify-content: center;
+  gap: 0 !important;
+  padding-right: .5rem !important;
+  padding-left: .5rem !important;
+}
+
+.sidebar-desktop-drawer {
+  width: 256px;
+  z-index: var(--z-global-drawer);
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-.75rem);
+  transition:
+    transform var(--motion-drawer) var(--ease-devsched),
+    opacity var(--motion-drawer) var(--ease-devsched),
+    visibility 0s linear var(--motion-drawer);
+  box-shadow: .75rem 0 1.5rem rgba(15, 13, 16, .16);
+}
+
+.sidebar-desktop-drawer.is-open {
+  visibility: visible;
+  pointer-events: auto;
+  opacity: 1;
+  transform: translateX(0);
+  transition-delay: 0s;
+}
+
+.sidebar-desktop-drawer .sidebar-menu-button {
+  min-height: 2.25rem;
+  border-radius: .375rem;
+  transition:
+    background-color var(--motion-feedback) var(--ease-devsched),
+    color var(--motion-feedback) var(--ease-devsched),
+    box-shadow var(--motion-feedback) var(--ease-devsched);
+}
+
+.sidebar-desktop-rail .sidebar-menu-button {
+  min-height: 2.25rem;
+  border-radius: .375rem;
+  transition:
+    background-color var(--motion-feedback) var(--ease-devsched),
+    color var(--motion-feedback) var(--ease-devsched),
+    box-shadow var(--motion-feedback) var(--ease-devsched);
+}
+
+.sidebar-desktop-drawer .sidebar-menu-button:hover,
+.sidebar-desktop-rail .sidebar-menu-button:hover {
+  background-color: rgba(255, 255, 255, .08);
+  color: white !important;
+}
+
+.sidebar-desktop-drawer .sidebar-menu-button.active,
+.sidebar-desktop-rail .sidebar-menu-button.active {
+  background-color: rgba(255, 255, 255, .13);
+  box-shadow: inset 2px 0 0 var(--color-accent-light);
+}
+
+.mobile-nav-backdrop {
+  z-index: var(--z-mobile-backdrop);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--motion-backdrop) var(--ease-devsched);
+}
+
+.mobile-nav-backdrop.is-visible {
+  pointer-events: auto;
+  opacity: .5;
+}
+
+.offcanvas.offcanvas-start.mobile-nav-drawer {
+  width: 280px;
+  z-index: var(--z-mobile-drawer);
+  visibility: visible;
+  pointer-events: none;
+  transform: translateX(-100%);
+  transition: transform var(--motion-mobile-drawer) var(--ease-devsched);
+}
+
+.offcanvas.offcanvas-start.mobile-nav-drawer.is-visible {
+  pointer-events: auto;
+  transform: translateX(0);
+}
+
+// A modal navigation drawer takes visual and keyboard precedence. Keeping a
+// fixed prompt visible beside it looks like a clipped, actionable overlay.
+@supports selector(body:has(*)) {
+  body:has(.mobile-nav-drawer.is-visible) .status-surface-stack {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .app-content-shell {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-desktop-drawer,
+  .mobile-nav-backdrop,
+  .offcanvas.offcanvas-start.mobile-nav-drawer,
+  .sidebar-desktop-drawer .sidebar-menu-button,
+  .sidebar-desktop-rail .sidebar-menu-button {
+    transition: none;
+  }
+}
+
+.status-surface-stack > * {
+  width: min(100%, 24rem);
+}
+
+.offline-sync-panel {
+  max-width: 20rem;
+  background: var(--color-surface);
+  border-color: var(--color-border-warm) !important;
+  box-shadow: 0 .75rem 1.5rem rgba(15, 13, 16, .14);
+}
+
+@media (max-width: 767.98px) {
+  .status-surface-stack > *,
+  .offline-sync-panel {
+    max-width: none;
+  }
+}
+
+// A fixed status card must never cover the last actionable controls in a page.
+// `:has()` applies clearance only while the stack has a visible child.
+@supports selector(body:has(*)) {
+  body:has(.status-surface-stack > *) .app-content-shell {
+    scroll-padding-bottom: 12rem;
+  }
+
+  body:has(.status-surface-stack > *) .app-content-shell > main {
+    padding-bottom: 12rem !important;
+  }
+
+  @media (max-width: 767.98px) {
+    body:has(.status-surface-stack > *) .app-content-shell {
+      scroll-padding-bottom: calc(14rem + env(safe-area-inset-bottom));
+    }
+
+    body:has(.status-surface-stack > *) .app-content-shell > main {
+      padding-bottom: calc(14rem + env(safe-area-inset-bottom)) !important;
+    }
+  }
+}
+
+// Keep persistent PWA feedback to one actionable surface at a time. A local
+// sync conflict outranks setup prompts; install outranks notification setup.
+// The next prompt appears when the higher-priority surface is dismissed.
+.status-surface-stack:has(.offline-sync-panel) .pwa-install-prompt,
+.status-surface-stack:has(.offline-sync-panel) .pwa-notification-prompt,
+.status-surface-stack:has(.pwa-install-prompt) .pwa-notification-prompt {
+  display: none !important;
 }

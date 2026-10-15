@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react'
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import useAuth from '../../hooks/useAuth'
 import useNotifications from '../../hooks/useNotifications'
@@ -14,8 +14,12 @@ import { type Role } from '../../components/navConfig'
 import { ACADEMIC_LINKS, ADMIN_LINKS, currentNavigationTab, INFORMATION_LINKS, INSTRUCTOR_LINKS, MAIN_LINKS } from './navigationConfig'
 import { NavigationSection } from './navigation'
 import { formatCourseSection, singleStudentSection, type CourseSection } from './studentSection'
-import { SIDEBAR_CLOSE_ANIMATION_MS, useSidebarTransition } from './useSidebarTransition'
+import { useSidebarTransition } from './useSidebarTransition'
+import useDesktopDrawer from './useDesktopDrawer'
+import useCloseMobileDrawerOnDesktop from './useCloseMobileDrawerOnDesktop'
+import { desktopNavigationAccessibility, mobileDrawerAccessibility, mobileDrawerReturnFocusTarget, navbarAccessibility } from './navigationAccessibility'
 import { isTaskInRoleWorkload } from '../tasks/taskScope'
+import { useGuidance } from '../guidance/useGuidance'
 
 
 
@@ -28,6 +32,7 @@ function NotificationsButton({ unreadCount, onClick }: { unreadCount: number; on
       className="btn btn-link position-relative text-white p-2 d-flex align-items-center justify-content-center"
       style={{ minWidth: 40, minHeight: 40 }}
       aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
+      data-tour-target="notification-center"
     >
       <Bell size={18} />
       {unreadCount > 0 && (
@@ -132,7 +137,15 @@ export default function Layout() {
   const location = useLocation()
   const navigate = useNavigate()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const closeMobileDrawer = useCallback(() => setSidebarOpen(false), [])
+  useCloseMobileDrawerOnDesktop(sidebarOpen, closeMobileDrawer)
   const { isRendered: sidebarRendered, isVisible: sidebarVisible } = useSidebarTransition(sidebarOpen)
+  const desktopDrawer = useDesktopDrawer()
+  const [desktopDrawerReady, setDesktopDrawerReady] = useState(false)
+  const { isGuidanceVisible } = useGuidance()
+  const desktopNavigation = desktopNavigationAccessibility(desktopDrawer.isOpen, desktopDrawerReady)
+  const mobileNavigation = mobileDrawerAccessibility(sidebarOpen)
+  const navbarNavigation = navbarAccessibility(sidebarOpen, isGuidanceVisible)
   const [taskCount, setTaskCount] = useState(0)
   const [signingOut, setSigningOut] = useState(false)
   const [studentSection, setStudentSection] = useState<CourseSection | null>(null)
@@ -143,6 +156,14 @@ export default function Layout() {
     [taskCount],
   )
   const offcanvasRef = useRef<HTMLDivElement>(null)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const mobileCloseButtonRef = useRef<HTMLButtonElement>(null)
+  const appContentRef = useRef<HTMLDivElement>(null)
+  const desktopRailRef = useRef<HTMLElement>(null)
+  const desktopDrawerRef = useRef<HTMLElement>(null)
+  const desktopDrawerReturnHref = useRef<string | null>(null)
+  const suppressNextDesktopRailOpen = useRef(false)
+  const wasSidebarOpen = useRef(false)
 
   useEffect(() => {
     let cancelled = false
@@ -209,6 +230,7 @@ export default function Layout() {
   // Keyboard shortcuts
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
+      if (isGuidanceVisible) return
       const ctrl = e.ctrlKey || e.metaKey
       if (!ctrl) return
       switch (e.key) {
@@ -232,7 +254,36 @@ export default function Layout() {
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [navigate, search])
+  }, [isGuidanceVisible, navigate, search])
+
+  // Keep a keyboard user's focus in the expanded desktop drawer before the
+  // duplicate compact rail becomes inert. Escape returns focus to its matching rail link.
+  useLayoutEffect(() => {
+    const rail = desktopRailRef.current
+    if (!desktopDrawer.isOpen) {
+      const returnHref = desktopDrawerReturnHref.current
+      if (!returnHref || !rail) return
+      desktopDrawerReturnHref.current = null
+      const railLinks = Array.from(rail.querySelectorAll<HTMLAnchorElement>('a[href]'))
+      const destination = railLinks.find(link => link.getAttribute('href') === returnHref) ?? railLinks[0]
+      suppressNextDesktopRailOpen.current = true
+      destination?.focus()
+      return
+    }
+
+    const focusedRailLink = document.activeElement instanceof HTMLElement
+      && rail?.contains(document.activeElement)
+      ? document.activeElement.closest<HTMLAnchorElement>('a[href]')
+      : null
+    if (focusedRailLink) {
+      const href = focusedRailLink.getAttribute('href')
+      const drawerLinks = Array.from(desktopDrawerRef.current?.querySelectorAll<HTMLAnchorElement>('a[href]') ?? [])
+      const destination = drawerLinks.find(link => link.getAttribute('href') === href) ?? drawerLinks[0]
+      destination?.focus()
+    }
+    const completeHandoff = window.requestAnimationFrame(() => setDesktopDrawerReady(true))
+    return () => window.cancelAnimationFrame(completeHandoff)
+  }, [desktopDrawer.isOpen])
 
   // Close the mobile offcanvas nav on route change
   useEffect(() => {
@@ -250,14 +301,57 @@ export default function Layout() {
     return () => window.removeEventListener('keydown', handleEscape)
   }, [sidebarOpen])
 
-  // Move focus into the offcanvas panel as soon as it mounts, so keyboard users
-  // land inside the menu rather than tabbing through the page behind it. Keyed on
-  // `sidebarRendered` (mount) rather than `sidebarVisible` (a rAF-driven transition
-  // flag that never flips in a backgrounded tab).
+  // The mobile navigation is a modal drawer: move focus to its close control,
+  // keep Tab in the panel, and return focus to the trigger after closing.
   useEffect(() => {
     if (!sidebarOpen || !sidebarRendered) return
-    offcanvasRef.current?.focus()
+    mobileCloseButtonRef.current?.focus()
   }, [sidebarOpen, sidebarRendered])
+
+  useEffect(() => {
+    if (!sidebarOpen || !sidebarRendered) return
+    const trapFocus = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return
+      const panel = offcanvasRef.current
+      if (!panel) return
+      const focusable = Array.from(panel.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      )).filter(element => !element.hasAttribute('hidden'))
+      if (focusable.length === 0) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+    window.addEventListener('keydown', trapFocus)
+    return () => window.removeEventListener('keydown', trapFocus)
+  }, [sidebarOpen, sidebarRendered])
+
+  useEffect(() => {
+    const content = appContentRef.current
+    if (!content) return
+    if (sidebarOpen) content.setAttribute('inert', '')
+    else content.removeAttribute('inert')
+    return () => content.removeAttribute('inert')
+  }, [sidebarOpen])
+
+  useEffect(() => {
+    if (wasSidebarOpen.current && !sidebarOpen) {
+      const desktopNavigationLink = desktopRailRef.current?.querySelector<HTMLAnchorElement>('a[href]') ?? null
+      const returnTarget = mobileDrawerReturnFocusTarget(
+        window.matchMedia('(min-width: 768px)').matches,
+        menuButtonRef.current,
+        desktopNavigationLink,
+      )
+      returnTarget?.focus()
+    }
+    wasSidebarOpen.current = sidebarOpen
+  }, [sidebarOpen])
 
   const role: Role = (user?.role as Role) || 'student'
   const currentTab = currentNavigationTab(location.pathname, location.search)
@@ -317,8 +411,9 @@ export default function Layout() {
   return (
     <div className="d-flex flex-column vh-100 bg-body">
       {/* Top navbar — full-width, fixed, always visible */}
-      <nav className="navbar navbar-dark bg-dark fixed-top px-3" style={{ height: 56, zIndex: 1040, borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+      <nav className="navbar navbar-dark bg-dark fixed-top px-3" {...navbarNavigation} style={{ height: 56, zIndex: 1040, borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
         <button
+          ref={menuButtonRef}
           className="btn btn-link text-white d-md-none p-2 d-flex align-items-center justify-content-center"
           style={{ minWidth: 40, minHeight: 40 }}
           onClick={() => setSidebarOpen(true)}
@@ -356,26 +451,51 @@ export default function Layout() {
         </div>
       </nav>
 
-      <style>{`
-        .app-content-shell { margin-left: 68px; }
-        .sidebar-desktop { width: 68px; max-width: min(20rem, 40vw); z-index: 1030; transition: width 180ms ease; }
-        .sidebar-desktop:hover, .sidebar-desktop:focus-within { width: max-content; }
-        .sidebar-desktop .sidebar-label { flex-grow: 0 !important; flex-basis: 0; width: 0; overflow: hidden; }
-        .sidebar-desktop .sidebar-label, .sidebar-desktop .sidebar-section-label, .sidebar-desktop .badge { opacity: 0; pointer-events: none; transition: opacity 120ms ease; }
-        .sidebar-desktop .badge { display: none; }
-        .sidebar-desktop:hover .sidebar-label, .sidebar-desktop:focus-within .sidebar-label { flex-grow: 1 !important; flex-basis: auto; width: auto; overflow: visible; }
-        .sidebar-desktop:hover .sidebar-label, .sidebar-desktop:focus-within .sidebar-label, .sidebar-desktop:hover .sidebar-section-label, .sidebar-desktop:focus-within .sidebar-section-label, .sidebar-desktop:hover .badge, .sidebar-desktop:focus-within .badge { opacity: 1; pointer-events: auto; }
-        .sidebar-desktop:hover .badge, .sidebar-desktop:focus-within .badge { display: inline-block; }
-        .sidebar-desktop .sidebar-row { gap: 0 !important; justify-content: center; padding-left: .5rem !important; padding-right: .5rem !important; }
-        .sidebar-desktop:hover .sidebar-row, .sidebar-desktop:focus-within .sidebar-row { gap: .5rem !important; justify-content: flex-start; padding-left: 1rem !important; padding-right: .5rem !important; }
-        .sidebar-menu-button { min-height: 2.25rem; border-radius: .375rem; transition: background-color 120ms ease, color 120ms ease; }
-        .sidebar-menu-button:hover { background-color: rgba(255,255,255,.08); color: white !important; }
-        .sidebar-menu-button.active { background-color: rgba(255,255,255,.13); box-shadow: inset 2px 0 0 var(--color-accent-light); }
-        @media (max-width: 767.98px) { .app-content-shell { margin-left: 0; } }
-        @media (prefers-reduced-motion: reduce) { .sidebar-desktop, .sidebar-desktop .sidebar-label, .sidebar-desktop .sidebar-section-label, .sidebar-desktop .badge { transition: none; } }
-      `}</style>
       <div className="d-flex flex-grow-1 overflow-hidden position-relative" style={{ marginTop: 56 }}>
-        <aside aria-label="Primary navigation" className="d-none d-md-flex flex-column bg-dark overflow-x-hidden overflow-y-auto pt-3 pb-2 px-2 sidebar-desktop position-absolute top-0 start-0 h-100">
+        <aside
+          ref={desktopRailRef}
+          aria-label="Compact primary navigation"
+          {...desktopNavigation.rail}
+          data-tour-target="global-navigation"
+          className="d-none d-md-flex flex-column bg-dark overflow-x-hidden overflow-y-auto pt-3 pb-2 px-2 sidebar-desktop-rail position-absolute top-0 start-0 h-100"
+          onPointerEnter={() => {
+            setDesktopDrawerReady(false)
+            desktopDrawer.onPointerEnter()
+          }}
+          onPointerLeave={desktopDrawer.onPointerLeave}
+          onFocusCapture={() => {
+            if (suppressNextDesktopRailOpen.current) {
+              suppressNextDesktopRailOpen.current = false
+              return
+            }
+            setDesktopDrawerReady(false)
+            desktopDrawer.onFocusCapture()
+          }}
+          onBlurCapture={desktopDrawer.onBlurCapture}
+          tabIndex={-1}
+        >
+          {navSections()}
+        </aside>
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- this non-modal drawer owns keyboard focus and pointer intent while it is open. */}
+        <aside
+          ref={desktopDrawerRef}
+          aria-label="Primary navigation"
+          {...desktopNavigation.drawer}
+          className={`d-none d-md-flex flex-column bg-dark overflow-x-hidden overflow-y-auto pt-3 pb-2 px-2 sidebar-desktop-drawer position-absolute top-0 start-0 h-100${desktopDrawer.isOpen ? ' is-open' : ''}`}
+          onPointerEnter={desktopDrawer.onPointerEnter}
+          onPointerLeave={desktopDrawer.onPointerLeave}
+          onFocusCapture={desktopDrawer.onFocusCapture}
+          onBlurCapture={desktopDrawer.onBlurCapture}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              const source = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href]')
+              desktopDrawerReturnHref.current = source?.getAttribute('href')
+                ?? desktopDrawerRef.current?.querySelector<HTMLAnchorElement>('a[href]')?.getAttribute('href')
+                ?? null
+            }
+            desktopDrawer.onKeyDown(event)
+          }}
+        >
           {navSections()}
         </aside>
 
@@ -384,15 +504,17 @@ export default function Layout() {
           <>
             {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- decorative backdrop; mouse-only convenience close, keyboard/AT users have the equivalent close button in the offcanvas panel */}
             <div
-              className="offcanvas-backdrop d-md-none"
+              className={`offcanvas-backdrop d-md-none mobile-nav-backdrop${sidebarVisible ? ' is-visible' : ''}`}
               onClick={() => setSidebarOpen(false)}
-              style={{ zIndex: 1045, opacity: sidebarVisible ? 0.5 : 0, transition: `opacity ${SIDEBAR_CLOSE_ANIMATION_MS}ms ease-in-out` }}
             />
             <div
               ref={offcanvasRef}
-              className="offcanvas offcanvas-start d-md-none bg-dark text-white"
+              className={`offcanvas offcanvas-start d-md-none bg-dark text-white mobile-nav-drawer${sidebarVisible ? ' is-visible' : ''}`}
+              role="dialog"
+              aria-modal={sidebarOpen || undefined}
+              aria-label="Primary navigation"
+              {...mobileNavigation}
               tabIndex={-1}
-              style={{ visibility: 'visible', zIndex: 1046, width: 280, transform: sidebarVisible ? 'translateX(0)' : 'translateX(-100%)' }}
             >
               <div className="offcanvas-header" style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
                 <div className="d-flex align-items-center gap-2">
@@ -402,7 +524,7 @@ export default function Layout() {
                     <span className="label-eyebrow" style={{ color: 'rgba(255,255,255,0.5)' }}>{roleSubtitle}</span>
                   </div>
                 </div>
-                <button type="button" className="btn-close btn-close-white" aria-label="Close navigation menu" onClick={() => setSidebarOpen(false)} />
+                <button ref={mobileCloseButtonRef} type="button" className="btn-close btn-close-white" aria-label="Close navigation menu" onClick={() => setSidebarOpen(false)} />
               </div>
               <div className="offcanvas-body d-flex flex-column">
                 <nav className="flex-grow-1">{navSections(() => setSidebarOpen(false))}</nav>
@@ -429,7 +551,7 @@ export default function Layout() {
         )}
 
         {/* Main content */}
-        <div className="app-content-shell d-flex flex-column flex-grow-1 overflow-auto">
+        <div ref={appContentRef} className="app-content-shell d-flex flex-column flex-grow-1 overflow-auto" aria-hidden={sidebarOpen || undefined}>
           {/* Per-page header: title/subtitle — the single source of truth for the page heading. */}
           <header
             className="px-3 px-md-4 py-3"
