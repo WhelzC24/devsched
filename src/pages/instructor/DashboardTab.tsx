@@ -195,7 +195,7 @@ function DashboardTab({ stats, statsLoading }: { stats: DashboardStat[]; statsLo
             </h2>
             <p className="mt-1 small mb-0" style={{ color: 'var(--color-deep-300)' }}>{format(new Date(), 'EEEE, MMMM d, yyyy')}</p>
           </div>
-          <div className="instructor-dashboard-actions d-flex align-items-center gap-2 flex-shrink-0">
+          <div className="instructor-dashboard-actions d-flex align-items-center gap-2">
             <Button size="sm" color="secondary" iconLeading={Calendar} onClick={() => navigate(`/calendar${search}`)}>
               View Calendar
             </Button>

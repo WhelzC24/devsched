@@ -91,11 +91,11 @@ export default function ProjectBoard({ tasks, columns, focusedTaskId, canDragTas
 
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-      <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+      <div className="kanban-grid">
         {columns.map((column) => {
           const tasksInColumn = columnTasks(column.id)
           return (
-            <div key={column.id} className="col">
+            <div key={column.id}>
               <div className="kanban-column h-100">
                 {/* Column header */}
                 <div className="mb-3 d-flex align-items-center justify-content-between px-1">
