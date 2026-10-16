@@ -710,6 +710,12 @@ body {
 // ── Board column (Tasks board / Project board) ───────────────────────
 // A recessed well rather than a raised card: columns are the surface the
 // work sits *in*, so they read as sunk into the page.
+.kanban-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1.5rem;
+}
+
 .kanban-column {
   background: var(--color-surface-warm);
   border: 1px solid var(--color-border-cream);
@@ -834,8 +840,14 @@ body {
 }
 
 // ── Instructor dashboard actions ──────────────────────────────────────
-// Three labelled actions cannot share a 390px viewport without clipping.
-// Stack them as clear full-width targets on phones; retain the desktop row.
+// Keep labelled actions within the page content when its contextual sidebar
+// leaves less room than the viewport breakpoint implies.
+.instructor-dashboard-actions {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+// Stack them as clear full-width targets on phones.
 @media (max-width: 767.98px) {
   .instructor-dashboard-actions {
     width: 100%;

@@ -70,8 +70,8 @@ function TaskCardBody({ task, editable = true, currentUserId }: { task: Task; ed
 
       {task.description && <p className="mb-2" style={{ ...clamp2, fontSize: '0.6875rem', color: 'var(--color-deep-300)' }}>{task.description}</p>}
 
-      <div className="d-flex align-items-center justify-content-between mt-2 pt-2 border-top" style={{ borderColor: 'var(--color-border-cream)' }}>
-        <div className="d-flex align-items-center gap-2">
+      <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2 pt-2 border-top" style={{ borderColor: 'var(--color-border-cream)' }}>
+        <div className="d-flex flex-wrap align-items-center gap-2">
           <Pill color={PRIORITY_PILL_COLOR[task.priority] || 'neutral'} size="sm" uppercase className={task.priority === 'critical' ? 'fw-bold' : undefined}>
             {task.priority ? task.priority.toUpperCase() : 'NORMAL'}
           </Pill>
@@ -81,7 +81,7 @@ function TaskCardBody({ task, editable = true, currentUserId }: { task: Task; ed
           {task.submissionStatus && <Pill color="neutral" size="sm">{task.submissionStatus === 'graded' ? 'Graded' : task.submissionStatus === 'returned' ? 'Returned' : 'Submitted'}</Pill>}
         </div>
         {task.due_date && (
-          <div className="d-flex align-items-center gap-1" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>
+          <div className="d-flex align-items-center gap-1 flex-shrink-0 text-nowrap" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>
             <Clock style={{ width: 12, height: 12 }} />
             <span>
               {formatDistanceToNow(typeof task.due_date === 'string' ? parseISO(task.due_date) : new Date(task.due_date), {
@@ -398,11 +398,11 @@ export default function Tasks() {
       ) : (
       <div data-tour-target="task-board">
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-        <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+        <div className="kanban-grid">
           {columns.map((column) => {
             const columnTasks = getColumnTasks(column.id)
             return (
-              <div key={column.id} className="col">
+              <div key={column.id}>
                 <div className="kanban-column h-100">
                   {/* Column header */}
                   <div className="d-flex align-items-center justify-content-between mb-3 px-1">
