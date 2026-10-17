@@ -16,14 +16,6 @@ export function DroppableDay({ id, className, style, onClick, children }: Droppa
     <div
       ref={setNodeRef}
       onClick={onClick}
-      role={onClick ? 'button' : undefined}
-      tabIndex={onClick ? 0 : undefined}
-      onKeyDown={onClick ? (event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault()
-          onClick()
-        }
-      } : undefined}
       className={className}
       style={{
         ...style,

@@ -511,6 +511,27 @@ td {
 .calendar-month-cell {
   min-height: 92px;
 }
+.calendar-date-button {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  line-height: 1;
+}
+.calendar-date-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.calendar-selected-agenda {
+  animation: calendar-agenda-in 180ms ease-out;
+}
+@keyframes calendar-agenda-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .calendar-selected-agenda { animation: none; }
+}
 @media (max-width: 991.98px) {
   .calendar-month-cell {
     min-height: 58px;

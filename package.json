@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:db": "node scripts/test-project-movements.mjs && node scripts/test-project-authority.mjs && node scripts/test-project-comment-concurrency.mjs && node scripts/test-project-activity-idempotency.mjs && node scripts/test-notification-broadcast-migration.mjs",
+    "test:db": "node scripts/test-project-movements.mjs && node scripts/test-project-authority.mjs && node scripts/test-project-comment-concurrency.mjs && node scripts/test-project-activity-idempotency.mjs && node scripts/test-notification-broadcast-migration.mjs && node scripts/test-course-calendar-events.mjs",
     "preview": "vite preview",
     "icons": "python3 scripts/generate-icons.py && python3 scripts/generate-splash.py",
     "verify:pwa": "python3 scripts/verify-pwa.py",

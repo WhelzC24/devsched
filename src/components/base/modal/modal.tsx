@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 
 export interface ModalProps {
@@ -8,13 +8,15 @@ export interface ModalProps {
   maxWidth?: number
   ariaLabel?: string
   ariaLabelledBy?: string
+  focusFallbackRef?: RefObject<HTMLElement | null>
 }
 const CLOSE_ANIMATION_MS = 200
 
 /** Native top-layer modal: the page stays inert through the exit animation. */
-export const Modal = ({ isOpen, onClose, children, maxWidth = 420, ariaLabel, ariaLabelledBy }: ModalProps) => {
+export const Modal = ({ isOpen, onClose, children, maxWidth = 420, ariaLabel, ariaLabelledBy, focusFallbackRef }: ModalProps) => {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const triggerRef = useRef<HTMLElement | null>(null)
+  const hasOpenedRef = useRef(false)
   const pressStartedOnBackdrop = useRef(false)
   const [visible, setVisible] = useState(false)
 
@@ -22,28 +24,37 @@ export const Modal = ({ isOpen, onClose, children, maxWidth = 420, ariaLabel, ar
     const dialog = dialogRef.current!
     if (isOpen) {
       if (!dialog.open) {
-        triggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+        const activeElement = document.activeElement
+        triggerRef.current = activeElement instanceof HTMLElement && activeElement !== document.body ? activeElement : null
         dialog.showModal()
+        hasOpenedRef.current = true
       }
       const frame = requestAnimationFrame(() => setVisible(true))
       return () => cancelAnimationFrame(frame)
     }
+    if (!hasOpenedRef.current) return
     const frame = requestAnimationFrame(() => setVisible(false))
     const timer = window.setTimeout(() => {
       if (dialog.open) dialog.close()
       if (triggerRef.current?.isConnected) triggerRef.current.focus()
+      else focusFallbackRef?.current?.focus()
       triggerRef.current = null
+      hasOpenedRef.current = false
     }, CLOSE_ANIMATION_MS)
     return () => { cancelAnimationFrame(frame); window.clearTimeout(timer) }
-  }, [isOpen])
+  }, [isOpen, focusFallbackRef])
 
   useEffect(() => {
     const dialog = dialogRef.current
+    const focusFallback = focusFallbackRef?.current
     return () => {
+      if (!hasOpenedRef.current) return
       if (dialog?.open) dialog.close()
       if (triggerRef.current?.isConnected) triggerRef.current.focus()
+      else focusFallback?.focus()
+      hasOpenedRef.current = false
     }
-  }, [])
+  }, [focusFallbackRef])
 
   return createPortal(
     <dialog ref={dialogRef} aria-label={ariaLabelledBy ? undefined : ariaLabel} aria-labelledby={ariaLabelledBy} aria-modal="true"
