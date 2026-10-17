@@ -1,12 +1,14 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../../lib/supabase'
 import { Calendar, CalendarClock, Plus, Download, Clock, MapPin, RefreshCw } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { format } from 'date-fns'
 import { toast } from 'sonner'
 import { Skeleton } from '../../components/Skeleton'
 import { Card } from '@/components/base/card/card'
 import { Pill } from '@/components/base/badges/pill'
 import { Button } from '@/components/base/buttons/button'
+import { formatCalendarTimeRange } from '../../features/academic-calendar/calendarEventModel'
 
 // Indexed by `Date.prototype.getDay()`, which is Sunday-based (0 = Sunday).
 const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -35,8 +37,17 @@ type InstitutionalEventRow = {
   location: string | null
 }
 
+type ClassScheduleRow = {
+  event_date: string
+  start_time: string | null
+  end_time: string | null
+  title: string
+  location: string | null
+  sectionLabel: string
+}
+
 function formatDate(d: Date) {
-  return d.toISOString().split('T')[0]
+  return format(d, 'yyyy-MM-dd')
 }
 
 export default function ScheduleTab() {
@@ -46,7 +57,9 @@ export default function ScheduleTab() {
   const [scheduleData, setScheduleData] = useState<Record<string, ScheduleEntry[]>>({})
   const [deadlines, setDeadlines] = useState<DeadlineEntry[]>([])
   const [loading, setLoading] = useState(true)
+  const [failedSources, setFailedSources] = useState<string[]>([])
   const [refreshKey, setRefreshKey] = useState(0)
+  const lastSuccessfulClasses = useRef<{ campus: ClassScheduleRow[]; course: ClassScheduleRow[] }>({ campus: [], course: [] })
   const [week] = useState(() => {
     const now = new Date()
     const monday = new Date(now)
@@ -68,48 +81,65 @@ export default function ScheduleTab() {
   useEffect(() => {
     async function loadSchedule() {
       try {
-        // Fetch class-type events for the current week
-        const { data: classEvents, error: classError } = await supabase
-          .from('institutional_events')
-          .select('*')
-          .gte('event_date', week.mondayIso)
-          .lte('event_date', week.fridayIso)
-          .eq('event_type', 'class')
-          .order('event_date', { ascending: true })
-          .order('start_time', { ascending: true })
-        if (classError) throw classError
-
-        // Fetch upcoming deadline-type events
-        const { data: deadlineEvents, error: deadlineError } = await supabase
-          .from('institutional_events')
-          .select('*')
-          .gte('event_date', week.todayIso)
-          .eq('event_type', 'deadline')
-          .order('event_date', { ascending: true })
-          .limit(10)
-        if (deadlineError) throw deadlineError
+        // Keep legacy campus classes visible while new classes are scoped to a section.
+        const [legacyClasses, sectionClasses, deadlineResult] = await Promise.all([
+          supabase.from('institutional_events').select('*')
+            .gte('event_date', week.mondayIso).lte('event_date', week.fridayIso)
+            .eq('event_type', 'class').order('event_date', { ascending: true })
+            .order('start_time', { ascending: true }),
+          supabase.from('course_calendar_events').select('*, course_sections(name, code, section)')
+            .gte('event_date', week.mondayIso).lte('event_date', week.fridayIso)
+            .order('event_date', { ascending: true }).order('start_time', { ascending: true }),
+          supabase.from('institutional_events').select('*')
+            .gte('event_date', week.todayIso).eq('event_type', 'deadline')
+            .order('event_date', { ascending: true }).limit(10),
+        ])
+        const failures = [
+          legacyClasses.error && 'Campus classes',
+          sectionClasses.error && 'Course classes',
+          deadlineResult.error && 'Deadlines',
+        ].filter((source): source is string => Boolean(source))
 
         // Build schedule grouped by day of week
         const grouped: Record<string, ScheduleEntry[]> = {}
-        if (classEvents) {
+        if (!legacyClasses.error) {
+          lastSuccessfulClasses.current.campus = (legacyClasses.data ?? []).map(event => ({
+            ...event,
+            sectionLabel: event.description || 'Campus-wide class',
+          }))
+        }
+        if (!sectionClasses.error) {
+          lastSuccessfulClasses.current.course = (sectionClasses.data ?? []).map(event => ({
+            ...event,
+            sectionLabel: event.course_sections
+              ? `${event.course_sections.code} - ${event.course_sections.name}${event.course_sections.section ? ` (${event.course_sections.section})` : ''}`
+              : 'Course section',
+          }))
+        }
+        const classEvents = [
+          ...lastSuccessfulClasses.current.campus,
+          ...lastSuccessfulClasses.current.course,
+        ].sort((a, b) => a.event_date.localeCompare(b.event_date) ||
+          (a.start_time ?? '24:00').localeCompare(b.start_time ?? '24:00'))
+        if (classEvents.length > 0) {
           for (const ev of classEvents) {
             const evDate = new Date(ev.event_date + 'T00:00:00')
             const dayName = WEEKDAY_NAMES[evDate.getDay()]
             if (!grouped[dayName]) grouped[dayName] = []
-            const timeRange = [ev.start_time, ev.end_time].filter(Boolean).join(' – ')
+            const timeRange = formatCalendarTimeRange(ev.start_time, ev.end_time)
             grouped[dayName].push({
               time: timeRange || '—',
               course: ev.title,
               room: ev.location || '—',
-              section: ev.description || '—',
+              section: ev.sectionLabel,
             })
           }
         }
         setScheduleData(grouped)
 
         // Build deadlines
-        if (deadlineEvents) {
-          const mapped: DeadlineEntry[] = (deadlineEvents as InstitutionalEventRow[]).map((ev) => ({
+        if (deadlineResult.data) {
+          const mapped: DeadlineEntry[] = (deadlineResult.data as InstitutionalEventRow[]).map((ev) => ({
             date: ev.event_date
               ? new Date(ev.event_date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
               : '—',
@@ -120,9 +150,14 @@ export default function ScheduleTab() {
           setDeadlines(mapped)
         }
 
-        if (refreshKey > 0) toast.success('Schedule refreshed')
+        setFailedSources(failures)
+        if (refreshKey > 0) {
+          if (failures.length > 0) toast.error('Some schedule data could not be refreshed')
+          else toast.success('Schedule refreshed')
+        }
       } catch (err) {
         console.error('Failed to load schedule:', err)
+        setFailedSources(['Schedule'])
         toast.error(refreshKey > 0 ? 'Failed to refresh schedule' : 'Failed to load schedule')
       } finally {
         setLoading(false)
@@ -160,6 +195,8 @@ export default function ScheduleTab() {
 
   const weekLabel = week.label
   const hasAnyClasses = WEEKDAY_ORDER.some(day => (scheduleData[day]?.length ?? 0) > 0)
+  const classesIncomplete = failedSources.some(source => source === 'Schedule' || source === 'Campus classes' || source === 'Course classes')
+  const deadlinesIncomplete = failedSources.some(source => source === 'Schedule' || source === 'Deadlines')
 
   return (
     <div className="d-flex flex-column gap-4">
@@ -181,6 +218,13 @@ export default function ScheduleTab() {
         </Button>
       </div>
 
+      {failedSources.length > 0 && (
+        <div role="alert" className="rounded-3 border p-3 d-flex align-items-center justify-content-between gap-2" style={{ borderColor: 'var(--color-rose)', backgroundColor: 'var(--color-surface)' }}>
+          <span className="small">Could not load {failedSources.join(', ')}. Available schedule items remain visible.</span>
+          <Button size="sm" color="secondary" onClick={() => { setLoading(true); setRefreshKey(key => key + 1) }}>Retry</Button>
+        </div>
+      )}
+
       <div className="row g-4">
         {/* Weekly schedule */}
         <div className="col-12 col-lg-8">
@@ -201,12 +245,12 @@ export default function ScheduleTab() {
             ) : !hasAnyClasses ? (
               <div className="rounded-3 border border-dashed p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
                 <CalendarClock className="mb-3" size={32} style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
-                <p className="small fw-semibold mb-0" style={{ color: 'var(--color-deep-100)' }}>No classes scheduled this week</p>
+                <p className="small fw-semibold mb-0" style={{ color: 'var(--color-deep-100)' }}>{classesIncomplete ? 'Class schedule may be incomplete' : 'No classes scheduled this week'}</p>
                 <p className="mt-1 mb-3" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>
-                  Class sessions added to the academic calendar appear here, Monday through Friday.
+                  {classesIncomplete ? 'Retry to check classes that could not be loaded.' : 'Class sessions added to the academic calendar appear here, Monday through Friday.'}
                 </p>
-                <Button size="sm" color="primary" iconLeading={Plus} onClick={() => navigate(`/calendar${search}`)}>
-                  Add Schedule
+                <Button size="sm" color="primary" iconLeading={classesIncomplete ? RefreshCw : Plus} onClick={classesIncomplete ? () => { setLoading(true); setRefreshKey(key => key + 1) } : () => navigate(`/calendar${search}`)}>
+                  {classesIncomplete ? 'Retry Schedule' : 'Add Schedule'}
                 </Button>
               </div>
             ) : (
@@ -268,12 +312,12 @@ export default function ScheduleTab() {
             ) : deadlines.length === 0 ? (
               <div className="rounded-3 border border-dashed p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
                 <CalendarClock className="mb-3" size={28} style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
-                <p className="small fw-semibold mb-0" style={{ color: 'var(--color-deep-100)' }}>No upcoming deadlines</p>
+                <p className="small fw-semibold mb-0" style={{ color: 'var(--color-deep-100)' }}>{deadlinesIncomplete ? 'Upcoming deadlines unavailable' : 'No upcoming deadlines'}</p>
                 <p className="mt-1 mb-3" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>
-                  Deadline events on the academic calendar will be listed here.
+                  {deadlinesIncomplete ? 'Retry to load deadline events.' : 'Deadline events on the academic calendar will be listed here.'}
                 </p>
-                <Button size="sm" color="secondary" iconLeading={Calendar} onClick={() => navigate(`/calendar${search}`)}>
-                  Open Calendar
+                <Button size="sm" color="secondary" iconLeading={deadlinesIncomplete ? RefreshCw : Calendar} onClick={deadlinesIncomplete ? () => { setLoading(true); setRefreshKey(key => key + 1) } : () => navigate(`/calendar${search}`)}>
+                  {deadlinesIncomplete ? 'Retry Deadlines' : 'Open Calendar'}
                 </Button>
               </div>
             ) : (
