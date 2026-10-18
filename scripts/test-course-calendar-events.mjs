@@ -123,7 +123,7 @@ try {
     insert into public.institutional_events(id, created_by, title, event_date)
       values ('40000000-0000-0000-0000-000000000001', '${instructor}', 'Legacy campus class', '2026-12-31');
   `)
-  await db.exec(await read('docs/superpowers/pending-migrations/20261016065200_institutional_events_admin_writes.sql'))
+  await db.exec(await read('supabase/migrations/20261018000551_institutional_events_admin_writes.sql'))
   for (const userId of [student, instructor]) {
     const legacy = await asUser(userId, () => db.query('select title from public.institutional_events'))
     assert.equal(legacy.rows[0].title, 'Legacy campus class')
