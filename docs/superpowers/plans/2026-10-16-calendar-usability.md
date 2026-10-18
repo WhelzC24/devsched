@@ -41,7 +41,7 @@
 - [ ] Change instructor Add Class to require one of the instructor's sections and write to `course_calendar_events`; keep admin Add Event on `institutional_events`. Surface a clear no-section state. Fetch and display section labels with class details.
 - [ ] After the new UI is active, tighten `institutional_events` write policies to admin-only. Preserve legacy class rows and existing admin CSV/event flows; test the migration order and rollback path in a disposable database before production.
 
-The admin-only write policy is prepared in `docs/superpowers/pending-migrations/20261016065200_institutional_events_admin_writes.sql`. It must remain outside `supabase/migrations/` until the additive table migration and updated frontend are live and verified; then move it into `supabase/migrations/` and apply it as a separate rollout.
+The admin-only write policy was applied after the additive table and updated frontend were live and verified. Its recorded migration is `supabase/migrations/20261018000551_institutional_events_admin_writes.sql`.
 - [ ] Verify database role matrix (enrolled/unenrolled student, owning/other instructor, admin), Realtime visibility, legacy events, and both creation forms. Run the relevant SQL/database tests and targeted component tests.
 
 ## Task 2: Make data and summaries complete and truthful
