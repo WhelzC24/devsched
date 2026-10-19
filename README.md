@@ -2,6 +2,8 @@
 
 DevSched is a Progressive Web Application for BISU Calape academic workload management, course workspaces, and collaborative project tracking.
 
+Website: [devsched.dcsbisu.com](https://devsched.dcsbisu.com).
+
 The thesis scope is native DevSched functionality: course posts, materials, assignments, submissions, project boards, workload views, notifications, schedules, and admin oversight are implemented inside DevSched with Supabase. It does not depend on Google Classroom, Monday.com, Moodle, Canvas, registrar APIs, or other external LMS/project-management integrations.
 
 That paragraph is a summary for readers. The normative version — module map, scope boundaries, and
@@ -35,6 +37,7 @@ the panel-approved thesis document. Change SPEC.md first; this summary follows i
 - Create course-scoped group projects and individual projects.
 - Monitor student progress, project progress, priority risks, and workload.
 - Access handled course and project workspaces without being shown as a student Group Leader.
+- Manage separate personal tasks. Instructors oversee course projects but cannot be assigned student project tasks or become their group leader.
 
 ### Administrator
 
@@ -53,6 +56,16 @@ Public registration creates **student accounts only**. Instructor and admin acco
 - **Course Workspace**: posts, materials, assignments, submissions, grading, roster, class codes, project summaries, instructor student progress.
 - **Project Workspace**: task board, assignees, comments, activity, team workload, leader transfer, archive/restore/delete.
 - **Realtime Updates**: Supabase Realtime refreshes active Course and Project workspaces plus notifications.
+- **Academic Calendar**: month, week, and day views, date navigation, task deadlines, class schedules, and institutional events. Calendar date and view are preserved in the URL; mobile month selection opens the day agenda.
+
+## PWA And Offline Use
+
+- The production build includes an installable manifest and a service worker that caches the app shell and static assets. Open the app online first so these assets can be cached.
+- Previously cached data remains available offline. New server data, authentication, and realtime updates require a connection.
+- Personal-task changes, project-task changes, and project comments can be stored locally in IndexedDB and synchronized when connectivity returns. Available actions still depend on the user's role and project permissions.
+- The offline sync panel exposes pending changes and changes needing attention, including retry and discard controls. A locally saved change is not confirmed on the server until synchronization succeeds.
+- Announcements are online-only and are not queued for later publication.
+- Clearing browser site data removes cached data and unsynchronized local changes. Offline data is specific to the browser/device where it was saved.
 
 ## Security And Data Model
 
@@ -102,18 +115,20 @@ registrar's counter rather than a consumer app.
 
 ## Getting Started
 
-Install dependencies:
+Use Node.js 24 and npm, matching the deployment workflow. Install dependencies from the lockfile:
 
 ```powershell
-npm install
+npm ci
 ```
 
-Create a local environment file with Supabase client values:
+Create an ignored `.env` file in the project root with Supabase client values:
 
 ```env
 VITE_SUPABASE_URL=your_supabase_project_url
 VITE_SUPABASE_ANON_KEY=your_supabase_anon_or_publishable_key
 ```
+
+Push subscriptions also use `VITE_VAPID_PUBLIC_KEY`. Only public client values belong in `VITE_*` variables: Vite embeds them in the browser bundle. Never place a Supabase service-role key or database password in a `VITE_*` variable.
 
 Optional for local demo buttons outside development mode:
 
@@ -141,20 +156,31 @@ npm run preview
 
 ## Verification Commands
 
+PWA verification requires Python 3 and Pillow. The deployment workflow uses Python 3.12 and the following pinned dependency:
+
+```powershell
+python3 -m pip install Pillow==12.3.0
+```
+
+The npm scripts invoke `python3`; ensure that command resolves to the interpreter where Pillow is installed.
+
 Run these before every formal readiness rehearsal or push:
 
 ```powershell
 npm run lint
 npx vitest run
-npx tsc --noEmit
+npm run test:db
+npx tsc -b
 npm run build
+npm run verify:pwa
 $env:PYTHONIOENCODING = 'utf-8'
 serena project health-check .
 ```
 
 Additional checks used during readiness testing:
 
-`npm run gate` includes the design-document, token, PWA, and contrast checks.
+`npm run gate` runs type checking, lint, unit tests, database regression tests,
+the production build, and the design-document, token, PWA, and contrast checks.
 The contrast audit uses the pinned Chrome DevTools MCP server and MCP client
 installed by `npm install`; it does not require Playwright or an active Codex
 session. Install Google Chrome on the machine or CI runner. For a browser in a
@@ -173,6 +199,8 @@ checks both themes against the compiled CSS, and closes them afterward. A
 failed contrast pair, missing browser, or MCP error returns a nonzero exit code.
 Chrome-compatible browsers can be selected with `CHROME_PATH`, but upstream
 officially supports [Google Chrome and Chrome for Testing](https://github.com/ChromeDevTools/chrome-devtools-mcp#requirements).
+On Windows, the resolver also checks `LOCALAPPDATA\imput\Helium\Application\chrome.exe`
+when `CHROME_PATH` is unset.
 
 - Browser smoke using the Chrome DevTools MCP server across Student, Instructor, and Admin demo accounts.
 - Supabase failed request check must be `0`.
@@ -201,8 +229,9 @@ miss because they don't fail locally:
 automatically on every push to `master`, including updates from merged pull
 requests. No manual FTP upload is needed for the normal deployment workflow.
 
-The workflow runs on Ubuntu, checks out the latest code, sets up Node.js 24,
-then runs `npm ci` and `npm run build`. After a successful build,
+The workflow runs on Ubuntu, checks out the latest code, sets up Node.js 24
+and Python 3.12, and installs Pillow for PWA verification. It then runs
+`npm ci`, `npm run build`, and `npm run verify:pwa`. After these succeed,
 `SamKirkland/FTP-Deploy-Action@v4.3.5` syncs the **contents** of `./dist/` to
 `./` relative to the FTP account's root directory. That account must point to
 the website's document root; the workflow does not append `public_html/`.
@@ -259,4 +288,6 @@ Codex tooling. This tooling is separate from the DevSched application runtime.
 
 - Supabase migrations live in `supabase/migrations/`.
 - Browser data access uses `@supabase/supabase-js`; do not add direct Postgres clients to React/Vite code.
-- Hostinger deployment is configured in `.github/workflows/deploy.yml` and runs on pushes to `master`. Run the local verification commands before pushing; the deployment workflow builds and uploads the app but does not run lint or tests.
+- Hostinger deployment is configured in `.github/workflows/deploy.yml` and runs on pushes to `master`. Run the local verification commands before pushing; the deployment workflow builds, verifies PWA artifacts, and uploads the app but does not run lint or tests. The separate CI workflow runs lint, unit tests, type checking, and the build.
+- Frontend deployment does not apply Supabase migrations. Database changes under `supabase/migrations/` require a separate migration step.
+- Machine-local thesis paths belong in the ignored `LOCAL_REFERENCES.md`, not in shared documentation.
