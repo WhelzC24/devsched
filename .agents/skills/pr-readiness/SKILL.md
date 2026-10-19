@@ -18,22 +18,33 @@ this skill was loaded after the repository's review gate already passed.
    unrelated pre-existing changes from the requested change.
 3. Run focused checks, then the repository's complete required local gate.
    Record exact commands, results, skipped checks, and residual risk.
-4. Run the built-in local Codex review after the complete local gate passes:
+4. Run the built-in local Codex review after the complete local gate passes.
+   Select the scope that contains the requested change:
 
    ```bash
    codex review --uncommitted
+   codex review --base <target-branch>
+   codex review --commit <sha>
    ```
+
+   Use `--uncommitted` for staged, unstaged, and untracked changes, `--base`
+   for a committed branch or PR, and `--commit` for one commit. Resolve the
+   actual PR target branch rather than assuming `main`. If both committed and
+   uncommitted work belong to the request, ensure both are covered; a clean
+   worktree does not establish that committed changes were reviewed.
 
    Let the review finish. Verify every finding against the current diff, fix
    only actionable defects, add regression coverage when practical, rerun
-   affected validation, and repeat `codex review --uncommitted` until no
+   affected validation, and repeat review of the affected scope until no
    actionable findings remain. Explain verified false positives without
    changing correct code. A review-mode Codex instance must report findings
    directly and never launch a nested review. If Codex review is unavailable or
    fails, report it as a readiness blocker instead of substituting a third-party
    review CLI.
-5. Commit, push, or open a pull request only when the user authorized those
-   state changes. Open a ready-for-review pull request by default. Create or
+5. Honor standing local-commit authorization in the applicable instructions
+   and commit validated, task-owned batches as requested. Local commits do not
+   authorize pushes or pull requests; require authorization for those actions.
+   Open a ready-for-review pull request by default. Create or
    leave it as a draft only when the user explicitly requests a draft. If known
    gates or required manual tests remain, stop before opening the pull request
    and report the blockers instead of using draft state as a holding area.
@@ -49,6 +60,40 @@ this skill was loaded after the repository's review gate already passed.
    target environment when practical.
 9. Recheck the final diff, required checks, reviews, and unresolved threads
    after every push.
+
+## CodeRabbit rate-limit fallback
+
+When CodeRabbit explicitly reports rate limiting or exhausted review quota,
+switch to built-in Codex review for the current change without waiting for the
+quota reset or repeatedly retrying CodeRabbit. Record the limit as the reason
+for the fallback. An ordinary pending review, authentication error, or failed
+request is not proof of rate limiting, and missing output is not a clean review.
+
+1. Inspect existing CodeRabbit feedback and retain all unresolved actionable
+   findings. Switching reviewers does not dismiss them.
+2. Review the complete requested change with the scope from step 4 above.
+   For a PR, fetch its actual target and head, confirm the checkout matches the
+   intended head, and use `codex review --base <target-branch>`. Review any
+   uncommitted fixes as well. Do not use an empty `--uncommitted` review as
+   evidence for a committed PR. Reuse an already completed independent Codex
+   review only when it covers the same full, unchanged diff.
+3. For an authorized fix loop, verify findings, fix actionable defects, rerun
+   affected validation, and repeat Codex review until a completed review finds
+   no actionable issues. Preserve the existing commit, push, and thread-action
+   authorization. A review-only request reports findings without applying fixes.
+   A failed, interrupted, or unavailable Codex review remains a blocker.
+4. Before announcing merge readiness, confirm the reviewed content is the
+   latest remote PR head, required checks and approvals pass, prior actionable
+   feedback is addressed, required conversations are resolved, and all other
+   hard gates below pass. Unpushed fixes are local readiness only.
+
+A clean independent Codex review satisfies the reviewer fallback; do not wait
+for another optional CodeRabbit run. It cannot satisfy a CodeRabbit-specific
+required check or approval enforced by branch protection or repository policy.
+Report that remaining gate rather than bypassing it or claiming merge readiness.
+Otherwise, announce "merge ready" to the user with the verified PR head SHA and
+state that Codex review replaced rate-limited CodeRabbit. This does not authorize
+posting a remote comment or performing the merge.
 
 ## Hard gates
 

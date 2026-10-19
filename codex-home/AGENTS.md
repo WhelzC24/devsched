@@ -61,9 +61,14 @@
 - Treat an explicit sequence of actions as one authorized workflow. Complete
   every named step without pausing for repeated confirmation unless blocked or
   a new materially risky choice is required.
-- Commit, push, pull-request, merge, release, deployment, and external-message
-  actions require explicit authorization. When authorized, complete them rather
-  than returning instructions or status only.
+- Commit task-owned changes in small, coherent batches as work progresses,
+  after applicable checks pass, so progress is visible in Git history. This is
+  standing authorization for local commits unless the user says otherwise.
+  Stage only intended files; never include unrelated user changes or secrets.
+  Report each commit and any validation blockers.
+- Push, pull-request, merge, release, deployment, and external-message actions
+  require explicit authorization. When authorized, complete them rather than
+  returning instructions or status only.
 - When asked to check logs for other issues, inspect the complete relevant run,
   not only the first reported symptom. Separate benign or idempotent conditions
   from genuine failures.
@@ -93,6 +98,11 @@
 - Use `AGENTS.md` for durable repository conventions.
 - Use `.codex/config.toml` for trusted project-specific Codex settings.
 - Use skills for reusable task workflows.
+- Use the `photocraft` skill and `photocraft-cli` MCP server when working with
+  images. Use its document, layer, preview, and export tools for supported
+  operations. If the MCP connection or a required capability is unavailable,
+  report the limitation before choosing another tool; follow explicit user
+  tool choices and higher-priority tool requirements.
 - Always use the `youtube-thumbnail` skill whenever a user mentions a YouTube
   thumbnail or asks to create, edit, review, or improve one.
 - Treat files under `docs/` as references, not automatic instructions.
