@@ -64,7 +64,20 @@ Sign-in mobile FCP/LCP were 3.1/3.9 seconds, TBT 30ms and CLS 0. Desktop FCP/LCP
 
 Manual inspection found footer opacity reduced its effective contrast to 2.60:1 in light mode and 3.20:1 in dark mode. Removing that opacity raises contrast to 6.12:1 and 6.54:1 without changing layout. After this small correction and a successful production build, Lighthouse MCP scored sign-in and signup **100 accessibility / 100 best practices on mobile**, and sign-in **100 / 100 on desktop**. Performance/SEO were not rerun for this cosmetic correction.
 
-## Required blocker and supplemental limits
+## Main local checkout integration
+
+Rendered evidence captured from the final local production build:
+
+- [Desktop sign-in](images/auth-signin-desktop.png)
+- [Mobile signup in dark mode](images/auth-signup-mobile-dark.png)
+
+The user subsequently authorized syncing into the main local checkout. Its separate README/portable-tooling commits were preserved. The specification conflict was resolved in favor of the restored DevSched product requirements; the older local specification and differing untracked PWA draft plan were preserved in an ignored Git-metadata backup. Existing Serena edits were verified byte-for-byte unchanged, and the unrelated Eisenhower document was retained.
+
+The merged application source, package files and Vite configuration match the verified feature branch. From the main checkout, 35 auth/reset/routing tests, typecheck, production build and repository validation passed (18 skills). Lighthouse MCP again scored mobile sign-in 100 accessibility / 100 best practices. The main build's mobile signup rendered without page errors or horizontal overflow, with the corrected footer opacity. Only documentation whitespace was normalized during integration.
+
+## Publication authorization and validation limits
+
+After the completed local implementation and the email-test limitation were reported, the user instructed: "proceed PR and merge". Publication therefore proceeds with that disclosed verification exception. This does not mark the live-email acceptance items below as passed. Publish only the authentication branch; keep unrelated local portable-tooling commits out of the PR. Remote CI and unresolved review feedback still gate merging.
 
 **Required live-email acceptance remains blocked.** No captured local inbox or disposable test recipient is available. Docker/Podman is unavailable, and the user has no test inbox. Current hosted Auth redirect/template settings could not be read through the available MCP capabilities; none were changed. The existing `/auth` reset redirect was retained.
 
@@ -72,4 +85,4 @@ Still unverified: real signup and confirmation, same-browser/missing-verifier em
 
 Physical iOS/Android keyboard behavior, native 200% browser zoom, screen-reader software, password-manager software and full Google consent are supplemental checks not performed in this environment. Responsive viewport checks do not substitute for them.
 
-No temporary live accounts, confirmation/reset emails, fake application sign-in feature or schema migration were created. Task-owned browser contexts and interceptions were closed after testing. Existing demo passwords were not changed. No push, PR, merge, hosted configuration change or deployment is included in this task.
+No temporary live accounts, confirmation/reset emails, fake application sign-in feature or schema migration were created. Task-owned browser contexts and interceptions were closed after testing. Existing demo passwords were not changed. Local integration and the subsequent PR/merge workflow are authorized. No hosted Auth configuration or schema change is included. Merging into master triggers the repository's existing deployment workflow.

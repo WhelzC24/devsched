@@ -75,4 +75,3 @@ Screenshots were inspected locally. These filenames identify local evidence; the
 
 Source inspected at the application tree published through PR #52 (master e9f4b5c). The publication deployment workflow completed successfully; tests used fresh production contexts.
 Usability reference: https://raw.githubusercontent.com/vercel-labs/web-interface-guidelines/main/command.md.
-
