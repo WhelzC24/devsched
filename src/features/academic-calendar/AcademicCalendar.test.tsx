@@ -78,6 +78,17 @@ function HistoryProbe() {
   return <><output data-testid="calendar-location">{location.search}</output><button onClick={() => navigate(-1)}>History back</button></>
 }
 
+it('changes the calendar view while preserving the selected date, route query and browser history', () => {
+  render(<MemoryRouter initialEntries={['/calendar?tab=calendar&date=2026-10-16&view=month']}><AcademicCalendar /><HistoryProbe /></MemoryRouter>)
+  const selector = within(screen.getByRole('radiogroup', { name: 'Calendar view' }))
+  fireEvent.click(selector.getByRole('radio', { name: 'Week' }))
+  expect(screen.getByTestId('calendar-location').textContent).toContain('view=week')
+  expect(screen.getByTestId('calendar-location').textContent).toContain('date=2026-10-16')
+  expect(screen.getByTestId('calendar-location').textContent).toContain('tab=calendar')
+  fireEvent.click(screen.getByRole('button', { name: 'History back' }))
+  expect((selector.getByRole('radio', { name: 'Month' }) as HTMLInputElement).checked).toBe(true)
+})
+
 it('restores a linked day, preserves the tab query, and follows browser history', () => {
   render(<MemoryRouter initialEntries={['/calendar?tab=schedule&date=2026-12-31&view=day']}><AcademicCalendar /><HistoryProbe /></MemoryRouter>)
   expect(screen.getByRole('heading', { name: 'Thursday, December 31, 2026' })).toBeTruthy()

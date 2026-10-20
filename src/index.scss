@@ -504,6 +504,57 @@ td {
 }
 
 // ── Academic calendar day cells ──────────────────────────────────────
+.motion-segmented-control {
+  display: inline-flex;
+  max-inline-size: 100%;
+  gap: 0.25rem;
+  padding: 3px;
+  border: 1px solid var(--color-border-cream);
+  border-radius: 0.75rem;
+  background: var(--color-surface-warm);
+}
+.motion-segmented-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 0.875rem;
+  border-radius: 0.5rem;
+  color: var(--color-deep-200);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.motion-segmented-indicator {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--color-surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+  pointer-events: none;
+}
+.motion-segmented-label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.btn-check:checked + .motion-segmented-option {
+  color: var(--color-deep-50);
+}
+.btn-check:focus-visible + .motion-segmented-option {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+.btn-check:disabled + .motion-segmented-option {
+  opacity: 0.5;
+  cursor: default;
+}
+
 // Month cell height lives here rather than inline so it can respond to
 // viewport. At 92px a phone shows five rows of mostly-empty boxes and the
 // grid runs past the fold; below lg the cells only need to fit a date

@@ -2,6 +2,17 @@
 
 ## Current work
 
+### Calendar motion selector
+
+- [x] Add an opt-in sliding Day/Week/Month indicator to the shared role calendar.
+- [x] Preserve native radio behavior, keyboard focus, query state and browser history.
+- [x] Pass the full local gate: 73 files / 424 tests and six database suites.
+- [x] Verify all three roles at desktop/mobile widths, dark theme and reduced motion.
+- [x] Run Lighthouse MCP in desktop/mobile modes; document its sign-in redirect limitation.
+- [x] Complete independent Codex review with no actionable regressions.
+- Evidence: [Calendar motion selector verification](docs/qa/2026-10-20-calendar-motion-tabs.md).
+- Publication has not been requested for this change.
+
 ### Authentication reliability and usability follow-up
 
 - Plan: [Authentication reliability and usability](docs/superpowers/plans/2026-10-20-auth-experience-reliability.md).

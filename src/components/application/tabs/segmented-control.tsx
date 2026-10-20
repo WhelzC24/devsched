@@ -1,5 +1,6 @@
 import { Fragment, useId, type FC, type ReactNode } from "react";
 import { cx } from "@/utils/cx";
+import { MotionSegmentedControl } from "./motion-segmented-control";
 
 export interface SegmentedControlOption {
     id: string | number;
@@ -14,6 +15,7 @@ export interface SegmentedControlProps {
     onChange: (id: string | number) => void;
     className?: string;
     isDisabled?: boolean;
+    appearance?: "outline" | "animated";
     "aria-label"?: string;
 }
 
@@ -22,8 +24,12 @@ export interface SegmentedControlProps {
  * Drives page sections from a `?tab=` search param (admin/instructor dashboards) as well as
  * filter-chip rows.
  */
-export const SegmentedControl = ({ options, value, onChange, className, isDisabled, "aria-label": ariaLabel }: SegmentedControlProps) => {
+export const SegmentedControl = ({ options, value, onChange, className, isDisabled, appearance = "outline", "aria-label": ariaLabel }: SegmentedControlProps) => {
     const groupName = useId();
+
+    if (appearance === "animated") {
+        return <MotionSegmentedControl options={options} value={value} onChange={onChange} className={className} isDisabled={isDisabled} aria-label={ariaLabel} />;
+    }
 
     return (
         <div className={cx("btn-group flex-wrap", className)} role="group" aria-label={ariaLabel}>

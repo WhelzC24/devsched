@@ -502,8 +502,10 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
       {/* Header — only shown when not embedded */}
       {!embedded && (
         <header className="d-flex align-items-start justify-content-end gap-3 flex-wrap">
-          <div className="d-flex align-items-center gap-2">
+          <div className="d-flex align-items-center justify-content-end gap-2 flex-wrap">
             <SegmentedControl
+              appearance="animated"
+              aria-label="Calendar view"
               options={[
                 { id: 'day', label: 'Day' },
                 { id: 'week', label: 'Week' },

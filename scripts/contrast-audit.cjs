@@ -35,6 +35,8 @@ const PROBES = `
   <span class="p" data-n="edge: complete vs surface" style="color:var(--color-emerald);background:var(--color-surface)">x</span>
 </div>
 <div id="btns">
+  <input type="radio" class="btn-check" id="motion-inactive"><label for="motion-inactive" class="b motion-segmented-option" data-n="calendar inactive view" style="background:var(--color-surface-warm)">Week</label>
+  <input type="radio" class="btn-check" id="motion-active" checked><label for="motion-active" class="b motion-segmented-option" data-n="calendar active view" style="background:var(--color-surface)">Month</label>
   <button class="b btn btn-primary" data-n="btn-primary">A</button>
   <button class="b btn btn-outline-secondary" data-n="btn-outline-secondary">A</button>
   <button class="b btn btn-outline-danger" data-n="btn-outline-danger">A</button>
@@ -64,7 +66,7 @@ const ratio = (a, b) => {
 }
 
 function auditData(data, theme, log = console.log) {
-  for (const [group, count] of Object.entries({ text: 19, nontext: 7, btns: 6 })) {
+  for (const [group, count] of Object.entries({ text: 19, nontext: 7, btns: 8 })) {
     if (!Array.isArray(data?.[group]) || data[group].length !== count) {
       throw new Error(`Incomplete ${theme} ${group} probes; expected ${count}`)
     }
