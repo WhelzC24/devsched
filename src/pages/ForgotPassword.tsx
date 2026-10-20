@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import AuthLoading from '../components/AuthLoading'
@@ -7,6 +7,7 @@ import { Button } from '@/components/base/buttons/button'
 import { InputBase } from '@/components/base/input/input'
 import { Pill } from '@/components/base/badges/pill'
 import { Mail, ArrowRight } from 'lucide-react'
+import { authErrorMessage } from '../features/auth/authErrors'
 
 const authCardStyle: React.CSSProperties = {
   borderColor: 'var(--color-border-cream)',
@@ -22,21 +23,26 @@ export default function ForgotPassword() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [sent, setSent] = useState(false)
+  const requestInFlight = useRef(false)
 
   async function handleResetPassword(e: React.FormEvent) {
     e.preventDefault()
+    if (requestInFlight.current) return
     setError('')
     setLoading(true)
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/auth`,
-    })
-    setLoading(false)
-
-    if (resetError) {
-      setError(resetError.message)
-      return
+    requestInFlight.current = true
+    try {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/auth`,
+      })
+      if (resetError) throw resetError
+      setSent(true)
+    } catch (failure) {
+      setError(authErrorMessage(failure, navigator.onLine))
+    } finally {
+      requestInFlight.current = false
+      setLoading(false)
     }
-    setSent(true)
   }
 
   return (

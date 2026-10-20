@@ -4,6 +4,7 @@ import { getCurrentProfile, type DecryptedProfile } from '../lib/profilePii'
 import { importProviderAvatar } from '../lib/avatars'
 import { offlineStore } from '../lib/offline/offlineStore'
 import { clearWelcomeCompletionForSession } from '../features/guidance/welcomeSession'
+import { readRecoveryAccountId, saveRecoveryAccountId } from '../lib/passwordRecovery'
 
 type ProfileRole = 'student' | 'instructor' | 'admin'
 
@@ -14,7 +15,7 @@ type SessionState = {
   logout: () => Promise<void>
 }
 
-const AuthContext = createContext<SessionState | null>(null)
+const AuthContext = createContext<(SessionState & { recoveryAccountId: string | null }) | null>(null)
 
 type CachedProfile = {
   role: ProfileRole
@@ -96,6 +97,7 @@ async function logAuditEvent(userId: string | undefined, email: string | undefin
 }
 
 function useAuthState() {
+  const [recoveryAccountId, setRecoveryAccountId] = useState<string | null>(null)
   const [state, setState] = useState<SessionState>({ loading: true, user: null, needsOnboarding: false, logout: async () => {} })
   const cachedAccountId = useRef<string | null>(null)
   const requestedAccountId = useRef<string | null>(null)
@@ -103,6 +105,12 @@ function useAuthState() {
 
   useEffect(() => {
     let active = true
+    let authEventVersion = 0
+
+    const setRecovery = (accountId: string | null) => {
+      saveRecoveryAccountId(accountId)
+      setRecoveryAccountId(accountId)
+    }
 
     const transitionAccount = (nextAccountId: string | null) => {
       requestedAccountId.current = nextAccountId
@@ -227,6 +235,7 @@ function useAuthState() {
     }
 
     const applySignedOutState = async () => {
+      setRecovery(null)
       // Hide the previous session before IndexedDB cleanup begins. A cache purge can be
       // slow, but a signed-out browser must never keep rendering the former account.
       requestedAccountId.current = null
@@ -236,14 +245,16 @@ function useAuthState() {
     }
 
     const loadSession = async () => {
+      const version = authEventVersion
       const { data: { session } } = await supabase.auth.getSession()
-      if (!active) return
+      if (!active || version !== authEventVersion) return
 
       if (!session?.user) {
         await applySignedOutState()
         return
       }
 
+      setRecovery(readRecoveryAccountId() === session.user.id ? session.user.id : null)
       await applySignedInUser(session.user, false)
     }
 
@@ -253,9 +264,16 @@ function useAuthState() {
       (event, session) => {
         if (!active) return
 
-        if (event === 'SIGNED_IN' && session?.user) {
+        if (event === 'PASSWORD_RECOVERY' && session?.user) {
+          authEventVersion++
+          setRecovery(session.user.id)
+          void applySignedInUser(session.user, false)
+        } else if (event === 'SIGNED_IN' && session?.user) {
+          authEventVersion++
+          if (readRecoveryAccountId() !== session.user.id) setRecovery(null)
           void applySignedInUser(session.user, true)
         } else if (event === 'SIGNED_OUT') {
+          authEventVersion++
           void applySignedOutState()
         }
       },
@@ -299,7 +317,7 @@ function useAuthState() {
     }
   }, [])
 
-  return state
+  return { ...state, recoveryAccountId }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {

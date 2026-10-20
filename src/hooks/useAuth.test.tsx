@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { act, render, renderHook, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-library/react'
 import type { ComponentType, ReactNode } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 const mock = vi.hoisted(() => ({
   listener: undefined as undefined | ((event: string, session: unknown) => void),
   subscribe: vi.fn(),
+  audit: vi.fn(async () => ({ error: null })),
   releasePurge: undefined as undefined | (() => void),
   purgeAccount: vi.fn(),
   blockAccountWrites: vi.fn(),
@@ -34,11 +35,12 @@ vi.mock('../lib/supabase', () => ({
       },
       signOut: async () => {},
     },
-    from: () => ({ insert: async () => ({ error: null }), upsert: mock.upsert }),
+    from: () => ({ insert: mock.audit, upsert: mock.upsert }),
   },
 }))
 
 import * as authModule from './useAuth'
+import { saveRecoveryAccountId } from '../lib/passwordRecovery'
 import {
   clearWelcomeCompletionForSession,
   hasWelcomeCompletionInSession,
@@ -58,6 +60,7 @@ beforeEach(() => {
   clearWelcomeCompletionForSession('student-a')
   mock.listener = undefined
   mock.subscribe.mockClear()
+  mock.audit.mockClear()
   mock.purgeAccount.mockResolvedValue(undefined)
   mock.blockAccountWrites.mockClear()
   mock.allowAccountWrites.mockClear()
@@ -73,7 +76,20 @@ beforeEach(() => {
   })
 })
 
+it('handles password recovery without another observer or a login audit', async () => {
+  const { result } = renderHook(() => useAuth(), { wrapper: AuthTestProvider })
+  await waitFor(() => expect(result.current.user?.id).toBe('student-a'))
+  act(() => mock.listener?.('PASSWORD_RECOVERY', { user: { id: 'student-a' } }))
+  await waitFor(() => expect(result.current.recoveryAccountId).toBe('student-a'))
+  expect(mock.subscribe).toHaveBeenCalledTimes(1)
+  expect(mock.audit).not.toHaveBeenCalled()
+  act(() => mock.listener?.('SIGNED_OUT', null))
+  await waitFor(() => expect(result.current.recoveryAccountId).toBeNull())
+})
+
 afterEach(() => {
+  cleanup()
+  saveRecoveryAccountId(null)
   vi.unstubAllGlobals()
   mock.getCurrentProfile.mockReset()
   mock.getCurrentProfile.mockResolvedValue({
@@ -82,6 +98,22 @@ afterEach(() => {
   profileStorage.clear()
   clearWelcomeCompletionForSession('student-a')
   Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
+})
+
+it('restores account-bound recovery intent after reload and clears it on account switch', async () => {
+  saveRecoveryAccountId('student-a')
+  const { result } = renderHook(() => useAuth(), { wrapper: AuthTestProvider })
+  await waitFor(() => expect(result.current.recoveryAccountId).toBe('student-a'))
+  act(() => mock.listener?.('SIGNED_IN', { user: { id: 'student-b' } }))
+  await waitFor(() => expect(result.current.recoveryAccountId).toBeNull())
+})
+
+it('establishes recovery intent before profile loading finishes', async () => {
+  mock.getCurrentProfile.mockImplementation(() => new Promise(() => {}))
+  const { result } = renderHook(() => useAuth(), { wrapper: AuthTestProvider })
+  act(() => mock.listener?.('PASSWORD_RECOVERY', { user: { id: 'student-a' } }))
+  await waitFor(() => expect(result.current.recoveryAccountId).toBe('student-a'))
+  expect(result.current.loading).toBe(true)
 })
 
 it('clears the visible session before account cache cleanup completes', async () => {
