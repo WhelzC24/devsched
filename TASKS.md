@@ -2,6 +2,12 @@
 
 ## Current work
 
+### Proposed authentication follow-up (planning only)
+
+- Plan: [Authentication reliability and usability](docs/superpowers/plans/2026-10-20-auth-experience-reliability.md).
+- Evidence: [Login/registration evaluation](docs/qa/2026-10-20-auth-evaluation.md).
+- Status: awaiting plan review; no authentication changes implemented. Existing QA limits below remain separate.
+
 Plan: docs/superpowers/plans/2026-10-20-pwa-evaluation-improvements.md.
 Implementation branch: fix/pwa-evaluation-improvements, in the devsched-pwa-evaluation sibling worktree.
 
