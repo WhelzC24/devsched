@@ -460,7 +460,7 @@ export default function Auth() {
                             </>
                           )}
                         </p>
-                        <p className="text-center mb-0 mt-3" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)', opacity: 0.6 }}>
+                        <p className="text-center mb-0 mt-3" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>
                           DevSched v1.0 — BISU Calape Campus
                         </p>
                       </div>

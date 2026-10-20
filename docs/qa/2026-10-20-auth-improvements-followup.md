@@ -45,13 +45,13 @@ Intercepted responses prove frontend behavior only. They do not prove Supabase e
 
 The inactive auth tab now measures 13.12:1 against the dark card surface; the selected tab measures 10.02:1.
 
-The independent whole-branch review identified one recovery-restoration race: an early `SIGNED_IN` event superseded initial session loading without restoring a matching recovery marker. A regression reproduced the missing intent. The event handler now restores the matching account ID as well as clearing mismatches. All 43 affected tests, scoped lint, typecheck, production build and repository validation passed after the fix. Focused independent fix review: pending.
+The independent whole-branch review identified one recovery-restoration race: an early `SIGNED_IN` event superseded initial session loading without restoring a matching recovery marker. A regression reproduced the missing intent. The event handler now restores the matching account ID as well as clearing mismatches. All 43 affected tests, scoped lint, typecheck, production build and repository validation passed after the fix. The independent fix review found no actionable regressions and separately passed 26 auth/reset/routing tests.
 
 The initial default-concurrency gate failed with 17 timeouts/timing-sensitive failures across 12 suites, including unchanged tests. The same 417-test suite passed with `VITEST_MAX_WORKERS=2`; no timeout or assertion was relaxed. A final gate includes the additional unusable-callback regression.
 
 ## Lighthouse MCP
 
-Lighthouse 13.5.0 audited the local production build in headless Chrome 151 with throttling enabled. These are individual local runs, not production field measurements or proof that every accessibility requirement passes.
+Lighthouse 13.5.0 audited the local production build in headless Chrome 151 with throttling enabled. These are individual local runs, not production field measurements or proof that every accessibility requirement passes. Initial samples, before the footer correction where applicable:
 
 | Screen | Device | Performance | Accessibility | Best practices | SEO |
 | --- | --- | --- | --- | --- | --- |
@@ -60,7 +60,9 @@ Lighthouse 13.5.0 audited the local production build in headless Chrome 151 with
 | Signup | Mobile | Not requested | 96 | 100 | Not requested |
 | Reset, unauthenticated invalid-link state | Mobile | Not requested | 100 | 100 | Not requested |
 
-Sign-in mobile FCP/LCP were 3.1/3.9 seconds, TBT 30ms and CLS 0. Desktop FCP/LCP were 3.1/3.7 seconds, TBT 30ms and CLS approximately 0.002. Loading performance and the remaining sign-in/signup accessibility deductions need follow-up. The installed MCP exposes scores/metrics but no itemized failed audits, so specific causes have not been established from these scores. No authenticated portal Lighthouse score is claimed. The standing project instructions now require Lighthouse MCP during website verification.
+Sign-in mobile FCP/LCP were 3.1/3.9 seconds, TBT 30ms and CLS 0. Desktop FCP/LCP were 3.1/3.7 seconds, TBT 30ms and CLS approximately 0.002. Loading performance and SEO scores need follow-up. The installed MCP exposes scores/metrics but no itemized failed audits, so causes cannot be inferred from scores alone. No authenticated portal Lighthouse score is claimed. The standing project instructions now require Lighthouse MCP during website verification.
+
+Manual inspection found footer opacity reduced its effective contrast to 2.60:1 in light mode and 3.20:1 in dark mode. Removing that opacity raises contrast to 6.12:1 and 6.54:1 without changing layout. After this small correction and a successful production build, Lighthouse MCP scored sign-in and signup **100 accessibility / 100 best practices on mobile**, and sign-in **100 / 100 on desktop**. Performance/SEO were not rerun for this cosmetic correction.
 
 ## Required blocker and supplemental limits
 

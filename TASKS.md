@@ -10,7 +10,8 @@
 - [x] Implement resilient auth errors/storage, account-bound password reset, explicit registration/confirmation navigation, and mobile/dark/reduced-motion fixes.
 - [x] Verify first-attempt login, session reload, logout and protected routes for student, instructor and admin against the local production build.
 - [x] Pass the complete local gate (418 tests/six database suites plus build/lint/design/PWA/contrast), then recheck the last history correction with 74 affected tests and a fresh typecheck.
-- [ ] Complete the required independent whole-branch review.
+- [x] Complete the independent whole-branch review, reproduce/fix its recovery-restoration finding, and obtain a clean independent fix review (26 tests also passed during review).
+- [x] Include Lighthouse MCP verification: final sign-in/signup mobile and sign-in desktop accessibility/best-practices scores are 100/100; performance and SEO remain follow-up opportunities.
 - [ ] Verify signup/confirmation/Student ID persistence and actual password replacement with a captured inbox or disposable test recipient. Blocked: neither environment is available; no existing demo passwords were changed.
 - [ ] Publish only after separate authorization. These changes are local, not deployed.
 
