@@ -138,5 +138,5 @@ Recovery is a code-backed missing handoff; a real reset-email completion has not
 ## Planning self-review
 
 Every evaluated defect maps to Tasks 1, 3 or 4; the recovery gap maps to Task 2; real email and role acceptance maps to Task 5. URL/storage/recovery markers carry UI intent only. The plan preserves first-attempt login, single observer/audit behavior, account isolation, student-only registration, and the user's chosen introduction/flip design.
-No implementation checkbox is complete. All new filenames/interfaces above are proposed, not claims that those files or behaviors already exist.
+Implementation follow-up: Tasks 1-4 are implemented locally, with focused regression checks and browser evidence in [the follow-up report](../../qa/2026-10-20-auth-improvements-followup.md). Task 5 is in progress. Unchecked composite acceptance items above are not a claim of passing every listed case. Real captured-inbox signup/recovery remains blocked; no test inbox or local container runtime is available. Publication is not authorized.
 

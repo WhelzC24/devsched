@@ -75,7 +75,7 @@ it('does not restore password drafts or visibility through browser history', asy
 
 it('clears a password when history leaves the form for the introduction', () => {
   show('/auth?view=intro')
-  fireEvent.click(screen.getByRole('button', { name: 'Sign in', exact: true }))
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'discard-this-draft' } })
   fireEvent.click(screen.getByRole('button', { name: 'Browser back' }))
   fireEvent.click(screen.getByRole('button', { name: 'Browser forward' }))

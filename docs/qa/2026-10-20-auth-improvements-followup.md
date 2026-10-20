@@ -1,0 +1,58 @@
+# Authentication improvements: follow-up evidence
+
+Date: 2026-10-20 (Asia/Manila).
+Branch: `fix/auth-experience-reliability`, based on `e9f4b5c`.
+Scope: the approved authentication reliability and usability plan. This is a hands-on technical assessment, not a study with human participants.
+
+## Implementation
+
+- Guard optional OAuth error storage, preserve unrelated callback parameters, and explain offline, rejected, credential and throttled requests.
+- Handle `PASSWORD_RECOVERY` in the existing auth observer. Bind recovery intent and reset-form state to an account; verify that identity with Supabase before updating. Reset does not wait for profile onboarding. After an update, sign out locally; a failed sign-out has its own retry without repeating the update.
+- Keep introduction/sign-in/signup/confirmation in explicit URL state, with optional device preferences and address hints. Preserve name/email drafts, clear and conceal passwords across form changes and browser history, and focus the destination heading after a user-triggered flip.
+- Explain the six-character signup/reset minimum, supply autofill semantics, show confirmation guidance and explicit resend with cooldown, and confirm a saved Student ID before presenting completion. Existing-password login has no new length restriction.
+- Use natural page scrolling below 992px and 16px mobile inputs. Retain the desktop flip/card. Fix inactive auth-tab contrast and disable outer entrance transforms with reduced motion.
+- Explain unusable callback links instead of silently returning to the introduction. This was found during the missing-verifier browser check and reproduced in a regression test.
+
+## Live backend workflows from the local production build
+
+Playwright MCP used fresh browser contexts against the locally served production build, connected to the existing hosted backend. These application changes are not deployed.
+
+| Account | First password sign-in | Portal after reload | Logout and protected route | Page errors |
+| --- | --- | --- | --- | --- |
+| Student demo | One successful token request | `/dashboard` | Passed | None |
+| Instructor demo, phone viewport | One successful token request | `/instructor-dashboard` | Passed | None |
+| Admin demo | One successful token request | `/admin-dashboard` | Passed | None |
+
+New-device welcome was dismissed through its normal workspace action. No second password submission was needed. Normal login/logout audit records remain; no academic records were changed.
+
+Google initiation reached `accounts.google.com` with the `bisu.edu.ph` domain hint. No Google credentials were entered and consent was not completed. A domain hint is not server-side access enforcement.
+
+## Browser and simulated checks
+
+- Sign-in/signup/confirmation: 360x800, 390x844, 768x900, 1024x768, 1440x1000 and 844x390. No horizontal overflow; submit actions remained reachable. Below 992px, the card had no nested scroller and inputs computed to 16px. Desktop inner scrolling remains intentional.
+- Light/dark checks at 390x844 covered sign-in, signup, confirmation, forgot-password and invalid reset. Screenshots were inspected. The valid reset form was also inspected using the simulation below.
+- Reduced motion reported no outer card entrance animation. Explicit mode switches focused the destination heading; password values cleared and returned to concealed inputs. Browser Back did not restore the password. About reopened the introduction.
+- With both browser storage objects throwing, auth rendered, displayed a captured OAuth cancellation, removed its error parameters and switched to registration.
+- An intercepted PKCE recovery exchange exercised the real SDK and application routing without a real account mutation: legacy `/auth?code=...` reached reset, reload retained recovery intent, mismatch performed zero updates, valid submission performed one intercepted update and local sign-out, cleared recovery intent and displayed the sign-in success notice.
+- A fresh context without a PKCE verifier initially showed the introduction without explanation. After the correction, it displayed same-browser/fresh-link guidance. Callback responses in this check were intercepted.
+- Unit tests cover rejected/offline requests, account matching, single auth observer/recovery without login audit, account-switch cancellation, reset sign-out retry, blocked optional storage, URL/history navigation, confirmation-required signup, longer resend throttling and failed onboarding confirmation.
+
+Intercepted responses prove frontend behavior only. They do not prove Supabase email delivery, redirect/template configuration, password replacement, duplicate-email policy or server-side Student ID persistence.
+
+## Automated verification
+
+`VITEST_MAX_WORKERS=2 npm run gate` passed: 418 tests across 72 files, six database suites, TypeScript, ESLint, production/PWA build, design lint/tokens, PWA verification and contrast. The final introduction-history correction was then rechecked with 74 affected tests across 14 files, scoped ESLint and a fresh TypeScript build. A test-only unsupported query option caught by that TypeScript check was corrected; the subsequent typecheck and all nine auth-screen tests passed. Three existing design-token documentation warnings remain.
+
+The inactive auth tab now measures 13.12:1 against the dark card surface; the selected tab measures 10.02:1. Independent whole-branch review: pending.
+
+The initial default-concurrency gate failed with 17 timeouts/timing-sensitive failures across 12 suites, including unchanged tests. The same 417-test suite passed with `VITEST_MAX_WORKERS=2`; no timeout or assertion was relaxed. A final gate includes the additional unusable-callback regression.
+
+## Required blocker and supplemental limits
+
+**Required live-email acceptance remains blocked.** No captured local inbox or disposable test recipient is available. Docker/Podman is unavailable, and the user has no test inbox. Current hosted Auth redirect/template settings could not be read through the available MCP capabilities; none were changed. The existing `/auth` reset redirect was retained.
+
+Still unverified: real signup and confirmation, same-browser/missing-verifier email links, expired/used real links, actual password replacement with old-password rejection/new-password acceptance, duplicate-email behavior and persisted new-account Student ID. Mocked tests do not close these items.
+
+Physical iOS/Android keyboard behavior, native 200% browser zoom, screen-reader software, password-manager software and full Google consent are supplemental checks not performed in this environment. Responsive viewport checks do not substitute for them.
+
+No temporary live accounts, confirmation/reset emails, fake application sign-in feature or schema migration were created. Task-owned browser contexts and interceptions were closed after testing. Existing demo passwords were not changed. No push, PR, merge, hosted configuration change or deployment is included in this task.

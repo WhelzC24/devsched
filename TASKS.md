@@ -2,11 +2,17 @@
 
 ## Current work
 
-### Proposed authentication follow-up (planning only)
+### Authentication reliability and usability follow-up
 
 - Plan: [Authentication reliability and usability](docs/superpowers/plans/2026-10-20-auth-experience-reliability.md).
 - Evidence: [Login/registration evaluation](docs/qa/2026-10-20-auth-evaluation.md).
-- Status: awaiting plan review; no authentication changes implemented. Existing QA limits below remain separate.
+- Follow-up evidence: [Implementation and verification](docs/qa/2026-10-20-auth-improvements-followup.md).
+- [x] Implement resilient auth errors/storage, account-bound password reset, explicit registration/confirmation navigation, and mobile/dark/reduced-motion fixes.
+- [x] Verify first-attempt login, session reload, logout and protected routes for student, instructor and admin against the local production build.
+- [x] Pass the complete local gate (418 tests/six database suites plus build/lint/design/PWA/contrast), then recheck the last history correction with 74 affected tests and a fresh typecheck.
+- [ ] Complete the required independent whole-branch review.
+- [ ] Verify signup/confirmation/Student ID persistence and actual password replacement with a captured inbox or disposable test recipient. Blocked: neither environment is available; no existing demo passwords were changed.
+- [ ] Publish only after separate authorization. These changes are local, not deployed.
 
 Plan: docs/superpowers/plans/2026-10-20-pwa-evaluation-improvements.md.
 Implementation branch: fix/pwa-evaluation-improvements, in the devsched-pwa-evaluation sibling worktree.
