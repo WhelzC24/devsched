@@ -2,7 +2,8 @@ import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } fr
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import useAuth from '../../hooks/useAuth'
 import useNotifications from '../../hooks/useNotifications'
-import { supabase } from '../../lib/supabase'
+import useTasks from '../../hooks/useTasks'
+import { isTaskInRoleWorkload } from '../tasks/taskScope'
 import { getCurrentProfile } from '../../lib/profilePii'
 import AuthLoading from '../../components/AuthLoading'
 import DevSchedIcon from '../../components/DevSchedIcon'
@@ -17,7 +18,6 @@ import { useSidebarTransition } from './useSidebarTransition'
 import useDesktopDrawer from './useDesktopDrawer'
 import useCloseMobileDrawerOnDesktop from './useCloseMobileDrawerOnDesktop'
 import { desktopNavigationAccessibility, mobileDrawerAccessibility, mobileDrawerReturnFocusTarget, navbarAccessibility } from './navigationAccessibility'
-import { isTaskInRoleWorkload } from '../tasks/taskScope'
 import { useGuidance } from '../guidance/useGuidance'
 
 
@@ -145,7 +145,9 @@ export default function Layout() {
   const desktopNavigation = desktopNavigationAccessibility(desktopDrawer.isOpen, desktopDrawerReady)
   const mobileNavigation = mobileDrawerAccessibility(sidebarOpen)
   const navbarNavigation = navbarAccessibility(sidebarOpen, isGuidanceVisible)
-  const [taskCount, setTaskCount] = useState(0)
+  const workload = useTasks()
+  const taskCount = workload.tasks.filter(task => isTaskInRoleWorkload(task, { id: user?.id ?? '', role: user?.role ?? 'student' })).length
+  const taskSubtitle = workload.loading && !taskCount ? 'Loading tasks…' : workload.error && !taskCount ? 'Task count unavailable' : `${taskCount} task${taskCount === 1 ? '' : 's'} in your workload`
   const [signingOut, setSigningOut] = useState(false)
   const [missingStudentId, setMissingStudentId] = useState(false)
   const search = location.search
@@ -163,19 +165,6 @@ export default function Layout() {
   const suppressNextDesktopRailOpen = useRef(false)
   const wasSidebarOpen = useRef(false)
 
-  useEffect(() => {
-    let cancelled = false
-    if (!user?.id) return
-    const query = supabase.from('tasks').select('project_id,section_id,created_by,assigned_to')
-    query.then(({ data, error }) => {
-      if (cancelled || error) return
-      setTaskCount((data ?? []).filter(task => isTaskInRoleWorkload(task, {
-        id: user.id,
-        role: user.role ?? 'student',
-      })).length)
-    })
-    return () => { cancelled = true }
-  }, [user?.id, user?.role])
 
   useEffect(() => {
     if (user?.role !== 'student' || !user.id) {
@@ -338,7 +327,7 @@ export default function Layout() {
   const pageTitles: Record<string, { title: string; subtitle?: string }> = {
     '/': { title: role === 'admin' ? 'Admin Dashboard' : role === 'instructor' ? 'Instructor Dashboard' : 'Overview' },
     '/dashboard': { title: 'Overview' },
-    '/tasks': { title: 'Task Board', subtitle: `${taskCount} tasks across all courses` },
+    '/tasks': { title: 'Task Board', subtitle: taskSubtitle },
     '/calendar': { title: 'Academic Calendar', subtitle: 'Institutional & personal schedules' },
     '/projects': { title: 'Collaborative Projects', subtitle: 'Team task tracking & milestones' },
     '/notifications': { title: 'Notifications', subtitle: `${unreadCount} unread` },
@@ -392,6 +381,7 @@ export default function Layout() {
 
   return (
     <div className="d-flex flex-column vh-100 bg-body">
+      <a className="skip-link" href="#main-content">Skip to main content</a>
       {/* Top navbar — full-width, fixed, always visible */}
       <nav className="navbar navbar-dark bg-dark fixed-top px-3" {...navbarNavigation} style={{ height: 56, zIndex: 1040, borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
         <button
@@ -533,7 +523,7 @@ export default function Layout() {
             )}
           </header>
 
-          <main className="flex-grow-1 px-3 px-md-4 pt-4 pb-4">
+          <main id="main-content" tabIndex={-1} className="flex-grow-1 px-3 px-md-4 pt-4 pb-4">
             {role === 'student' && missingStudentId && (
               <div className="alert alert-warning d-flex flex-column flex-sm-row gap-3 align-items-sm-center justify-content-sm-between mb-4">
                 <div className="d-flex align-items-start gap-2">

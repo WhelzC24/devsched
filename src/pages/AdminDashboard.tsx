@@ -170,7 +170,7 @@ export default function AdminDashboard() {
   return (
     <PageLayout
       sidebar={
-        <PageSidebar title="Administrative tools">
+        <PageSidebar title="Administrative tools" mobileLabel="Details" mobileToolbar={<span className="small fw-semibold flex-grow-1">{currentTab?.label ?? 'Administration'}</span>}>
           <div className="d-flex flex-column gap-3">
             <Card>
               <p className="label-eyebrow mb-2">Active workspace</p>
