@@ -129,6 +129,9 @@ export default function ForgotPassword() {
                         id="forgot-password-email-input"
                         icon={Mail}
                         type="email"
+                        name="email"
+                        autoComplete="username"
+                        spellCheck={false}
                         placeholder="you@bisu.edu.ph"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}

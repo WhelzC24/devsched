@@ -1,13 +1,15 @@
 import { ArrowRight, Bell, CalendarDays, CheckCircle2, Users } from 'lucide-react'
 import DevSchedIcon from '../../components/DevSchedIcon'
 import { Button } from '@/components/base/buttons/button'
+import type { Ref } from 'react'
 
 type AuthIntroProps = {
+  titleRef?: Ref<HTMLHeadingElement>
   onSignIn: () => void
   onRegister: () => void
 }
 
-export default function AuthIntro({ onSignIn, onRegister }: AuthIntroProps) {
+export default function AuthIntro({ onSignIn, onRegister, titleRef }: AuthIntroProps) {
   return (
     <main id="auth-main-content" tabIndex={-1} className="auth-intro auth-bg">
       <header className="auth-intro-header">
@@ -24,7 +26,7 @@ export default function AuthIntro({ onSignIn, onRegister }: AuthIntroProps) {
         <section className="auth-intro-hero" aria-labelledby="auth-intro-title">
           <div className="auth-intro-copy">
             <p className="auth-intro-eyebrow">BISU Calape Campus / Your academic workspace</p>
-            <h1 id="auth-intro-title">Make room for the work that matters.</h1>
+            <h1 id="auth-intro-title" ref={titleRef} tabIndex={-1}>Make room for the work that matters.</h1>
             <p className="auth-intro-description">
               Keep coursework, project tasks, deadlines, and course updates together.
               Know what needs your attention and move forward with your team.

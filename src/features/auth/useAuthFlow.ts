@@ -1,133 +1,219 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import useAuth from '../../hooks/useAuth'
 import { consumeOAuthRedirectError } from '../../lib/oauthRedirectError'
 import { authErrorMessage } from './authErrors'
 import { startGoogleSignIn } from './googleOAuth'
 import { studentIdValidationError } from './onboarding'
+import { getCurrentProfile } from '../../lib/profilePii'
+import { hasSeenAuthIntro, markAuthIntroSeen, readAuthView, readPendingSignup, savePendingSignup, type AuthView } from './authView'
 
 export type AuthMode = 'signin' | 'signup'
 type SignupStep = 'form' | 'student-id'
 
 export function useAuthFlow() {
   const navigate = useNavigate()
-  const { user } = useAuth()
+  const [params, setParams] = useSearchParams()
+  const { user, needsOnboarding } = useAuth()
+  const [initialPending] = useState(readPendingSignup)
   const [flipDirection, setFlipDirection] = useState<1 | -1>(1)
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
+  const [email, setEmail] = useState(initialPending?.email ?? '')
+  const [fullName, setFullName] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(() => consumeOAuthRedirectError() ?? '')
-  const [mode, setMode] = useState<AuthMode>('signin')
-  const [showPassword, setShowPassword] = useState(false)
-  const [fullName, setFullName] = useState('')
-  const [signupStep, setSignupStep] = useState<SignupStep>('form')
+  const [notice, setNotice] = useState(() => params.get('notice') === 'password-updated' ? 'Your password was updated. Sign in with your new password.' : '')
   const [studentId, setStudentId] = useState('')
   const [pendingUserId, setPendingUserId] = useState<string | null>(null)
   const [pendingSignInId, setPendingSignInId] = useState<string | null>(null)
+  const [setupSaved, setSetupSaved] = useState(false)
+  const [resendAt, setResendAt] = useState(initialPending?.resendAt ?? 0)
+  const [now, setNow] = useState(Date.now)
+  const requestInFlight = useRef(false)
   const studentIdInputRef = useRef<HTMLInputElement>(null)
-  const onboardingParam = new URLSearchParams(window.location.search).get('onboarding') === 'true'
+  const passwordInputRef = useRef<HTMLInputElement>(null)
+  const fullNameInputRef = useRef<HTMLInputElement>(null)
+  const onboardingParam = params.get('onboarding') === 'true'
+  const view = readAuthView(params.toString()) ?? (hasSeenAuthIntro() ? 'signin' : 'intro')
+  const mode: AuthMode = view === 'signup' ? 'signup' : 'signin'
+  const [credentials, setCredentials] = useState({ mode, password: '', visible: false })
+  // History navigation must discard drafts as well as explicit form switches.
+  if (credentials.mode !== mode) setCredentials({ mode, password: '', visible: false })
+  const password = credentials.mode === mode ? credentials.password : ''
+  const showPassword = credentials.mode === mode && credentials.visible
+  const setPassword = (value: string) => setCredentials(previous => ({ ...previous, mode, password: value }))
+  const setShowPassword = (visible: boolean) => setCredentials(previous => ({ ...previous, mode, visible }))
+  const signupStep: SignupStep = onboardingParam ? 'student-id' : 'form'
+  const showIntro = view === 'intro' && !onboardingParam && !error && !notice
+  const resendSeconds = Math.max(0, Math.ceil((resendAt - now) / 1000))
+
+  useEffect(() => {
+    if (resendAt <= Date.now()) return
+    const timer = window.setInterval(() => {
+      const current = Date.now()
+      setNow(current)
+      if (current >= resendAt) window.clearInterval(timer)
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [resendAt])
 
   useEffect(() => {
     if (!onboardingParam) return
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!session?.user) return
+    let active = true
+    void supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!active) return
+      if (!session?.user) {
+        navigate('/auth?view=signin', { replace: true })
+        return
+      }
       setPendingUserId(session.user.id)
-      setSignupStep('student-id')
+    }).catch(failure => { if (active) setError(authErrorMessage(failure, navigator.onLine)) })
+    return () => { active = false }
+  }, [onboardingParam, navigate])
+
+  useEffect(() => {
+    if (pendingSignInId && user?.id === pendingSignInId) navigate('/', { replace: true })
+    if (setupSaved && user?.id === pendingUserId && needsOnboarding === false) navigate('/', { replace: true })
+  }, [navigate, pendingSignInId, user?.id, setupSaved, pendingUserId, needsOnboarding])
+
+  function changeView(next: AuthView) {
+    if (requestInFlight.current) return
+    if (next !== 'intro') markAuthIntroSeen()
+    setFlipDirection(next === 'signup' ? 1 : -1)
+    setPassword('')
+    setShowPassword(false)
+    setError('')
+    setNotice('')
+    setParams(previous => {
+      const updated = new URLSearchParams(previous)
+      updated.set('view', next)
+      updated.delete('notice')
+      updated.delete('onboarding')
+      return updated
     })
-  }, [onboardingParam])
+  }
 
-  useEffect(() => {
-    if (signupStep === 'student-id') studentIdInputRef.current?.focus()
-  }, [signupStep])
+  function beginRequest() {
+    if (requestInFlight.current) return false
+    requestInFlight.current = true
+    setLoading(true)
+    setError('')
+    setNotice('')
+    return true
+  }
 
-  useEffect(() => {
-    if (!pendingSignInId || user?.id !== pendingSignInId) return
-    navigate('/', { replace: true })
-  }, [navigate, pendingSignInId, user?.id])
+  function endRequest() {
+    requestInFlight.current = false
+    setLoading(false)
+  }
 
   async function handleSignIn(event: FormEvent) {
     event.preventDefault()
-    if (loading) return
-    setError('')
-    setLoading(true)
+    if (!beginRequest()) return
     try {
-      const { data, error: signInError } = await supabase.auth.signInWithPassword({ email, password })
-      if (signInError) throw signInError
+      const { data, error: failure } = await supabase.auth.signInWithPassword({ email, password })
+      if (failure) throw failure
       if (!data.user) throw new Error('Missing authenticated account')
       setPendingSignInId(data.user.id)
     } catch (failure) {
-      setLoading(false)
       setError(authErrorMessage(failure, navigator.onLine))
+      endRequest()
     }
   }
 
   async function handleSignUp(event: FormEvent) {
     event.preventDefault()
+    if (requestInFlight.current) return
     setError('')
     if (!fullName.trim()) {
       setError('Please enter your full name.')
+      fullNameInputRef.current?.focus()
       return
     }
-    setLoading(true)
-    const { data, error: signUpError } = await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName.trim() } } })
-    setLoading(false)
-    if (signUpError) {
-      setError(signUpError.message)
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters.')
+      passwordInputRef.current?.focus()
       return
     }
-    if (data.session?.user) {
-      setPendingUserId(data.session.user.id)
-      setSignupStep('student-id')
-      return
+    if (!beginRequest()) return
+    try {
+      const { data, error: failure } = await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName.trim() } } })
+      if (failure) throw failure
+      setPassword('')
+      setShowPassword(false)
+      if (data.session?.user) {
+        setPendingUserId(data.session.user.id)
+        setParams({ onboarding: 'true' })
+      } else {
+        savePendingSignup({ email, resendAt: 0 })
+        setParams({ view: 'confirm-email' })
+        setNotice('Check your inbox for the next step. If this email already has an account, you can sign in or reset its password.')
+      }
+    } catch (failure) {
+      setError(authErrorMessage(failure, navigator.onLine))
+    } finally { endRequest() }
+  }
+
+  async function handleResend() {
+    if (!email || Date.now() < resendAt || !beginRequest()) return
+    let cooldownSeconds = 60
+    try {
+      const { error: failure } = await supabase.auth.resend({ type: 'signup', email })
+      if (failure) throw failure
+      setNotice('If confirmation is needed for this address, an email has been requested. Check your inbox and spam folder.')
+    } catch (failure) {
+      // AuthApiError exposes the server's wait in its message, not response headers.
+      const message = failure && typeof failure === 'object' && 'message' in failure ? String(failure.message) : ''
+      const serverSeconds = Number(message.match(/\bafter (\d+) seconds?\b/i)?.[1])
+      if (Number.isFinite(serverSeconds)) cooldownSeconds = Math.max(60, Math.min(serverSeconds, 86400))
+      setError(authErrorMessage(failure, navigator.onLine))
+    } finally {
+      const next = Date.now() + cooldownSeconds * 1000
+      setNow(Date.now())
+      setResendAt(next)
+      savePendingSignup({ email, resendAt: next })
+      endRequest()
     }
-    localStorage.setItem('devsched-pending-onboarding', JSON.stringify({ email }))
-    setMode('signin')
-    setFullName('')
-    setError('Account created! Check your email to confirm, then sign in to complete setup.')
   }
 
   async function handleCompleteOnboarding() {
-    if (!pendingUserId) return
-    setLoading(true)
-    setError('')
+    if (!pendingUserId || requestInFlight.current) return
     const normalizedStudentId = studentId.trim()
     const validationError = studentIdValidationError(normalizedStudentId)
     if (validationError) {
-      setLoading(false)
       setError(validationError)
+      studentIdInputRef.current?.focus()
       return
     }
-    const { error: updateError } = await supabase.from('profiles').update({ onboarding_completed: true, student_id: normalizedStudentId }).eq('id', pendingUserId)
-    setLoading(false)
-    if (updateError) {
-      setError('Failed to save profile: ' + updateError.message)
-      return
-    }
-    localStorage.removeItem('devsched-pending-onboarding')
-    navigate('/', { replace: true })
+    if (!beginRequest()) return
+    try {
+      const { error: failure } = await supabase.from('profiles').update({ onboarding_completed: true, student_id: normalizedStudentId }).eq('id', pendingUserId)
+      if (failure) throw failure
+      const saved = await getCurrentProfile()
+      if (saved?.id !== pendingUserId || !saved.onboarding_completed) throw new Error('Profile update was not confirmed')
+      savePendingSignup(null)
+      setSetupSaved(true)
+      window.dispatchEvent(new Event('devsched-profile-updated'))
+    } catch (failure) {
+      setError(authErrorMessage(failure, navigator.onLine))
+    } finally { endRequest() }
   }
 
   async function handleGoogleSignIn() {
-    setError('')
-    setLoading(true)
-    const { error: oauthError } = await startGoogleSignIn(window.location.origin)
-    setLoading(false)
-    if (oauthError) setError(oauthError.message)
+    if (!beginRequest()) return
+    try {
+      const { error: failure } = await startGoogleSignIn(window.location.origin)
+      if (failure) throw failure
+    } catch (failure) { setError(authErrorMessage(failure, navigator.onLine)) }
+    finally { endRequest() }
   }
 
-  function switchMode(next: AuthMode) {
-    if (next === mode) return
-    setMode(next)
-    setError('')
-  }
+  function switchMode(next: AuthMode) { changeView(next) }
+  function returnToSignUp() { changeView('signup'); setStudentId('') }
 
-  function returnToSignUp() {
-    setSignupStep('form')
-    setMode('signup')
-    setStudentId('')
-    setError('')
-  }
-
-  return { email, error, flipDirection, fullName, handleCompleteOnboarding, handleGoogleSignIn, handleSignIn, handleSignUp, loading, mode, onboardingParam, password, returnToSignUp, setEmail, setError, setFlipDirection, setFullName, setMode, setPassword, setShowPassword, setStudentId, showPassword, signupStep, studentId, studentIdInputRef, switchMode }
+  return { email, error, notice, flipDirection, fullName, handleCompleteOnboarding, handleGoogleSignIn,
+    handleSignIn, handleSignUp, handleResend, loading, mode, view, showIntro, onboardingParam, password,
+    returnToSignUp, setEmail, setError, setFlipDirection, setFullName, setPassword, setShowPassword,
+    setStudentId, showPassword, signupStep, studentId, studentIdInputRef, passwordInputRef, fullNameInputRef,
+    switchMode, changeView, resendSeconds, setupSaved, canCompleteOnboarding: Boolean(pendingUserId) }
 }
