@@ -270,7 +270,7 @@ function useAuthState() {
           void applySignedInUser(session.user, false)
         } else if (event === 'SIGNED_IN' && session?.user) {
           authEventVersion++
-          if (readRecoveryAccountId() !== session.user.id) setRecovery(null)
+          setRecovery(readRecoveryAccountId() === session.user.id ? session.user.id : null)
           void applySignedInUser(session.user, true)
         } else if (event === 'SIGNED_OUT') {
           authEventVersion++

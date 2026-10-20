@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 const mock = vi.hoisted(() => ({
   listener: undefined as undefined | ((event: string, session: unknown) => void),
   subscribe: vi.fn(),
+  getSession: vi.fn(),
   audit: vi.fn(async () => ({ error: null })),
   releasePurge: undefined as undefined | (() => void),
   purgeAccount: vi.fn(),
@@ -27,7 +28,7 @@ vi.mock('../lib/avatars', () => ({ importProviderAvatar: async () => null }))
 vi.mock('../lib/supabase', () => ({
   supabase: {
     auth: {
-      getSession: async () => ({ data: { session: { user: { id: 'student-a', email: 'student-a@example.com' } } } }),
+      getSession: () => mock.getSession(),
       onAuthStateChange: (listener: (event: string, session: unknown) => void) => {
         mock.listener = listener
         mock.subscribe(listener)
@@ -59,6 +60,7 @@ const profileStorage = new Map<string, string>()
 beforeEach(() => {
   clearWelcomeCompletionForSession('student-a')
   mock.listener = undefined
+  mock.getSession.mockReset().mockResolvedValue({ data: { session: { user: { id: 'student-a', email: 'student-a@example.com' } } } })
   mock.subscribe.mockClear()
   mock.audit.mockClear()
   mock.purgeAccount.mockResolvedValue(undefined)
@@ -106,6 +108,18 @@ it('restores account-bound recovery intent after reload and clears it on account
   await waitFor(() => expect(result.current.recoveryAccountId).toBe('student-a'))
   act(() => mock.listener?.('SIGNED_IN', { user: { id: 'student-b' } }))
   await waitFor(() => expect(result.current.recoveryAccountId).toBeNull())
+})
+
+it('restores matching recovery intent when SIGNED_IN precedes the initial session result', async () => {
+  saveRecoveryAccountId('student-a')
+  let releaseSession: ((value: unknown) => void) | undefined
+  mock.getSession.mockImplementationOnce(() => new Promise(resolve => { releaseSession = resolve }))
+  const { result } = renderHook(() => useAuth(), { wrapper: AuthTestProvider })
+  act(() => mock.listener?.('SIGNED_IN', { user: { id: 'student-a' } }))
+  await waitFor(() => expect(result.current.user?.id).toBe('student-a'))
+  await act(async () => { releaseSession?.({ data: { session: { user: { id: 'student-a' } } } }) })
+  expect(result.current.recoveryAccountId).toBe('student-a')
+  expect(mock.subscribe).toHaveBeenCalledTimes(1)
 })
 
 it('establishes recovery intent before profile loading finishes', async () => {

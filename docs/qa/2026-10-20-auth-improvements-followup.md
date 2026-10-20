@@ -43,9 +43,24 @@ Intercepted responses prove frontend behavior only. They do not prove Supabase e
 
 `VITEST_MAX_WORKERS=2 npm run gate` passed: 418 tests across 72 files, six database suites, TypeScript, ESLint, production/PWA build, design lint/tokens, PWA verification and contrast. The final introduction-history correction was then rechecked with 74 affected tests across 14 files, scoped ESLint and a fresh TypeScript build. A test-only unsupported query option caught by that TypeScript check was corrected; the subsequent typecheck and all nine auth-screen tests passed. Three existing design-token documentation warnings remain.
 
-The inactive auth tab now measures 13.12:1 against the dark card surface; the selected tab measures 10.02:1. Independent whole-branch review: pending.
+The inactive auth tab now measures 13.12:1 against the dark card surface; the selected tab measures 10.02:1.
+
+The independent whole-branch review identified one recovery-restoration race: an early `SIGNED_IN` event superseded initial session loading without restoring a matching recovery marker. A regression reproduced the missing intent. The event handler now restores the matching account ID as well as clearing mismatches. All 43 affected tests, scoped lint, typecheck, production build and repository validation passed after the fix. Focused independent fix review: pending.
 
 The initial default-concurrency gate failed with 17 timeouts/timing-sensitive failures across 12 suites, including unchanged tests. The same 417-test suite passed with `VITEST_MAX_WORKERS=2`; no timeout or assertion was relaxed. A final gate includes the additional unusable-callback regression.
+
+## Lighthouse MCP
+
+Lighthouse 13.5.0 audited the local production build in headless Chrome 151 with throttling enabled. These are individual local runs, not production field measurements or proof that every accessibility requirement passes.
+
+| Screen | Device | Performance | Accessibility | Best practices | SEO |
+| --- | --- | --- | --- | --- | --- |
+| Sign-in | Mobile | 82 | 96 | 100 | 82 |
+| Sign-in | Desktop | 63 | 96 | 100 | 82 |
+| Signup | Mobile | Not requested | 96 | 100 | Not requested |
+| Reset, unauthenticated invalid-link state | Mobile | Not requested | 100 | 100 | Not requested |
+
+Sign-in mobile FCP/LCP were 3.1/3.9 seconds, TBT 30ms and CLS 0. Desktop FCP/LCP were 3.1/3.7 seconds, TBT 30ms and CLS approximately 0.002. Loading performance and the remaining sign-in/signup accessibility deductions need follow-up. The installed MCP exposes scores/metrics but no itemized failed audits, so specific causes have not been established from these scores. No authenticated portal Lighthouse score is claimed. The standing project instructions now require Lighthouse MCP during website verification.
 
 ## Required blocker and supplemental limits
 
