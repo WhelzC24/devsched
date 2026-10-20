@@ -62,9 +62,37 @@ this server's URL-only audit API. Manual authenticated Playwright checks above
 provide calendar interaction and visual evidence; they do not replace a full
 accessibility audit.
 
+## Follow-up: mobile date geometry
+
+User screenshots exposed a pre-existing mobile rule setting every date button to
+100% width and a rounded rectangle. In a Week row's intrinsically sized flex group,
+button widths varied with weekday text (approximately 66 to 96 px at 720 px).
+The same button background stretched the Today highlight in Month view.
+
+- Separate the circular date-number highlight from the existing button tap area.
+- Give mobile Week date buttons a fixed 40 px width so weekday labels align.
+- Retain the 40 px mobile button height and existing calendar keyboard behavior.
+- Keep selector labels above the moving indicator so it cannot cover adjacent text.
+- Playwright measurements at 320, 390, 720, 768, 991, 992 and 1440 px passed for
+  both Month and Week: circular Today marker, no page overflow, and identical
+  weekday-label starting positions below the desktop breakpoint.
+- Marker dimensions are 24 x 24 px, shrinking to 23 x 23 px in the narrowest
+  Month cells at 320 px. Mobile tap-area heights remain 40 px.
+- The 32 selector/calendar tests, ESLint and production build passed.
+- The final full `npm run gate` passed again: 424 tests, six database suites,
+  TypeScript, ESLint, build, design, PWA and contrast checks.
+- Taps outside the small date-number circle still selected the Week date and
+  opened the Month date's Day view. Light/dark screenshots were inspected.
+- Follow-up independent Codex review found no actionable defects. Its automated
+  checks passed; the primary session supplied the rendered visual evidence.
+- Follow-up Lighthouse MCP requested the local Week calendar URL in mobile mode;
+  it redirected to `/auth`: performance 83, accessibility 100, best practices 100,
+  SEO 82. Authenticated calendar audit coverage remains unavailable as described
+  above.
+
 ## Publication
 
-Independent `codex review --uncommitted` reported no actionable regressions; its
+The initial `codex review --uncommitted` reported no actionable regressions; its
 additional 37 targeted tests, build, ESLint and contrast checks passed. Its browser
 profile was occupied, so calendar visual evidence is supplied by the primary
 session's completed role checks above.

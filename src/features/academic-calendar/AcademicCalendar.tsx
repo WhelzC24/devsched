@@ -586,7 +586,6 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                           className="calendar-date-button d-inline-flex align-items-center justify-content-center rounded-circle fw-medium mb-1"
                           style={{
                             height: 24, width: 24, fontSize: '0.7rem',
-                            backgroundColor: tod ? 'var(--color-accent)' : undefined,
                             // `--color-canvas` rather than a hard-coded #fff: the accent fill
                             // inverts between themes (dark maroon on light, lifted red on
                             // dark), so a fixed white foreground measured 3.57:1 on the dark
@@ -595,7 +594,9 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                             fontWeight: tod ? 700 : undefined,
                           }}
                         >
-                          {cell.day}
+                          <span className="calendar-date-number" style={{ backgroundColor: tod ? 'var(--color-accent)' : undefined }}>
+                            {cell.day}
+                          </span>
                         </button>
                         {user?.role === 'student' && cell.inMonth && (
                           <button
@@ -742,13 +743,14 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                             className="calendar-date-button d-inline-flex align-items-center justify-content-center rounded-circle fw-medium flex-shrink-0"
                             style={{
                               height: 24, width: 24, fontSize: '0.7rem',
-                              backgroundColor: tod ? 'var(--color-accent)' : undefined,
                               // Same theme-inverting foreground as the month-view roundel above.
                               color: tod ? 'var(--color-canvas)' : sel ? 'var(--color-accent-dark)' : 'var(--color-deep-100)',
                               fontWeight: tod ? 700 : undefined,
                             }}
                           >
-                            {d.getDate()}
+                            <span className="calendar-date-number" style={{ backgroundColor: tod ? 'var(--color-accent)' : undefined }}>
+                              {d.getDate()}
+                            </span>
                           </button>
                           {/* Replaces the 7-column header, which is hidden once the grid stacks. */}
                           <span
