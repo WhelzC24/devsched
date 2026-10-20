@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import AuthLoading from '../components/AuthLoading'
@@ -7,6 +7,8 @@ import { Button } from '@/components/base/buttons/button'
 import { InputBase } from '@/components/base/input/input'
 import { Pill } from '@/components/base/badges/pill'
 import { Mail, ArrowRight } from 'lucide-react'
+import { authErrorMessage } from '../features/auth/authErrors'
+import { authPageStyles } from '../features/auth/authStyles'
 
 const authCardStyle: React.CSSProperties = {
   borderColor: 'var(--color-border-cream)',
@@ -22,35 +24,31 @@ export default function ForgotPassword() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [sent, setSent] = useState(false)
+  const requestInFlight = useRef(false)
 
   async function handleResetPassword(e: React.FormEvent) {
     e.preventDefault()
+    if (requestInFlight.current) return
     setError('')
     setLoading(true)
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/auth`,
-    })
-    setLoading(false)
-
-    if (resetError) {
-      setError(resetError.message)
-      return
+    requestInFlight.current = true
+    try {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/auth`,
+      })
+      if (resetError) throw resetError
+      setSent(true)
+    } catch (failure) {
+      setError(authErrorMessage(failure, navigator.onLine))
+    } finally {
+      requestInFlight.current = false
+      setLoading(false)
     }
-    setSent(true)
   }
 
   return (
     <>
-      <style>{`
-        @keyframes authFadeIn {
-          from { opacity: 0; transform: translateY(8px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        .auth-form-card {
-          animation: authFadeIn 0.4s cubic-bezier(0.2, 0, 0, 1) forwards;
-          opacity: 0;
-        }
-      `}</style>
+      <style>{authPageStyles}</style>
 
     <div className="auth-bg d-flex align-items-stretch" style={{ minHeight: '100vh' }}>
       <div className="d-flex w-100" style={{ minHeight: '100vh' }}>
@@ -123,6 +121,9 @@ export default function ForgotPassword() {
                         id="forgot-password-email-input"
                         icon={Mail}
                         type="email"
+                        name="email"
+                        autoComplete="username"
+                        spellCheck={false}
                         placeholder="you@bisu.edu.ph"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}

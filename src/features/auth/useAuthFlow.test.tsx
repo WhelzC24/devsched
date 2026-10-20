@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
 
@@ -30,14 +30,28 @@ function SignInHarness() {
         <input aria-label="Email" value={flow.email} onChange={event => flow.setEmail(event.target.value)} />
         <input aria-label="Password" value={flow.password} onChange={event => flow.setPassword(event.target.value)} />
         <button type="submit">Sign In</button>
+        <output data-testid="loading">{String(flow.loading)}</output>
+        {flow.error && <div role="alert">{flow.error}</div>}
       </form>
     </>
   )
 }
 
 afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
   mock.user = null
-  mock.signInWithPassword.mockClear()
+  mock.signInWithPassword.mockReset()
+  mock.signInWithPassword.mockResolvedValue({ data: { user: { id: 'student-a' } }, error: null })
+})
+
+it('releases loading after a rejected request and explains offline failures', async () => {
+  vi.stubGlobal('navigator', { onLine: false })
+  mock.signInWithPassword.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+  render(<MemoryRouter><SignInHarness /></MemoryRouter>)
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Sign In' })) })
+  expect((await screen.findByRole('alert')).textContent).toBe('You are offline. Connect to the internet and try again.')
+  expect(screen.getByTestId('loading').textContent).toBe('false')
 })
 
 it('waits for the signed-in account to reach app auth state before leaving the form', async () => {

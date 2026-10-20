@@ -1,74 +1,50 @@
-# Titus AI roadmap
+# DevSched roadmap
 
-## Phase 1: Portable Codex foundation
+## Phase 1 Native academic workspaces
 
-Status: Complete
+Implementation exists for Student, Instructor, and Administrator portals, personal tasks, courses, submissions/review, projects, calendars, notifications, and administrative oversight.
 
-### Outcome
+Exit evidence: role permissions, meaningful unit/database checks, and representative browser workflows. Existing code is not itself proof of every production workflow.
 
-Portable global instructions, configuration, rules, local-model profiles, and
-skills install without replacing private Codex runtime state.
+## Phase 2 PWA experience and offline recovery
 
-### Exit criteria
+Implementation exists for installation, cached application assets, offline resources, task/comment mutation queues, conflict controls, onboarding, tours, and shared navigation.
 
-- Linux, macOS, and Windows installers support preview and timestamped backups.
-- Repository validation rejects private runtime state and malformed portable
-  configuration.
+Exit evidence: cached reload, local-save persistence, reconnect, conflict handling, account isolation, and mobile/desktop interaction checks. Retain the existing offline and PWA experience designs as the authority for this phase.
 
-## Phase 2: Workflow alignment
+## Phase 3 Calendar usability
 
-Status: Complete
+The local checkout contains calendar URL state, a selected-day agenda, details/overflow actions, course-class data access, and arrow-key date navigation. The earlier calendar plan contains unchecked tasks alongside evidence of applied migrations; reconcile each item against code, database records, and the actual deployed frontend.
 
-### Outcome
+Exit evidence: role-scoped class visibility, date/year boundaries, query failures/retry, keyboard operation, and mobile layouts. Never infer production deployment from local source alone.
 
-The repository and reusable skills encode the complete planning, implementation,
-review, manual-testing, and merge workflow.
+## Phase 4 Evaluation corrections
 
-### Included work
+Current implementation phase. Follow docs/superpowers/plans/2026-10-20-pwa-evaluation-improvements.md.
 
-- Add repository planning documents and reusable project templates.
-- Separate project planning from pull-request readiness.
-- Add cross-platform installer integration tests and pull-request CI.
-- Add Dependabot coverage, dependency review, and PR evidence prompts.
-- Align Claude routing and workflow documentation.
-- Use the built-in Codex review loop for local pull-request readiness checks.
-- Add explicit, cross-platform installation for selected Codex plugins without
-  making ordinary installs mutate plugin state.
-- Render exact trusted-project entries for every Git worktree beneath the
-  current user's `~/github` directory.
+Ordered outcomes:
 
-### Risks
+1. Accurate dashboard metrics, explicit unavailable states, and realtime refresh.
+2. Consistent offline task header/navigation totals.
+3. Truthful admin unread status and upcoming project deadlines.
+4. Compact mobile tools and contextual permission invitations.
+5. Complete keyboard date selection and skip links.
+6. Controlled cross-role, realtime, and offline workflow evidence.
+7. Product documentation matching the implemented system and verified status.
 
-- Windows symbolic-link behavior can differ by permissions and host policy.
-- Required GitHub checks cannot be configured until their final names exist on
-  the default branch.
+Exit evidence: targeted regressions, full local gate, repository-required review, browser checks, and fixture cleanup. List any incomplete acceptance items explicitly.
 
-### Exit criteria
+## Phase 5 Publication and production verification
 
-- Local validation and skill validation pass.
-- Linux installer integration tests pass locally.
-- Windows installer integration tests pass in CI.
-- The final diff contains only workflow-alignment changes.
+Pending separate publication authorization for the evaluation corrections.
 
-## Phase 3: Enforced repository governance
+- Publish reviewed changes through the repository workflow.
+- Check CI and the Hostinger deployment result for the exact revision.
+- Recheck corrected metric populations, offline reload, keyboard dates, and mobile first-viewport behavior on production.
+- Apply production database changes only if a separately reviewed migration becomes necessary; none is currently planned for the evaluation corrections.
 
-Status: In progress
+## Continuing evaluation
 
-### Outcome
+Use role-appropriate evaluation questionnaires and documented hands-on procedures. Keep software-quality claims bounded by the supporting tests and user results; local checks are not an ISO certification or proof of academic outcomes.
 
-GitHub settings enforce the review and validation gates documented by the
-repository.
-
-### Included work
-
-- Require pull requests and successful validation checks.
-- Require conversation resolution.
-- Require an independent approval when repository ownership makes that
-  practical.
-- Confirm secret scanning, push protection, Dependabot, and dependency review.
-
-### Exit criteria
-
-- The repository ruleset protects the default branch.
-- Required checks run against the latest pull-request commit.
-- The documented merge gate matches GitHub settings.
+Private research documents and machine-specific paths stay in ignored local references.

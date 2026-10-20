@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Bell, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/base/buttons/button'
@@ -31,15 +31,29 @@ function persistDismissal() {
  * Dismissal is UI-chrome only (persisted separately from the actual subscription in
  * `notification_settings`) — a dismissed user can still re-enable push from Preferences.
  */
-export default function NotificationPermissionPrompt({ suppressed = false }: { suppressed?: boolean }) {
+export default function NotificationPermissionPrompt({ suppressed = false, inline = false }: { suppressed?: boolean; inline?: boolean }) {
   const { user } = useAuth()
   const { permission, subscribe } = usePushNotifications()
   const [dismissed, setDismissed] = useState(readDismissed)
   const [enabling, setEnabling] = useState(false)
 
+  useEffect(() => {
+    const dismissedInPage = () => setDismissed(true)
+    const dismissedInTab = (event: StorageEvent) => {
+      if (event.key === DISMISS_KEY && event.newValue === '1') setDismissed(true)
+    }
+    window.addEventListener(DISMISS_KEY, dismissedInPage)
+    window.addEventListener('storage', dismissedInTab)
+    return () => {
+      window.removeEventListener(DISMISS_KEY, dismissedInPage)
+      window.removeEventListener('storage', dismissedInTab)
+    }
+  }, [])
+
   function dismiss() {
     setDismissed(true)
     persistDismissal()
+    window.dispatchEvent(new Event(DISMISS_KEY))
   }
 
   async function enable() {
@@ -62,15 +76,15 @@ export default function NotificationPermissionPrompt({ suppressed = false }: { s
   return (
     <Card
       role="status"
-      className="pwa-notification-prompt d-flex align-items-center gap-3 shadow-lg"
-      style={{ maxWidth: 384 }}
+      className={`${inline ? 'pwa-notification-invitation d-flex' : 'pwa-notification-prompt shadow-lg d-none d-md-flex'} align-items-center gap-3`}
+      style={{ maxWidth: inline ? undefined : 384 }}
     >
       <div className="d-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary flex-shrink-0" style={{ width: 40, height: 40 }}>
         <Bell size={20} />
       </div>
       <div className="flex-grow-1" style={{ minWidth: 0 }}>
         <p className="small fw-semibold mb-0">Enable Notifications</p>
-        <p className="text-secondary mb-0" style={{ fontSize: 'var(--text-xs)' }}>Get notified about due dates, assignments, and announcements.</p>
+        <p className="mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>Get notified about due dates, assignments, and announcements.</p>
       </div>
       <Button color="primary" size="sm" onClick={enable} isDisabled={enabling}>
         {enabling ? 'Enabling…' : 'Enable'}

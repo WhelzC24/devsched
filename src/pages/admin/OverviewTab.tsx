@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react'
 import { Calendar, BarChart3, Users, CheckCircle2, Megaphone, Upload, type LucideIcon } from 'lucide-react'
 import { Card } from '@/components/base/card/card'
 import { CardSkeleton } from '@/components/Skeleton'
-import { supabase } from '../../lib/supabase'
+import useAuth from '../../hooks/useAuth'
+import { loadAdminMetrics } from '../../features/dashboard/dashboardMetrics'
+import { useDashboardMetric } from '../../features/dashboard/useDashboardMetric'
+
+const metricSubscriptions = ['profiles', 'enrollments', 'institutional_events', 'tasks', 'notifications'].map(table => ({ table }))
 
 interface OverviewTabProps {
   switchTab: (id: string) => void
@@ -12,7 +16,7 @@ interface MetricCard {
   icon: LucideIcon
   iconBg: string
   iconColor: string
-  value: number
+  value: number | string
   label: string
   sub: string
   /** Present when the tile navigates — drives the interactive hover lift. */
@@ -21,31 +25,15 @@ interface MetricCard {
 }
 
 export default function OverviewTab({ switchTab }: OverviewTabProps) {
-  const [counts, setCounts] = useState({ students: 0, instructors: 0, admins: 0, events: 0, tasks: 0, enrolledStudents: 0 })
-  const [loading, setLoading] = useState(true)
+  const { user } = useAuth()
+  const metrics = useDashboardMetric(user?.id, 'admin-metrics', loadAdminMetrics, metricSubscriptions)
+  const counts = metrics.data ?? { students: '—', instructors: '—', admins: '—', events: '—', tasks: '—', enrolledStudents: '—' }
+  const loading = metrics.loading && !metrics.data
   const [systemStatus, setSystemStatus] = useState([
     { label: 'PWA Service Worker', value: '—', ok: false },
-    { label: 'Database', value: '—', ok: false },
-    { label: 'Notification Queue', value: '—', ok: false },
   ])
 
   useEffect(() => {
-    // Counts are issued as GETs with `.limit(1)`: PostgREST answers a HEAD request with the
-    // count headers and no body, which Chrome then reports as `net::ERR_ABORTED` on every load.
-    // `{ count: 'exact' }` is computed over the filtered set regardless of the row limit.
-    Promise.all([
-      supabase.from('profiles').select('role', { count: 'exact' }).eq('role', 'student').limit(1).then(({ count }) => setCounts(c => ({ ...c, students: count ?? 0 }))),
-      supabase.from('profiles').select('role', { count: 'exact' }).eq('role', 'instructor').limit(1).then(({ count }) => setCounts(c => ({ ...c, instructors: count ?? 0 }))),
-      supabase.from('profiles').select('role', { count: 'exact' }).eq('role', 'admin').limit(1).then(({ count }) => setCounts(c => ({ ...c, admins: count ?? 0 }))),
-      supabase.from('institutional_events').select('id', { count: 'exact' }).limit(1).then(({ count }) => setCounts(c => ({ ...c, events: count ?? 0 }))),
-      supabase.from('tasks').select('id', { count: 'exact' }).limit(1).then(({ count }) => setCounts(c => ({ ...c, tasks: count ?? 0 }))),
-      // Distinct students with at least one section enrollment (Supabase has no COUNT DISTINCT over REST)
-      supabase.from('enrollments').select('student_id').then(({ data }) => setCounts(c => ({ ...c, enrolledStudents: new Set((data ?? []).map(e => e.student_id)).size }))),
-    ])
-      .catch(() => { /* Metrics degrade to zero — the tiles stay readable */ })
-      .finally(() => setLoading(false))
-    supabase.from('profiles').select('id', { count: 'exact' }).limit(1).then(({ count }) => setSystemStatus(prev => prev.map(s => s.label === 'Database' ? { ...s, value: count != null ? `${count} users` : '—', ok: count != null } : s)))
-    supabase.from('notifications').select('id', { count: 'exact' }).eq('read', false).limit(1).then(({ count }) => setSystemStatus(prev => prev.map(s => s.label === 'Notification Queue' ? { ...s, value: count != null ? `${count} pending` : '—', ok: count != null } : s)))
     // Real service worker state — production builds register one; dev legitimately reports "Not detected"
     Promise.resolve('serviceWorker' in navigator ? navigator.serviceWorker.getRegistration() : undefined)
       .then(registration => {
@@ -55,7 +43,13 @@ export default function OverviewTab({ switchTab }: OverviewTabProps) {
       .catch(() => setSystemStatus(prev => prev.map(s => s.label === 'PWA Service Worker' ? { ...s, value: 'Not detected', ok: false } : s)))
   }, [])
 
-  const totalUsers = counts.students + counts.instructors + counts.admins
+  const totalUsers = metrics.data ? metrics.data.students + metrics.data.instructors + metrics.data.admins : '—'
+  const liveMetrics = Boolean(metrics.data && metrics.online && !metrics.loading && !metrics.error)
+  const savedSuffix = liveMetrics ? '' : ' (saved)'
+  const statusRows = [...systemStatus,
+    { label: 'Database', value: metrics.data ? `${totalUsers} users${savedSuffix}` : metrics.loading ? 'Checking…' : 'Unavailable', ok: liveMetrics },
+    { label: 'Unread Notifications', value: metrics.data ? `${metrics.data.unread} unread${savedSuffix}` : metrics.loading ? 'Checking…' : 'Unavailable', ok: liveMetrics },
+  ]
 
   const quickActions = [
     { icon: Calendar, label: 'Add Calendar Event', action: () => switchTab('calendar'), color: 'bg-primary' },
@@ -90,6 +84,8 @@ export default function OverviewTab({ switchTab }: OverviewTabProps) {
 
   return (
     <div className="d-flex flex-column gap-5">
+      {!metrics.online && metrics.data && <div role="status" className="alert alert-info">Offline. Showing last saved dashboard values.</div>}
+      {(metrics.error || (!metrics.loading && !metrics.data)) && <div role="alert" className="alert alert-warning">Dashboard metrics unavailable. {metrics.data ? 'Showing last saved values. ' : ''}<button className="btn btn-sm btn-outline-secondary" onClick={() => void metrics.refresh()}>Retry</button></div>}
       {/* Stats row */}
       <div className="row g-3">
         {loading
@@ -142,7 +138,7 @@ export default function OverviewTab({ switchTab }: OverviewTabProps) {
           System Status
         </h3>
         <div className="row g-4">
-          {systemStatus.map((item, i) => (
+          {statusRows.map((item, i) => (
             <div key={i} className="col-6 col-lg-3">
               <div className="d-flex align-items-center gap-3 rounded-3 px-3 py-3" style={{ backgroundColor: 'var(--color-surface-warm)' }}>
                 <div className="rounded-circle flex-shrink-0" style={{ width: '0.625rem', height: '0.625rem', backgroundColor: item.ok ? 'var(--color-emerald)' : 'var(--color-deep-300)' }} />

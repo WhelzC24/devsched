@@ -5,17 +5,15 @@ type DroppableDayProps = {
   id: string
   className: string
   style?: React.CSSProperties
-  onClick?: () => void
   children: React.ReactNode
 }
 
-export function DroppableDay({ id, className, style, onClick, children }: DroppableDayProps) {
+export function DroppableDay({ id, className, style, children }: DroppableDayProps) {
   const { setNodeRef, isOver } = useDroppable({ id })
 
   return (
     <div
       ref={setNodeRef}
-      onClick={onClick}
       className={className}
       style={{
         ...style,

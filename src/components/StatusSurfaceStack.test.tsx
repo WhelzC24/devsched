@@ -64,5 +64,6 @@ describe('StatusSurfaceStack', () => {
     expect(screen.queryByText('Enable Notifications')).toBeNull()
     expect(screen.queryByText('Offline changes')).toBeNull()
     expect(screen.queryByText('Offline connection')).toBeNull()
+    expect(screen.getByTestId('status-surface-stack').childElementCount).toBe(0)
   })
 })

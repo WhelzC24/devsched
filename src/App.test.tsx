@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('./components/StatusSurfaceStack', () => ({
@@ -15,6 +15,7 @@ vi.mock('./features/guidance/useGuidance', () => ({
 const auth = vi.hoisted(() => ({
   user: null as { id: string; role: 'student' | 'instructor' | 'admin' } | null,
   loading: false,
+  recoveryAccountId: null as string | null,
 }))
 
 vi.mock('./hooks/useAuth', () => ({
@@ -39,6 +40,7 @@ const { ChromeOverlays } = AppModule
 describe('ChromeOverlays', () => {
   afterEach(() => {
     auth.user = null
+    auth.recoveryAccountId = null
     welcome.seen = true
     welcome.completedInSession = false
   })
@@ -82,4 +84,11 @@ describe('ChromeOverlays', () => {
     expect(screen.getByTestId('update-registrar').textContent).toBe('false')
     expect(screen.getByTestId('status-stack').textContent).toBe('false')
   })
+})
+
+it('hands legacy auth callbacks to recovery before welcome or dashboard routing', async () => {
+  auth.recoveryAccountId = 'student-a'
+  const { AppContent } = AppModule
+  render(<MemoryRouter initialEntries={['/auth']}><Routes><Route path="/auth" element={<AppContent />} /><Route path="/auth/reset-password" element={<p>Recovery form</p>} /></Routes></MemoryRouter>)
+  expect(await screen.findByText('Recovery form')).toBeTruthy()
 })

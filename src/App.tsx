@@ -24,6 +24,7 @@ const Projects = lazy(() => import('./pages/Projects'))
 const ProjectWorkspace = lazy(() => import('./features/projects/ProjectWorkspaceScreen'))
 const Auth = lazy(() => import('./features/auth/AuthScreen'))
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
+const ResetPasswordScreen = lazy(() => import('./features/auth/ResetPasswordScreen'))
 const Calendar = lazy(() => import('./features/academic-calendar/AcademicCalendar'))
 const Notifications = lazy(() => import('./pages/Notifications'))
 const Courses = lazy(() => import('./pages/Courses'))
@@ -117,15 +118,19 @@ const AuthRouteFallback = (
 )
 
 
-function AppContent() {
-  const { user } = useAuth()
+export function AppContent() {
+  const { user, recoveryAccountId } = useAuth()
+  const location = useLocation()
   const role = user?.role ?? 'student'
+
+  if (recoveryAccountId && !['/auth/reset-password', '/auth/forgot-password'].includes(location.pathname)) return <Navigate to="/auth/reset-password" replace />
 
   return (
     <GuidanceProvider role={role} accountId={user?.id ?? null}>
       <AmbientBackground />
       <ChromeOverlays />
       <Routes>
+        <Route path="/auth/reset-password" element={<RouteErrorBoundary key="/auth/reset-password" surface="password recovery"><Suspense fallback={AuthRouteFallback}><ResetPasswordScreen /></Suspense></RouteErrorBoundary>} />
         <Route path="/offline" element={
           <Suspense fallback={null}>
             <Offline />

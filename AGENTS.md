@@ -71,6 +71,8 @@ Read only the documents needed for the task:
 - If verification fails, fix the cause instead of weakening the check.
 - For UI or visual changes, verify visually with screenshots or equivalent
   rendered output.
+- Always include Lighthouse MCP in website verification, and report its target,
+  device mode, findings, and any unavailable checks alongside functional tests.
 - Run `./scripts/validate.sh` after changing configuration, skills, install
   scripts, or repository layout.
 - Run `./scripts/test-install.sh` directly when diagnosing Linux or macOS

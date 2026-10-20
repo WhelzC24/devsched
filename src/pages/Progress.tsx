@@ -1,8 +1,8 @@
 import useTasks from '../hooks/useTasks'
 import { taskDisplayStatus } from '../features/tasks/studentTaskState'
 import { TaskLoadError } from '../features/tasks/TaskLoadError'
-import { useEffect, useState } from 'react'
-import { supabase } from '../lib/supabase'
+import { currentMonthRange, loadInstitutionalMonthCount } from '../features/dashboard/dashboardMetrics'
+import { useDashboardMetric } from '../features/dashboard/useDashboardMetric'
 import useAuth from '../hooks/useAuth'
 import { BarChart3, CheckCircle2, Clock, TrendingUp, Calendar } from 'lucide-react'
 import { taskContextLabel } from '../features/academic/taskContext'
@@ -20,10 +20,11 @@ type TaskCounts = {
   total: number
 }
 
+const eventSubscriptions = [{ table: 'institutional_events' }]
+
 export default function Progress() {
   const { user } = useAuth()
   const { tasks, loading: tasksLoading, error, refresh } = useTasks()
-  const [loading, setLoading] = useState(true)
   const counts: TaskCounts = { todo: 0, in_progress: 0, under_review: 0, completed: 0, cancelled: 0, total: tasks.length }
   const byContext: Record<string, { total: number; completed: number }> = {}
   for (const task of tasks) {
@@ -34,29 +35,8 @@ export default function Progress() {
     if (taskDisplayStatus(task) === 'completed') byContext[context].completed++
   }
   const workloadStats = Object.entries(byContext).map(([context, stats]) => ({ context, ...stats }))
-  const [eventCount, setEventCount] = useState(0)
-
-  useEffect(() => {
-    async function load() {
-      try {
-        if (!user?.id) return
-
-        // `head: true` makes PostgREST answer with count headers and no body, which Chrome
-        // logs as net::ERR_ABORTED on every load. A 1-row GET carries the same exact count.
-        const { count } = await supabase
-          .from('institutional_events')
-          .select('id', { count: 'exact' })
-          .limit(1)
-        setEventCount(count || 0)
-
-      } catch (err) {
-        console.error('Failed to load progress:', err)
-      } finally {
-        setLoading(false)
-      }
-    }
-    load()
-  }, [user?.id])
+  const events = useDashboardMetric(user?.id, `institutional-month:${currentMonthRange().from}`, loadInstitutionalMonthCount, eventSubscriptions)
+  const eventCount = events.data ?? '—'
 
   const completionRate = counts.total > 0 ? Math.round((counts.completed / counts.total) * 100) : 0
   const inProgressRate = counts.total > 0 ? Math.round(((counts.in_progress + counts.under_review) / counts.total) * 100) : 0
@@ -65,9 +45,10 @@ export default function Progress() {
   return (
     <div className="d-flex flex-column gap-4">
       <TaskLoadError error={error} onRetry={refresh} />
+      {(events.error || (!events.loading && events.data === undefined)) && <div role="alert" className="alert alert-warning">Institutional event count unavailable. {events.data !== undefined ? 'Showing the last saved value. ' : ''}<button className="btn btn-sm btn-outline-secondary" onClick={() => void events.refresh()}>Retry</button></div>}
       {/* The page title and subtitle are rendered once by the app shell header (Layout.tsx). */}
 
-      {loading || tasksLoading ? (
+      {tasksLoading ? (
         <DashboardSkeleton />
       ) : counts.total === 0 ? (
         <Card className="border-2 border-dashed text-center py-5" style={{ borderColor: 'var(--color-border-warm)' }}>
