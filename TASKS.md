@@ -2,6 +2,20 @@
 
 ## Current work
 
+### Authentication reliability and usability follow-up
+
+- Plan: [Authentication reliability and usability](docs/superpowers/plans/2026-10-20-auth-experience-reliability.md).
+- Evidence: [Login/registration evaluation](docs/qa/2026-10-20-auth-evaluation.md).
+- Follow-up evidence: [Implementation and verification](docs/qa/2026-10-20-auth-improvements-followup.md).
+- [x] Implement resilient auth errors/storage, account-bound password reset, explicit registration/confirmation navigation, and mobile/dark/reduced-motion fixes.
+- [x] Verify first-attempt login, session reload, logout and protected routes for student, instructor and admin against the local production build.
+- [x] Pass the complete local gate (418 tests/six database suites plus build/lint/design/PWA/contrast), then recheck the last history correction with 74 affected tests and a fresh typecheck.
+- [x] Complete the independent whole-branch review, reproduce/fix its recovery-restoration finding, and obtain a clean independent fix review (26 tests also passed during review).
+- [x] Include Lighthouse MCP verification: final sign-in/signup mobile and sign-in desktop accessibility/best-practices scores are 100/100; performance and SEO remain follow-up opportunities.
+- [x] Sync into the main local checkout, preserve existing local work, and verify its build, 35 auth/routing tests, repository checks and Lighthouse MCP results.
+- [ ] Verify signup/confirmation/Student ID persistence and actual password replacement with a captured inbox or disposable test recipient. Blocked: neither environment is available; no existing demo passwords were changed.
+- [x] User authorized PR publication and merge after disclosure of the live-email test gap. Keep that limitation explicit; GitHub records CI and merge status.
+
 Plan: docs/superpowers/plans/2026-10-20-pwa-evaluation-improvements.md.
 Implementation branch: fix/pwa-evaluation-improvements, in the devsched-pwa-evaluation sibling worktree.
 

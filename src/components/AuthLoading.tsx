@@ -30,7 +30,7 @@ export default function AuthLoading({ messages = DEFAULT_MESSAGES }: AuthLoading
 
   return (
     <div
-      className="position-fixed top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center"
+      className="auth-loading-overlay position-fixed top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center"
       role="status"
       aria-live="polite"
       aria-label="Loading"
@@ -95,6 +95,7 @@ export default function AuthLoading({ messages = DEFAULT_MESSAGES }: AuthLoading
         }
         @media (prefers-reduced-motion: reduce) {
           .auth-motion, .auth-loading-msg { animation: none !important; }
+          .auth-loading-overlay { transition: none !important; }
         }
       `}</style>
     </div>

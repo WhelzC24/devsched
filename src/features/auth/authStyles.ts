@@ -18,7 +18,11 @@ export const authPageStyles = `
 .auth-mode-card:hover::-webkit-scrollbar-thumb, .auth-mode-card:focus-visible::-webkit-scrollbar-thumb { background-color: color-mix(in srgb, var(--color-deep-400) 72%, transparent); }
 .auth-mode-card::-webkit-scrollbar-button { display: none; }
 .auth-mode-card:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
-@media (max-width: 991.98px) { .auth-mode-card { height: clamp(24rem, calc(100vh - 10rem), 44rem); height: clamp(24rem, calc(100dvh - 10rem), 44rem); } }
+.auth-recovery-card { height: auto; overflow: visible; }
+@media (max-width: 991.98px) {
+  .auth-layout { height: auto; min-height: 100vh; min-height: 100dvh; }
+  .auth-mode-card { height: auto; overflow: visible; overscroll-behavior: auto; scrollbar-gutter: auto; }
+}
 .auth-demo-card { appearance: none; color: inherit; font: inherit; transition: border-color .15s ease; }
 .auth-demo-hint { opacity: 0; transition: opacity .15s ease; }
 .auth-demo-card:hover .auth-demo-hint, .auth-demo-card:focus-visible .auth-demo-hint { opacity: 1; }
@@ -84,5 +88,7 @@ export const authPageStyles = `
   .auth-intro-benefits { grid-template-columns: 1fr; padding-block: .5rem 2rem; }
   .auth-intro-benefits > div, .auth-intro-benefits > div:first-child { padding: 1rem 0; border-left: 0; border-bottom: 1px solid var(--color-border-cream); }
 }
-@media (prefers-reduced-motion: reduce) { .auth-intro-copy, .auth-intro-preview { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .auth-intro-copy, .auth-intro-preview, .auth-form-card { animation: none; opacity: 1; transform: none; }
+}
 `

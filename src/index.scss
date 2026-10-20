@@ -757,6 +757,16 @@ body {
   background-size: 100% 100%, 64px 64px, 64px 64px;
 }
 
+// Keep Bootstrap's filled selection while using theme-aware text for the
+// inactive auth option. The identity maroon is too dark on a dark card.
+.auth-mode-card .btn-outline-primary {
+  --bs-btn-color: var(--color-deep-200);
+}
+
+@media (max-width: 991.98px) {
+  .auth-bg .form-control { font-size: 1rem; }
+}
+
 // ── Ruled canvas ─────────────────────────────────────────────────────
 // Replaces the three drifting blurred gradient blobs the app used to
 // mount here. Those were decorative, said nothing about the subject, and

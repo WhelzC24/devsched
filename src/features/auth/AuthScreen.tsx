@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useRef } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
@@ -8,33 +8,45 @@ import { Button } from '@/components/base/buttons/button'
 import { InputBase } from '@/components/base/input/input'
 import { Pill } from '@/components/base/badges/pill'
 import { SegmentedControl } from '@/components/application/tabs/segmented-control'
-import { GraduationCap, Shield, UserCheck, Mail, Lock, Eye, EyeOff, ArrowRight, CheckCircle2, BookOpen, Hash } from 'lucide-react'
+import { GraduationCap, Shield, UserCheck, Mail, Lock, Eye, EyeOff, ArrowRight, BookOpen, Hash } from 'lucide-react'
 import { GoogleLogo } from './authPresentation'
 import { authCardFlipVariants, authCardStyle, authPageStyles, fieldLabelStyle, reducedMotionCardVariants } from './authStyles'
 import { useAuthFlow } from './useAuthFlow'
 import AuthIntro from './AuthIntro'
+import EmailConfirmationPanel from './EmailConfirmationPanel'
+import { authErrorMessage } from './authErrors'
 
 
 export default function Auth() {
   const navigate = useNavigate()
   const prefersReduced = useReducedMotion()
   const {
-    email, error, flipDirection, fullName, handleCompleteOnboarding, handleGoogleSignIn,
-    handleSignIn, handleSignUp, loading, mode, onboardingParam, password, returnToSignUp, setEmail,
-    setError, setFlipDirection, setFullName, setMode, setPassword, setShowPassword,
-    setStudentId, showPassword, signupStep, studentId, studentIdInputRef, switchMode,
+    email, error, notice, flipDirection, fullName, handleCompleteOnboarding, handleGoogleSignIn,
+    handleSignIn, handleSignUp, handleResend, loading, mode, view, showIntro, onboardingParam, password, setEmail,
+    setError, setFullName, setPassword, setShowPassword, changeView,
+    setStudentId, showPassword, signupStep, studentId, studentIdInputRef, passwordInputRef, fullNameInputRef,
+    resendSeconds, setupSaved, canCompleteOnboarding,
   } = useAuthFlow()
   const showDemoCredentials = import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO_CREDENTIALS === 'true'
-  const isSuccessMessage = error.includes('created') || error.includes('Check your email')
-  const [showIntro, setShowIntro] = useState(() =>
-    !onboardingParam && !error && new URLSearchParams(window.location.search).get('view') !== 'signin',
-  )
+  const focusNextHeading = useRef(false)
+  const focusHeading = useCallback((node: HTMLHeadingElement | null) => {
+    if (node && focusNextHeading.current) {
+      node.focus({ preventScroll: true })
+      focusNextHeading.current = false
+    }
+  }, [])
 
   function openAuth(nextMode: 'signin' | 'signup') {
-    setFlipDirection(nextMode === 'signin' ? -1 : 1)
-    setMode(nextMode)
-    setError('')
-    setShowIntro(false)
+    focusNextHeading.current = true
+    changeView(nextMode)
+  }
+
+  async function leaveSetup() {
+    try {
+      const { error: failure } = await supabase.auth.signOut({ scope: 'local' })
+      if (failure) throw failure
+      navigate('/auth?view=signin', { replace: true })
+    } catch (failure) { setError(authErrorMessage(failure, navigator.onLine)) }
   }
 
   return (
@@ -43,7 +55,7 @@ export default function Auth() {
       <a className="skip-link" href="#auth-main-content">Skip to main content</a>
 
     {showIntro && signupStep === 'form' ? (
-      <AuthIntro onSignIn={() => openAuth('signin')} onRegister={() => openAuth('signup')} />
+      <AuthIntro titleRef={focusHeading} onSignIn={() => openAuth('signin')} onRegister={() => openAuth('signup')} />
     ) : (
     <main id="auth-main-content" tabIndex={-1} className="auth-bg d-flex align-items-stretch" style={{ minHeight: '100vh' }}>
       <div className="auth-layout d-flex w-100">
@@ -81,7 +93,7 @@ export default function Auth() {
         <div className="d-flex align-items-center justify-content-center position-relative flex-grow-1 px-4" style={{ paddingTop: '3rem', paddingBottom: '3rem' }}>
           <div className="auth-form-card position-relative w-100" style={{ maxWidth: '400px', zIndex: 10 }}>
             {signupStep === 'form' && !onboardingParam && (
-              <button type="button" className="auth-intro-back" onClick={() => { navigate('/auth', { replace: true }); setShowIntro(true) }}>
+              <button type="button" className="auth-intro-back" onClick={() => { focusNextHeading.current = true; changeView('intro') }}>
                 <ArrowRight size={15} aria-hidden="true" /> About DevSched
               </button>
             )}
@@ -101,7 +113,7 @@ export default function Auth() {
                     <span className="d-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary fw-bold" style={{ width: '1.5rem', height: '1.5rem', fontSize: '0.625rem' }}>1</span>
                     <span className="text-uppercase fw-semibold" style={fieldLabelStyle}>Student account setup</span>
                   </div>
-                  <h2 className="fs-4 fw-bold mb-2" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)' }}>Student ID</h2>
+                  <h2 ref={focusHeading} tabIndex={-1} className="fs-4 fw-bold mb-2" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)' }}>Student ID</h2>
                   <p className="small mb-0" style={{ color: 'var(--color-deep-300)' }}>Public registration is for student accounts only.</p>
                 </div>
 
@@ -135,7 +147,7 @@ export default function Auth() {
                     color="primary"
                     size="lg"
                     isLoading={loading}
-                    isDisabled={loading}
+                    isDisabled={loading || !canCompleteOnboarding}
                     iconTrailing={ArrowRight}
                     onClick={handleCompleteOnboarding}
                     className="w-100"
@@ -152,9 +164,9 @@ export default function Auth() {
                     iconLeading={<ArrowRight size={14} style={{ transform: 'rotate(180deg)' }} />}
                     onClick={() => {
                       if (onboardingParam) {
-                        supabase.auth.signOut().then(() => { window.location.href = '/auth' })
+                        void leaveSetup()
                       } else {
-                        returnToSignUp()
+                        openAuth('signup')
                       }
                     }}
                   >
@@ -164,8 +176,11 @@ export default function Auth() {
               </div>
             )}
 
-            {/* ── Standard auth forms (hidden during onboarding) — the complete card flips between modes as one surface ── */}
-            {signupStep === 'form' && (
+            {setupSaved && <p role="status">Student ID saved. Finishing account setup...</p>}
+            {view === 'confirm-email' && !onboardingParam && <EmailConfirmationPanel titleRef={focusHeading} email={email} seconds={resendSeconds} busy={loading} error={error} notice={notice} onResend={() => void handleResend()} onEdit={() => openAuth('signup')} onSignIn={() => openAuth('signin')} />}
+
+            {/* Standard auth forms retain the existing card flip. */}
+            {signupStep === 'form' && view !== 'confirm-email' && (
               <div style={{ perspective: 1200 }}>
                 <AnimatePresence mode="wait" initial={false} custom={flipDirection}>
                   <motion.div
@@ -186,12 +201,12 @@ export default function Auth() {
                     <div className="mb-4 text-center text-lg-start">
                       {mode === 'signin' ? (
                         <>
-                          <h2 className="fs-4 fw-bold mb-2" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)' }}>Welcome back</h2>
+                          <h2 ref={focusHeading} tabIndex={-1} className="fs-4 fw-bold mb-2" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)' }}>Welcome back</h2>
                           <p className="small mb-0" style={{ color: 'var(--color-deep-300)' }}>Sign in to continue to your dashboard</p>
                         </>
                       ) : (
                         <>
-                          <h2 className="fs-4 fw-bold mb-2" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)' }}>Create an account</h2>
+                          <h2 ref={focusHeading} tabIndex={-1} className="fs-4 fw-bold mb-2" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)' }}>Create an account</h2>
                           <p className="small mb-0" style={{ color: 'var(--color-deep-300)' }}>Create a student account. Admin and instructor accounts are provisioned by the school.</p>
                         </>
                       )}
@@ -201,7 +216,7 @@ export default function Auth() {
                     <SegmentedControl
                       options={[{ id: 'signin', label: 'Sign In' }, { id: 'signup', label: 'Register' }]}
                       value={mode}
-                      onChange={(id) => switchMode(id as 'signin' | 'signup')}
+                      onChange={(id) => openAuth(id as 'signin' | 'signup')}
                       className="mb-4 w-100"
                     />
 
@@ -306,7 +321,8 @@ export default function Auth() {
                       )}
 
                       {/* Sign In / Sign Up form */}
-                      <form onSubmit={mode === 'signin' ? handleSignIn : handleSignUp} className="d-flex flex-column gap-4">
+                      {notice && <p role="status" className="alert alert-success">{notice}</p>}
+                      <form onSubmit={mode === 'signin' ? handleSignIn : event => { focusNextHeading.current = true; void handleSignUp(event) }} className="d-flex flex-column gap-4">
                         {mode === 'signup' && (
                           <div>
                             <label htmlFor="signup-full-name-input" className="d-block text-uppercase fw-semibold mb-2" style={fieldLabelStyle}>
@@ -314,6 +330,9 @@ export default function Auth() {
                             </label>
                             <InputBase
                               id="signup-full-name-input"
+                              ref={fullNameInputRef}
+                              name="full-name"
+                              autoComplete="name"
                               icon={UserCheck}
                               type="text"
                               placeholder="e.g., Juan Dela Cruz"
@@ -330,6 +349,9 @@ export default function Auth() {
                           </label>
                           <InputBase
                             id="auth-email-input"
+                            name="email"
+                            autoComplete="username"
+                            spellCheck={false}
                             icon={Mail}
                             type="email"
                             placeholder="you@bisu.edu.ph"
@@ -346,6 +368,10 @@ export default function Auth() {
                           <div className="position-relative">
                             <InputBase
                               id="auth-password-input"
+                              ref={passwordInputRef}
+                              name="password"
+                              autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                              aria-describedby={mode === 'signup' ? 'auth-password-help' : undefined}
                               icon={Lock}
                               style={{ paddingRight: '2.5rem' }}
                               type={showPassword ? 'text' : 'password'}
@@ -367,6 +393,7 @@ export default function Auth() {
                           </div>
                         </div>
 
+                        {mode === 'signup' && <p id="auth-password-help" className="small mt-2 mb-0">Use at least 6 characters. A longer, unique password is better.</p>}
                         {mode === 'signin' && (
                           <div className="d-flex justify-content-end">
                             <Button
@@ -383,11 +410,10 @@ export default function Auth() {
 
                         {error && (
                           <div
-                            role={isSuccessMessage ? 'status' : 'alert'}
-                            className={`d-flex align-items-start gap-2 rounded-4 px-3 py-2 border ${isSuccessMessage ? 'bg-success-subtle border-success-subtle text-success-emphasis' : 'bg-danger-subtle border-danger-subtle text-danger-emphasis'}`}
+                            role="alert"
+                            className="d-flex align-items-start gap-2 rounded-4 px-3 py-2 border bg-danger-subtle border-danger-subtle text-danger-emphasis"
                             style={{ fontSize: '0.75rem', transition: 'background-color .2s ease, border-color .2s ease, color .2s ease' }}
                           >
-                            {isSuccessMessage ? <CheckCircle2 size={16} className="mt-1 flex-shrink-0" /> : null}
                             <span>{error}</span>
                           </div>
                         )}
@@ -415,7 +441,7 @@ export default function Auth() {
                                 color="link-color"
                                 size="sm"
                                 style={{ fontSize: '0.75rem', fontWeight: 600 }}
-                                onClick={() => { setFlipDirection(1); setMode('signup'); setError('') }}
+                                onClick={() => openAuth('signup')}
                               >
                                 Create an account
                               </Button>
@@ -427,14 +453,14 @@ export default function Auth() {
                                 color="link-color"
                                 size="sm"
                                 style={{ fontSize: '0.75rem', fontWeight: 600 }}
-                                onClick={() => { setFlipDirection(-1); setMode('signin'); setError('') }}
+                                onClick={() => openAuth('signin')}
                               >
                                 Sign in
                               </Button>
                             </>
                           )}
                         </p>
-                        <p className="text-center mb-0 mt-3" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)', opacity: 0.6 }}>
+                        <p className="text-center mb-0 mt-3" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>
                           DevSched v1.0 — BISU Calape Campus
                         </p>
                       </div>
