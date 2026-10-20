@@ -5,7 +5,7 @@ const require = createRequire(import.meta.url)
 const { auditData, parseEvaluation } = require('./contrast-audit.cjs')
 const { resolveBrowserExecutable } = require('./contrast-browser.cjs')
 const pair = { n: 'sample', fg: 'rgb(0, 0, 0)', bg: 'rgb(255, 255, 255)', bd: 'rgb(0, 0, 0)' }
-const passing = () => ({ text: Array(19).fill(pair), nontext: Array(7).fill(pair), btns: Array(4).fill(pair) })
+const passing = () => ({ text: Array(19).fill(pair), nontext: Array(7).fill(pair), btns: Array(6).fill(pair) })
 
 it('passes high contrast and counts text, non-text and button failures', () => {
   expect(auditData(passing(), 'light', () => {})).toBe(0)

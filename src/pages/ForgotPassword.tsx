@@ -8,6 +8,7 @@ import { InputBase } from '@/components/base/input/input'
 import { Pill } from '@/components/base/badges/pill'
 import { Mail, ArrowRight } from 'lucide-react'
 import { authErrorMessage } from '../features/auth/authErrors'
+import { authPageStyles } from '../features/auth/authStyles'
 
 const authCardStyle: React.CSSProperties = {
   borderColor: 'var(--color-border-cream)',
@@ -47,16 +48,7 @@ export default function ForgotPassword() {
 
   return (
     <>
-      <style>{`
-        @keyframes authFadeIn {
-          from { opacity: 0; transform: translateY(8px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        .auth-form-card {
-          animation: authFadeIn 0.4s cubic-bezier(0.2, 0, 0, 1) forwards;
-          opacity: 0;
-        }
-      `}</style>
+      <style>{authPageStyles}</style>
 
     <div className="auth-bg d-flex align-items-stretch" style={{ minHeight: '100vh' }}>
       <div className="d-flex w-100" style={{ minHeight: '100vh' }}>
