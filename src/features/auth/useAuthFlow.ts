@@ -15,7 +15,7 @@ type SignupStep = 'form' | 'student-id'
 export function useAuthFlow() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const { user, needsOnboarding } = useAuth()
+  const { user, needsOnboarding, loading: authLoading } = useAuth()
   const [initialPending] = useState(readPendingSignup)
   const [flipDirection, setFlipDirection] = useState<1 | -1>(1)
   const [email, setEmail] = useState(initialPending?.email ?? '')
@@ -34,17 +34,20 @@ export function useAuthFlow() {
   const passwordInputRef = useRef<HTMLInputElement>(null)
   const fullNameInputRef = useRef<HTMLInputElement>(null)
   const onboardingParam = params.get('onboarding') === 'true'
+  const callbackError = params.has('code') && authLoading === false && !user
+    ? 'This sign-in link could not be completed. Open it in the same browser where you requested it, or request a new link using Forgot password.'
+    : ''
   const view = readAuthView(params.toString()) ?? (hasSeenAuthIntro() ? 'signin' : 'intro')
   const mode: AuthMode = view === 'signup' ? 'signup' : 'signin'
-  const [credentials, setCredentials] = useState({ mode, password: '', visible: false })
+  const [credentials, setCredentials] = useState({ view, password: '', visible: false })
   // History navigation must discard drafts as well as explicit form switches.
-  if (credentials.mode !== mode) setCredentials({ mode, password: '', visible: false })
-  const password = credentials.mode === mode ? credentials.password : ''
-  const showPassword = credentials.mode === mode && credentials.visible
-  const setPassword = (value: string) => setCredentials(previous => ({ ...previous, mode, password: value }))
-  const setShowPassword = (visible: boolean) => setCredentials(previous => ({ ...previous, mode, visible }))
+  if (credentials.view !== view) setCredentials({ view, password: '', visible: false })
+  const password = credentials.view === view ? credentials.password : ''
+  const showPassword = credentials.view === view && credentials.visible
+  const setPassword = (value: string) => setCredentials(previous => ({ ...previous, view, password: value }))
+  const setShowPassword = (visible: boolean) => setCredentials(previous => ({ ...previous, view, visible }))
   const signupStep: SignupStep = onboardingParam ? 'student-id' : 'form'
-  const showIntro = view === 'intro' && !onboardingParam && !error && !notice
+  const showIntro = view === 'intro' && !onboardingParam && !error && !callbackError && !notice
   const resendSeconds = Math.max(0, Math.ceil((resendAt - now) / 1000))
 
   useEffect(() => {
@@ -89,6 +92,7 @@ export function useAuthFlow() {
       updated.set('view', next)
       updated.delete('notice')
       updated.delete('onboarding')
+      updated.delete('code')
       return updated
     })
   }
@@ -211,7 +215,7 @@ export function useAuthFlow() {
   function switchMode(next: AuthMode) { changeView(next) }
   function returnToSignUp() { changeView('signup'); setStudentId('') }
 
-  return { email, error, notice, flipDirection, fullName, handleCompleteOnboarding, handleGoogleSignIn,
+  return { email, error: error || callbackError, notice, flipDirection, fullName, handleCompleteOnboarding, handleGoogleSignIn,
     handleSignIn, handleSignUp, handleResend, loading, mode, view, showIntro, onboardingParam, password,
     returnToSignUp, setEmail, setError, setFlipDirection, setFullName, setPassword, setShowPassword,
     setStudentId, showPassword, signupStep, studentId, studentIdInputRef, passwordInputRef, fullNameInputRef,

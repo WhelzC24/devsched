@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 const mock = vi.hoisted(() => ({
   signup: vi.fn(), resend: vi.fn(), session: vi.fn(), update: vi.fn(), profile: vi.fn(),
 }))
-vi.mock('../../hooks/useAuth', () => ({ default: () => ({ user: null, needsOnboarding: true }) }))
+vi.mock('../../hooks/useAuth', () => ({ default: () => ({ user: null, needsOnboarding: true, loading: false }) }))
 vi.mock('../../lib/profilePii', () => ({ getCurrentProfile: mock.profile }))
 vi.mock('../../lib/supabase', () => ({ supabase: {
   auth: { signUp: mock.signup, resend: mock.resend, getSession: mock.session },
@@ -42,6 +42,12 @@ it('opens registration from its URL and supplies password-manager field semantic
   expect(screen.getByLabelText('Password').getAttribute('autocomplete')).toBe('new-password')
 })
 
+it('explains an unusable callback instead of silently returning to the introduction', () => {
+  show('/auth?code=unusable-callback')
+  expect(screen.getByRole('alert').textContent).toContain('same browser')
+  expect(screen.getByRole('button', { name: 'Forgot password?' })).toBeTruthy()
+})
+
 it('conceals and clears the password on a mode change, preserves email, and restores focus', async () => {
   show()
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'student@example.invalid' } })
@@ -65,6 +71,15 @@ it('does not restore password drafts or visibility through browser history', asy
   fireEvent.click(screen.getByRole('button', { name: 'Browser forward' }))
   expect((screen.getByLabelText('Password') as HTMLInputElement).value).toBe('')
   expect(screen.getByLabelText('Password').getAttribute('type')).toBe('password')
+})
+
+it('clears a password when history leaves the form for the introduction', () => {
+  show('/auth?view=intro')
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in', exact: true }))
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'discard-this-draft' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Browser back' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Browser forward' }))
+  expect((screen.getByLabelText('Password') as HTMLInputElement).value).toBe('')
 })
 
 it('validates signup before sending, then shows explicit confirmation even when storage writes fail', async () => {
