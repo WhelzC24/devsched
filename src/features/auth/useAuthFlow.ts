@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import useAuth from '../../hooks/useAuth'
 import { consumeOAuthRedirectError } from '../../lib/oauthRedirectError'
+import { authErrorMessage } from './authErrors'
 import { startGoogleSignIn } from './googleOAuth'
 import { studentIdValidationError } from './onboarding'
 
@@ -47,15 +48,18 @@ export function useAuthFlow() {
 
   async function handleSignIn(event: FormEvent) {
     event.preventDefault()
+    if (loading) return
     setError('')
     setLoading(true)
-    const { data, error: signInError } = await supabase.auth.signInWithPassword({ email, password })
-    if (signInError) {
+    try {
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({ email, password })
+      if (signInError) throw signInError
+      if (!data.user) throw new Error('Missing authenticated account')
+      setPendingSignInId(data.user.id)
+    } catch (failure) {
       setLoading(false)
-      setError(signInError.message.includes('Invalid login credentials') ? 'Invalid email or password. Please try again.' : signInError.message)
-      return
+      setError(authErrorMessage(failure, navigator.onLine))
     }
-    if (data.user) setPendingSignInId(data.user.id)
   }
 
   async function handleSignUp(event: FormEvent) {
