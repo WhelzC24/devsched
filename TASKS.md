@@ -14,7 +14,7 @@
 - [x] Include Lighthouse MCP verification: final sign-in/signup mobile and sign-in desktop accessibility/best-practices scores are 100/100; performance and SEO remain follow-up opportunities.
 - [x] Sync into the main local checkout, preserve existing local work, and verify its build, 35 auth/routing tests, repository checks and Lighthouse MCP results.
 - [ ] Verify signup/confirmation/Student ID persistence and actual password replacement with a captured inbox or disposable test recipient. Blocked: neither environment is available; no existing demo passwords were changed.
-- [ ] Publish only after separate authorization. These changes are local, not deployed.
+- [x] User authorized PR publication and merge after disclosure of the live-email test gap. Keep that limitation explicit; GitHub records CI and merge status.
 
 Plan: docs/superpowers/plans/2026-10-20-pwa-evaluation-improvements.md.
 Implementation branch: fix/pwa-evaluation-improvements, in the devsched-pwa-evaluation sibling worktree.
