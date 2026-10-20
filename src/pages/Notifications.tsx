@@ -1,4 +1,5 @@
 import useNotifications from '../hooks/useNotifications'
+import NotificationPermissionPrompt from '../components/NotificationPermissionPrompt'
 import { Bell, ExternalLink, CheckCheck } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -65,6 +66,7 @@ export default function Notifications() {
       }
     >
       <div>
+      <div className="d-md-none mb-3"><NotificationPermissionPrompt inline /></div>
       {/* Notification list */}
       <TabTransition tabKey={tab}>
       {loading ? (

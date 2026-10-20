@@ -115,13 +115,13 @@ export default function InstallPrompt({ suppressed = false }: { suppressed?: boo
       <div className="flex-grow-1" style={{ minWidth: 0 }}>
         <p className="small fw-semibold mb-0">Install DevSched</p>
         {deferredEvent ? (
-          <p className="text-secondary mb-0" style={{ fontSize: '0.7rem' }}>Add it to your home screen for quick, offline-ready access.</p>
+          <p className="mb-0" style={{ fontSize: '0.7rem', color: 'var(--color-deep-300)' }}>Add it to your home screen for quick, offline-ready access.</p>
         ) : showIosHint ? (
-          <p className="text-secondary mb-0 d-flex flex-wrap align-items-center gap-1" style={{ fontSize: '0.7rem' }}>
+          <p className="mb-0 d-flex flex-wrap align-items-center gap-1" style={{ fontSize: '0.7rem', color: 'var(--color-deep-300)' }}>
             Tap <Share className="d-inline" size={12} /> then <SquarePlus className="d-inline" size={12} /> "Add to Home Screen".
           </p>
         ) : (
-          <p className="text-secondary mb-0" style={{ fontSize: '0.7rem' }}>
+          <p className="mb-0" style={{ fontSize: '0.7rem', color: 'var(--color-deep-300)' }}>
             Open your browser menu and choose "Install DevSched" or "Install app". If unavailable, try a supported browser.
           </p>
         )}

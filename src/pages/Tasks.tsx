@@ -274,7 +274,14 @@ export default function Tasks() {
   return (
     <PageLayout
       sidebar={
-        <PageSidebar title="Task tools">
+        <PageSidebar title="Task tools"
+          mobileToolbar={<>
+            <Input ref={searchRef} icon={Search} placeholder="Search tasks..." aria-label="Search tasks" value={search} onChange={event => setSearch(event.target.value)} className="w-100" />
+            <span className="small" style={{ color: 'var(--color-deep-300)' }}>{filteredTasks.length} visible</span>
+            <Button color="primary" size="sm" iconLeading={Plus} onClick={() => { setShowForm(true); setFormError(null) }}>Add Task</Button>
+          </>}
+          mobileContent={<SegmentedControl aria-label="Filter tasks by context" options={contextFilterOptions} value={filterContext ?? 'all'} onChange={id => setFilterContext(id === 'all' ? null : String(id))} />}
+        >
           <div className="d-flex flex-column gap-3">
             <Card>
               <p className="label-eyebrow mb-2">Find tasks</p>

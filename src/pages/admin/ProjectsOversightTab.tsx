@@ -8,6 +8,9 @@ import { ProgressBar } from '@/components/base/progress-bar/progress-bar'
 import { DashboardSkeleton } from '@/components/Skeleton'
 import { supabase } from '../../lib/supabase'
 import { getProfiles } from '../../lib/profilePii'
+import { useRealtimeRefresh } from '../../hooks/useRealtimeRefresh'
+
+const projectSubscriptions = ['projects', 'project_members', 'tasks', 'project_comments', 'project_activity'].map(table => ({ table }))
 
 type Project = {
   id: string
@@ -54,6 +57,7 @@ type ProjectRow = Project & {
   comments: number
   activity: number
   nextDueDate: string | null
+  deadlineLabel: string
   courseName: string | null
   yearLevel: string | null
   sectionName: string | null
@@ -76,9 +80,11 @@ function formatCourseName(section: CourseSection | null) {
 export default function ProjectsOversightTab() {
   const [loading, setLoading] = useState(true)
   const [projects, setProjects] = useState<ProjectRow[]>([])
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   const loadProjects = useCallback(async () => {
     setLoading(true)
+    setLoadError(null)
     try {
       const [projectsResult, membersResult, tasksResult, commentsResult, activityResult] = await Promise.all([
         supabase.from('projects').select('id, name, description, status, due_date, archived_at, project_type, created_by, section_id, course_sections(name, code, year_level, section)').order('created_at', { ascending: false }),
@@ -102,6 +108,7 @@ export default function ProjectsOversightTab() {
       setProjects(projectRows.map(project => {
         const projectTasks = tasks.filter(task => task.project_id === project.id)
         const nextDueDate = projectTasks
+          .filter(task => task.status !== 'completed' && task.status !== 'cancelled')
           .map(task => task.due_date)
           .filter((date): date is string => Boolean(date))
           .sort((a, b) => new Date(a).getTime() - new Date(b).getTime())[0] ?? project.due_date
@@ -115,12 +122,15 @@ export default function ProjectsOversightTab() {
           comments: (commentsResult.data ?? []).filter(comment => comment.project_id === project.id).length,
           activity: (activityResult.data ?? []).filter(item => item.project_id === project.id).length,
           nextDueDate,
+          deadlineLabel: projectTasks.length > 0 && projectTasks.every(task => task.status === 'completed')
+            ? 'Completed' : project.status === 'cancelled' ? 'Cancelled' : `Next due: ${nextDueDate ? formatDate(nextDueDate) : 'No deadline'}`,
           courseName: formatCourseName(singleSection(project.course_sections)),
           yearLevel: singleSection(project.course_sections)?.year_level ?? null,
           sectionName: singleSection(project.course_sections)?.section ?? null,
         }
       }))
     } catch (error) {
+      setLoadError('Project data unavailable. Please retry.')
       toast.error('Project oversight failed to load', { description: error instanceof Error ? error.message : 'Please try again.' })
     } finally {
       setLoading(false)
@@ -130,6 +140,7 @@ export default function ProjectsOversightTab() {
   useEffect(() => {
     queueMicrotask(() => { void loadProjects() })
   }, [loadProjects])
+  useRealtimeRefresh({ channelName: 'admin-project-oversight', subscriptions: projectSubscriptions, onRefresh: loadProjects })
 
   const totals = useMemo(() => projects.reduce((acc, project) => ({
     projects: acc.projects + 1,
@@ -139,7 +150,7 @@ export default function ProjectsOversightTab() {
     completed: acc.completed + project.completedTasks,
   }), { projects: 0, archived: 0, members: 0, tasks: 0, completed: 0 }), [projects])
 
-  if (loading) {
+  if (loading && !projects.length) {
     return <DashboardSkeleton />
   }
 
@@ -152,6 +163,7 @@ export default function ProjectsOversightTab() {
 
   return (
     <div className="d-flex flex-column gap-4">
+      {loadError && <div role="alert" className="alert alert-warning">{loadError} <button className="btn btn-sm btn-outline-secondary" onClick={() => void loadProjects()}>Retry</button></div>}
       <div className="row g-3">
         {statCards.map(stat => (
           <div key={stat.label} className="col-6 col-lg-3">
@@ -209,7 +221,7 @@ export default function ProjectsOversightTab() {
                   </p>
                 )}
                 <div className="mt-4">
-                  <ProgressBar value={progress} showValue label={`Next due: ${formatDate(project.nextDueDate)}`} />
+                  <ProgressBar value={progress} showValue label={project.deadlineLabel} />
                 </div>
                 <div className="mt-4 row row-cols-2 row-cols-sm-4 g-2" style={{ fontSize: '11px' }}>
                   <div className="col">

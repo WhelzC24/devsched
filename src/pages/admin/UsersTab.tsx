@@ -153,7 +153,7 @@ export default function UsersTab() {
       <div className="row g-3">
         {[
           { icon: UsersIcon, value: String(totalUsers), label: 'Total Users', sub: 'Registered', color: 'text-primary', bg: 'bg-primary-subtle' },
-          { icon: UserCheck, value: String(counts.students), label: 'Students', sub: 'Enrolled', color: 'text-success', bg: 'bg-success-subtle' },
+          { icon: UserCheck, value: String(counts.students), label: 'Students', sub: 'Registered', color: 'text-success', bg: 'bg-success-subtle' },
           // `.bg-purple` and `.text-purple` resolve to the same token in dark mode, so the brand
           // purple tile needs a mixed-down surface instead of the solid fill.
           { icon: BookOpen, value: String(counts.instructors), label: 'Instructors', sub: 'Faculty', color: 'text-purple', bg: '', bgStyle: { backgroundColor: 'color-mix(in srgb, var(--color-purple) 22%, transparent)' } },

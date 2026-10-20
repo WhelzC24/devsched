@@ -40,11 +40,12 @@ export default function Auth() {
   return (
     <>
       <style>{authPageStyles}</style>
+      <a className="skip-link" href="#auth-main-content">Skip to main content</a>
 
     {showIntro && signupStep === 'form' ? (
       <AuthIntro onSignIn={() => openAuth('signin')} onRegister={() => openAuth('signup')} />
     ) : (
-    <div className="auth-bg d-flex align-items-stretch" style={{ minHeight: '100vh' }}>
+    <main id="auth-main-content" tabIndex={-1} className="auth-bg d-flex align-items-stretch" style={{ minHeight: '100vh' }}>
       <div className="auth-layout d-flex w-100">
 
         {/* Left: Hero section */}
@@ -445,7 +446,7 @@ export default function Auth() {
           </div>
         </div>
       </div>
-    </div>
+    </main>
     )}
 
     {loading && <AuthLoading />}

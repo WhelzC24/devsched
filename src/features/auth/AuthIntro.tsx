@@ -9,7 +9,7 @@ type AuthIntroProps = {
 
 export default function AuthIntro({ onSignIn, onRegister }: AuthIntroProps) {
   return (
-    <main className="auth-intro auth-bg">
+    <main id="auth-main-content" tabIndex={-1} className="auth-intro auth-bg">
       <header className="auth-intro-header">
         <div className="auth-intro-brand">
           <DevSchedIcon size={36} variant="primary" />

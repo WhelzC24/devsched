@@ -558,14 +558,6 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                     <DroppableDay
                       key={idx}
                       id={dateKey}
-                      onClick={() => {
-                        // Phone cells only have room for dots, so a tap has to lead somewhere
-                        // legible — Day view already renders exactly this date's agenda.
-                        if (window.matchMedia('(max-width: 991.98px)').matches) {
-                          focusDayAfterNavigation.current = true
-                          setCalendarState({ date: cell.date, view: 'day' })
-                        } else setSelectedDate(cell.date)
-                      }}
                       className="calendar-day-cell calendar-month-cell p-2 border-bottom border-end"
                       style={{
                         borderColor: 'var(--color-border-cream)',
@@ -579,6 +571,12 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                         <button
                           type="button"
                           data-calendar-date={dateKey}
+                          onClick={() => {
+                            if (window.matchMedia('(max-width: 991.98px)').matches) {
+                              focusDayAfterNavigation.current = true
+                              setCalendarState({ date: cell.date, view: 'day' })
+                            } else setSelectedDate(cell.date)
+                          }}
                           tabIndex={sel ? 0 : -1}
                           aria-label={`${format(cell.date, 'EEEE, MMMM d, yyyy')}, ${cell.events.length} event${cell.events.length === 1 ? '' : 's'}`}
                           aria-current={tod ? 'date' : undefined}
@@ -722,7 +720,6 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                     <DroppableDay
                       key={idx}
                       id={key}
-                      onClick={() => setSelectedDate(d)}
                       className="calendar-day-cell calendar-week-cell p-2"
                       style={{
                         cursor: 'pointer',
@@ -735,6 +732,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                           <button
                             type="button"
                             data-calendar-date={key}
+                            onClick={() => setSelectedDate(d)}
                             tabIndex={sel ? 0 : -1}
                             aria-label={`${format(d, 'EEEE, MMMM d, yyyy')}, ${dayEvents.length} event${dayEvents.length === 1 ? '' : 's'}`}
                             aria-current={tod ? 'date' : undefined}
