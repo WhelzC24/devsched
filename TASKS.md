@@ -1,28 +1,41 @@
-# Titus AI tasks
+# DevSched tasks
 
-## Completed phase: Workflow alignment
+## Current work
 
-- [x] Add project planning documents and reusable planning templates.
-- [x] Add a focused pull-request readiness skill.
-- [x] Add isolated Linux, macOS, and Windows installer integration tests.
-- [x] Add pull-request CI, dependency review, Dependabot, and a PR template.
-- [x] Align Claude routing and workflow documentation.
-- [x] Replace the third-party local review loop with built-in Codex review.
-- [x] Add opt-in, cross-platform installation for selected Codex plugins.
-- [x] Trust all Git worktrees beneath the current user's `~/github` directory.
-- [x] Run local repository, shell, installer, workflow, and skill validation.
-- [x] Confirm Windows installer integration, including plugin installation and
-  recursive GitHub trust generation, passes in CI.
-- [x] Inspect the final diff and stage only workflow-alignment changes.
+Plan: docs/superpowers/plans/2026-10-20-pwa-evaluation-improvements.md.
+Implementation branch: fix/pwa-evaluation-improvements, in the devsched-pwa-evaluation sibling worktree.
 
-## Current phase: Enforced repository governance
+### Implemented with targeted regression checks
 
-- [ ] Configure a default-branch ruleset after CI check names exist remotely.
-- [ ] Require pull requests, successful validation, and conversation resolution.
-- [ ] Require an independent approval when repository ownership permits it.
+- [x] Count distinct instructor students and unfinished handled-course work.
+- [x] Filter Progress institutional events to the current calendar month.
+- [x] Add metric query errors, retry, account-scoped saved values, reconnect, and realtime invalidation.
+- [x] Derive task header/navigation counts from the offline-aware workload.
+- [x] Label unread notifications accurately and exclude closed task deadlines from Next due.
+- [x] Add compact mobile task actions/inline filters and compact admin page details.
+- [x] Move the mobile push invitation into Notifications while retaining Preferences controls.
+- [x] Use native date buttons for day activation, retain existing arrow navigation, and add public/authenticated skip links.
+- [x] Restore the root DevSched product specification and roadmap.
+
+### Validation and remaining work
+
+- [x] Reproduce the metric and offline count regressions before their fixes.
+- [x] Pass the first targeted phase: 57 tests across six relevant suites.
+- [x] Verify the local production build's mobile toolbar and cached offline header count in Playwright MCP.
+- [x] Verify demo assignment publication, submission, grading/feedback, and course-post delivery across two browser contexts without recipient refresh.
+- [x] Finish project task/comment, offline sync/conflict, role, and viewport checks; clean up fixture-owned records.
+- [x] Run the complete local gate on the final changes: 66 files/393 unit tests, six database suites, typecheck, lint, build, design, PWA, and contrast checks.
+- [x] Complete the required Codex review: all three actionable findings fixed; final review reported no actionable new defects.
+- [x] Reconcile earlier calendar-plan status against local and migration evidence; frontend production revision remains unverified.
+- [ ] Verify admin audience-wide announcement delivery in a demo-isolated environment. Shared production recipients must not receive test broadcasts.
+- [ ] Publish and verify the exact production revision after separate authorization.
+
+## Evidence
+
+Record the follow-up results in docs/qa/2026-10-20-pwa-evaluation-followup.md, including environment, roles, actions, expected/actual behavior, limitations, and fixture cleanup.
+
+The earlier evaluation of the starting source passed 373 tests, the production build, and PWA verification. Its lint run reported two calendar accessibility warnings. These are baseline results, not final evidence for subsequent changes.
 
 ## Completion rule
 
-Move current-phase tasks to completed only after their acceptance criteria and
-required validation pass. Keep external GitHub settings pending until verified
-through the live repository.
+Check off an acceptance item only when its required evidence exists. Separate local implementation, local verification, production deployment, and live workflow verification. Report failed or unavailable required checks as blockers.
