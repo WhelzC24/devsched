@@ -113,7 +113,7 @@ export default function UsersTab() {
       enableSorting: false,
       cell: ({ row }) => {
         const user = row.original
-        return <Button color="tertiary" size="sm" iconLeading={KeyRound} isLoading={resettingUserId === user.id} isDisabled={!user.email || resettingUserId !== null} onClick={() => void sendPasswordReset(user)} aria-label={`Send password reset email to ${'${user.full_name || user.email}'}`}>Reset password</Button>
+        return <Button color="tertiary" size="sm" iconLeading={KeyRound} isLoading={resettingUserId === user.id} isDisabled={!user.email || resettingUserId !== null} onClick={() => void sendPasswordReset(user)} aria-label={`Send password reset email to ${[user.full_name, user.email].filter(Boolean).join(' - ') || 'user without an email address'}`}>Reset password</Button>
       },
     },
   ], [resettingUserId])
