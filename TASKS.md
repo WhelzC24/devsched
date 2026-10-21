@@ -2,6 +2,20 @@
 
 ## Current work
 
+### Questionnaire pilot corrections
+
+- Evidence: [Implementation and retained acceptance gaps](docs/qa/2026-10-21-questionnaire-pilot-fixes-followup.md).
+- [x] Correct admin recent-event states, sync wait/count feedback, reset labels, project landmark and offline wording.
+- [x] Preserve existing recovery tests; fix the review-discovered in-memory retention gap when browser storage fails.
+- [x] Correct five unsupported questionnaire statements, retain 45 items per role and render every page; add the three-page role rehearsal guide.
+- [x] Pass the full local gate: 77 files / 443 tests and six database suites. Required uncommitted Codex review passed after the storage correction.
+- [x] Remove all recorded follow-up fixtures and verify zero remaining IDs.
+- [ ] Diagnose/fix the observed rapid personal-task create/edit revision conflict without weakening stale-write checks; repeat isolated 20-run sequences.
+- [ ] Complete device/clipboard/native installation and item-specific update exercises, isolated import/broadcast/account-email checks, and final-build live acceptance.
+- [ ] Obtain detailed controlled Lighthouse audits; six existing summaries and their medians are recorded with limitations.
+- Branch: `fix/questionnaire-pilot-corrections`, sibling `devsched-questionnaire-fixes`. No push, merge or deployment authorized/performed.
+
+
 ### Authentication reliability and usability follow-up
 
 - Plan: [Authentication reliability and usability](docs/superpowers/plans/2026-10-20-auth-experience-reliability.md).
