@@ -10,6 +10,7 @@ interface RouteErrorBoundaryProps {
 
 interface RouteErrorBoundaryState {
   hasError: boolean
+  chunkLoadFailed: boolean
 }
 
 /**
@@ -25,10 +26,24 @@ interface RouteErrorBoundaryState {
  * Callers reset a stuck boundary by keying the element on the current pathname.
  */
 export default class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, RouteErrorBoundaryState> {
-  state: RouteErrorBoundaryState = { hasError: false }
+  state: RouteErrorBoundaryState = { hasError: false, chunkLoadFailed: false }
+  private reloadRequested = false
 
-  static getDerivedStateFromError(): RouteErrorBoundaryState {
-    return { hasError: true }
+  static getDerivedStateFromError(error: Error): RouteErrorBoundaryState {
+    return { hasError: true, chunkLoadFailed: /failed to fetch dynamically imported module|error loading dynamically imported module|importing a module script failed|loading chunk .+ failed/i.test(error.message) }
+  }
+
+  componentDidMount() { window.addEventListener('online', this.handleReconnect) }
+  componentWillUnmount() { window.removeEventListener('online', this.handleReconnect) }
+
+  private reloadPage = () => {
+    if (this.reloadRequested) return
+    this.reloadRequested = true
+    window.location.reload()
+  }
+
+  private handleReconnect = () => {
+    if (this.state.chunkLoadFailed) this.reloadPage()
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
@@ -36,7 +51,11 @@ export default class RouteErrorBoundary extends Component<RouteErrorBoundaryProp
     console.error(`[RouteErrorBoundary] ${this.props.surface} failed to render`, error, info.componentStack)
   }
 
-  private handleRetry = () => this.setState({ hasError: false })
+  private handleRetry = () => {
+    if (this.state.chunkLoadFailed) {
+      if (navigator.onLine) this.reloadPage()
+    } else this.setState({ hasError: false })
+  }
 
   render() {
     if (!this.state.hasError) return this.props.children
@@ -50,14 +69,16 @@ export default class RouteErrorBoundary extends Component<RouteErrorBoundaryProp
       >
         <AlertTriangle size={24} className="d-block mx-auto mb-2" style={{ color: 'var(--color-deep-400)', opacity: 0.6 }} aria-hidden="true" />
         <h2 className="fw-semibold mb-1" style={{ fontSize: 'var(--text-sm)', color: 'var(--color-deep-50)' }}>
-          Something went wrong loading {this.props.surface}
+          {this.state.chunkLoadFailed && !navigator.onLine ? 'This page is unavailable while offline' : `Something went wrong loading ${this.props.surface}`}
         </h2>
         <p className="mx-auto mb-3" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)', maxWidth: '26rem' }}>
-          This page could not be displayed. Nothing you saved has been lost — you can try again, or move on to another part of DevSched.
+          {this.state.chunkLoadFailed
+            ? 'The page could not finish loading. Reconnect to reload it, or reload now if you are already online.'
+            : 'This page could not be displayed. Nothing you saved has been lost - you can try again, or move on to another part of DevSched.'}
         </p>
         <div className="d-flex flex-wrap align-items-center justify-content-center gap-2">
-          <Button color="primary" size="sm" iconLeading={RotateCcw} onClick={this.handleRetry}>
-            Try again
+          <Button color="primary" size="sm" iconLeading={RotateCcw} onClick={this.handleRetry} isDisabled={this.state.chunkLoadFailed && !navigator.onLine}>
+            {this.state.chunkLoadFailed ? 'Reload page' : 'Try again'}
           </Button>
           <Button color="secondary" size="sm" href="/dashboard">
             Back to Dashboard
