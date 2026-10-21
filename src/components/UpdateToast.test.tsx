@@ -175,4 +175,37 @@ describe('UpdateToast', () => {
     expect(state.setNeedRefresh).toHaveBeenCalledWith(false)
     expect(state.updateServiceWorker).toHaveBeenCalledOnce()
   })
+
+  it('reloads an accepted update when another tab activates the worker without a Workbox reload callback', async () => {
+    const reload = vi.fn()
+    const originalWindow = window
+    vi.stubGlobal('window', new Proxy(originalWindow, { get(target, property) {
+      return property === 'location' ? { reload } : Reflect.get(target, property)
+    } }))
+    renderWithWaitingWorker('https://devsched.dcsbisu.com/sw.js?v=external')
+    await waitFor(() => expect(toast).toHaveBeenCalledTimes(1))
+    act(() => toast.mock.calls[0][1].action.onClick())
+    const controllerChange = (navigator.serviceWorker.addEventListener as ReturnType<typeof vi.fn>).mock.calls
+      .find(([event]) => event === 'controllerchange')?.[1] as (() => void)
+    act(() => controllerChange())
+    expect(reload).toHaveBeenCalledOnce()
+    act(() => controllerChange())
+    expect(reload).toHaveBeenCalledOnce()
+  })
+
+  it('still honors Reload when another tab activates the worker before the user accepts the notice', async () => {
+    const reload = vi.fn()
+    const originalWindow = window
+    vi.stubGlobal('window', new Proxy(originalWindow, { get(target, property) {
+      return property === 'location' ? { reload } : Reflect.get(target, property)
+    } }))
+    renderWithWaitingWorker('https://devsched.dcsbisu.com/sw.js?v=already-active')
+    await waitFor(() => expect(toast).toHaveBeenCalledTimes(1))
+    const controllerChange = (navigator.serviceWorker.addEventListener as ReturnType<typeof vi.fn>).mock.calls
+      .find(([event]) => event === 'controllerchange')?.[1] as (() => void)
+    act(() => controllerChange())
+    expect(reload).not.toHaveBeenCalled()
+    act(() => toast.mock.calls[0][1].action.onClick())
+    expect(reload).toHaveBeenCalledOnce()
+  })
 })
