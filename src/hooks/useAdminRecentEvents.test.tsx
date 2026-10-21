@@ -6,6 +6,7 @@ const mock = vi.hoisted(() => ({
   online: true,
   cache: new Map<string, unknown>(),
   query: vi.fn(),
+  storageUnavailable: false,
 }))
 vi.mock('../lib/supabase', () => ({ supabase: {
   from: (table: string) => {
@@ -25,10 +26,12 @@ vi.mock('../lib/supabase', () => ({ supabase: {
 vi.mock('./useOnlineStatus', () => ({ default: () => mock.online }))
 vi.mock('../lib/offline/offlineStore', () => ({ offlineStore: {
   loadResource: async (account: string, key: string) => {
+    if (mock.storageUnavailable) throw new Error('Storage unavailable')
     const value = mock.cache.get(`${account}:${key}`)
     return value === undefined ? undefined : { value }
   },
   saveResource: async (account: string, key: string, value: unknown) => {
+    if (mock.storageUnavailable) throw new Error('Storage unavailable')
     mock.cache.set(`${account}:${key}`, value)
   },
 } }))
@@ -41,6 +44,7 @@ const events = Array.from({ length: 7 }, (_, i) => ({
 
 beforeEach(() => {
   mock.online = true
+  mock.storageUnavailable = false
   mock.cache.clear()
   mock.query.mockReset().mockResolvedValue({ data: events, error: null })
 })
@@ -115,4 +119,24 @@ it('refreshes the saved list when connectivity returns', async () => {
   rerender()
   await waitFor(() => expect(result.current.status).toBe('fresh'))
   expect(result.current.events).toEqual([])
+})
+
+it('retains live rows across storage failure, failed refresh and offline transition without leaking accounts', async () => {
+  mock.storageUnavailable = true
+  const { result, rerender } = renderHook(({ account }) => useAdminRecentEvents(account), {
+    initialProps: { account: 'admin-a' },
+  })
+  await waitFor(() => expect(result.current.status).toBe('fresh'))
+  expect(result.current.events).toEqual(events)
+  mock.query.mockResolvedValue({ data: null, error: { message: 'Network unavailable' } })
+  await act(async () => { await result.current.refresh() })
+  expect(result.current.status).toBe('saved')
+  expect(result.current.events).toEqual(events)
+  mock.online = false
+  rerender({ account: 'admin-a' })
+  await waitFor(() => expect(result.current.status).toBe('saved'))
+  expect(result.current.events).toEqual(events)
+  rerender({ account: 'admin-b' })
+  expect(result.current.events).toBeUndefined()
+  await waitFor(() => expect(result.current.status).toBe('unavailable'))
 })

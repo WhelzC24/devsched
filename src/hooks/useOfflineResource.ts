@@ -54,6 +54,7 @@ export function useOfflineResource<T>({
   const offlineFallbackRef = useRef(offlineFallback)
   const storeRef = useRef(store)
   const requestVersion = useRef(0)
+  const lastValue = useRef<{ scope: string; data: T } | null>(null)
   const [state, setState] = useState<OfflineResourceState<T>>({
     scope: null,
     data: undefined,
@@ -72,6 +73,7 @@ export function useOfflineResource<T>({
   const refresh = useCallback(async () => {
     const version = ++requestVersion.current
     if (!accountId || !enabled || !scope) {
+      lastValue.current = null
       setState({ scope, data: undefined, loading: false, error: null })
       return undefined
     }
@@ -80,10 +82,13 @@ export function useOfflineResource<T>({
       ? { ...current, loading: true, error: null }
       : { scope, data: undefined, loading: true, error: null })
 
-    let cached: T | undefined
+    // Keep this session's successful same-account response when storage fails.
+    let cached = lastValue.current?.scope === scope ? lastValue.current.data : undefined
     try {
-      cached = (await storeRef.current.loadResource(accountId, resourceKey))?.value as T | undefined
+      const stored = (await storeRef.current.loadResource(accountId, resourceKey))?.value as T | undefined
+      cached = stored ?? cached
       if (version === requestVersion.current) {
+        if (cached !== undefined) lastValue.current = { scope, data: cached }
         setState({ scope, data: cached, loading: true, error: null })
       }
     } catch {
@@ -122,6 +127,7 @@ export function useOfflineResource<T>({
         // Keep the live response visible if browser storage is unavailable.
       }
       if (version === requestVersion.current) {
+        lastValue.current = { scope, data: persistedFresh }
         setState({ scope, data: persistedFresh, loading: false, error: null })
       }
       return persistedFresh
