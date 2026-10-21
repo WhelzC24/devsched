@@ -314,6 +314,14 @@ export function useOfflineSync({ suppressFeedback = false }: OfflineSyncOptions 
   }, [isOnline, refreshCounts, sync]);
 
   const visibleState = state.accountId === userId ? state : emptyState();
+  useEffect(() => {
+    // A competing tab's lease or transient failure can leave valid work pending.
+    // Retry without requiring focus/manual sync; leases and revision checks
+    // remain enforced by syncPendingMutations. Account changes cancel this timer.
+    if (!userId || !isOnline || visibleState.syncing || !visibleState.pending || visibleState.needsAttention) return;
+    const timer = window.setTimeout(() => void sync(), 5000);
+    return () => window.clearTimeout(timer);
+  }, [isOnline, sync, userId, visibleState.needsAttention, visibleState.pending, visibleState.syncing]);
   return {
     ...visibleState,
     sync,

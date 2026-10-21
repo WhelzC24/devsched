@@ -60,7 +60,30 @@ describe('useOfflineSync', () => {
     mock.toastError.mockReset()
   })
 
-  afterEach(() => vi.clearAllMocks())
+  afterEach(() => { vi.useRealTimers(); vi.clearAllMocks() })
+
+  it('retries pending work after a competing tab lease is released without another user action', async () => {
+    vi.useFakeTimers()
+    mock.sync.mockResolvedValueOnce({ completed: 0, pending: 1, needsAttention: 0 })
+      .mockResolvedValue({ completed: 1, pending: 0, needsAttention: 0 })
+    const { result } = renderHook(() => useOfflineSync())
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    expect(result.current.pending).toBe(1)
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
+    expect(result.current.pending).toBe(0)
+    expect(result.current.syncing).toBe(false)
+  })
+
+  it('does not automatically retry a queue blocked by a conflict', async () => {
+    vi.useFakeTimers()
+    mock.sync.mockResolvedValue({ completed: 0, pending: 1, needsAttention: 1 })
+    const { result } = renderHook(() => useOfflineSync())
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    expect(result.current.needsAttention).toBe(1)
+    const attempts = mock.sync.mock.calls.length
+    await act(async () => { await vi.advanceTimersByTimeAsync(20000) })
+    expect(mock.sync).toHaveBeenCalledTimes(attempts)
+  })
 
   it('refreshes and starts sync when a local command is queued while online', async () => {
     renderHook(() => useOfflineSync())
