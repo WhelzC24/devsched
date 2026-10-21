@@ -10,20 +10,15 @@ import CoursesOversightTab from './admin/CoursesOversightTab'
 import ProjectsOversightTab from './admin/ProjectsOversightTab'
 import { supabase } from '../lib/supabase'
 import TabTransition from '../components/TabTransition'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useRef } from 'react'
 import { toast } from 'sonner'
 import { Card } from '@/components/base/card/card'
 import { PageLayout } from '../components/PageLayout'
 import { PageSidebar } from '../components/PageSidebar'
 import { CALENDAR_EVENT_TYPES, parseScheduleCsv } from '../features/academic-calendar/scheduleCsv'
 import useOnlineStatus from '../hooks/useOnlineStatus'
-
-type LiveEvent = {
-  id: string
-  title: string
-  event_date: string
-  created_at: string | null
-}
+import useAuth from '../hooks/useAuth'
+import { useAdminRecentEvents } from '../hooks/useAdminRecentEvents'
 
 export type ImportResult = {
   fileName: string
@@ -37,22 +32,12 @@ export default function AdminDashboard() {
   const tab = searchParams.get('tab') || 'calendar'
   const isOnline = useOnlineStatus()
 
-  const [liveEvents, setLiveEvents] = useState<LiveEvent[]>([])
+  const { user } = useAuth()
+  const { events: liveEvents, status: eventsStatus, error: eventsError, refresh: loadEvents } = useAdminRecentEvents(user?.id)
   const [uploadDrag, setUploadDrag] = useState(false)
   const [importing, setImporting] = useState(false)
   const [importResult, setImportResult] = useState<ImportResult | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
-
-  function loadEvents() {
-    return supabase
-      .from('institutional_events')
-      .select('id, title, event_date, created_at')
-      .order('created_at', { ascending: false })
-      .limit(20)
-      .then(({ data }) => { setLiveEvents((data || []) as LiveEvent[]) })
-  }
-
-  useEffect(() => { void loadEvents() }, [])
 
   function switchTab(tabId: string) { setSearchParams({ tab: tabId }) }
 
@@ -178,7 +163,9 @@ export default function AdminDashboard() {
             </Card>
             <Card>
               <p className="label-eyebrow mb-2">Institutional events</p>
-              <p className="mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-300)' }}>{liveEvents.length} recent event{liveEvents.length === 1 ? '' : 's'}</p>
+              <p className="mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-300)' }}>{liveEvents === undefined
+                ? eventsStatus === 'loading' ? 'Loading recent events...' : 'Recent events unavailable'
+                : `${liveEvents.length} recent event${liveEvents.length === 1 ? '' : 's'}${eventsStatus === 'saved' ? ' (saved)' : ''}`}</p>
             </Card>
           </div>
         </PageSidebar>
@@ -196,7 +183,7 @@ export default function AdminDashboard() {
         </div>
         <TabTransition tabKey={tab}>
           {tab === 'calendar' && <CalendarTab />}
-          {tab === 'schedule' && <ScheduleTab uploadDrag={uploadDrag} setUploadDrag={setUploadDrag} fileInputRef={fileInputRef} onFileSelected={handleFileSelected} onFileDropped={importScheduleFile} onDownloadTemplate={handleDownloadTemplate} importing={importing} importResult={importResult} recentEvents={liveEvents} isOnline={isOnline} />}
+          {tab === 'schedule' && <ScheduleTab uploadDrag={uploadDrag} setUploadDrag={setUploadDrag} fileInputRef={fileInputRef} onFileSelected={handleFileSelected} onFileDropped={importScheduleFile} onDownloadTemplate={handleDownloadTemplate} importing={importing} importResult={importResult} recentEvents={liveEvents} isOnline={isOnline} eventsStatus={eventsStatus} eventsError={eventsError} onRefreshEvents={loadEvents} />}
           {tab === 'announcements' && <AnnouncementsTab />}
           {tab === 'courses' && <CoursesOversightTab />}
           {tab === 'projects' && <ProjectsOversightTab />}
