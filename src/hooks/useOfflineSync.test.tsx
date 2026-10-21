@@ -259,7 +259,7 @@ describe('useOfflineSync', () => {
     await waitFor(() => expect(mock.toastSuccess).toHaveBeenCalledWith('2 saved changes synced'))
   })
 
-  it('treats unavailable offline storage as an empty queue', async () => {
+  it('does not crash when storage is unavailable before a queue has loaded', async () => {
     mock.listMutations.mockRejectedValue(new DOMException('Storage is unavailable', 'QuotaExceededError'))
     const hook = renderHook(() => useOfflineSync())
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)) })
@@ -269,6 +269,25 @@ describe('useOfflineSync', () => {
     await act(async () => { await result.current.sync() })
     await waitFor(() => expect(result.current.pending).toBe(0))
     expect(result.current.needsAttention).toBe(0)
+  })
+
+  it('retains pending queue counts after a failed synchronization', async () => {
+    mock.listMutations.mockResolvedValue([{ id: 'saved-task', state: 'pending' }])
+    mock.sync.mockRejectedValue(new Error('Temporary connection failure'))
+    const { result } = renderHook(() => useOfflineSync())
+    await waitFor(() => expect(result.current.syncing).toBe(false))
+    await act(async () => { await result.current.sync() })
+    expect(result.current.pending).toBe(1)
+  })
+
+  it('does not erase a known saved queue when a later storage read fails', async () => {
+    mock.isOnline = false
+    mock.listMutations.mockResolvedValue([{ id: 'saved-task', state: 'pending' }])
+    const { result } = renderHook(() => useOfflineSync())
+    await waitFor(() => expect(result.current.pending).toBe(1))
+    mock.listMutations.mockRejectedValue(new Error('Temporary storage failure'))
+    await act(async () => { await result.current.refreshCounts() })
+    expect(result.current.pending).toBe(1)
   })
 
   it('defers sync feedback until a guided tour finishes', async () => {
