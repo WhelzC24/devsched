@@ -68,6 +68,7 @@ export default function CourseWorkspace() {
   const { user } = useAuth()
   const isOnline = useOnlineStatus()
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [course, setCourse] = useState<CourseSection | null>(null)
   const [posts, setPosts] = useState<CoursePost[]>([])
   const [materials, setMaterials] = useState<CourseMaterial[]>([])
@@ -112,6 +113,11 @@ export default function CourseWorkspace() {
   }, [])
 
   const loadWorkspace = useCallback(async (isBackground = false) => {
+    if (!isOnline) {
+      setLoadError('Course workspace is unavailable while offline. Reconnect to load it.')
+      setLoading(false)
+      return
+    }
     if (!courseId) {
       clearWorkspace()
       setLoading(false)
@@ -121,15 +127,20 @@ export default function CourseWorkspace() {
       setLoading(true)
       clearWorkspace()
     }
+    setLoadError(null)
 
     try {
       const { data: courseData, error: courseError } = await supabase
         .from('course_sections')
         .select('id, name, code, year_level, section, instructor_id')
         .eq('id', courseId)
-        .single()
+        .maybeSingle()
 
       if (courseError) throw courseError
+      if (!courseData) {
+        clearWorkspace()
+        return
+      }
 
       const normalizedCourse: CourseSection = { ...(courseData as unknown as CourseSection), class_code: null, profiles: null }
       if (user?.role === 'admin' || (user?.role === 'instructor' && normalizedCourse.instructor_id === user.id)) {
@@ -283,6 +294,7 @@ export default function CourseWorkspace() {
       setSubmissions(submissionRows.map(submission => ({ ...submission, profiles: profilesById.get(submission.student_id) ?? null })))
       setProjects(projectRows)
     } catch (error) {
+      setLoadError('Course workspace is unavailable. Check your connection and try again.')
       if (!isBackground) {
         clearWorkspace()
         toast.error('Course workspace failed to load', {
@@ -292,7 +304,7 @@ export default function CourseWorkspace() {
     } finally {
       if (!isBackground) setLoading(false)
     }
-  }, [clearWorkspace, courseId, user])
+  }, [clearWorkspace, courseId, isOnline, user])
 
   useEffect(() => {
     void Promise.resolve().then(() => loadWorkspace())
@@ -556,7 +568,8 @@ export default function CourseWorkspace() {
   if (!course) {
     return (
       <div className="rounded-4 border border-dashed text-center p-4" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
-        <p className="fw-medium mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-100)' }}>Course not found</p>
+        <p role={loadError ? 'alert' : undefined} className="fw-medium mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-100)' }}>{loadError ?? 'Course not found'}</p>
+        {loadError && isOnline && <Button className="mt-3" onClick={() => void loadWorkspace()}>Try again</Button>}
         <Link to="/courses" className="mt-3 d-inline-flex fw-semibold text-primary" style={{ fontSize: '12px' }}>Back to courses</Link>
       </div>
     )
