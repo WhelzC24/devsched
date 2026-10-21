@@ -3,6 +3,7 @@ import { Card } from '@/components/base/card/card'
 import { Button } from '@/components/base/buttons/button'
 import { Pill } from '@/components/base/badges/pill'
 import type { ImportResult } from '../AdminDashboard'
+import type { RecentInstitutionalEvent, RecentEventsStatus } from '../../hooks/useAdminRecentEvents'
 
 interface ScheduleTabProps {
   uploadDrag: boolean
@@ -14,12 +15,10 @@ interface ScheduleTabProps {
   importing: boolean
   isOnline: boolean
   importResult: ImportResult | null
-  recentEvents: Array<{
-    id: string
-    title: string
-    event_date: string
-    created_at: string | null
-  }>
+  recentEvents: RecentInstitutionalEvent[] | undefined
+  eventsStatus: RecentEventsStatus
+  eventsError: Error | null
+  onRefreshEvents: () => unknown
 }
 
 function formatDateTime(value: string) {
@@ -45,6 +44,9 @@ export default function ScheduleTab({
   isOnline,
   importResult,
   recentEvents,
+  eventsStatus,
+  eventsError,
+  onRefreshEvents,
 }: ScheduleTabProps) {
   const canImport = isOnline && !importing
 
@@ -135,7 +137,12 @@ export default function ScheduleTab({
         <div className="col-12">
         <Card>
           <h3 className="small fw-bold mb-4" style={{ color: 'var(--color-deep-50)' }}>Recently Added Events</h3>
-          {recentEvents.length === 0 ? (
+          {eventsStatus === 'loading' && <p role="status">Loading recent events...</p>}
+          {eventsStatus === 'unavailable' && <p role="status">Recent events are unavailable. {isOnline ? 'Try loading the list again.' : 'Reconnect to load the list.'}</p>}
+          {eventsStatus === 'saved' && <p role="status" className="small text-secondary">Showing saved recent events. {isOnline ? 'The latest list is being refreshed or is temporarily unavailable.' : 'Reconnect for the latest list.'}</p>}
+          {(eventsError || eventsStatus === 'unavailable' || eventsStatus === 'saved') && isOnline && <Button color="tertiary" size="sm" onClick={() => { void onRefreshEvents() }}>Refresh recent events</Button>}
+          {recentEvents?.length === 0 && eventsStatus === 'saved' && <p>No events in the saved list.</p>}
+          {recentEvents?.length === 0 && eventsStatus === 'fresh' ? (
             <div className="border border-dashed rounded-3 p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
               <CalendarDays size={24} className="d-block mx-auto mb-2" style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
               <p className="mb-3" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-400)' }}>No institutional events yet. Upload a CSV to publish them to every calendar.</p>
@@ -145,7 +152,7 @@ export default function ScheduleTab({
             </div>
           ) : (
             <div className="d-flex flex-column gap-2">
-              {recentEvents.map((ev) => (
+              {recentEvents?.map((ev) => (
                 <div
                   key={ev.id}
                   className="d-flex align-items-center gap-3 px-3 py-3 rounded-2"
