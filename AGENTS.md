@@ -73,6 +73,13 @@ Read only the documents needed for the task:
   rendered output.
 - Always include Lighthouse MCP in website verification, and report its target,
   device mode, findings, and any unavailable checks alongside functional tests.
+- Use mobile-mcp for mobile PWA device checks alongside Playwright desktop and
+  responsive checks. Verify tool/device connectivity first and report unavailable
+  coverage explicitly.
+- Use local Supabase in Docker for isolated auth, database, and realtime tests,
+  including signup confirmation and password reset through its captured inbox.
+  Verify the local stack and target before testing; keep production verification
+  separately scoped and do not email real users for test workflows.
 - Run `./scripts/validate.sh` after changing configuration, skills, install
   scripts, or repository layout.
 - Run `./scripts/test-install.sh` directly when diagnosing Linux or macOS
