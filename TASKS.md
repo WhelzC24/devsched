@@ -4,17 +4,17 @@
 
 ### Questionnaire pilot corrections
 
-- Evidence: [Implementation and retained acceptance gaps](docs/qa/2026-10-21-questionnaire-pilot-fixes-followup.md).
-- [x] Correct admin recent-event states, sync wait/count feedback, reset labels, project landmark and offline wording.
-- [x] Preserve existing recovery tests; fix the review-discovered in-memory retention gap when browser storage fails.
-- [x] Correct five unsupported questionnaire statements, retain 45 items per role and render every page; add the three-page role rehearsal guide.
-- [x] Pass the full local gate: 77 files / 443 tests and six database suites. Required uncommitted Codex review passed after the storage correction.
-- [x] Remove all recorded follow-up fixtures and verify zero remaining IDs.
-- [ ] Diagnose/fix the observed rapid personal-task create/edit revision conflict without weakening stale-write checks; repeat isolated 20-run sequences.
-- [ ] Complete device/clipboard/native installation and item-specific update exercises, isolated import/broadcast/account-email checks, and final-build live acceptance.
-- [ ] Obtain detailed controlled Lighthouse audits; six existing summaries and their medians are recorded with limitations.
-- Branch: `fix/questionnaire-pilot-corrections`, sibling `devsched-questionnaire-fixes`. No push, merge or deployment authorized/performed.
-
+- Evidence: [Current fixes and acceptance](docs/qa/2026-10-21-questionnaire-remaining-fixes.md) and [135-item matrix](docs/qa/2026-10-22-questionnaire-after-fixes.csv).
+- [x] Correct admin event/offline states, sync wait/count feedback, reset labels, project landmark and offline wording; retain live rows when storage fails.
+- [x] Add recipient-independent recovery route/template, accepted worker update handoff, reconnect page-code recovery, pending-sync retry and account-bound device push subscriptions.
+- [x] Continuously verify rapid create/edit acknowledgement, retry after lock release and genuine competing revision conflict without weakening leases or revision checks.
+- [x] Verify separate-browser recipient recovery, isolated broadcast audiences/read state, Gmail Inbox/app recovery delivery, native clipboard, Excel CSV import and other-instructor private-record denial.
+- [x] Verify desktop standalone role reads/update/removal and Android browser-backed standalone install/student task/update/home-entry removal; Android OS push display/tap/opt-out/sign-out pruning passed.
+- [x] Preserve all 135 questionnaire statements and DOCX hashes: 80 PASS, 31 PARTIAL, 24 HUMAN; no invented Likert responses.
+- [x] Record original implementation gate (82 files/466 tests), clean Codex reviews and throttled public /auth Lighthouse desktop/mobile: performance59/81, accessibility100/100, best practices100/100, SEO82/82.
+- [ ] Complete repeated 20-run/sustained performance, installed offline/full role mutations, separate WebAPK uninstall, physical-device and human respondent acceptance.
+- [ ] Apply the hosted recovery email template with the frontend rollout; production SMTP/push/expiry/redirect acceptance remains separate from local evidence.
+- Publication: user authorized a PR and merge on 2026-10-22 for questionnaire fixes plus Serena/Eisenhower documentation; publication branch `fix/questionnaire-acceptance` excludes older Titus/calendar work. Existing master merge triggers the FTP deployment workflow. Final PR-base gate, review and CI results are recorded in the PR.
 
 ### Authentication reliability and usability follow-up
 
