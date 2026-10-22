@@ -11,6 +11,7 @@ const mock = vi.hoisted(() => ({
   },
 }))
 vi.mock('../hooks/useOfflineSync', () => ({ useOfflineSync: () => mock.state }))
+vi.mock('../lib/supabase', () => ({ supabase: {} }))
 import OfflineSyncPanel from './OfflineSyncPanel'
 
 beforeEach(() => {
