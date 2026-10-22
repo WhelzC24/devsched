@@ -2,6 +2,15 @@
 
 ## Current work
 
+### Email notifications proposal
+
+- Proposal: [Opt-in email delivery](docs/superpowers/plans/2026-10-22-email-notification-proposal.md).
+- [x] Inspect the existing notification source, audiences, push handler and preferences.
+- [x] Confirm email is opt-in and disabled by default.
+- [x] Propose independent email delivery, duplicate protection, preferences, validation and rollback.
+- [ ] Review the proposed design and select the provider/sender before implementation.
+- Planning only: no product code, database, provider setup or outbound mail changes.
+
 ### Questionnaire pilot corrections
 
 - Evidence: [Current fixes and acceptance](docs/qa/2026-10-21-questionnaire-remaining-fixes.md) and [135-item matrix](docs/qa/2026-10-22-questionnaire-after-fixes.csv).
