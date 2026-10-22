@@ -120,6 +120,18 @@ function useAuthState() {
           await clearLegacyAuthenticatedResponseCache()
           const previousAccountId = cachedAccountId.current
           if (previousAccountId && previousAccountId !== nextAccountId) {
+            // Push subscriptions outlive browser sessions. Revoke this device's
+            // endpoint before exposing another account; other devices keep their preferences.
+            if ('serviceWorker' in navigator) {
+              await navigator.serviceWorker.getRegistration()
+                .then(async registration => {
+                  const subscription = await registration?.pushManager?.getSubscription()
+                  await subscription?.unsubscribe()
+                  const notifications = await registration?.getNotifications?.()
+                  notifications?.forEach(notification => notification.close())
+                })
+                .catch(() => undefined) // A browser cleanup failure must not prevent sign-out.
+            }
             clearWelcomeCompletionForSession(previousAccountId)
             clearCachedProfile(previousAccountId)
             await offlineStore.purgeAccount(previousAccountId).catch(() => undefined)
