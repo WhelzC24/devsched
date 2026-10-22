@@ -17,6 +17,7 @@ function applyDarkMode(isDark: boolean) {
 export default function Preferences() {
   const [settings, setSettings] = useState<Setting[]>(() => loadSettings(defaults))
   const [saved, setSaved] = useState(false)
+  const [pushError, setPushError] = useState('')
   const { permission, isSubscribed, settings: pushSettings, loading: pushLoading, isSupported: pushSupported, subscribe, unsubscribe, updatePrefs } = usePushNotifications()
 
   useEffect(() => {
@@ -90,9 +91,13 @@ export default function Preferences() {
                 aria-label="Push notifications"
                 checked={isSubscribed}
                 disabled={pushLoading || permission === 'denied' || !pushSupported}
-                onChange={(e) => void (e.target.checked ? subscribe() : unsubscribe())}
+                onChange={(e) => {
+                  setPushError('')
+                  void (e.target.checked ? subscribe() : unsubscribe()).catch(() => setPushError('Push notifications could not be saved. Check your connection and try again.'))
+                }}
               />
             </div>
+            {pushError && <p role="alert" className="small px-4 py-2 mb-0">{pushError}</p>}
             {isSubscribed && pushSettings && (
               <div className="row gy-3 gx-4 px-4 py-3">
                 {(Object.keys(NOTIFICATION_TYPE_META) as NotificationType[]).map((type) => (

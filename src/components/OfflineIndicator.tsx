@@ -22,7 +22,7 @@ export default function OfflineIndicator({ suppressed = false }: { suppressed?: 
     if (isOnline) {
       toast.success('Back online', { duration: 2500 })
     } else {
-      toast.error('You are offline', { description: 'Personal task edits are saved locally and will sync when you reconnect.', duration: 4000 })
+      toast.error('You are offline', { description: 'Supported changes are saved on this device and sync when you reconnect. Other actions require a connection.', duration: 4000 })
     }
   }, [isOnline, suppressed])
 
@@ -35,7 +35,7 @@ export default function OfflineIndicator({ suppressed = false }: { suppressed?: 
       style={{ fontSize: '0.7rem' }}
     >
       <WifiOff size={14} />
-      Offline - personal task edits save locally
+      Offline - supported changes save on this device
     </div>
   )
 }

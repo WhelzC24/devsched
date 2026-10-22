@@ -1,4 +1,5 @@
 import { Copy, RefreshCw, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useOfflineSync } from '../hooks/useOfflineSync'
 import { isStalePersonalTaskMutation } from '../features/tasks/offlineTaskCommands'
 import { isStaleProjectMutation } from '../features/projects/offlineProjectCommands'
@@ -9,6 +10,7 @@ export default function OfflineSyncPanel({ suppressed = false }: { suppressed?: 
     needsAttention,
     needsAttentionMutations,
     syncing,
+    syncStartedAt,
     sync,
     discardMutation,
     refreshMutation,
@@ -16,6 +18,13 @@ export default function OfflineSyncPanel({ suppressed = false }: { suppressed?: 
     keepMutationAsDraft,
     isOnline,
   } = useOfflineSync({ suppressFeedback: suppressed })
+  const [waitedForStart, setWaitedForStart] = useState<number | null>(null)
+  useEffect(() => {
+    if (!syncing || syncStartedAt === null) return
+    const timer = window.setTimeout(() => setWaitedForStart(syncStartedAt), Math.max(0, 10000 - (Date.now() - syncStartedAt)))
+    return () => window.clearTimeout(timer)
+  }, [syncing, syncStartedAt])
+  const longWait = syncing && syncStartedAt !== null && waitedForStart === syncStartedAt
   if (suppressed || (!pending && !needsAttention)) return null
 
   return (
@@ -26,7 +35,9 @@ export default function OfflineSyncPanel({ suppressed = false }: { suppressed?: 
           ? isOnline
             ? 'Resolve a saved change by retrying it when safe, reloading the latest record, keeping a personal-task copy as a draft, or discarding it.'
             : 'Reconnect to retry or reload the latest task. You can still keep a local draft or discard the saved change.'
-          : isOnline ? 'Your saved changes are syncing.' : 'Changes will sync when you reconnect.'}
+          : !isOnline ? 'Changes will sync when you reconnect.'
+            : longWait ? 'Still waiting for the server. Your change is saved on this device.'
+              : syncing ? 'Your saved changes are syncing.' : 'Your changes are saved on this device and waiting to sync.'}
       </p>
       {isOnline && pending > 0 && !needsAttention && <button type="button" className="btn btn-sm btn-outline-primary" disabled={syncing} onClick={() => void sync()}>
         <RefreshCw size={14} className="me-1" />{syncing ? 'Syncing...' : 'Sync now'}

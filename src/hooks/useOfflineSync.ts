@@ -22,6 +22,7 @@ import {
 
 export type OfflineSyncState = SyncResult & {
   syncing: boolean;
+  syncStartedAt: number | null;
   needsAttentionMutations: PendingMutation[];
 };
 
@@ -43,6 +44,7 @@ function emptyState(): OfflineSyncState {
     needsAttention: 0,
     needsAttentionMutations: [],
     syncing: false,
+    syncStartedAt: null,
   };
 }
 
@@ -51,10 +53,12 @@ export function useOfflineSync({ suppressFeedback = false }: OfflineSyncOptions 
   const userId = user?.id;
   const isOnline = useOnlineStatus();
   const activeAccountId = useRef(userId);
+  const knownCounts = useRef<({ accountId: string } & SyncResult) | null>(null);
   const suppressFeedbackRef = useRef(suppressFeedback);
   const deferredFeedback = useRef<DeferredSyncFeedback | null>(null);
   useLayoutEffect(() => {
     activeAccountId.current = userId;
+    if (knownCounts.current?.accountId !== userId) knownCounts.current = null;
     suppressFeedbackRef.current = suppressFeedback;
   }, [suppressFeedback, userId]);
   const inFlight = useRef<{
@@ -95,17 +99,22 @@ export function useOfflineSync({ suppressFeedback = false }: OfflineSyncOptions 
       const needsAttentionMutations = mutations.filter(
         (mutation) => mutation.state === "needs-attention",
       );
+      const counts = {
+        completed: 0,
+        pending: mutations.filter(mutation => mutation.state === "pending" || mutation.state === "syncing").length,
+        needsAttention: needsAttentionMutations.length,
+      };
+      if (activeAccountId.current === accountId) knownCounts.current = { accountId, ...counts };
       updateStateForAccount(accountId, (current) => ({
         ...current,
-        pending: mutations.filter(
-          (mutation) =>
-            mutation.state === "pending" || mutation.state === "syncing",
-        ).length,
-        needsAttention: needsAttentionMutations.length,
+        pending: counts.pending,
+        needsAttention: counts.needsAttention,
         needsAttentionMutations,
       }));
+      return counts;
     } catch {
-      updateStateForAccount(accountId, () => emptyState());
+      // An unreadable queue is not evidence that previously saved work vanished.
+      return undefined;
     }
   }, [updateStateForAccount, userId]);
 
@@ -123,6 +132,7 @@ export function useOfflineSync({ suppressFeedback = false }: OfflineSyncOptions 
       updateStateForAccount(accountId, (current) => ({
         ...current,
         syncing: true,
+        syncStartedAt: Date.now(),
       }));
       const operation = syncPendingMutations(accountId, {
         isAccountActive: () => isActiveAccount(accountId),
@@ -138,8 +148,10 @@ export function useOfflineSync({ suppressFeedback = false }: OfflineSyncOptions 
           ...result,
           needsAttentionMutations,
           syncing: false,
+          syncStartedAt: null,
         }));
         if (isActiveAccount(accountId)) {
+          knownCounts.current = { accountId, ...result };
           if (result.completed) {
             if (suppressFeedbackRef.current) {
               const priorFeedback = deferredFeedback.current;
@@ -160,8 +172,11 @@ export function useOfflineSync({ suppressFeedback = false }: OfflineSyncOptions 
         }
         return result;
       } catch {
-        updateStateForAccount(accountId, () => emptyState());
-        return { completed: 0, pending: 0, needsAttention: 0 };
+        const counts = await refreshCounts();
+        const prior = knownCounts.current;
+        return counts ?? (prior?.accountId === accountId
+          ? { completed: 0, pending: prior.pending, needsAttention: prior.needsAttention }
+          : { completed: 0, pending: 0, needsAttention: 0 });
       } finally {
         const ownsActiveSync = inFlight.current?.operation === operation;
         const followUpRequested =
@@ -170,13 +185,14 @@ export function useOfflineSync({ suppressFeedback = false }: OfflineSyncOptions 
         updateStateForAccount(accountId, (current) => ({
           ...current,
           syncing: false,
+          syncStartedAt: null,
         }));
         if (followUpRequested && isActiveAccount(accountId) && isOnline) {
           queueMicrotask(() => void sync());
         }
       }
     },
-    [isActiveAccount, isOnline, updateStateForAccount, userId],
+    [isActiveAccount, isOnline, refreshCounts, updateStateForAccount, userId],
   );
 
   useEffect(() => {
@@ -298,6 +314,14 @@ export function useOfflineSync({ suppressFeedback = false }: OfflineSyncOptions 
   }, [isOnline, refreshCounts, sync]);
 
   const visibleState = state.accountId === userId ? state : emptyState();
+  useEffect(() => {
+    // A competing tab's lease or transient failure can leave valid work pending.
+    // Retry without requiring focus/manual sync; leases and revision checks
+    // remain enforced by syncPendingMutations. Account changes cancel this timer.
+    if (!userId || !isOnline || visibleState.syncing || !visibleState.pending || visibleState.needsAttention) return;
+    const timer = window.setTimeout(() => void sync(), 5000);
+    return () => window.clearTimeout(timer);
+  }, [isOnline, sync, userId, visibleState.needsAttention, visibleState.pending, visibleState.syncing]);
   return {
     ...visibleState,
     sync,

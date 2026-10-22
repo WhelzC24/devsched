@@ -13,12 +13,14 @@ export default function UpdateToast({ suppressed = false }: { suppressed?: boole
   const offlineToastShown = useRef(false)
   const reloadInProgress = useRef(false)
   const updateRequested = useRef(false)
+  const newControllerReady = useRef(false)
   const updateToastId = useRef<string | number | undefined>(undefined)
   const suppressedUpdateToastId = useRef<string | number | undefined>(undefined)
   const [waitingWorkerKey, setWaitingWorkerKey] = useState<string | null>(null)
   const identifyWaitingWorker = useCallback((workerUrl: string | null | undefined) => {
     if (!workerUrl) return
     void waitingWorkerIdentity(workerUrl).then(workerKey => {
+      newControllerReady.current = false
       setWaitingWorkerKey(current => current === workerKey ? current : workerKey)
     })
   }, [])
@@ -57,13 +59,18 @@ export default function UpdateToast({ suppressed = false }: { suppressed?: boole
   useEffect(() => {
     if (!waitingWorkerKey || !navigator.serviceWorker) return
     const onControllerChange = () => {
+      newControllerReady.current = true
       clearUpdateNotice(waitingWorkerKey)
       setNeedRefresh(false)
       setWaitingWorkerKey(null)
+      // Workbox can classify a worker activated by another tab as external,
+      // omitting its update-only reload callback. An accepted update must
+      // still reload once the new worker actually controls this page.
+      if (updateRequested.current) reloadPage()
     }
     navigator.serviceWorker.addEventListener('controllerchange', onControllerChange)
     return () => navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange)
-  }, [setNeedRefresh, waitingWorkerKey])
+  }, [reloadPage, setNeedRefresh, waitingWorkerKey])
 
   useEffect(() => {
     if (!suppressed || updateToastId.current == null) return
@@ -87,7 +94,12 @@ export default function UpdateToast({ suppressed = false }: { suppressed?: boole
         label: 'Reload',
         onClick: () => {
           updateRequested.current = true
+          clearUpdateNotice(waitingWorkerKey)
           setNeedRefresh(false)
+          if (newControllerReady.current) {
+            reloadPage()
+            return
+          }
           void updateServiceWorker().catch(() => {
             updateRequested.current = false
             clearUpdateNotice(waitingWorkerKey)
@@ -106,7 +118,7 @@ export default function UpdateToast({ suppressed = false }: { suppressed?: boole
       },
     })
     updateToastId.current = toastId
-  }, [needRefresh, setNeedRefresh, suppressed, updateServiceWorker, waitingWorkerKey])
+  }, [needRefresh, reloadPage, setNeedRefresh, suppressed, updateServiceWorker, waitingWorkerKey])
 
   return null
 }

@@ -840,7 +840,7 @@ export default function ProjectWorkspace() {
       )}
 
       <div className="row g-5">
-        <main className="col-12 col-xl-8 d-flex flex-column gap-5">
+        <div className="col-12 col-xl-8 d-flex flex-column gap-5">
           <Card>
             <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
               <div>
@@ -948,7 +948,7 @@ export default function ProjectWorkspace() {
 
           <ProjectAnnouncements projectId={project.id} announcements={announcements} canPublish={capabilities.canAnnounce && !isArchived} onRefresh={() => loadWorkspace(true)} />
           <ProjectComments comments={comments} currentUserId={user?.id} canComment={capabilities.canComment && !isArchived} onCreate={addComment} onUpdate={updateComment} onDelete={deleteComment} onMutationError={() => loadWorkspace(true)} />
-        </main>
+        </div>
 
         <aside className="col-12 col-xl-4 d-flex flex-column gap-5">
           <Card>

@@ -10,6 +10,7 @@ import { Select, SelectItem } from '@/components/base/select/select'
 import { Modal as SharedModal } from '@/components/base/modal/modal'
 import { ListSkeleton } from '@/components/Skeleton'
 import { announcementsService } from '../../lib/services'
+import useOnlineStatus from '../../hooks/useOnlineStatus'
 
 /* ─── Types ─────────────────────────────────── */
 type AnnouncementType = 'emergency' | 'schedule_change' | 'announcement' | 'holiday'
@@ -85,6 +86,8 @@ function Modal({ open, onClose, title, children }: { open: boolean; onClose: () 
 }
 
 export default function AnnouncementsTab() {
+  const isOnline = useOnlineStatus()
+  const [historyError, setHistoryError] = useState(false)
   const [announcements, setAnnouncements] = useState<Announcement[]>([])
   const [loading, setLoading] = useState(true)
   const [showNewModal, setShowNewModal] = useState(false)
@@ -100,12 +103,16 @@ export default function AnnouncementsTab() {
     let cancelled = false
     queueMicrotask(() => {
       setLoading(true)
+      if (!isOnline) {
+        if (!cancelled) { setHistoryError(true); setLoading(false) }
+        return
+      }
       announcementsService.getBroadcastHistory()
         .then((records) => {
-          if (!cancelled) setAnnouncements(records.map(mapAnnouncementRecord))
+          if (!cancelled) { setAnnouncements(records.map(mapAnnouncementRecord)); setHistoryError(false) }
         })
         .catch(() => {
-          // Silently degrade — the UI shows empty state
+          if (!cancelled) setHistoryError(true)
         })
         .finally(() => {
           if (!cancelled) setLoading(false)
@@ -113,7 +120,7 @@ export default function AnnouncementsTab() {
     })
 
     return () => { cancelled = true }
-  }, [])
+  }, [isOnline])
 
   function handleSend() {
     if (!title.trim() || !message.trim()) return toast.error('Please fill in all required fields')
@@ -139,8 +146,11 @@ export default function AnnouncementsTab() {
       setAudience('all')
 
       // Refresh the broadcast history list
-      const records = await announcementsService.getBroadcastHistory()
-      setAnnouncements(records.map(mapAnnouncementRecord))
+      try {
+        const records = await announcementsService.getBroadcastHistory()
+        setAnnouncements(records.map(mapAnnouncementRecord))
+        setHistoryError(false)
+      } catch { setHistoryError(true) }
     } catch (err: unknown) {
       toast.error('Failed to send announcement', { description: err instanceof Error ? err.message : 'Unknown error' })
     } finally {
@@ -183,9 +193,10 @@ export default function AnnouncementsTab() {
           Broadcast History
         </h3>
 
+        {historyError && <p role="alert" className="small">Broadcast history is unavailable. {isOnline ? 'Check your connection and reopen this page to try again.' : 'Reconnect to load the latest announcements.'}</p>}
         {loading ? (
           <ListSkeleton items={3} />
-        ) : announcements.length === 0 ? (
+        ) : announcements.length === 0 && !historyError ? (
           <div className="border border-dashed rounded-3 p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
             <Bell size={24} className="d-block mx-auto mb-2" style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
             <p className="mb-3" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-400)' }}>No broadcasts sent yet. Announcements you send appear here with their audience.</p>

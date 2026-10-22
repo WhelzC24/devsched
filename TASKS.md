@@ -2,6 +2,20 @@
 
 ## Current work
 
+### Questionnaire pilot corrections
+
+- Evidence: [Current fixes and acceptance](docs/qa/2026-10-21-questionnaire-remaining-fixes.md) and [135-item matrix](docs/qa/2026-10-22-questionnaire-after-fixes.csv).
+- [x] Correct admin event/offline states, sync wait/count feedback, reset labels, project landmark and offline wording; retain live rows when storage fails.
+- [x] Add recipient-independent recovery route/template, accepted worker update handoff, reconnect page-code recovery, pending-sync retry and account-bound device push subscriptions.
+- [x] Continuously verify rapid create/edit acknowledgement, retry after lock release and genuine competing revision conflict without weakening leases or revision checks.
+- [x] Verify separate-browser recipient recovery, isolated broadcast audiences/read state, Gmail Inbox/app recovery delivery, native clipboard, Excel CSV import and other-instructor private-record denial.
+- [x] Verify desktop standalone role reads/update/removal and Android browser-backed standalone install/student task/update/home-entry removal; Android OS push display/tap/opt-out/sign-out pruning passed.
+- [x] Preserve all 135 questionnaire statements and DOCX hashes: 80 PASS, 31 PARTIAL, 24 HUMAN; no invented Likert responses.
+- [x] Record original implementation gate (82 files/466 tests), clean Codex reviews and throttled public /auth Lighthouse desktop/mobile: performance59/81, accessibility100/100, best practices100/100, SEO82/82.
+- [ ] Complete repeated 20-run/sustained performance, installed offline/full role mutations, separate WebAPK uninstall, physical-device and human respondent acceptance.
+- [ ] Apply the hosted recovery email template with the frontend rollout; production SMTP/push/expiry/redirect acceptance remains separate from local evidence.
+- Publication: user authorized a PR and merge on 2026-10-22 for questionnaire fixes plus Serena/Eisenhower documentation; publication branch `fix/questionnaire-acceptance` excludes older Titus/calendar work. Existing master merge triggers the FTP deployment workflow. Final PR-base gate, review and CI results are recorded in the PR.
+
 ### Authentication reliability and usability follow-up
 
 - Plan: [Authentication reliability and usability](docs/superpowers/plans/2026-10-20-auth-experience-reliability.md).

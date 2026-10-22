@@ -76,6 +76,13 @@ function renderWorkspace() {
   return render(workspaceTree())
 }
 
+it('retains one main landmark when composed within the application shell target', async () => {
+  render(<><a href="#main-content">Skip to main content</a><main id="main-content" tabIndex={-1}>{workspaceTree()}</main></>)
+  await screen.findByRole('heading', { name: 'Project Board' })
+  expect(screen.getAllByRole('main')).toHaveLength(1)
+  expect(screen.getByRole('link', { name: 'Skip to main content' }).getAttribute('href')).toBe(`#${screen.getByRole('main').id}`)
+})
+
 beforeEach(() => {
   for (const accountId of ['teacher', 'leader', 'member', 'admin']) offlineStore.allowAccountWrites(accountId)
   vi.clearAllMocks()
