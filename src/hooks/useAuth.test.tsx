@@ -321,3 +321,20 @@ it('clears the session-only welcome marker when an account signs out', async () 
   await waitFor(() => expect(result.current.user).toBeNull())
   expect(hasWelcomeCompletionInSession('student-a')).toBe(false)
 })
+
+
+it.each(['SIGNED_OUT', 'SIGNED_IN'])('revokes this device push subscription when leaving the account via %s', async (event) => {
+  const unsubscribe = vi.fn(async () => true)
+  Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: {
+    getRegistration: async () => ({ pushManager: { getSubscription: async () => ({ unsubscribe }) } }),
+  } })
+  try {
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthTestProvider })
+    await waitFor(() => expect(result.current.user?.id).toBe('student-a'))
+    expect(unsubscribe).not.toHaveBeenCalled()
+    act(() => mock.listener?.(event, event === 'SIGNED_IN' ? { user: { id: 'student-b' } } : null))
+    await waitFor(() => expect(unsubscribe).toHaveBeenCalledTimes(1))
+  } finally {
+    Reflect.deleteProperty(navigator, 'serviceWorker')
+  }
+})

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import useAuth from '@/hooks/useAuth'
 import type { NotificationType } from '@/hooks/useNotifications'
@@ -9,6 +9,7 @@ export type PushNotificationSettings = {
 }
 
 type PushNotificationsState = {
+  accountId?: string
   permission: NotificationPermission
   isSubscribed: boolean
   settings: PushNotificationSettings | null
@@ -46,7 +47,10 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
  */
 export default function usePushNotifications() {
   const { user } = useAuth()
+  const activeAccountId = useRef(user?.id)
+  useLayoutEffect(() => { activeAccountId.current = user?.id }, [user?.id])
   const [state, setState] = useState<PushNotificationsState>({
+    accountId: user?.id,
     permission: getPermission(),
     isSubscribed: false,
     settings: null,
@@ -55,11 +59,11 @@ export default function usePushNotifications() {
 
   const refresh = useCallback(async () => {
     if (!user) {
-      setState({ permission: getPermission(), isSubscribed: false, settings: null, loading: false })
+      setState({ accountId: undefined, permission: getPermission(), isSubscribed: false, settings: null, loading: false })
       return
     }
 
-    const { data: settingsRow } = await supabase
+    const { data: settingsRow, error: settingsError } = await supabase
       .from('notification_settings')
       .select('push_enabled, prefs')
       .eq('user_id', user.id)
@@ -72,15 +76,21 @@ export default function usePushNotifications() {
       try {
         const registration = await navigator.serviceWorker.getRegistration()
         const subscription = await registration?.pushManager.getSubscription()
-        hasBrowserSubscription = !!subscription
+        if (subscription) {
+          const { data: owned, error } = await supabase.from('push_subscriptions')
+            .select('id').eq('endpoint', subscription.endpoint).eq('user_id', user.id).maybeSingle()
+          hasBrowserSubscription = !error && !!owned
+        }
       } catch {
         hasBrowserSubscription = false
       }
     }
 
+    if (activeAccountId.current !== user.id) return
     setState({
+      accountId: user.id,
       permission: getPermission(),
-      isSubscribed: hasBrowserSubscription && !!row?.push_enabled,
+      isSubscribed: !settingsError && getPermission() === 'granted' && hasBrowserSubscription && !!row?.push_enabled,
       settings: row ? { pushEnabled: row.push_enabled, prefs: row.prefs } : null,
       loading: false,
     })
@@ -104,45 +114,74 @@ export default function usePushNotifications() {
 
   const subscribe = useCallback(async () => {
     if (!isPushSupported() || !user) return
-
-    const permission = await Notification.requestPermission()
-    setState(s => ({ ...s, permission }))
-    if (permission !== 'granted') return
-
-    const vapidKey = import.meta.env.VITE_VAPID_PUBLIC_KEY as string
-    const registration = await navigator.serviceWorker.ready
-    let subscription = await registration.pushManager.getSubscription()
-    if (!subscription) {
-      subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(vapidKey) as BufferSource,
-      })
+    const ensureCurrentAccount = () => {
+      if (activeAccountId.current !== user.id) throw new Error('Your account changed. Try again.')
     }
+    setState(s => ({ ...s, loading: true }))
+    try {
+      const permission = await Notification.requestPermission()
+      ensureCurrentAccount()
+      setState(s => ({ ...s, permission }))
+      if (permission !== 'granted') return
 
-    const { endpoint, keys } = subscription.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } }
+      const vapidKey = import.meta.env.VITE_VAPID_PUBLIC_KEY as string
+      const registration = await navigator.serviceWorker.ready
+      ensureCurrentAccount()
+      let subscription = await registration.pushManager.getSubscription()
+      ensureCurrentAccount()
+      if (subscription) {
+        const { data: owned, error } = await supabase.from('push_subscriptions')
+          .select('id').eq('endpoint', subscription.endpoint).eq('user_id', user.id).maybeSingle()
+        if (error) throw error
+        ensureCurrentAccount()
+        if (!owned) {
+          // Browser push state survives account switches. Revoke an unowned
+          // endpoint rather than silently reusing another person's registration.
+          await subscription.unsubscribe()
+          subscription = null
+        }
+      }
+      if (!subscription) {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(vapidKey) as BufferSource,
+        })
+      }
+      ensureCurrentAccount()
 
-    // push_subscriptions has no UPDATE RLS policy (select/insert/delete only), so this is a
-    // check-then-insert rather than a true upsert — re-subscribing with the same endpoint is a no-op.
-    const { data: existing } = await supabase
-      .from('push_subscriptions')
-      .select('id')
-      .eq('endpoint', endpoint)
-      .maybeSingle()
+      const { endpoint, keys } = subscription.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } }
 
-    if (!existing) {
-      await supabase.from('push_subscriptions').insert({
-        user_id: user.id,
-        endpoint,
-        p256dh: keys.p256dh,
-        auth: keys.auth,
-        user_agent: navigator.userAgent,
-      })
+      // push_subscriptions has no UPDATE RLS policy (select/insert/delete only), so this is a
+      // check-then-insert rather than a true upsert — re-subscribing with the same endpoint is a no-op.
+      const { data: existing, error: lookupError } = await supabase
+        .from('push_subscriptions')
+        .select('id')
+        .eq('endpoint', endpoint)
+        .eq('user_id', user.id)
+        .maybeSingle()
+      if (lookupError) throw lookupError
+      ensureCurrentAccount()
+
+      if (!existing) {
+        const { error } = await supabase.from('push_subscriptions').insert({
+          user_id: user.id,
+          endpoint,
+          p256dh: keys.p256dh,
+          auth: keys.auth,
+          user_agent: navigator.userAgent,
+        })
+        if (error) throw error
+      }
+
+      // Only touches push_enabled — leaves `prefs` at its existing value (or table default on first insert).
+      ensureCurrentAccount()
+      const { error } = await supabase.from('notification_settings').upsert({ user_id: user.id, push_enabled: true }, { onConflict: 'user_id' })
+      if (error) throw error
+
+      await refresh()
+    } finally {
+      if (activeAccountId.current === user.id) setState(s => ({ ...s, loading: false }))
     }
-
-    // Only touches push_enabled — leaves `prefs` at its existing value (or table default on first insert).
-    await supabase.from('notification_settings').upsert({ user_id: user.id, push_enabled: true }, { onConflict: 'user_id' })
-
-    await refresh()
   }, [user, refresh])
 
   const unsubscribe = useCallback(async () => {
@@ -154,10 +193,12 @@ export default function usePushNotifications() {
     if (subscription) {
       const endpoint = subscription.endpoint
       await subscription.unsubscribe()
-      await supabase.from('push_subscriptions').delete().eq('endpoint', endpoint)
+      const { error } = await supabase.from('push_subscriptions').delete().eq('endpoint', endpoint).eq('user_id', user.id)
+      if (error) throw error
     }
 
-    await supabase.from('notification_settings').update({ push_enabled: false }).eq('user_id', user.id)
+    const { error } = await supabase.from('notification_settings').update({ push_enabled: false }).eq('user_id', user.id)
+    if (error) throw error
 
     await refresh()
   }, [user, refresh])
@@ -178,5 +219,6 @@ export default function usePushNotifications() {
     await refresh()
   }, [user, refresh])
 
-  return { ...state, isSupported: isPushSupported(), subscribe, unsubscribe, updatePrefs }
+  const visible = state.accountId === user?.id ? state : { ...state, isSubscribed: false, settings: null, loading: true }
+  return { ...visible, isSupported: isPushSupported(), subscribe, unsubscribe, updatePrefs }
 }
