@@ -3,6 +3,8 @@ import { useRegisterSW } from 'virtual:pwa-register/react'
 import { toast } from 'sonner'
 import { RefreshCw } from 'lucide-react'
 import { clearUpdateNotice, hasShownUpdateNotice, markUpdateNoticeShown, waitingWorkerIdentity } from './updateNotice'
+import useWorkerRecovery from '../hooks/useWorkerRecovery'
+import { CDN_RECOVERY_PATH } from '../lib/pwa/cdnRecovery'
 
 /**
  * Registers the service worker via the React-idiomatic `virtual:pwa-register/react` import
@@ -30,6 +32,29 @@ export default function UpdateToast({ suppressed = false }: { suppressed?: boole
     window.location.reload()
   }, [])
 
+  const { onRegistered, onRegisterError, skipWaiting, prepareManualVerification } = useWorkerRecovery({
+    onWaiting(worker) {
+      identifyWaitingWorker(worker.scriptURL)
+      setNeedRefresh(true)
+    },
+    onBlocked() {
+      toast('Secure updates need verification', {
+        id: 'devsched-cdn-verification',
+        description: 'Your work stays open. Verify your connection in a separate tab, then return here.',
+        duration: Infinity,
+        action: {
+          label: 'Verify',
+          onClick: event => {
+            event.preventDefault()
+            prepareManualVerification()
+            window.open(CDN_RECOVERY_PATH, '_blank', 'noopener,noreferrer')
+          },
+        },
+      })
+    },
+    onHealthy() { toast.dismiss('devsched-cdn-verification') },
+  })
+
   const {
     offlineReady: [offlineReady, setOfflineReady],
     needRefresh: [needRefresh, setNeedRefresh],
@@ -45,8 +70,9 @@ export default function UpdateToast({ suppressed = false }: { suppressed?: boole
       // An active worker is not update evidence. Only a genuine waiting worker
       // gets an identity and therefore a once-per-session update prompt.
       identifyWaitingWorker(registration?.waiting?.scriptURL)
-      if (registration) window.setInterval(() => void registration.update(), 60 * 60 * 1000)
+      if (registration) onRegistered(registration)
     },
+    onRegisterError,
   })
 
   useEffect(() => {
@@ -100,6 +126,7 @@ export default function UpdateToast({ suppressed = false }: { suppressed?: boole
             reloadPage()
             return
           }
+          if (skipWaiting()) return
           void updateServiceWorker().catch(() => {
             updateRequested.current = false
             clearUpdateNotice(waitingWorkerKey)
@@ -118,7 +145,7 @@ export default function UpdateToast({ suppressed = false }: { suppressed?: boole
       },
     })
     updateToastId.current = toastId
-  }, [needRefresh, reloadPage, setNeedRefresh, suppressed, updateServiceWorker, waitingWorkerKey])
+  }, [needRefresh, reloadPage, setNeedRefresh, skipWaiting, suppressed, updateServiceWorker, waitingWorkerKey])
 
   return null
 }

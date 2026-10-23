@@ -132,6 +132,13 @@ for f, label in [('sw.js', 'service worker'), ('manifest.webmanifest', 'manifest
         fails.append(f'{label} not emitted')
 sw = open(os.path.join(DIST, 'sw.js'), encoding='utf-8').read()
 push_sw = open(os.path.join(DIST, 'push-sw.js'), encoding='utf-8').read()
+for recovery_file in ['api/pwa-recovery.html', 'api/pwa-recovery.js']:
+    if not os.path.exists(os.path.join(DIST, recovery_file)):
+        fails.append(f'network verification asset not emitted: {recovery_file}')
+    if recovery_file in sw:
+        fails.append(f'network verification asset must not be precached: {recovery_file}')
+if not re.search(r'denylist:\s*\[/\^\\/api/', sw):
+    fails.append('service worker must exclude /api verification navigations')
 for needle, label in [('precacheAndRoute', 'precache manifest'),
                       ('NavigationRoute', 'navigation fallback'),
                       ('push-sw.js', 'push handler import')]:
