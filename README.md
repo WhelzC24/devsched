@@ -56,6 +56,7 @@ Public registration creates **student accounts only**. Instructor and admin acco
 - **Course Workspace**: posts, materials, assignments, submissions, grading, roster, class codes, project summaries, instructor student progress.
 - **Project Workspace**: task board, assignees, comments, activity, team workload, leader transfer, archive/restore/delete.
 - **Realtime Updates**: Supabase Realtime refreshes active Course and Project workspaces plus notifications.
+- **Optional Email Notifications**: the server worker supports Gmail SMTP with an authorized mailbox and App Password. Preferences remain opt-in across desktop and mobile. Sending stays disabled until server setup and an approved inbox test pass; see the [email operations runbook](docs/qa/email-notification-operations.md). Authentication emails use separate Supabase Auth settings.
 - **Academic Calendar**: month, week, and day views, date navigation, task deadlines, class schedules, and institutional events. Calendar date and view are preserved in the URL; mobile month selection opens the day agenda.
 
 ## PWA And Offline Use
