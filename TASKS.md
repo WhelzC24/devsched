@@ -10,7 +10,7 @@
 - [x] Full gate passed (91 files/560 tests and seven DB suites); local Edge TLS SMTP and Deno checks passed. Resolve the review's in-flight disable/re-enable regression and obtain a clean follow-up review; commit local implementation and operations evidence.
 - [x] Authorized hosted rollout: apply migration, deploy worker/unsubscribe endpoints, configure worker secret/Vault and active drain/retention schedules.
 - [x] Send exactly one approved test to the sender account; Gmail accepted one attempt and the user confirmed arrival in Inbox. Preserve the existing account opt-in.
-- [ ] Wider sending remains disabled at both Edge and database gates; activation requires separate authorization. The recipient allowlist remains restricted to the tested account.
+- [x] User authorized normal delivery after Inbox confirmation. Enabled both Edge/database gates and removed the canary restriction; existing opt-in and per-type preferences remain mandatory.
 - Gmail SMTP has no provider delivery/bounce callback. This Inbox confirmation establishes the canary result only.
 - Plan: [Gmail sender](docs/superpowers/plans/2026-10-23-gmail-notification-sender.md). Setup: [Operations](docs/qa/email-notification-operations.md).
 - Evidence: [Gmail sender QA](docs/qa/2026-10-23-gmail-notification-sender.md).

@@ -13,7 +13,7 @@
 - [x] Test real SMTP against an isolated local capture server and actual local Docker database concurrency. Keep credentials and synthetic inboxes out of Git; confirm no real Gmail or school mailbox receives test messages.
 - [x] Update operations instructions, README and task status with required secrets, Gmail limits, uncertain-send reconciliation and absent delivery/bounce callbacks. Run the full gate, repository validation where applicable, Deno runtime checks and independent Codex review; fix actionable findings and commit local batches.
 - [x] Separately authorized hosted rollout completed: migration/endpoints deployed, worker secret/Vault and schedules configured, Gmail authenticated, and one approved canary accepted with one attempt. User confirmed arrival in Inbox.
-- [ ] Wider sending remains off at both gates pending separate authorization. No Git push, PR or merge in this rollout.
+- [x] User separately authorized normal delivery after Inbox confirmation. Both gates are enabled and the canary allowlist is cleared; recipient opt-in/type/access checks remain enforced. No Git push, PR or merge in this rollout.
 
 ## Review focus
 

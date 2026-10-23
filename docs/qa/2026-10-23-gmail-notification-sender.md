@@ -98,7 +98,7 @@ credentials successfully; see the controlled delivery evidence below.
   zero jobs because the scheduler had already claimed it; no resend was needed.
 - User confirmed **Arrived in Inbox**. This verifies one real delivery; Gmail SMTP
   acceptance alone is not a delivery guarantee for future messages.
-- Final state rechecked: database sending disabled, Edge sending disabled, only
+- Post-canary state rechecked: database sending disabled, Edge sending disabled, only
   the tested account allowlisted, and the user's original opt-in preserved.
   Wider activation and Git publication are not part of this authorization.
 - Security advisors include intentional private RLS tables with no client policies
@@ -107,3 +107,16 @@ credentials successfully; see the controlled delivery evidence below.
 
 No new frontend behavior was introduced. Existing responsive evidence and the
 Lighthouse/mobile-device limitations above still apply.
+
+## Separately authorized normal activation
+
+After the user confirmed Inbox arrival, the user authorized normal email
+sending. Enabled `EMAIL_SENDING_ENABLED`, verified authenticated worker HTTP 200
+and Gmail preflight with zero processed/accepted jobs while the database was
+still disabled, then enabled the database gate and set `recipient_allowlist`
+to NULL. The scheduler remains active. No extra test notification was created.
+There was one opted-in account and only the accepted canary in the queue before
+activation; existing opt-in, per-type settings, access checks, expiry and quota
+protections were preserved. Users who have not opted in receive no emails.
+This supersedes the disabled post-canary state above. No frontend change or
+additional device/Lighthouse evidence is claimed for this operational activation.
