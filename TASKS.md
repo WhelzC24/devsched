@@ -26,9 +26,11 @@
 - [x] Resolve the independent review findings, obtain a clean final review and commit the verified backend/UI batches.
 - [x] Sync the verified commits and test tooling into the main local checkout; confirm its tracked source matches the reviewed feature branch.
 - [ ] Configure the authorized sender/domain/provider, apply hosted migrations/functions and verify a separately approved live canary recipient.
+- Publication: PR #55 merged as `9aa2632`; post-merge CI and website deployment passed. Hosted email delivery remains unconfigured.
+- Production smoke: all three demo roles sign in; email settings fail with missing hosted RPC (`PGRST202`). An existing browser's service-worker update fails with HTTP 403. See [production evidence](docs/qa/2026-10-23-production-email-smoke.md).
 - Evidence: [Email verification](docs/qa/2026-10-23-email-notifications.md).
 - Setup/rollback: [Operations runbook](docs/qa/email-notification-operations.md).
-- Local implementation only: no hosted migration, live email, push, PR or deployment in this task.
+- Hosted email migrations/provider activation and live delivery acceptance remain separate from the merged frontend implementation.
 
 ### Questionnaire pilot corrections
 
