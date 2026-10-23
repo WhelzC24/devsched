@@ -5,6 +5,7 @@ import usePushNotifications from '@/hooks/usePushNotifications'
 import { NOTIFICATION_TYPE_META } from '@/lib/notificationTypeMeta'
 import type { NotificationType } from '@/hooks/useNotifications'
 import { loadSettings, persistSettings, type Setting } from './preferencesStorage'
+import EmailNotificationSettings from '@/features/notifications/EmailNotificationSettings'
 
 const defaults: Setting[] = [
   { id: 'dark', label: 'Dark mode', description: 'Switch to a dark color scheme.', icon: Moon, value: false, persist: true },
@@ -115,6 +116,7 @@ export default function Preferences() {
             )}
           </div>
         </div>
+        <EmailNotificationSettings />
       </div>
     </div>
   )

@@ -41,6 +41,7 @@ const Progress = lazy(() => import('./pages/Progress'))
 const Profile = lazy(() => import('./pages/Profile'))
 const Offline = lazy(() => import('./pages/Offline'))
 const WelcomeScreen = lazy(() => import('./features/guidance/WelcomeScreen'))
+const EmailUnsubscribeScreen = lazy(() => import('./features/notifications/EmailUnsubscribeScreen'))
 
 function CatchAllRedirect() {
   const location = useLocation()
@@ -64,7 +65,7 @@ export function ChromeOverlays() {
   const { pathname } = useLocation()
   const { user, loading } = useAuth()
   const { isGuidanceVisible } = useGuidance()
-  const isPublicRoute = pathname.startsWith('/auth') || pathname === '/offline'
+  const isPublicRoute = pathname.startsWith('/auth') || pathname === '/offline' || pathname === '/email-unsubscribe'
   const welcomePending = Boolean(
     user
     && !isPublicRoute
@@ -131,6 +132,7 @@ export function AppContent() {
       <AmbientBackground />
       <ChromeOverlays />
       <Routes>
+        <Route path="/email-unsubscribe" element={<RouteErrorBoundary surface="email preferences"><Suspense fallback={AuthRouteFallback}><EmailUnsubscribeScreen /></Suspense></RouteErrorBoundary>} />
         <Route path="/auth/reset-password" element={<RouteErrorBoundary key="/auth/reset-password" surface="password recovery"><Suspense fallback={AuthRouteFallback}><ResetPasswordScreen /></Suspense></RouteErrorBoundary>} />
         <Route path="/auth/confirm-recovery" element={<RouteErrorBoundary key="/auth/confirm-recovery" surface="email recovery"><Suspense fallback={AuthRouteFallback}><ConfirmRecoveryScreen /></Suspense></RouteErrorBoundary>} />
         <Route path="/offline" element={
