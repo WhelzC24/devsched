@@ -30,7 +30,8 @@
 - [x] Inspect current signup, student onboarding, role guards, profile access and administrator Users UI.
 - [x] Draft a staged plan for server-owned admission, self-service instructor requests, administrator approval and conditional Google teacher verification.
 - Plan: [Instructor self-registration](docs/superpowers/plans/2026-10-23-instructor-self-registration.md).
-- [ ] User review/approval of the proposed behavior; implementation has not started.
+- [x] User approved local implementation of the manual approval release.
+- [ ] Implementation in progress on `feat/instructor-self-registration`: contract, restrictive admission gates, atomic request/decision RPCs and portable/local DB coverage added; auth/status/admin UI and full verification remain.
 - [ ] Confirm BISU MIS teacher-verification/API prerequisites before optional automatic approval.
 - No product code, migrations, hosted configuration, push, PR or deployment in this planning task.
 

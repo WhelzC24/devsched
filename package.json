@@ -10,7 +10,7 @@
     "test": "vitest run",
     "test:email:local": "node scripts/test-email-notifications-local.mjs",
     "test:email:capture": "node scripts/test-email-notifications-capture.mjs",
-    "test:db": "node scripts/test-project-movements.mjs && node scripts/test-project-authority.mjs && node scripts/test-project-comment-concurrency.mjs && node scripts/test-project-activity-idempotency.mjs && node scripts/test-notification-broadcast-migration.mjs && node scripts/test-course-calendar-events.mjs && node scripts/test-email-notifications.mjs",
+    "test:db": "node scripts/test-project-movements.mjs && node scripts/test-project-authority.mjs && node scripts/test-project-comment-concurrency.mjs && node scripts/test-project-activity-idempotency.mjs && node scripts/test-notification-broadcast-migration.mjs && node scripts/test-course-calendar-events.mjs && node scripts/test-email-notifications.mjs && node scripts/test-account-admission.mjs",
     "preview": "vite preview",
     "icons": "python3 scripts/generate-icons.py && python3 scripts/generate-splash.py",
     "verify:pwa": "python3 scripts/verify-pwa.py",

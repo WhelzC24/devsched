@@ -2,7 +2,7 @@
 
 > For agentic workers: use superpowers:executing-plans to implement this plan task by task after approval. Steps use checkboxes for tracking.
 
-**Status:** Proposed, 2026-10-23. Planning only; no application or hosted configuration changes authorized by this document.
+**Status:** Approved for local implementation, 2026-10-23. Manual release in progress; hosted activation and optional MIS-dependent Google automation are separate.
 
 **Goal:** Let instructors register their own accounts without giving unverified applicants instructor or student portal access.
 
@@ -107,9 +107,9 @@ Task 1 must enumerate the exact existing SQL policies/functions/storage and serv
 
 ### Task 1: Admission contract and compatibility inventory
 
-- [ ] Read current effective policies, RPC grants, role guards, profile RPCs, storage and service endpoints. Record each affected path and pending/active behavior in the QA document before writing migrations.
-- [ ] Define `AccountAdmissionSnapshot = { state: 'setup_required' | 'instructor_pending' | 'active'; request: InstructorRequestSummary | null }`; `getAccountAdmission(): Promise<AccountAdmissionSnapshot>` throws on unavailable state, never returns an active default. Define `InstructorRequestSummary = { id: string; version: number; status: 'pending' | 'approved' | 'rejected' | 'withdrawn'; submittedAt: string; reason: string | null }`.
-- [ ] Define own-account RPCs for reading admission, completing student setup, submitting/withdrawing an instructor request; admin-only list/decision RPCs. No caller-supplied user ID for own-account mutation and no requested-role metadata as authority. Decision input is `{requestId, expectedVersion, decision, reason}`; response reports terminal state or explicit conflict, never false success.
+- [x] Read current effective policies, RPC grants, role guards, profile RPCs, storage and service endpoints. Record each affected path and pending/active behavior in the QA document before writing migrations.
+- [x] Define `AccountAdmissionSnapshot = { state: 'setup_required' | 'instructor_pending' | 'active'; request: InstructorRequestSummary | null }`; `getAccountAdmission(): Promise<AccountAdmissionSnapshot>` throws on unavailable state, never returns an active default. Define `InstructorRequestSummary = { id: string; version: number; status: 'pending' | 'approved' | 'rejected' | 'withdrawn'; submittedAt: string; reason: string | null }`.
+- [x] Define own-account RPCs for reading admission, completing student setup, submitting/withdrawing an instructor request; admin-only list/decision RPCs. No caller-supplied user ID for own-account mutation and no requested-role metadata as authority. Decision input is `{requestId, expectedVersion, decision, reason}`; response reports terminal state or explicit conflict, never false success.
 - [ ] Pin tests for every state/role transition and existing student/instructor/admin migration behavior, including anonymous and other-account denial. Run them failing before implementation, then commit the contract/tests with the following backend deliverable.
 
 ### Task 2: Backend enforcement and manual decisions
