@@ -4,8 +4,8 @@ Scope: local replacement of the notification worker's production Resend
 transport with Gmail SMTP. Existing opt-in Preferences, role audiences, server
 authorization and unsubscribe behavior remain shared across desktop and mobile.
 The user added the two Gmail secret names to hosted Edge configuration; only
-their names were checked. No values were retrieved or printed. No hosted Gmail
-migration, function deployment, provider activation or real email was performed.
+their names were checked. No values were retrieved or printed. The local phase below was followed by the separately authorized hosted rollout
+and single-account canary documented at the end of this report.
 
 ## Implementation and failure behavior
 
@@ -76,8 +76,34 @@ or emulator. Responsive/touch browser checks do not establish installed-device
 Gmail link behavior, which remains part of the live canary.
 
 The temporary Edge container, sockets and generated certificate/key files were
-removed. Live rollout still requires authorization: apply the additive migration,
-deploy the worker with both sending gates off, configure worker secret/Vault,
-restrict the canary recipient, then verify actual inbox delivery. The presence
-of Gmail secret names does not establish that BISU permits App Password use or
-that those credentials authenticate successfully.
+removed. The subsequent authorized hosted rollout authenticated the configured Gmail
+credentials successfully; see the controlled delivery evidence below.
+
+## Authorized hosted rollout and Inbox confirmation
+
+- Applied `20261023144756_gmail_notification_sender.sql` through Supabase MCP.
+  The local filename matches the hosted migration version; SQL content is unchanged.
+- Worker and unsubscribe endpoints are ACTIVE with reviewed deployment hashes
+  `1808fe28a3b6f4b531ef032f315ba632053e8a4f4641604d193ee2d094286c32`
+  and `39986e60400455c657ee049a41107fefcd07348f3b34093b2e91580da93ebb47`.
+- Generated the worker credential in Vault, transferred it directly into Edge
+  configuration in process memory, and configured the production site URL.
+  No credential values were logged, passed as command arguments or committed.
+- Active scheduler: drain every minute; retention daily at 01:00 UTC.
+- Worker rejected unauthenticated invocation with HTTP 401. A disabled worker
+  returned `disabled:true`; enabled preflight authenticated to Gmail successfully.
+- Restricted the canary to the already opted-in sender account and inserted one
+  authorized notification titled "DevSched Gmail notification test". The scheduled
+  worker accepted it with exactly one attempt. The direct follow-up drain processed
+  zero jobs because the scheduler had already claimed it; no resend was needed.
+- User confirmed **Arrived in Inbox**. This verifies one real delivery; Gmail SMTP
+  acceptance alone is not a delivery guarantee for future messages.
+- Final state rechecked: database sending disabled, Edge sending disabled, only
+  the tested account allowlisted, and the user's original opt-in preserved.
+  Wider activation and Git publication are not part of this authorization.
+- Security advisors include intentional private RLS tables with no client policies
+  and existing extension/auth warnings. No client access was granted to Gmail
+  reservation RPCs or its private ledger; no clean-advisor claim is made.
+
+No new frontend behavior was introduced. Existing responsive evidence and the
+Lighthouse/mobile-device limitations above still apply.

@@ -8,8 +8,10 @@
 - [x] Implement and test a TLS SMTP adapter, sender binding, opt-in/role preservation and uncertain-send handling.
 - [x] Add an additive migration with atomic reservations and a rolling-day budget; pass PGlite assertions, local PostgreSQL races and real local TLS SMTP capture tests.
 - [x] Full gate passed (91 files/560 tests and seven DB suites); local Edge TLS SMTP and Deno checks passed. Resolve the review's in-flight disable/re-enable regression and obtain a clean follow-up review; commit local implementation and operations evidence.
-- [ ] Obtain hosted rollout authorization, deploy the migration/worker with sending off, configure worker secret/Vault, and verify an approved canary inbox before enabling wider sending.
-- No live notification email has been sent. Gmail SMTP has no provider delivery/bounce callback; acceptance is not inbox delivery.
+- [x] Authorized hosted rollout: apply migration, deploy worker/unsubscribe endpoints, configure worker secret/Vault and active drain/retention schedules.
+- [x] Send exactly one approved test to the sender account; Gmail accepted one attempt and the user confirmed arrival in Inbox. Preserve the existing account opt-in.
+- [ ] Wider sending remains disabled at both Edge and database gates; activation requires separate authorization. The recipient allowlist remains restricted to the tested account.
+- Gmail SMTP has no provider delivery/bounce callback. This Inbox confirmation establishes the canary result only.
 - Plan: [Gmail sender](docs/superpowers/plans/2026-10-23-gmail-notification-sender.md). Setup: [Operations](docs/qa/email-notification-operations.md).
 - Evidence: [Gmail sender QA](docs/qa/2026-10-23-gmail-notification-sender.md).
 

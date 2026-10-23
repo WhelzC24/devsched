@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 export async function verifyGmailQueue(db, userId) {
   const query = (text, args = []) => db.query(text, args)
   const scalar = async (text, args = []) => Object.values((await query(text, args)).rows[0])[0]
-  await db.exec(await readFile(new URL('../supabase/migrations/20261023130031_gmail_notification_sender.sql', import.meta.url), 'utf8'))
+  await db.exec(await readFile(new URL('../supabase/migrations/20261023144756_gmail_notification_sender.sql', import.meta.url), 'utf8'))
   await query(`select set_config('request.jwt.claim.sub',$1,false)`, [userId])
   await query(`update auth.users set email='gmail-fixture@example.test' where id=$1`, [userId])
   await query(`update private.email_delivery_config set enabled=true,recipient_allowlist=null`)

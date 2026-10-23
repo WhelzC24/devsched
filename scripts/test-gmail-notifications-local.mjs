@@ -24,7 +24,7 @@ try {
   assert.equal(await sql('select enabled from private.email_delivery_config where id;'), 'f')
   assert.equal(await sql("select count(*) from private.email_deliveries where status in ('pending','retry','processing');"), '0', 'Refuse unrelated queued work')
   if (await sql("select to_regprocedure('public.begin_gmail_email_delivery(uuid,uuid)') is null;") === 't') {
-    const migration = await readFile(new URL('../supabase/migrations/20261023130031_gmail_notification_sender.sql', import.meta.url), 'utf8')
+    const migration = await readFile(new URL('../supabase/migrations/20261023144756_gmail_notification_sender.sql', import.meta.url), 'utf8')
     await sql(`begin;${migration}commit;`)
   }
   assert.equal(await sql('select count(*) from private.gmail_send_attempts;'), '0', 'Refuse to alter another local sending budget')

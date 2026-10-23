@@ -12,7 +12,8 @@
 - [x] Add failing queue tests and an additive migration for atomic Gmail send reservations, non-reclaimable uncertain outcomes, bounded rolling-day sending budget, stale leases, opt-out and service-role-only access. Wire Gmail reservation/finalization into the worker without altering existing Resend operations.
 - [x] Test real SMTP against an isolated local capture server and actual local Docker database concurrency. Keep credentials and synthetic inboxes out of Git; confirm no real Gmail or school mailbox receives test messages.
 - [x] Update operations instructions, README and task status with required secrets, Gmail limits, uncertain-send reconciliation and absent delivery/bounce callbacks. Run the full gate, repository validation where applicable, Deno runtime checks and independent Codex review; fix actionable findings and commit local batches.
-- [ ] Hosted rollout and controlled real inbox test remain pending sender credentials, mailbox permission and explicit deployment/test authorization. Never mark SMTP acceptance as inbox delivery.
+- [x] Separately authorized hosted rollout completed: migration/endpoints deployed, worker secret/Vault and schedules configured, Gmail authenticated, and one approved canary accepted with one attempt. User confirmed arrival in Inbox.
+- [ ] Wider sending remains off at both gates pending separate authorization. No Git push, PR or merge in this rollout.
 
 ## Review focus
 
