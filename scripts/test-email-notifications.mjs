@@ -42,7 +42,7 @@ try {
     await query(`insert into auth.users values ($1,$2,case when $3 then now() else null end,null,null)`, [uid(n), `qa${n}@example.test`, n !== 4])
     await query(`insert into profiles(id,role) values($1,$2)`, [uid(n), n === 2 ? 'instructor' : n === 3 ? 'admin' : 'student'])
   }
-  await db.exec(await readFile(new URL('../supabase/migrations/20261022014113_email_notification_delivery.sql', import.meta.url), 'utf8'))
+  await db.exec(await readFile(new URL('../supabase/migrations/20261023091542_email_notification_delivery.sql', import.meta.url), 'utf8'))
   await asUser(uid(1))
   assert.equal((await scalar('select get_email_notification_settings()')).enabled, false)
   await query(`insert into notification_settings(user_id,push_enabled,prefs) values($1,true,'{"info":false}') on conflict(user_id) do update set push_enabled=true,prefs=excluded.prefs`, [uid(1)])

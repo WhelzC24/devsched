@@ -12,6 +12,15 @@
 - [ ] Publish/deploy only after explicit authorization, then verify the newly deployed automation against a real expired CDN session.
 - Plan: [Worker recovery](docs/superpowers/plans/2026-10-23-cdn-worker-recovery.md). Evidence: [QA](docs/qa/2026-10-23-cdn-worker-recovery.md).
 
+### Instructor self-registration proposal
+
+- [x] Inspect current signup, student onboarding, role guards, profile access and administrator Users UI.
+- [x] Draft a staged plan for server-owned admission, self-service instructor requests, administrator approval and conditional Google teacher verification.
+- Plan: [Instructor self-registration](docs/superpowers/plans/2026-10-23-instructor-self-registration.md).
+- [ ] User review/approval of the proposed behavior; implementation has not started.
+- [ ] Confirm BISU MIS teacher-verification/API prerequisites before optional automatic approval.
+- No product code, migrations, hosted configuration, push, PR or deployment in this planning task.
+
 ### Opt-in email notifications
 
 - Proposal: [Opt-in email delivery](docs/superpowers/plans/2026-10-22-email-notification-proposal.md).
@@ -26,10 +35,15 @@
 - [x] Include Lighthouse MCP for desktop/mobile; report anonymous sign-in redirect and missing mobile device coverage explicitly.
 - [x] Resolve the independent review findings, obtain a clean final review and commit the verified backend/UI batches.
 - [x] Sync the verified commits and test tooling into the main local checkout; confirm its tracked source matches the reviewed feature branch.
-- [ ] Configure the authorized sender/domain/provider, apply hosted migrations/functions and verify a separately approved live canary recipient.
+- [x] Apply reviewed hosted email migrations and deploy the three Edge endpoints with sending disabled; verify settings load across all three production roles and a reversible save/reload test.
+- [ ] Configure the authorized sender/domain/provider and verify a separately approved live canary recipient before enabling sending.
+- [ ] Resolve Hostinger's service-worker HTTP 403 through the instructor/server administrator and support; verify the existing browser updates without clearing its storage.
+- [x] Verify temporary foreground recovery via `/api/pwa-refresh`: normal CDN verification completes, the old browser updates its worker, and reopening loads the current bundle without clearing storage. This does not permanently change CDN challenge policy.
+- Publication: PR #55 merged as `9aa2632`; post-merge CI and website deployment passed. Hosted email delivery remains unconfigured.
+- Production smoke found a missing hosted RPC (`PGRST202`), now fixed; the existing-browser service-worker HTTP 403 remains. See [initial evidence](docs/qa/2026-10-23-production-email-smoke.md), [backend correction](docs/qa/2026-10-23-production-email-fix.md) and [administrator handoff](docs/qa/hostinger-service-worker-support-request.md).
 - Evidence: [Email verification](docs/qa/2026-10-23-email-notifications.md).
 - Setup/rollback: [Operations runbook](docs/qa/email-notification-operations.md).
-- Local implementation only: no hosted migration, live email, push, PR or deployment in this task.
+- Hosted email schema/endpoints are applied. Sending/provider activation and live delivery acceptance remain separate outstanding work.
 
 ### Questionnaire pilot corrections
 
