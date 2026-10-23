@@ -1,7 +1,32 @@
 # Hostinger service-worker challenge: administrator handoff
 
-Status: awaiting the instructor/server administrator. The project owner has FTP
-access only. This request has been prepared, not sent.
+Status: permanent CDN correction awaits the instructor/server administrator.
+The project owner has FTP access only. This request has been prepared, not sent.
+A temporary foreground-browser recovery was subsequently verified below.
+
+## Temporary recovery without hosting access
+
+1. In the affected browser, open `https://devsched.dcsbisu.com/api/pwa-refresh`
+   online and let the normal Hostinger browser verification finish.
+2. Close all DevSched tabs/windows and the installed PWA, then reopen DevSched.
+   Save work first; do not clear site storage or unregister the worker. If an
+   update/reload prompt is available, use the existing update flow instead.
+
+The existing worker excludes `/api` navigations from its cached shell, so this
+URL reaches the network and allows the browser to complete the CDN challenge
+normally. It is not a new backend API or an endpoint deployed by this change;
+the existing origin SPA fallback serves the current application.
+
+In the originally failing browser, this foreground visit completed the check,
+`registration.update()` succeeded, and a new worker reached installed/waiting.
+After releasing that browser's last site document and reopening, the current
+`index-BkVqL4PE.js` bundle loaded with an active controlling worker, no waiting
+worker and HTTP 200 `text/javascript` for `/sw.js`. No storage was cleared.
+
+This is a per-browser recovery, not a permanent CDN exception or proof that the
+challenge cannot recur. Verification may expire, and offline verification is
+impossible. The administrator request below remains appropriate for a durable
+hosting correction.
 
 ## Message to forward
 

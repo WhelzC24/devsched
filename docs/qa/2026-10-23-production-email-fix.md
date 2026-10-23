@@ -82,11 +82,21 @@ categories are not represented as a clean, warning-free production report.
 
 ## Remaining blocker and delivery prerequisites
 
-The existing browser still receives HTTP 403 for `/sw.js` from Hostinger CDN.
+The existing browser initially continued receiving HTTP 403 for `/sw.js` from Hostinger CDN.
 The user confirmed only the instructor/server administrator has hPanel/CDN
 access. A [ready-to-forward support request](hostinger-service-worker-support-request.md)
 contains the exact request ID, time, reproduction and acceptance steps. It was
 not sent to anyone. No global CDN protection or application cache was disabled.
+
+Subsequent foreground recovery succeeded in that same browser: navigating to
+`/api/pwa-refresh` reached the network using the old worker's `/api` navigation
+cache exclusion, completed the normal challenge, and allowed `update()` to
+install the new worker. Releasing all site documents and reopening loaded the
+current bundle with an active controlling worker, no waiting worker and HTTP
+200 JavaScript for `/sw.js`. No storage clearing, unregister, token fabrication,
+hosting setting or application-code change was used. The handoff now includes
+this temporary workaround. The CDN may challenge again after verification
+expires; a permanent exception remains an administrator/support dependency.
 
 Post-fix Lighthouse MCP against production `/auth` in desktop mode again
 returned null scores. Earlier desktop/mobile audit failures on this unchanged

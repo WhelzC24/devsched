@@ -28,6 +28,7 @@
 - [x] Apply reviewed hosted email migrations and deploy the three Edge endpoints with sending disabled; verify settings load across all three production roles and a reversible save/reload test.
 - [ ] Configure the authorized sender/domain/provider and verify a separately approved live canary recipient before enabling sending.
 - [ ] Resolve Hostinger's service-worker HTTP 403 through the instructor/server administrator and support; verify the existing browser updates without clearing its storage.
+- [x] Verify temporary foreground recovery via `/api/pwa-refresh`: normal CDN verification completes, the old browser updates its worker, and reopening loads the current bundle without clearing storage. This does not permanently change CDN challenge policy.
 - Publication: PR #55 merged as `9aa2632`; post-merge CI and website deployment passed. Hosted email delivery remains unconfigured.
 - Production smoke found a missing hosted RPC (`PGRST202`), now fixed; the existing-browser service-worker HTTP 403 remains. See [initial evidence](docs/qa/2026-10-23-production-email-smoke.md), [backend correction](docs/qa/2026-10-23-production-email-fix.md) and [administrator handoff](docs/qa/hostinger-service-worker-support-request.md).
 - Evidence: [Email verification](docs/qa/2026-10-23-email-notifications.md).
