@@ -3,9 +3,10 @@ import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import UpdateToast from './UpdateToast'
 import { updateNoticeKey } from './updateNotice'
+import { recoverCdnAccess } from '../lib/pwa/cdnRecovery'
 
 const { useRegisterSW, toast } = vi.hoisted(() => {
-  type UpdateNotice = { action: { onClick: () => void } }
+  type UpdateNotice = { action: { onClick: (event?: { preventDefault: () => void }) => void } }
   const toast = Object.assign(vi.fn<(title: string, notice: UpdateNotice) => string>(() => 'update-toast'), { dismiss: vi.fn() })
   return { useRegisterSW: vi.fn(), toast }
 })
@@ -14,6 +15,7 @@ const fetchWorker = vi.hoisted(() => vi.fn())
 vi.mock('virtual:pwa-register/react', () => ({ useRegisterSW }))
 vi.mock('sonner', () => ({ toast }))
 vi.mock('lucide-react', () => ({ RefreshCw: () => null }))
+vi.mock('../lib/pwa/cdnRecovery', () => ({ CDN_RECOVERY_PATH: '/api/pwa-recovery.html', recoverCdnAccess: vi.fn() }))
 
 type Registration = { waiting?: { scriptURL: string }; update: ReturnType<typeof vi.fn> }
 
@@ -53,6 +55,7 @@ describe('UpdateToast', () => {
     toast.mockReset().mockReturnValue('update-toast')
     toast.dismiss.mockReset()
     fetchWorker.mockReset().mockResolvedValue(workerSource('worker revision A'))
+    vi.mocked(recoverCdnAccess).mockReset().mockResolvedValue('restored')
     vi.stubGlobal('fetch', fetchWorker)
     useRegisterSW.mockImplementation(() => ({
       offlineReady: [false, vi.fn()],
@@ -80,6 +83,39 @@ describe('UpdateToast', () => {
     toast.mockClear()
     renderWithWaitingWorker(workerUrl)
     await waitFor(() => expect(toast).not.toHaveBeenCalled())
+  })
+
+  it('recovers initial registration errors and preserves user-controlled activation', async () => {
+    const waiting = { scriptURL: '/sw.js', postMessage: vi.fn() }
+    const reg = Object.assign(new EventTarget(), { waiting, update: vi.fn().mockResolvedValue(undefined) })
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
+    Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: {
+      getRegistration: vi.fn().mockResolvedValue(reg), addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    } })
+    const view = render(<UpdateToast />)
+    const options = useRegisterSW.mock.calls.at(-1)?.[0]
+    act(() => options.onRegisterError(new Error('Service worker HTTP 403')))
+    await waitFor(() => expect(state.setNeedRefresh).toHaveBeenCalledWith(true))
+    expect(waiting.postMessage).not.toHaveBeenCalled()
+    state.needRefresh = true
+    view.rerender(<UpdateToast />)
+    await waitFor(() => expect(toast).toHaveBeenCalled())
+    act(() => toast.mock.calls.at(-1)![1].action.onClick())
+    expect(waiting.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' })
+  })
+
+  it('keeps manual verification available until the connection is restored', async () => {
+    vi.mocked(recoverCdnAccess).mockResolvedValue('failed')
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    const preventDefault = vi.fn()
+    render(<UpdateToast />)
+    const options = useRegisterSW.mock.calls.at(-1)?.[0]
+    act(() => options.onRegisterError(new Error('403')))
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Secure updates need verification', expect.any(Object)))
+    act(() => toast.mock.calls.at(-1)![1].action.onClick({ preventDefault }))
+    expect(preventDefault).toHaveBeenCalled()
+    expect(open).toHaveBeenCalledWith('/api/pwa-recovery.html', '_blank', 'noopener,noreferrer')
   })
 
   it('shows a later worker revision even when its script URL is unchanged', async () => {

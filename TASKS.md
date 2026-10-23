@@ -2,6 +2,16 @@
 
 ## Current work
 
+### Hostinger worker verification recovery
+
+- [x] Reproduce expired-verification worker HTTP 403 and prove normal same-origin frame verification restores update access.
+- [x] Implement a standalone network-only recovery page, origin/source/nonce checks, cleanup, cooldown and bounded manual fallback.
+- [x] Integrate registration/update recovery and foreground/reconnect checks without page navigation, cache deletion, offline-queue changes or automatic update activation.
+- [x] Verify built-browser recovery, retained form text, a single main-document load, timeout cleanup and manual completion; include desktop/mobile Lighthouse and mobile-device connectivity limits.
+- [x] Complete final Codex review, fix the worker/probe classification gap with a failing regression, and commit verified changes locally. Full gate: 538 tests/seven DB suites; post-review affected checks: 35 focused tests, TypeScript, build and PWA verification.
+- [ ] Publish/deploy only after explicit authorization, then verify the newly deployed automation against a real expired CDN session.
+- Plan: [Worker recovery](docs/superpowers/plans/2026-10-23-cdn-worker-recovery.md). Evidence: [QA](docs/qa/2026-10-23-cdn-worker-recovery.md).
+
 ### Opt-in email notifications
 
 - Proposal: [Opt-in email delivery](docs/superpowers/plans/2026-10-22-email-notification-proposal.md).
