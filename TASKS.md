@@ -2,6 +2,15 @@
 
 ## Current work
 
+### Instructor self-registration proposal
+
+- [x] Inspect current signup, student onboarding, role guards, profile access and administrator Users UI.
+- [x] Draft a staged plan for server-owned admission, self-service instructor requests, administrator approval and conditional Google teacher verification.
+- Plan: [Instructor self-registration](docs/superpowers/plans/2026-10-23-instructor-self-registration.md).
+- [ ] User review/approval of the proposed behavior; implementation has not started.
+- [ ] Confirm BISU MIS teacher-verification/API prerequisites before optional automatic approval.
+- No product code, migrations, hosted configuration, push, PR or deployment in this planning task.
+
 ### Opt-in email notifications
 
 - Proposal: [Opt-in email delivery](docs/superpowers/plans/2026-10-22-email-notification-proposal.md).
