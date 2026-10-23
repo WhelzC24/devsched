@@ -83,6 +83,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Verification must reach the host, even with an older app cached.
+        globIgnores: ['api/pwa-recovery.*'],
         // Claim existing tabs as soon as the user accepts an update. Without
         // this, skipWaiting activates the new worker but leaves the old worker
         // controlling the OAuth page until a later manual reload.

@@ -55,6 +55,10 @@
     Header set Cache-Control "public, max-age=0, must-revalidate"
   </FilesMatch>
 
+  <FilesMatch "^pwa-recovery\.(html|js)$">
+    Header set Cache-Control "no-store"
+  </FilesMatch>
+
   Header set X-Content-Type-Options "nosniff"
   Header set X-Frame-Options "SAMEORIGIN"
   Header set Referrer-Policy "strict-origin-when-cross-origin"

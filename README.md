@@ -66,6 +66,8 @@ Public registration creates **student accounts only**. Instructor and admin acco
 - The offline sync panel exposes pending changes and changes needing attention, including retry and discard controls. A locally saved change is not confirmed on the server until synchronization succeeds.
 - Announcements are online-only and are not queued for later publication.
 - Clearing browser site data removes cached data and unsynchronized local changes. Offline data is specific to the browser/device where it was saved.
+- If Hostinger's browser verification blocks worker registration or an update, DevSched attempts normal verification in a separate same-origin frame, then retries the worker. This does not reload the editing page or clear local changes. Automatic attempts are rate-limited; if verification needs interaction, a persistent **Verify** action opens it in a separate tab. Waiting updates still require the existing Reload action. The network-only recovery assets under `/api/` must be deployed with the app and must not be precached.
+- A browser stuck on a release from before this recovery code may need the one-time [network recovery visit](https://devsched.dcsbisu.com/api/pwa-refresh) to receive the new code. Recovery does not remove the CDN policy or guarantee that a future interactive challenge can complete unattended.
 
 ## Security And Data Model
 
