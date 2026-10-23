@@ -143,3 +143,11 @@ user's local Docker stack remains available.
 Temporary preview, capture and Edge serving processes were stopped after QA.
 
 Local Supabase security advisors reported no issues after the final SQL fix.
+
+## Local handoff
+
+Backend/UI commits `450c13c` and `62777cf`, followed by tooling/evidence commit
+`da8a066`, were fast-forwarded into the main local checkout. Git comparison
+confirmed the tracked product and test sources match the reviewed feature
+branch. Local environment files and secrets were not copied. No push, pull
+request, hosted migration, deployment or real-provider email was performed.

@@ -106,6 +106,6 @@ include database/email tests. Preserve the proposal as the requirements record.
   Lighthouse MCP; mobile-mcp currently has no device, report that limitation.
 - [x] Run full app/repository gates and `codex review` covering all new commits
   plus any remaining working changes; fix actionable findings and revalidate.
-- [ ] Document provider/DNS/secrets/scheduler, retention and kill-switch rollout,
+- [x] Document provider/DNS/secrets/scheduler, retention and kill-switch rollout,
   rollback, test evidence and remaining live delivery acceptance. Sync verified
   task changes to the main local folder. No push, PR, merge or deployment.
