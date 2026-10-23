@@ -2,14 +2,24 @@
 
 ## Current work
 
-### Email notifications proposal
+### Opt-in email notifications
 
 - Proposal: [Opt-in email delivery](docs/superpowers/plans/2026-10-22-email-notification-proposal.md).
 - [x] Inspect the existing notification source, audiences, push handler and preferences.
 - [x] Confirm email is opt-in and disabled by default.
 - [x] Propose independent email delivery, duplicate protection, preferences, validation and rollback.
-- [ ] Review the proposed design and select the provider/sender before implementation.
-- Planning only: no product code, database, provider setup or outbound mail changes.
+- [x] User approved implementation; add the Resend adapter and local-only capture transport.
+- [x] Implement the private transactional outbox, own-account RPCs, independent email settings, server worker, signed callbacks and public unsubscribe confirmation.
+- [x] Add recovery/retention cron jobs, current-access/deadline checks, immutable retries, provider suppression and canary recipient gating.
+- [x] Pass the complete local gate: 86 files / 512 tests, seven database suites, build/lint/design/PWA/contrast; repository validation and local security advisors also pass.
+- [x] Verify three-role Preferences, keyboard/offline/retry behavior, responsive and dark layouts, real local Edge capture delivery, scheduler recovery and concurrent PostgreSQL races.
+- [x] Include Lighthouse MCP for desktop/mobile; report anonymous sign-in redirect and missing mobile device coverage explicitly.
+- [x] Resolve the independent review findings, obtain a clean final review and commit the verified backend/UI batches.
+- [x] Sync the verified commits and test tooling into the main local checkout; confirm its tracked source matches the reviewed feature branch.
+- [ ] Configure the authorized sender/domain/provider, apply hosted migrations/functions and verify a separately approved live canary recipient.
+- Evidence: [Email verification](docs/qa/2026-10-23-email-notifications.md).
+- Setup/rollback: [Operations runbook](docs/qa/email-notification-operations.md).
+- Local implementation only: no hosted migration, live email, push, PR or deployment in this task.
 
 ### Questionnaire pilot corrections
 

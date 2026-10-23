@@ -1,8 +1,10 @@
 # Email notifications proposal
 
-Status: planning only; opt-in approved, implementation and provider selection not
-yet approved. No external email, infrastructure, or database changes are part of
-this planning task.
+Status: implementation approved and completed locally with Resend as the server
+adapter and a separate local capture transport. Production sender/domain setup,
+hosted migrations, deployment and real-recipient acceptance remain separate.
+See the [implementation plan](2026-10-22-email-notification-implementation.md) and
+[verification record](../../qa/2026-10-23-email-notifications.md).
 
 ## Intended outcome
 
