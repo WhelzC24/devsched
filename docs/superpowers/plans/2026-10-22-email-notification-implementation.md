@@ -56,7 +56,7 @@ Spec: [Approved proposal](2026-10-22-email-notification-proposal.md).
 
 ## Task 1: Data, preferences RPC and private outbox
 
-Files: generated `supabase/migrations/20261022014113_email_notification_delivery.sql`,
+Files: generated `supabase/migrations/20261023091542_email_notification_delivery.sql`,
 `scripts/test-email-notifications.mjs`, package.json test:db.
 
 - [x] Write failing database assertions for defaults/own-row permissions, atomic

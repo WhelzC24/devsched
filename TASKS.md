@@ -25,12 +25,14 @@
 - [x] Include Lighthouse MCP for desktop/mobile; report anonymous sign-in redirect and missing mobile device coverage explicitly.
 - [x] Resolve the independent review findings, obtain a clean final review and commit the verified backend/UI batches.
 - [x] Sync the verified commits and test tooling into the main local checkout; confirm its tracked source matches the reviewed feature branch.
-- [ ] Configure the authorized sender/domain/provider, apply hosted migrations/functions and verify a separately approved live canary recipient.
+- [x] Apply reviewed hosted email migrations and deploy the three Edge endpoints with sending disabled; verify settings load across all three production roles and a reversible save/reload test.
+- [ ] Configure the authorized sender/domain/provider and verify a separately approved live canary recipient before enabling sending.
+- [ ] Resolve Hostinger's service-worker HTTP 403 through the instructor/server administrator and support; verify the existing browser updates without clearing its storage.
 - Publication: PR #55 merged as `9aa2632`; post-merge CI and website deployment passed. Hosted email delivery remains unconfigured.
-- Production smoke: all three demo roles sign in; email settings fail with missing hosted RPC (`PGRST202`). An existing browser's service-worker update fails with HTTP 403. See [production evidence](docs/qa/2026-10-23-production-email-smoke.md).
+- Production smoke found a missing hosted RPC (`PGRST202`), now fixed; the existing-browser service-worker HTTP 403 remains. See [initial evidence](docs/qa/2026-10-23-production-email-smoke.md), [backend correction](docs/qa/2026-10-23-production-email-fix.md) and [administrator handoff](docs/qa/hostinger-service-worker-support-request.md).
 - Evidence: [Email verification](docs/qa/2026-10-23-email-notifications.md).
 - Setup/rollback: [Operations runbook](docs/qa/email-notification-operations.md).
-- Hosted email migrations/provider activation and live delivery acceptance remain separate from the merged frontend implementation.
+- Hosted email schema/endpoints are applied. Sending/provider activation and live delivery acceptance remain separate outstanding work.
 
 ### Questionnaire pilot corrections
 

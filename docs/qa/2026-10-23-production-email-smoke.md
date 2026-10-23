@@ -8,6 +8,11 @@ notification preferences, hosted schema, provider secrets or hosting security
 settings were changed. Demo sign-ins create the normal authentication audits.
 No registration/reset messages or notification email were sent.
 
+Follow-up: the missing email RPC/backend was subsequently applied and verified
+across all three roles. The Hostinger worker-update issue remains blocked on
+server-administrator/support access. See the [correction evidence](2026-10-23-production-email-fix.md);
+the observations below preserve the initial failure state.
+
 ## Deployment
 
 - PR #55 merged as `9aa26326d9f11e637a190e41138ad4cc8c09f9a6`.
