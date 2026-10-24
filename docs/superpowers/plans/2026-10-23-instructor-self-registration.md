@@ -2,11 +2,11 @@
 
 > For agentic workers: use superpowers:executing-plans to implement this plan task by task after approval. Steps use checkboxes for tracking.
 
-**Status:** Approved for local implementation, 2026-10-23. Manual workflow implemented, verified and reviewed locally (600 tests/eight DB suites). Hosted activation and optional MIS-dependent Google automation are separate.
+**Status:** Approved for local implementation, 2026-10-23. Manual workflow implemented, verified and reviewed locally (600 tests/eight DB suites). Hosted activation remains separate. User selected manual approval only on 2026-10-24; Google automation is not scheduled.
 
 **Goal:** Let instructors register their own accounts without giving unverified applicants instructor or student portal access.
 
-**Architecture:** Keep the three portal roles, but separate server-owned account admission from role selection. Deliver verified-email requests and administrator approval first. Add Google Classroom teacher verification as an optional second release, conditional on BISU MIS confirmation and a proven server-side identity binding.
+**Architecture:** Keep the three portal roles, but separate server-owned account admission from role selection. Use verified-email requests and manual administrator approval. Google sign-in remains identity authentication; Google Classroom verification and automatic approval are outside the active plan.
 
 **Tech stack:** Existing React/TypeScript, Supabase Auth/Postgres/Edge Functions, IndexedDB and PWA shell. No new identity provider or learning-management synchronization.
 
@@ -48,7 +48,9 @@ Instructor request status is independent: `pending`, `approved`, `rejected`, `wi
 - Concurrent approve/reject/withdraw operations use request versions and row locks. One terminal decision wins; retries return its result without duplicate audits or notices. Resubmission creates a new request/version rather than changing history.
 - Request submissions/resubmissions are server-rate-limited to one accepted submission per account per 60 seconds. Validation failures do not create requests. Administrative decisions require a fresh online check.
 
-### Google verification: separate release with a hard dependency
+### Archived Google verification option (outside the active plan)
+
+User decision, 2026-10-24: retain manual approval. The design below is historical reference and requires a new explicit request before implementation.
 
 The existing `hd: 'bisu.edu.ph'` OAuth parameter is an account-picker hint. A validated hosted-domain claim proves organization membership, not an instructor role. The additional evidence is Classroom's `verifiedTeacher`, established by the institution's Workspace administrator.
 
@@ -133,7 +135,7 @@ Task 1 must enumerate the exact existing SQL policies/functions/storage and serv
 - [x] Produce exactly one approval/rejection audit and one private in-app status notification per decision. Do not enable email/push preferences automatically; any email delivery uses the existing opt-in pipeline and only after its separately authorized rollout.
 - [x] Run affected UI tests and the DB race suite; commit the tested admin batch. Release one is functionally complete at this point, subject to Task 6 verification/rollout.
 
-### Task 5: Optional Google automation, after MIS prerequisites
+### Task 5: Archived Google automation option (not scheduled)
 
 - [ ] Obtain documented MIS answers on teacher verification, faculty domain and third-party API access. Confirm OAuth project/consent/redirect settings and current Supabase/Google docs. If unavailable, record the dependency and stop this task; do not block release one's manual workflow.
 - [ ] Prove the signed-in-account/code-exchange identity binding locally before implementing the approval adapter. Test forged/replayed state, nonce/audience/subject/domain mismatch, wrong Google account and absent trusted identity. If the deployed Auth stack cannot establish that binding, keep automation disabled rather than substituting mutable metadata.
@@ -152,6 +154,6 @@ Local acceptance evidence: [Instructor registration QA](../../qa/instructor-regi
 
 ## Completion criteria
 
-Release one is ready when an instructor can self-register, confirm email, await review, be approved on the same account and reach the instructor portal; pending applicants cannot use student/instructor APIs; existing roles and PWA workflows pass regression checks. Release two is ready only with demonstrated BISU teacher evidence, secure account binding and successful real consent. A Google limitation must never prevent the manual route.
+Release one is ready when an instructor can self-register, confirm email, await review, be approved on the same account and reach the instructor portal; pending applicants cannot use student/instructor APIs; existing roles and PWA workflows pass regression checks. Google teacher verification and automatic approval are not part of the selected release. Reopening that option requires a new explicit request; the manual workflow has no Google Classroom dependency.
 
 The Gmail notification rollout was separately authorized and enabled in a later task. This plan does not change its production gates or imply that instructor registration is live.

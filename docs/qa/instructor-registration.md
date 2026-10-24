@@ -116,7 +116,7 @@ Own get_account_admission, complete_student_setup, submit_instructor_request and
 ## Execution rulings
 
 - Work in the main local folder on a new feature branch to preserve the user requirement to keep local source synchronized. Existing Gmail commits remain in ancestry; isolation is by branch rather than a separate worktree.
-- Optional Google automation remains blocked on MIS evidence; manual approval is the authorized release. The tradeoff is continued administrator review workload.
+- User selected manual approval only on 2026-10-24. Google teacher verification/automatic approval is not scheduled. The tradeoff is continued administrator review workload.
 - Local additive migration/cutover only; live deployment requires separate authorization. Email sending is now live by a later user authorization, superseding the plan historical unfinished-email note.
 
 - Preserve original function OIDs when installing guards: copy private legacy implementations and replace original function bodies. Renaming originals would leave existing policy dependencies bound to revoked functions.
@@ -172,3 +172,8 @@ The shared epoch is an internal random-token tombstone, containing no task/profi
 
 
 Final readiness: `npm run gate` passed 97 files / 600 tests, eight database suites, TypeScript, ESLint, production build, design checks, PWA verification and contrast. Final `codex review --uncommitted` completed successfully: no actionable defects. The independent whole-branch review also completed; all eight actionable findings across the review passes were fixed with regressions. Repository validation passed previously for the unchanged configuration/install scope. Local implementation is ready for publication review; hosted migration/deployment/cutover and physical installed-PWA coverage remain separate.
+
+
+## Manual approval decision (2026-10-24)
+
+The user reported that the official Google API Explorer profile check returned HTTP 403 PERMISSION_DENIED. No verifiedTeacher value was obtained, and the error does not establish the account's teacher/student status or the institution's exact API policy. The user then chose to keep manual administrator approval. Automatic Google approval and further teacher-verification tests are not scheduled. Normal Google sign-in remains available for authentication; instructor privileges still require an administrator decision. This documentation decision changes no runtime code or hosted configuration.
