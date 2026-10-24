@@ -16,6 +16,7 @@ import {
 import { flexRender } from '@tanstack/react-table'
 import { Table } from '../../components/application/table/table'
 import { Pagination } from '../../components/application/pagination/pagination'
+import InstructorRequestsPanel from '../../features/instructor-requests/InstructorRequestsPanel'
 
 type ProfileRow = DecryptedProfile
 type SortState = { column: string; direction: 'asc' | 'desc' } | null
@@ -41,12 +42,17 @@ export default function UsersTab() {
   const [resettingUserId, setResettingUserId] = useState<string | null>(null)
 
   useEffect(() => {
-    getAdminProfiles().then(data => setUsers(data as ProfileRow[])).catch(() => setUsers([]))
-    // Counted with GETs (`.limit(1)`) rather than HEAD requests: PostgREST answers a HEAD with
-    // count headers and no body, which Chrome then logs as `net::ERR_ABORTED` on every load.
-    supabase.from('profiles').select('role', { count: 'exact' }).eq('role', 'student').limit(1).then(({ count }) => setCounts(c => ({ ...c, students: count ?? 0 })))
-    supabase.from('profiles').select('role', { count: 'exact' }).eq('role', 'instructor').limit(1).then(({ count }) => setCounts(c => ({ ...c, instructors: count ?? 0 })))
-    supabase.from('profiles').select('role', { count: 'exact' }).eq('role', 'admin').limit(1).then(({ count }) => setCounts(c => ({ ...c, admins: count ?? 0 })))
+    const refresh = () => {
+      getAdminProfiles().then(data => setUsers(data as ProfileRow[])).catch(() => setUsers([]))
+      // Counted with GETs (`.limit(1)`) rather than HEAD requests: PostgREST answers a HEAD with
+      // count headers and no body, which Chrome then logs as `net::ERR_ABORTED` on every load.
+      supabase.from('profiles').select('role', { count: 'exact' }).eq('role', 'student').limit(1).then(({ count }) => setCounts(c => ({ ...c, students: count ?? 0 })))
+      supabase.from('profiles').select('role', { count: 'exact' }).eq('role', 'instructor').limit(1).then(({ count }) => setCounts(c => ({ ...c, instructors: count ?? 0 })))
+      supabase.from('profiles').select('role', { count: 'exact' }).eq('role', 'admin').limit(1).then(({ count }) => setCounts(c => ({ ...c, admins: count ?? 0 })))
+    }
+    refresh()
+    window.addEventListener('devsched-admin-users-updated', refresh)
+    return () => window.removeEventListener('devsched-admin-users-updated', refresh)
   }, [])
 
   const filtered = users.filter(u =>
@@ -149,6 +155,7 @@ export default function UsersTab() {
 
   return (
     <div className="d-flex flex-column gap-5">
+      <InstructorRequestsPanel />
       {/* Stats */}
       <div className="row g-3">
         {[

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Moon, Bell } from 'lucide-react'
 import { Toggle } from '@/components/base/toggle/toggle'
 import usePushNotifications from '@/hooks/usePushNotifications'
+import AccountSetupScreen from '../features/auth/AccountSetupScreen'
 import { NOTIFICATION_TYPE_META } from '@/lib/notificationTypeMeta'
 import type { NotificationType } from '@/hooks/useNotifications'
 import { loadSettings, persistSettings, type Setting } from './preferencesStorage'
@@ -117,6 +118,7 @@ export default function Preferences() {
           </div>
         </div>
         <EmailNotificationSettings />
+        <AccountSetupScreen inline />
       </div>
     </div>
   )

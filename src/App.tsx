@@ -42,6 +42,7 @@ const Profile = lazy(() => import('./pages/Profile'))
 const Offline = lazy(() => import('./pages/Offline'))
 const WelcomeScreen = lazy(() => import('./features/guidance/WelcomeScreen'))
 const EmailUnsubscribeScreen = lazy(() => import('./features/notifications/EmailUnsubscribeScreen'))
+const AccountSetupScreen = lazy(() => import('./features/auth/AccountSetupScreen'))
 
 function CatchAllRedirect() {
   const location = useLocation()
@@ -63,9 +64,9 @@ function IndexRedirect() {
 /** Wraps the PWA install/notification-permission banners in a shared bottom-right stack, hidden on routes where they'd collide with in-flight page chrome (the unguarded /auth flow, the /offline fallback). */
 export function ChromeOverlays() {
   const { pathname } = useLocation()
-  const { user, loading } = useAuth()
+  const { user, loading, admission } = useAuth()
   const { isGuidanceVisible } = useGuidance()
-  const isPublicRoute = pathname.startsWith('/auth') || pathname === '/offline' || pathname === '/email-unsubscribe'
+  const isPublicRoute = pathname.startsWith('/auth') || pathname === '/offline' || pathname === '/email-unsubscribe' || pathname === '/account-status'
   const welcomePending = Boolean(
     user
     && !isPublicRoute
@@ -73,7 +74,7 @@ export function ChromeOverlays() {
     && !readWelcomeState(user.id).seen
     && !hasWelcomeCompletionInSession(user.id),
   )
-  const suppressed = loading || !user || isPublicRoute || pathname === '/welcome' || welcomePending || isGuidanceVisible
+  const suppressed = loading || !user || admission?.state !== 'active' || isPublicRoute || pathname === '/welcome' || welcomePending || isGuidanceVisible
 
   return (
     <>
@@ -132,6 +133,7 @@ export function AppContent() {
       <AmbientBackground />
       <ChromeOverlays />
       <Routes>
+        <Route path="/account-status" element={<RouteErrorBoundary surface="account status"><Suspense fallback={AuthRouteFallback}><AccountSetupScreen /></Suspense></RouteErrorBoundary>} />
         <Route path="/email-unsubscribe" element={<RouteErrorBoundary surface="email preferences"><Suspense fallback={AuthRouteFallback}><EmailUnsubscribeScreen /></Suspense></RouteErrorBoundary>} />
         <Route path="/auth/reset-password" element={<RouteErrorBoundary key="/auth/reset-password" surface="password recovery"><Suspense fallback={AuthRouteFallback}><ResetPasswordScreen /></Suspense></RouteErrorBoundary>} />
         <Route path="/auth/confirm-recovery" element={<RouteErrorBoundary key="/auth/confirm-recovery" surface="email recovery"><Suspense fallback={AuthRouteFallback}><ConfirmRecoveryScreen /></Suspense></RouteErrorBoundary>} />

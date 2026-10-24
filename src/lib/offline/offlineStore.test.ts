@@ -33,6 +33,20 @@ afterEach(async () => {
 })
 
 describe('OfflineStore', () => {
+  it('atomically flags role-transition drafts, preserves their payloads and clears only that accounts cached resources', async () => {
+    const store = createStore()
+    const draft = mutation()
+    await store.enqueueMutation('student-a', draft)
+    await store.saveResource('student-a', 'tasks', [{ id: 'old-role-task' }])
+    await store.saveResource('student-b', 'tasks', [{ id: 'other-task' }])
+    const oldGeneration = store.getAccountWriteGeneration('student-a')
+    await store.flagAccountRoleChange('student-a', 'instructor')
+    expect((await store.listMutations('student-a'))[0]).toMatchObject({ state: 'needs-attention', payload: draft.payload })
+    expect(await store.loadResource('student-a', 'tasks')).toBeUndefined()
+    expect(await store.loadResource('student-b', 'tasks')).toBeTruthy()
+    store.allowAccountWrites('student-a')
+    expect(() => store.assertAccountWriteGeneration('student-a', oldGeneration)).toThrow()
+  })
   it('keeps cached resources partitioned by account', async () => {
     const store = createStore()
 
@@ -198,4 +212,28 @@ describe('OfflineStore', () => {
 
     await expect(store.purgeAccount('student-a')).resolves.toBeUndefined()
   })
+})
+
+it('migrates only owned personal drafts to the new role cache without queuing or leaking remote data', async () => {
+  const store = createStore()
+  const draft = { id: 'local-only', created_by: 'student-a', title: 'Saved local draft', project_id: null, offlineMutationState: 'draft' }
+  await store.saveResource('student-a', 'tasks:all:student', { tasks: [draft, { ...draft, id: 'remote', offlineMutationState: undefined }, { ...draft, id: 'project', project_id: 'student-project' }, { ...draft, id: 'other-owner', created_by: 'student-b' }] })
+  await store.flagAccountRoleChange('student-a', 'instructor')
+  expect(await store.loadResource('student-a', 'tasks:all:instructor')).toMatchObject({ value: { tasks: [draft], submissions: {} } })
+  expect(await store.loadResource('student-a', 'tasks:all:student')).toBeUndefined()
+  expect(await store.listMutations('student-a')).toEqual([])
+})
+
+it.each(['role change', 'sign out'])('invalidates scoped writes atomically across stores on %s', async action => {
+  const first = createStore()
+  const second = createOfflineStore({ databaseName: databaseNames[databaseNames.length - 1] })
+  await first.enqueueMutation('student-a', mutation({ id: 'retained' }))
+  const fenced = await first.withAccountRoleFence('student-a')
+  if (action === 'role change') await second.flagAccountRoleChange('student-a', 'instructor')
+  else await second.purgeAccount('student-a')
+  second.allowAccountWrites('student-a')
+  await expect(fenced.saveResourceAndRemoveMutation('student-a', 'tasks:all:student', { tasks: [] }, 'retained')).rejects.toThrow('account changed')
+  await expect(fenced.enqueueMutation('student-a', mutation({ id: 'late-change' }))).rejects.toThrow('account changed')
+  expect(await first.loadResource('student-a', 'tasks:all:student')).toBeUndefined()
+  expect((await first.listMutations('student-a')).map(item => item.id)).toEqual(action === 'role change' ? ['retained'] : [])
 })

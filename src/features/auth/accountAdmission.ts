@@ -1,5 +1,11 @@
 import { supabase } from '../../lib/supabase'
 
+export function requestError(error: unknown) {
+  const value = error as { code?: string; message?: string }
+  if (value?.code === '23514' || value?.code === '40001') return value.message || 'Request changed. Check status and try again.'
+  return 'Your request could not be saved. Check your connection and account status before trying again.'
+}
+
 export type InstructorRequestSummary = {
   id: string
   version: number
@@ -66,4 +72,7 @@ export async function decideInstructorRequest(input: { requestId: string; expect
     p_request_id: input.requestId, p_expected_version: input.expectedVersion,
     p_decision: input.decision, p_reason: input.reason || null,
   }) as Promise<InstructorRequestSummary>
+}
+export async function resolveInstructorAccountType(requestId: string, expectedVersion: number, reason: string) {
+  return command('resolve_instructor_account_type', { p_request_id: requestId, p_expected_version: expectedVersion, p_reason: reason })
 }

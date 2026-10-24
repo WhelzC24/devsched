@@ -1,6 +1,7 @@
 import { supabase } from "../../lib/supabase";
 import {
   offlineStore,
+  AccountRoleFenceError,
   type OfflineStore,
   type PendingMutation,
   type PendingMutationInput,
@@ -233,10 +234,11 @@ async function laterPendingPersonalTaskMutations(
   accountId: string,
   mutation: PendingMutation,
 ) {
-  const pending = await store.listMutations(accountId, "pending");
+  const pending = await store.listMutations(accountId);
   return pending
     .filter(
       (candidate) =>
+        (candidate.state === "pending" || candidate.state === "needs-attention") &&
         candidate.kind === "personal-task" &&
         candidate.resourceId === mutation.resourceId &&
         candidate.queueOrder > mutation.queueOrder,
@@ -1025,6 +1027,8 @@ async function syncPendingMutationsWithLease(
       if (!isAccountActive()) return result;
       result.completed++;
     } catch (error) {
+      if (error instanceof AccountRoleFenceError) return { ...result, ...(await syncCounts(store, accountId)) };
+      if (!isAccountActive()) return result;
       if (isTransientError(error)) {
         await store.updateMutation(accountId, mutation.id, {
           state: "pending",
@@ -1068,22 +1072,47 @@ export async function syncPendingMutations(
     ...(await syncCounts(store, accountId)),
   });
   if (options.isAccountActive?.() === false) return { completed: 0, pending: 0, needsAttention: 0 };
+  const generation = store.getAccountWriteGeneration(accountId);
+  const isCurrent = () => {
+    try { store.assertAccountWriteGeneration(accountId, generation); }
+    catch { return false; }
+    return options.isAccountActive?.() ?? true;
+  };
+  // Fence every nested cache/queue write, including project sync and error
+  // recovery, against the generation that started this network operation.
+  const syncStore = new Proxy(await store.withAccountRoleFence(accountId), {
+    get(target, key, receiver) {
+      const member = Reflect.get(target, key, receiver);
+      if (typeof member !== "function" || key === "listMutations" || key === "loadResource") return member;
+      return (...args: unknown[]) => {
+        store.assertAccountWriteGeneration(accountId, generation);
+        return Reflect.apply(member, target, args);
+      };
+    },
+  });
 
   const run = async (): Promise<SyncResult> => {
+    if (!isCurrent()) return skipped();
     const ownerId = mutationId();
     const leaseDurationMs = 120_000;
     if (!await store.acquireSyncLease(accountId, ownerId, leaseDurationMs)) return skipped();
     let leaseHeld = true;
     const heartbeat = setInterval(() => {
+      if (!isCurrent()) { leaseHeld = false; return; }
       void store.renewSyncLease(accountId, ownerId, leaseDurationMs)
         .then(renewed => { leaseHeld = renewed })
         .catch(() => { leaseHeld = false });
     }, 15_000);
     try {
-      return await syncPendingMutationsWithLease(accountId, {
+      const result = await syncPendingMutationsWithLease(accountId, {
         ...options,
-        isAccountActive: () => leaseHeld && (options.isAccountActive?.() ?? true),
+        store: syncStore,
+        isAccountActive: () => leaseHeld && isCurrent(),
       });
+      return isCurrent() ? result : skipped();
+    } catch (error) {
+      if (error instanceof AccountRoleFenceError) return skipped();
+      throw error;
     } finally {
       clearInterval(heartbeat);
       await store.releaseSyncLease(accountId, ownerId);

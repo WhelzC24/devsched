@@ -34,9 +34,14 @@ export interface MutationUpdate {
   lastError?: string;
 }
 
+export class AccountRoleFenceError extends Error {}
+const ROLE_FENCE_KEY = "__offline-role-fence__";
+
 export interface OfflineStore {
+  withAccountRoleFence(accountId: string): Promise<OfflineStore>;
   blockAccountWrites(accountId: string): void;
   allowAccountWrites(accountId: string): void;
+  flagAccountRoleChange(accountId: string, nextRole: string): Promise<void>;
   getAccountWriteGeneration(accountId: string): number;
   assertAccountWriteGeneration(accountId: string, generation: number): void;
   loadResource<T>(
@@ -200,17 +205,27 @@ export function createOfflineStore({
     };
   }
 
-  async function requireScopedMutation(accountId: string, mutationId: string) {
-    requireAccountId(accountId);
-    const databaseInstance = await getDatabase();
-    const existing = await databaseInstance.get("pendingMutations", mutationId);
-    if (existing && existing.accountId !== accountId) {
-      throw new Error("The mutation account scope does not match the caller.");
+  function scoped(fence?: { accountId: string; epoch: string | null }): OfflineStore {
+    async function writeTransaction(accountId: string, generation: number) {
+      const databaseInstance = await getWritableDatabase(accountId, generation);
+      const transaction = databaseInstance.transaction(["cachedResources", "pendingMutations"], "readwrite");
+      if (fence) {
+        const current = await transaction.objectStore("cachedResources").get(accountResourceId(accountId, ROLE_FENCE_KEY));
+        if (fence.accountId !== accountId || (current?.value ?? null) !== fence.epoch) {
+          transaction.abort();
+          await transaction.done.catch(() => undefined);
+          throw new AccountRoleFenceError("The account changed while this sync was running.");
+        }
+      }
+      return transaction;
     }
-    return { databaseInstance, existing };
-  }
-
-  return {
+    return {
+    async withAccountRoleFence(accountId) {
+      requireAccountId(accountId);
+      const databaseInstance = await getDatabase();
+      const current = await databaseInstance.get("cachedResources", accountResourceId(accountId, ROLE_FENCE_KEY));
+      return scoped({ accountId, epoch: typeof current?.value === "string" ? current.value : null });
+    },
     blockAccountWrites,
 
     getAccountWriteGeneration: writeGeneration,
@@ -239,12 +254,9 @@ export function createOfflineStore({
     },
 
     async removeResource(accountId: string, resourceKey: string): Promise<void> {
-      requireAccountId(accountId);
-      const databaseInstance = await getDatabase();
-      await databaseInstance.delete(
-        "cachedResources",
-        accountResourceId(accountId, resourceKey),
-      );
+      const transaction = await writeTransaction(accountId, writeGeneration(accountId));
+      await transaction.objectStore("cachedResources").delete(accountResourceId(accountId, resourceKey));
+      await transaction.done;
     },
 
     async saveResource<T>(
@@ -254,8 +266,9 @@ export function createOfflineStore({
     ): Promise<CachedResource<T>> {
       const generation = writeGeneration(accountId);
       const record = resource(accountId, resourceKey, value);
-      const databaseInstance = await getWritableDatabase(accountId, generation);
-      await databaseInstance.put("cachedResources", record);
+      const transaction = await writeTransaction(accountId, generation);
+      await transaction.objectStore("cachedResources").put(record);
+      await transaction.done;
       return record;
     },
 
@@ -266,11 +279,7 @@ export function createOfflineStore({
       apply: (value: T, mutations: PendingMutation[], cached?: T) => T,
     ): Promise<CachedResource<T>> {
       const generation = writeGeneration(accountId);
-      const databaseInstance = await getWritableDatabase(accountId, generation);
-      const transaction = databaseInstance.transaction(
-        ["cachedResources", "pendingMutations"],
-        "readwrite",
-      );
+      const transaction = await writeTransaction(accountId, generation);
       const mutations = await transaction.objectStore("pendingMutations")
         .index("by-account-queue-order")
         .getAll(IDBKeyRange.bound(
@@ -294,11 +303,7 @@ export function createOfflineStore({
     ): Promise<PendingMutation> {
       const generation = writeGeneration(accountId);
       const mutationRecord = mutation(accountId, input);
-      const databaseInstance = await getWritableDatabase(accountId, generation);
-      const transaction = databaseInstance.transaction(
-        ["cachedResources", "pendingMutations"],
-        "readwrite",
-      );
+      const transaction = await writeTransaction(accountId, generation);
       const resourceStore = transaction.objectStore("cachedResources");
       const cached = mergeCached
         ? await resourceStore.get(accountResourceId(accountId, resourceKey)) as CachedResource<T> | undefined
@@ -319,11 +324,7 @@ export function createOfflineStore({
     ) {
       const generation = writeGeneration(accountId);
       const resourceRecord = resource(accountId, resourceKey, value);
-      const databaseInstance = await getWritableDatabase(accountId, generation);
-      const transaction = databaseInstance.transaction(
-        ["cachedResources", "pendingMutations"],
-        "readwrite",
-      );
+      const transaction = await writeTransaction(accountId, generation);
       const mutationStore = transaction.objectStore("pendingMutations");
       const existing = await mutationStore.get(mutationId);
       if (!existing) {
@@ -352,11 +353,7 @@ export function createOfflineStore({
       const generation = writeGeneration(accountId);
       const ids = Array.isArray(mutationIds) ? mutationIds : [mutationIds];
       const resourceRecord = value === undefined ? undefined : resource(accountId, resourceKey, value);
-      const databaseInstance = await getWritableDatabase(accountId, generation);
-      const transaction = databaseInstance.transaction(
-        ["cachedResources", "pendingMutations"],
-        "readwrite",
-      );
+      const transaction = await writeTransaction(accountId, generation);
       const mutationStore = transaction.objectStore("pendingMutations");
       const existing = await Promise.all(
         ids.map((id) => mutationStore.get(id)),
@@ -402,11 +399,7 @@ export function createOfflineStore({
         : [replacedMutationIds];
       const resourceRecord = resource(accountId, resourceKey, value);
       const mutationRecord = mutation(accountId, input);
-      const databaseInstance = await getWritableDatabase(accountId, generation);
-      const transaction = databaseInstance.transaction(
-        ["cachedResources", "pendingMutations"],
-        "readwrite",
-      );
+      const transaction = await writeTransaction(accountId, generation);
       const mutationStore = transaction.objectStore("pendingMutations");
       const replaced = await Promise.all(
         ids.map((id) => mutationStore.get(id)),
@@ -436,8 +429,9 @@ export function createOfflineStore({
     async enqueueMutation(accountId, input) {
       const generation = writeGeneration(accountId);
       const record = mutation(accountId, input);
-      const databaseInstance = await getWritableDatabase(accountId, generation);
-      await databaseInstance.put("pendingMutations", record);
+      const transaction = await writeTransaction(accountId, generation);
+      await transaction.objectStore("pendingMutations").put(record);
+      await transaction.done;
       return record;
     },
 
@@ -458,39 +452,37 @@ export function createOfflineStore({
     },
 
     async updateMutation(accountId, mutationId, update) {
-      const generation = writeGeneration(accountId);
-      const { databaseInstance, existing } = await requireScopedMutation(
-        accountId,
-        mutationId,
-      );
-      await getWritableDatabase(accountId, generation);
-      if (!existing) {
-        return undefined;
+      const transaction = await writeTransaction(accountId, writeGeneration(accountId));
+      const mutations = transaction.objectStore("pendingMutations");
+      const existing = await mutations.get(mutationId);
+      if (existing && existing.accountId !== accountId) {
+        transaction.abort();
+        await transaction.done.catch(() => undefined);
+        throw new Error("The mutation account scope does not match the caller.");
       }
-
-      const next = {
-        ...existing,
-        ...update,
-        updatedAt: now(),
-      };
-      await databaseInstance.put("pendingMutations", next);
+      if (!existing) { await transaction.done; return undefined; }
+      const next = { ...existing, ...update, updatedAt: now() };
+      await mutations.put(next);
+      await transaction.done;
       return next;
     },
 
     async removeMutation(accountId, mutationId) {
-      const { databaseInstance, existing } = await requireScopedMutation(
-        accountId,
-        mutationId,
-      );
-      if (existing) {
-        await databaseInstance.delete("pendingMutations", mutationId);
+      const transaction = await writeTransaction(accountId, writeGeneration(accountId));
+      const mutations = transaction.objectStore("pendingMutations");
+      const existing = await mutations.get(mutationId);
+      if (existing && existing.accountId !== accountId) {
+        transaction.abort();
+        await transaction.done.catch(() => undefined);
+        throw new Error("The mutation account scope does not match the caller.");
       }
+      if (existing) await mutations.delete(mutationId);
+      await transaction.done;
     },
 
     async acquireSyncLease(accountId, ownerId, durationMs) {
       const generation = writeGeneration(accountId);
-      const databaseInstance = await getWritableDatabase(accountId, generation);
-      const transaction = databaseInstance.transaction("cachedResources", "readwrite");
+      const transaction = await writeTransaction(accountId, generation);
       const resources = transaction.objectStore("cachedResources");
       const id = accountResourceId(accountId, "__offline-sync-lease__");
       const existing = await resources.get(id) as CachedResource<{ ownerId: string; expiresAt: number }> | undefined;
@@ -509,8 +501,7 @@ export function createOfflineStore({
 
     async renewSyncLease(accountId, ownerId, durationMs) {
       const generation = writeGeneration(accountId);
-      const databaseInstance = await getWritableDatabase(accountId, generation);
-      const transaction = databaseInstance.transaction("cachedResources", "readwrite");
+      const transaction = await writeTransaction(accountId, generation);
       const resources = transaction.objectStore("cachedResources");
       const id = accountResourceId(accountId, "__offline-sync-lease__");
       const existing = await resources.get(id) as CachedResource<{ ownerId: string; expiresAt: number }> | undefined;
@@ -537,6 +528,43 @@ export function createOfflineStore({
       await transaction.done;
     },
 
+    async flagAccountRoleChange(accountId, nextRole) {
+      blockAccountWrites(accountId);
+      const generation = writeGenerations.get(accountId);
+      const databaseInstance = await getDatabase();
+      if (generation !== writeGenerations.get(accountId)) throw new Error("Account changed during role reconciliation.");
+      const transaction = databaseInstance.transaction(["cachedResources", "pendingMutations"], "readwrite");
+      const resources = transaction.objectStore("cachedResources");
+      const mutations = transaction.objectStore("pendingMutations");
+      const [cached, drafts] = await Promise.all([
+        resources.index("by-account").getAll(accountId),
+        mutations.index("by-account").getAll(accountId),
+      ]);
+      if (generation !== writeGenerations.get(accountId)) { transaction.abort(); throw new Error("Account changed during role reconciliation."); }
+      const personalDrafts = new Map<string, Record<string, unknown>>();
+      const personalMutationIds = new Set(drafts.filter(draft => draft.kind === "personal-task").map(draft => draft.resourceId));
+      const nextTaskKey = `tasks:all:${nextRole}`;
+      for (const entry of [...cached].sort((a, b) => a.updatedAt - b.updatedAt)) {
+        const value = entry.value;
+        if (!entry.resourceKey.startsWith("tasks:") || !value || typeof value !== "object" || !("tasks" in value) || !Array.isArray(value.tasks)) continue;
+        for (const candidate of value.tasks as unknown[]) {
+          if (!candidate || typeof candidate !== "object") continue;
+          const draft = candidate as Record<string, unknown>;
+          if (typeof draft.id === "string" && draft.created_by === accountId && draft.project_id == null && draft.section_id == null) {
+            if (personalMutationIds.has(draft.id)) personalDrafts.set(draft.id, { ...draft, offlineMutationState: "needs-attention" });
+            else if (draft.offlineMutationState === "draft") personalDrafts.set(draft.id, draft);
+          }
+        }
+      }
+      await Promise.all([
+        ...cached.map(entry => resources.delete(entry.id)),
+        ...drafts.map(draft => mutations.put({ ...draft, ...(draft.kind === "personal-task" ? { resourceKey: nextTaskKey } : {}), state: "needs-attention" as const, updatedAt: now(), lastError: "Your account role changed. Review this saved change before retrying it." })),
+      ]);
+      if (personalDrafts.size) await resources.put(resource(accountId, nextTaskKey, { tasks: [...personalDrafts.values()], submissions: {} }));
+      await resources.put(resource(accountId, ROLE_FENCE_KEY, crypto.randomUUID()));
+      await transaction.done;
+    },
+
     async purgeAccount(accountId) {
       blockAccountWrites(accountId);
       const databaseInstance = await getDatabase();
@@ -554,9 +582,12 @@ export function createOfflineStore({
         ...resourceKeys.map((key) => resourceStore.delete(key)),
         ...mutationKeys.map((key) => mutationStore.delete(key)),
       ]);
+      await resourceStore.put(resource(accountId, ROLE_FENCE_KEY, crypto.randomUUID()));
       await transaction.done;
     },
   };
+  }
+  return scoped();
 }
 
 export const offlineStore = createOfflineStore();

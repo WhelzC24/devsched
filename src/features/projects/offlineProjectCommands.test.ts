@@ -616,3 +616,23 @@ describe('offline project commands', () => {
     expect(revisions).toEqual([base.comments[0].updated_at, '2026-10-10T00:01:00.000Z'])
   })
 })
+
+it.each(['success', 'failure'])('preserves role-reviewed project work after a delayed sync %s', async outcome => {
+  const offlineStore = store()
+  const base = snapshot()
+  await queueProjectTaskStatus({ accountId: 'student-a', projectId: 'project-1', task: base.tasks[0], status: 'in_progress', snapshot: base, store: offlineStore })
+  let finish!: (value: { data: ProjectTask | null; error: unknown }) => void
+  let started!: () => void
+  const requestStarted = new Promise<void>(resolve => { started = resolve })
+  const response = new Promise<{ data: ProjectTask | null; error: unknown }>(resolve => { finish = resolve })
+  const syncing = syncPendingMutations('student-a', { store: offlineStore, projectClient: {
+    updateTask: async () => { started(); return response }, recordActivity: vi.fn(async () => ({ error: null })),
+  } })
+  await requestStarted
+  await offlineStore.flagAccountRoleChange('student-a', 'instructor')
+  offlineStore.allowAccountWrites('student-a')
+  finish(outcome === 'success' ? { data: task({ status: 'in_progress' }), error: null } : { data: null, error: { status: 503, message: 'Unavailable' } })
+  await syncing
+  expect(await offlineStore.listMutations('student-a')).toMatchObject([{ state: 'needs-attention' }])
+  expect(await offlineStore.loadResource('student-a', 'project-workspace:project-1')).toBeUndefined()
+})

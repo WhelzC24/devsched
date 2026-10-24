@@ -7,7 +7,8 @@ import { authErrorMessage } from './authErrors'
 import { startGoogleSignIn } from './googleOAuth'
 import { studentIdValidationError } from './onboarding'
 import { getCurrentProfile } from '../../lib/profilePii'
-import { hasSeenAuthIntro, markAuthIntroSeen, readAuthView, readPendingSignup, savePendingSignup, type AuthView } from './authView'
+import { completeStudentSetup } from './accountAdmission'
+import { hasSeenAuthIntro, markAuthIntroSeen, readAuthView, readPendingSignup, savePendingSignup, saveSetupIntent, type AuthView } from './authView'
 
 export type AuthMode = 'signin' | 'signup'
 type SignupStep = 'form' | 'student-id'
@@ -20,6 +21,7 @@ export function useAuthFlow() {
   const [flipDirection, setFlipDirection] = useState<1 | -1>(1)
   const [email, setEmail] = useState(initialPending?.email ?? '')
   const [fullName, setFullName] = useState('')
+  const [accountType, setAccountType] = useState<'student' | 'instructor'>(initialPending?.accountType || 'student')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(() => consumeOAuthRedirectError() ?? '')
   const [notice, setNotice] = useState(() => params.get('notice') === 'password-updated' ? 'Your password was updated. Sign in with your new password.' : '')
@@ -141,15 +143,15 @@ export function useAuthFlow() {
     }
     if (!beginRequest()) return
     try {
-      const { data, error: failure } = await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName.trim() } } })
+      const { data, error: failure } = await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName.trim(), account_type_intent: accountType } } })
       if (failure) throw failure
+      savePendingSignup({ email, resendAt: 0, accountType })
       setPassword('')
       setShowPassword(false)
       if (data.session?.user) {
         setPendingUserId(data.session.user.id)
-        setParams({ onboarding: 'true' })
+        navigate('/account-status', { replace: true })
       } else {
-        savePendingSignup({ email, resendAt: 0 })
         setParams({ view: 'confirm-email' })
         setNotice('Check your inbox for the next step. If this email already has an account, you can sign in or reset its password.')
       }
@@ -175,7 +177,7 @@ export function useAuthFlow() {
       const next = Date.now() + cooldownSeconds * 1000
       setNow(Date.now())
       setResendAt(next)
-      savePendingSignup({ email, resendAt: next })
+      savePendingSignup({ email, resendAt: next, accountType })
       endRequest()
     }
   }
@@ -191,8 +193,7 @@ export function useAuthFlow() {
     }
     if (!beginRequest()) return
     try {
-      const { error: failure } = await supabase.from('profiles').update({ onboarding_completed: true, student_id: normalizedStudentId }).eq('id', pendingUserId)
-      if (failure) throw failure
+      await completeStudentSetup(normalizedStudentId)
       const saved = await getCurrentProfile()
       if (saved?.id !== pendingUserId || !saved.onboarding_completed) throw new Error('Profile update was not confirmed')
       savePendingSignup(null)
@@ -205,17 +206,18 @@ export function useAuthFlow() {
 
   async function handleGoogleSignIn() {
     if (!beginRequest()) return
+    saveSetupIntent(mode === 'signup' ? accountType : null)
     try {
       const { error: failure } = await startGoogleSignIn(window.location.origin)
       if (failure) throw failure
-    } catch (failure) { setError(authErrorMessage(failure, navigator.onLine)) }
+    } catch (failure) { saveSetupIntent(null); setError(authErrorMessage(failure, navigator.onLine)) }
     finally { endRequest() }
   }
 
   function switchMode(next: AuthMode) { changeView(next) }
   function returnToSignUp() { changeView('signup'); setStudentId('') }
 
-  return { email, error: error || callbackError, notice, flipDirection, fullName, handleCompleteOnboarding, handleGoogleSignIn,
+  return { accountType, setAccountType, email, error: error || callbackError, notice, flipDirection, fullName, handleCompleteOnboarding, handleGoogleSignIn,
     handleSignIn, handleSignUp, handleResend, loading, mode, view, showIntro, onboardingParam, password,
     returnToSignUp, setEmail, setError, setFlipDirection, setFullName, setPassword, setShowPassword,
     setStudentId, showPassword, signupStep, studentId, studentIdInputRef, passwordInputRef, fullNameInputRef,
