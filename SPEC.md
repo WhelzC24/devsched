@@ -9,7 +9,9 @@ DevSched is the native academic workload and collaborative project PWA for BISU 
 - Students manage personal work, join permitted course sections, view course updates and materials, submit assignments, and collaborate in student project workspaces.
 - Instructors manage their handled courses, publish coursework, review submissions and grades, and monitor course projects. Their personal tasks remain separate from student coursework.
 - Administrators manage official courses, instructor assignments, enrollments, users, institutional events, schedules, announcements, and oversight.
-- Public registration creates students only. Instructor and administrator provisioning is restricted.
+- Students and instructors may register themselves. Student access requires completed student setup; instructor access requires administrator approval or separately authorized trusted institutional verification. Administrator provisioning remains restricted.
+- New instructor applicants remain outside all portals until approved. Existing active students keep student access while requesting instructor approval. Confirmed institutional email proves email ownership, not an instructor role.
+- Instructor approval preserves the Auth identity and personal work, checks student enrollment/membership/assignment conflicts, and creates one private decision notice and audit record. Requests and decisions require connectivity; unknown admission fails closed.
 - Student project tasks can be assigned only to student members. Student group leaders can assign members and themselves; instructors cannot be student group leaders or task assignees.
 - Instructors can announce to a handled course or a project workspace. Project discussion comments remain in the project workspace.
 - Server authorization and Row Level Security enforce these boundaries in addition to UI guards.
@@ -66,7 +68,7 @@ DevSched is the native academic workload and collaborative project PWA for BISU 
 
 ## Validation and boundaries
 
-React, TypeScript, Vite, Supabase, and IndexedDB are the current implementation stack. The application implements its course/project workflows natively; external learning-management integrations and predictive workload models are outside the current scope.
+React, TypeScript, Vite, Supabase, and IndexedDB are the current implementation stack. The application implements its course/project workflows natively; external learning-management synchronization and predictive workload models are outside the current scope. A separately approved identity-only teacher-profile lookup may be used for verification after institutional prerequisites are met; it does not import courses or coursework.
 
 README.md describes setup and deployment. ROADMAP.md orders product outcomes. TASKS.md records current execution status. DESIGN.md defines visual conventions. Existing feature designs and implementation plans under docs/superpowers provide focused requirements.
 

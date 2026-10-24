@@ -2,7 +2,7 @@
 
 > For agentic workers: use superpowers:executing-plans to implement this plan task by task after approval. Steps use checkboxes for tracking.
 
-**Status:** Approved for local implementation, 2026-10-23. Manual release in progress; hosted activation and optional MIS-dependent Google automation are separate.
+**Status:** Approved for local implementation, 2026-10-23. Manual workflow implemented, verified and reviewed locally (600 tests/eight DB suites). Hosted activation and optional MIS-dependent Google automation are separate.
 
 **Goal:** Let instructors register their own accounts without giving unverified applicants instructor or student portal access.
 
@@ -110,28 +110,28 @@ Task 1 must enumerate the exact existing SQL policies/functions/storage and serv
 - [x] Read current effective policies, RPC grants, role guards, profile RPCs, storage and service endpoints. Record each affected path and pending/active behavior in the QA document before writing migrations.
 - [x] Define `AccountAdmissionSnapshot = { state: 'setup_required' | 'instructor_pending' | 'active'; request: InstructorRequestSummary | null }`; `getAccountAdmission(): Promise<AccountAdmissionSnapshot>` throws on unavailable state, never returns an active default. Define `InstructorRequestSummary = { id: string; version: number; status: 'pending' | 'approved' | 'rejected' | 'withdrawn'; submittedAt: string; reason: string | null }`.
 - [x] Define own-account RPCs for reading admission, completing student setup, submitting/withdrawing an instructor request; admin-only list/decision RPCs. No caller-supplied user ID for own-account mutation and no requested-role metadata as authority. Decision input is `{requestId, expectedVersion, decision, reason}`; response reports terminal state or explicit conflict, never false success.
-- [ ] Pin tests for every state/role transition and existing student/instructor/admin migration behavior, including anonymous and other-account denial. Run them failing before implementation, then commit the contract/tests with the following backend deliverable.
+- [x] Pin tests for every state/role transition and existing student/instructor/admin migration behavior, including anonymous and other-account denial. Run them failing before implementation, then commit the contract/tests with the following backend deliverable.
 
 ### Task 2: Backend enforcement and manual decisions
 
-- [ ] Write failing database tests for forged profile/admission changes, pending reads/writes/storage, direct RPC and service endpoint bypasses, rate limits, conflicting promotion, stale versions, simultaneous decisions and idempotent retries.
-- [ ] Implement additive admission/request/history tables, locked RPCs, administrator auditing, least-privilege grants and a validated backfill. Existing instructors/admins and completed students become active; incomplete students need setup. Expose only own status or authorized admin results, including a private realtime change signal containing no applicant data for other users.
-- [ ] Implement the inventoried admission guards and audience/count exclusions behind an explicit server cutover switch; both disabled and enabled states get tests. Explicitly deny missing admission after cutover. Student setup becomes an atomic server-validated Student ID/admission operation.
+- [x] Write failing database tests for forged profile/admission changes, pending reads/writes/storage, direct RPC and service endpoint bypasses, rate limits, conflicting promotion, stale versions, simultaneous decisions and idempotent retries.
+- [x] Implement additive admission/request/history tables, locked RPCs, administrator auditing, least-privilege grants and a validated backfill. Existing instructors/admins and completed students become active; incomplete students need setup. Expose only own status or authorized admin results, including a private realtime change signal containing no applicant data for other users.
+- [x] Implement the inventoried admission guards and audience/count exclusions behind an explicit server cutover switch; both disabled and enabled states get tests. Explicitly deny missing admission after cutover. Student setup becomes an atomic server-validated Student ID/admission operation.
 - [ ] Run the new DB suite plus existing authority, notification and email suites against isolated local Supabase. Inspect advisors/grants and prove no existing portal regression. Commit the tested backend batch; do not activate hosted enforcement.
 
 ### Task 3: Registration, status and role refresh
 
-- [ ] Add failing Vitest tests for email confirmation/resume, Student ID required only for students, instructor pending/rejected/withdrawn states, cancellation, offline retry, route-loop prevention and profile lookup failure without a student fallback.
-- [ ] Implement setup/status UI, private subscriptions and focus/reconnect refetch through the existing auth provider. Load authoritative admission before entering portals. Keep UI intent through confirmation/OAuth without using it for authorization. Redacted status errors must retain retry and sign-out access.
-- [ ] Version the account-bound profile cache; clear incompatible legacy authorization caches on upgrade. Approval re-fetches role/admission, reconciles pending offline work and routes correctly. Sign-out/account switching cancels listeners and discards another account's pending response. Preserve active-account offline reads without treating an unknown applicant as active.
-- [ ] Test public/recovery routes, existing users, no duplicate login audits and no accidental welcome/tour replay. Run affected auth, App, guidance, cache and offline tests, then commit this batch.
+- [x] Add failing Vitest tests for email confirmation/resume, Student ID required only for students, instructor pending/rejected/withdrawn states, cancellation, offline retry, route-loop prevention and profile lookup failure without a student fallback.
+- [x] Implement setup/status UI, private subscriptions and focus/reconnect refetch through the existing auth provider. Load authoritative admission before entering portals. Keep UI intent through confirmation/OAuth without using it for authorization. Redacted status errors must retain retry and sign-out access.
+- [x] Version the account-bound profile cache; clear incompatible legacy authorization caches on upgrade. Approval re-fetches role/admission, reconciles pending offline work and routes correctly. Sign-out/account switching cancels listeners and discards another account's pending response. Preserve active-account offline reads without treating an unknown applicant as active.
+- [x] Test public/recovery routes, existing users, no duplicate login audits and no accidental welcome/tour replay. Run affected auth, App, guidance, cache and offline tests, then commit this batch.
 
 ### Task 4: Administrator request handling
 
-- [ ] Add failing UI/integration tests for empty/load-error states, other-role denial, approve/reject, reasons, promotion blockers, repeat clicks and concurrent stale decisions.
-- [ ] Implement Users > Instructor requests and Preferences entry. Show loading/disabled states and actionable conflicts; require deliberate confirmation. Refresh applicant status promptly through the private signal, with focus/reconnect and a visible check-status fallback if realtime is unavailable.
-- [ ] Produce exactly one approval/rejection audit and one private in-app status notification per decision. Do not enable email/push preferences automatically; any email delivery uses the existing opt-in pipeline and only after its separately authorized rollout.
-- [ ] Run affected UI tests and the DB race suite; commit the tested admin batch. Release one is functionally complete at this point, subject to Task 6 verification/rollout.
+- [x] Add failing UI/integration tests for empty/load-error states, other-role denial, approve/reject, reasons, promotion blockers, repeat clicks and concurrent stale decisions.
+- [x] Implement Users > Instructor requests and Preferences entry. Show loading/disabled states and actionable conflicts; require deliberate confirmation. Refresh applicant status promptly through the private signal, with focus/reconnect and a visible check-status fallback if realtime is unavailable.
+- [x] Produce exactly one approval/rejection audit and one private in-app status notification per decision. Do not enable email/push preferences automatically; any email delivery uses the existing opt-in pipeline and only after its separately authorized rollout.
+- [x] Run affected UI tests and the DB race suite; commit the tested admin batch. Release one is functionally complete at this point, subject to Task 6 verification/rollout.
 
 ### Task 5: Optional Google automation, after MIS prerequisites
 
@@ -142,14 +142,16 @@ Task 1 must enumerate the exact existing SQL policies/functions/storage and serv
 
 ### Task 6: Full acceptance, staged rollout and rollback
 
-- [ ] Extend `npm run test:db` with the admission suite. Run `npm run gate` with the verified local Supabase target; use the captured local inbox for confirmation and reset. Test all three existing roles plus new applicants with two browser sessions for decisions/account isolation.
+- [x] Extend `npm run test:db` with the admission suite. Run `npm run gate` with the verified local Supabase target; use the captured local inbox for confirmation and reset. Test all three existing roles plus new applicants with two browser sessions for decisions/account isolation.
 - [ ] Use Playwright desktop/responsive checks at 360, 390, 768, 1024 and 1440 px; test keyboard, dark/reduced motion, long names, failed requests, old PWA upgrades and offline/reconnect. Use Lighthouse MCP desktop/mobile on auth and authorized status/admin targets, reporting redirect/tool limits. Verify mobile-mcp connectivity and run installed PWA checks on an available device; disclose unavailable coverage.
-- [ ] Run `codex review --uncommitted` after the full local gate, resolve actionable findings and rerun affected checks. Update SPEC only to approved behavior, and record local/hosted evidence separately. Commit verified batches, leaving optional Google work clearly distinct.
+- [x] Run `codex review --uncommitted` after the full local gate, resolve actionable findings and rerun affected checks. Update SPEC only to approved behavior, and record local/hosted evidence separately. Commit verified batches, leaving optional Google work clearly distinct.
 - [ ] Rollout only with explicit publication/deployment authorization: expand schema/backfill first without changing access, deploy compatible frontend, verify existing users and cached clients, then atomically enable enforcement/new-signup admission. The backfill/cutover must also reconcile accounts created during the expansion window. Old clients receive a safe update/setup response; missing admission never inherits student access after cutover.
 - [ ] Rehearse migration on a disposable copy, with counts and before/after role assertions. Keep a database backup. Prefer forward fixes. To stop a bad rollout, disable new instructor requests and automatic verification while preserving pending-account denials and existing active access; do not restore the old unrestricted student fallback or drop request/audit history. Keep the compatible frontend available until outstanding applicants are resolved.
+
+Local acceptance evidence: [Instructor registration QA](../../qa/instructor-registration.md). Desktop/responsive, keyboard, dark/reduced motion and active offline/reconnect checks passed; mobile-mcp found no connected device. Physical installed-PWA/old-client upgrade checks, hosted advisors, backup and production rollout remain unverified and are not covered by the local completion claim.
 
 ## Completion criteria
 
 Release one is ready when an instructor can self-register, confirm email, await review, be approved on the same account and reach the instructor portal; pending applicants cannot use student/instructor APIs; existing roles and PWA workflows pass regression checks. Release two is ready only with demonstrated BISU teacher evidence, secure account binding and successful real consent. A Google limitation must never prevent the manual route.
 
-The existing email-notification hosted rollout remains separate unfinished work. This plan does not deploy it or imply that current local changes are live.
+The Gmail notification rollout was separately authorized and enabled in a later task. This plan does not change its production gates or imply that instructor registration is live.

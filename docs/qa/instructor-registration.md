@@ -1,6 +1,6 @@
 # Instructor registration verification and access inventory
 
-Status: implementation in progress; not deployed.
+Status: manual workflow implemented, verified and reviewed locally; not deployed.
 
 Target: isolated Docker stack `devsched-agent-qa`, database port 55422, API 55421, captured inbox 55424. No production mutation is authorized by this implementation.
 
@@ -107,7 +107,7 @@ Add admission as restrictive policies so every existing row-scope rule stays in 
 - public.update_course_project_roster(p_project_id uuid, p_member_ids uuid[], p_leader_id uuid): definer=true; authenticated=true; anon=false.
 - public.update_updated_at(): definer=false; authenticated=true; anon=true.
 
-Authenticated business RPCs require active admission before their existing authorization. Own minimum profile/admission/setup/request RPCs are the explicit applicant exceptions. Public unsubscribe remains a revocation capability and must work without active admission. Trigger functions are not new client entry points. Private email recipient authorization must reject inactive recipients. Service-role push fanout must filter by authoritative admission before subscription lookup. Legacy hosted google-classroom-sync is absent from this checkout and must be inspected before any hosted cutover; no automated teacher verification is being shipped.
+Authenticated business RPCs require active admission before their existing authorization. Own minimum profile/admission/setup/request RPCs are the explicit applicant exceptions. Public unsubscribe remains a revocation capability and must work without active admission. Trigger functions are not new client entry points. Private email recipient authorization must reject inactive recipients. Service-role push fanout must filter by authoritative admission before subscription lookup. Read-only inspection of hosted google-classroom-sync version 11 confirmed it returns HTTP 410 with native-module guidance and performs no protected data access. No automated teacher verification is being shipped.
 
 ## Contract
 
@@ -115,10 +115,60 @@ Own get_account_admission, complete_student_setup, submit_instructor_request and
 
 ## Execution rulings
 
-- Work in the main local folder on a new feature branch to preserve the user requirement to keep local source synchronized. Existing Gmail commits remain in ancestry.
-- Optional Google automation remains blocked on MIS evidence; manual approval is the authorized release.
+- Work in the main local folder on a new feature branch to preserve the user requirement to keep local source synchronized. Existing Gmail commits remain in ancestry; isolation is by branch rather than a separate worktree.
+- Optional Google automation remains blocked on MIS evidence; manual approval is the authorized release. The tradeoff is continued administrator review workload.
 - Local additive migration/cutover only; live deployment requires separate authorization. Email sending is now live by a later user authorization, superseding the plan historical unfinished-email note.
+
+- Preserve original function OIDs when installing guards: copy private legacy implementations and replace original function bodies. Renaming originals would leave existing policy dependencies bound to revoked functions.
+- Add deliberate administrator account-type resolution after rejection/withdrawal. This is a small support control beyond the original file map, required to make the approved resolution rule usable; it cannot grant instructor access.
+- Keep an OAuth account-type hint in session storage for at most one hour, only to preselect setup UI. A different selected Google identity may see the Instructor choice, but all server checks still apply.
 
 ## Initial verification
 
 Baseline: 91 Vitest files / 560 tests passed. New contract and database tests were observed failing before implementation. Contract and push-admission tests: 7 passed. Shared behavioral SQL passes against PGlite and the real local Supabase schema inside a rolled-back transaction. No hosted changes.
+
+
+## Local acceptance evidence (2026-10-24)
+
+- The final local gate passed 97 Vitest files / 600 tests, eight database suites, TypeScript, ESLint, production build, design checks, PWA verification and contrast checks. Three existing design warnings remain; there are no design errors.
+- The shared SQL suite passed against both PGlite and the real local Supabase schema. Real concurrent PostgreSQL sessions passed duplicate approval, approval/rejection, approval/withdrawal and enrollment/promotion races. Synthetic race fixtures are removed after each run.
+- Two browser sessions proved administrator approval and rejection refresh applicant status automatically. Approval reused the same identity and reached the instructor portal. Rejection showed its private reason; deliberate administrator account-type resolution then allowed valid six-digit student setup.
+- Captured local inbox confirmation and password-reset links worked. No real user inbox was used. Google teacher verification is deferred, and no live Google consent was tested.
+- Responsive Playwright checks covered 360, 390, 768, 1024 and 1440 px with no horizontal overflow on status/request layouts. Screenshots were inspected for pending desktop, admin desktop and rejected mobile layouts.
+- Lighthouse MCP targeted `http://127.0.0.1:5184/auth?view=signup`: desktop and mobile accessibility 100 and best-practices 100. These are local development-server audits, not production performance or SEO claims. Unauthenticated status/admin Lighthouse navigation cannot establish authenticated coverage.
+- mobile-mcp returned no available physical/emulated device. Installed-PWA upgrades, native touch and device push behavior are unverified; responsive browser checks do not replace these.
+- Regression coverage includes missing admission failing closed, account switches/stale responses, no duplicate login observer, pending login audit inserts, role-change offline-write invalidation while retaining queued payloads, loading-route preservation, and stale administrative confirmations.
+
+## Operator rollout and rollback (not executed on hosted Supabase)
+
+1. Back up the target database and verify the intended project. Apply `20261023151445_account_admission.sql`, then `20261023151448_account_admission_enforcement.sql`. Both leave admission enforcement disabled on initial installation; inspect private configuration and role/backfill counts before continuing.
+2. Deploy the compatible frontend and the updated `send-push` Edge Function. Its recipient filter depends on the new service-only RPC. Preserve existing email opt-ins and sender gates; this release does not authorize changing them.
+3. Confirm existing student, instructor and administrator sessions, including previously cached clients, against the deployed build. Inspect RLS/grants and private status delivery. The retired Classroom endpoint must remain inert.
+4. Only with explicit hosted activation authorization, run `select private.activate_account_admission();` from a trusted database-operator session. This locks/reconciles accounts created or completed during the expansion window before enabling enforcement. It is intentionally not a client-callable operation.
+5. Verify a dedicated applicant and all existing roles after activation. Keep compatible setup/status pages available for pending accounts. No domain or client metadata alone grants instructor access.
+6. To pause requests, run `update private.account_admission_config set requests_enabled = false where id;` from the operator session. Preserve admission enforcement and existing active access. Do not disable the admission gate after applicants exist, drop history, or restore a client student fallback. Prefer forward fixes.
+
+The migrations and browser tests above ran only on the named Docker QA stack. No hosted schema, function, configuration or account was changed by this task. Publication and deployment require separate authorization.
+
+
+## Final regression verification
+
+The final full gate passed 97 files / 600 tests and eight database suites after review fixes. The real local SQL and concurrent PostgreSQL suites also passed, including legacy sectionless membership versus approval. Review regressions were observed failing before correction: trusted Auth email replaces editable profile identity evidence; all student project memberships block promotion; cache-only personal drafts migrate into the new role task cache without auto-submission; reconnect no longer invalidates initial authentication. Independent whole-branch review completed and its two backend findings were addressed. Final Codex review completed with no actionable defects after all corrections below.
+
+Fresh local instructor sign-in reached the instructor portal in one attempt. The approved status page passed all five responsive widths, keyboard focus and active-account offline/reconnect checks. Light and dark mobile screenshots were inspected; sign-out and portal-link contrast were corrected. Browser media emulation covered reduced motion. The development server produced an unsupported service-worker MIME warning during reconnect; production worker checks passed in the built gate, but installed-PWA upgrades remain untested without a connected device. Intentional offline API failures were observed only during simulated disconnection.
+
+Fresh Lighthouse MCP audits of local signup on 2026-10-24 again returned accessibility 100 and best-practices 100 in desktop and mobile modes. mobile-mcp again reported no connected device.
+
+
+Cleanup: the three exact synthetic browser accounts and their request/history/notification/audit rows were removed. The original local Auth container was restored and its health endpoint returned HTTP 200. Local admission enforcement and local email delivery both remain disabled; the development server was stopped and temporary credential/config files removed. Migrations remain available locally. Production was untouched.
+
+The follow-up review identified a fifth regression: queued personal work retained its payload but Keep as draft could not find the old cache. Role reconciliation now migrates owned personal recovery snapshots and mutation references together, preserving the working recovery action in the new role. The integration regression failed without recovery migration and passed after it; 67 focused auth/offline tests passed. The final full gate passed 600 tests after all corrections; the scoped Codex follow-up completed with no actionable defects.
+
+A sixth review regression involved network responses started before promotion: a late success could remove a reviewed mutation and a transient failure could resume automatic retry. Sync now captures the write generation, fences nested cache/queue writes and ignores stale error responses/lease heartbeats. Delayed success/failure regressions passed for both personal and project tasks. The personal cases failed before the fix. The final full gate passed 600 tests after this correction. The scoped review completed with no actionable defects.
+
+Two final review regressions required shared-tab enforcement and dependency recovery. A persisted account epoch is now checked in the same IndexedDB transaction as fenced writes, and role reconciliation/sign-out advance it. Two independent stores sharing one database prove late success/failure cannot undo review state; direct tests prove cache/mutation writes are rejected atomically after another store changes role or signs out. Keep/discard of a reviewed personal create now resolves its later reviewed edits too. These regressions failed before correction; 104 focused tests pass. The final full gate passed 600 tests after these changes; the final scoped review completed with no actionable defects.
+
+The shared epoch is an internal random-token tombstone, containing no task/profile content. It survives account-cache purging to prevent a pre-sign-out sync from becoming valid again in another tab. Epoch validation and the cache/queue change share one transaction.
+
+
+Final readiness: `npm run gate` passed 97 files / 600 tests, eight database suites, TypeScript, ESLint, production build, design checks, PWA verification and contrast. Final `codex review --uncommitted` completed successfully: no actionable defects. The independent whole-branch review also completed; all eight actionable findings across the review passes were fixed with regressions. Repository validation passed previously for the unchanged configuration/install scope. Local implementation is ready for publication review; hosted migration/deployment/cutover and physical installed-PWA coverage remain separate.

@@ -25,15 +25,17 @@
 - [ ] Publish/deploy only after explicit authorization, then verify the newly deployed automation against a real expired CDN session.
 - Plan: [Worker recovery](docs/superpowers/plans/2026-10-23-cdn-worker-recovery.md). Evidence: [QA](docs/qa/2026-10-23-cdn-worker-recovery.md).
 
-### Instructor self-registration proposal
+### Instructor self-registration
 
 - [x] Inspect current signup, student onboarding, role guards, profile access and administrator Users UI.
 - [x] Draft a staged plan for server-owned admission, self-service instructor requests, administrator approval and conditional Google teacher verification.
 - Plan: [Instructor self-registration](docs/superpowers/plans/2026-10-23-instructor-self-registration.md).
 - [x] User approved local implementation of the manual approval release.
-- [ ] Implementation in progress on `feat/instructor-self-registration`: contract, restrictive admission gates, atomic request/decision RPCs and portable/local DB coverage added; auth/status/admin UI and full verification remain.
+- [x] Implement manual instructor requests, server-owned admission, private status signals, administrator decisions and account-type resolution on `feat/instructor-self-registration` locally.
+- [x] Verify local PostgreSQL authorization/races, captured confirmation/reset inbox and multi-session approval/rejection; retain personal work across role changes.
+- [x] Pass the full local gate (97 files/600 tests, eight DB suites) and fix eight review findings; final Codex follow-up clean. Record current acceptance evidence in [Instructor registration QA](docs/qa/instructor-registration.md).
 - [ ] Confirm BISU MIS teacher-verification/API prerequisites before optional automatic approval.
-- No product code, migrations, hosted configuration, push, PR or deployment in this planning task.
+- No hosted migration, admission activation, push, PR or deployment is authorized in this implementation task. Physical installed-PWA coverage requires an available mobile device.
 
 ### Opt-in email notifications
 
