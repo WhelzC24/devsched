@@ -2,6 +2,19 @@
 
 ## Current work
 
+### Gmail notification sender
+
+- [x] User selected an existing Google mailbox and added the two Gmail Edge secret names; credentials are not stored in Git or printed.
+- [x] Implement and test a TLS SMTP adapter, sender binding, opt-in/role preservation and uncertain-send handling.
+- [x] Add an additive migration with atomic reservations and a rolling-day budget; pass PGlite assertions, local PostgreSQL races and real local TLS SMTP capture tests.
+- [x] Full gate passed (91 files/560 tests and seven DB suites); local Edge TLS SMTP and Deno checks passed. Resolve the review's in-flight disable/re-enable regression and obtain a clean follow-up review; commit local implementation and operations evidence.
+- [x] Authorized hosted rollout: apply migration, deploy worker/unsubscribe endpoints, configure worker secret/Vault and active drain/retention schedules.
+- [x] Send exactly one approved test to the sender account; Gmail accepted one attempt and the user confirmed arrival in Inbox. Preserve the existing account opt-in.
+- [x] User authorized normal delivery after Inbox confirmation. Enabled both Edge/database gates and removed the canary restriction; existing opt-in and per-type preferences remain mandatory.
+- Gmail SMTP has no provider delivery/bounce callback. This Inbox confirmation establishes the canary result only.
+- Plan: [Gmail sender](docs/superpowers/plans/2026-10-23-gmail-notification-sender.md). Setup: [Operations](docs/qa/email-notification-operations.md).
+- Evidence: [Gmail sender QA](docs/qa/2026-10-23-gmail-notification-sender.md).
+
 ### Hostinger worker verification recovery
 
 - [x] Reproduce expired-verification worker HTTP 403 and prove normal same-origin frame verification restores update access.
@@ -12,14 +25,17 @@
 - [ ] Publish/deploy only after explicit authorization, then verify the newly deployed automation against a real expired CDN session.
 - Plan: [Worker recovery](docs/superpowers/plans/2026-10-23-cdn-worker-recovery.md). Evidence: [QA](docs/qa/2026-10-23-cdn-worker-recovery.md).
 
-### Instructor self-registration proposal
+### Instructor self-registration
 
 - [x] Inspect current signup, student onboarding, role guards, profile access and administrator Users UI.
 - [x] Draft a staged plan for server-owned admission, self-service instructor requests, administrator approval and conditional Google teacher verification.
 - Plan: [Instructor self-registration](docs/superpowers/plans/2026-10-23-instructor-self-registration.md).
-- [ ] User review/approval of the proposed behavior; implementation has not started.
-- [ ] Confirm BISU MIS teacher-verification/API prerequisites before optional automatic approval.
-- No product code, migrations, hosted configuration, push, PR or deployment in this planning task.
+- [x] User approved local implementation of the manual approval release.
+- [x] Implement manual instructor requests, server-owned admission, private status signals, administrator decisions and account-type resolution on `feat/instructor-self-registration` locally.
+- [x] Verify local PostgreSQL authorization/races, captured confirmation/reset inbox and multi-session approval/rejection; retain personal work across role changes.
+- [x] Pass the full local gate (97 files/600 tests, eight DB suites) and fix eight review findings; final Codex follow-up clean. Record current acceptance evidence in [Instructor registration QA](docs/qa/instructor-registration.md).
+- [x] User chose manual administrator approval on 2026-10-24. Google teacher verification/automatic approval is not scheduled; no MIS confirmation is needed for the manual workflow.
+- No hosted migration, admission activation, push, PR or deployment is authorized in this implementation task. Physical installed-PWA coverage requires an available mobile device.
 
 ### Opt-in email notifications
 

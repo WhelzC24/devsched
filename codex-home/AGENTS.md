@@ -2,6 +2,7 @@
 
 ## Command execution
 
+- Use GitHub CLI (`gh`) for GitHub operations instead of the GitHub MCP server.
 - Run commands directly. Keep output manageable with narrow command scope and
   tool-specific filtering flags when the complete output is unnecessary.
 - Preserve exact stdout, stderr, exit status, quoting, and pipeline behavior

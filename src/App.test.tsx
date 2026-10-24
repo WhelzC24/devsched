@@ -16,6 +16,7 @@ const auth = vi.hoisted(() => ({
   user: null as { id: string; role: 'student' | 'instructor' | 'admin' } | null,
   loading: false,
   recoveryAccountId: null as string | null,
+  admission: { state: 'active', request: null },
 }))
 
 vi.mock('./hooks/useAuth', () => ({

@@ -797,3 +797,66 @@ describe('offline personal task commands', () => {
     })
   })
 })
+
+it('keeps queued personal work as a visible draft after role promotion', async () => {
+  const offlineStore = store()
+  const result = await queuePersonalTaskCreate({ accountId: 'student-a', title: 'Retain my offline work', persistence: { resourceKey: 'tasks:all:student', snapshot: (task: Task) => ({ tasks: [task], submissions: {} }) }, store: offlineStore })
+  if (!result.mutation) throw new Error('Expected a durable task mutation')
+  await offlineStore.flagAccountRoleChange('student-a', 'instructor')
+  offlineStore.allowAccountWrites('student-a')
+  const draft = await keepRejectedPersonalTaskAsDraft('student-a', result.mutation.id, { store: offlineStore })
+  expect(draft).toMatchObject({ title: 'Retain my offline work', offlineMutationState: 'draft' })
+  expect(await offlineStore.loadResource('student-a', 'tasks:all:instructor')).toMatchObject({ value: { tasks: [draft] } })
+  expect(await offlineStore.listMutations('student-a')).toEqual([])
+})
+
+it.each(['transient failure', 'success'])('ignores an old sync %s after role reconciliation', async outcome => {
+  const offlineStore = store()
+  await queuePersonalTaskCreate({ accountId: 'student-a', title: 'Review after promotion', store: offlineStore })
+  let finish!: (value: { data: Task | null; error: unknown }) => void
+  let started!: () => void
+  const requestStarted = new Promise<void>(resolve => { started = resolve })
+  const response = new Promise<{ data: Task | null; error: unknown }>(resolve => { finish = resolve })
+  const syncing = syncPendingMutations('student-a', { store: offlineStore, client: {
+    insertTask: async () => { started(); return response }, updateTask: vi.fn(), deleteTask: vi.fn(),
+  } })
+  await requestStarted
+  await offlineStore.flagAccountRoleChange('student-a', 'instructor')
+  offlineStore.allowAccountWrites('student-a')
+  finish(outcome === 'success' ? { data: task(), error: null } : { data: null, error: { status: 503, message: 'Unavailable' } })
+  expect(await syncing).toMatchObject({ completed: 0, needsAttention: 1 })
+  expect(await offlineStore.listMutations('student-a')).toMatchObject([{ state: 'needs-attention' }])
+})
+
+it.each(['success', 'failure'])('fences a different tabs delayed sync %s through shared IndexedDB', async outcome => {
+  const first = store()
+  const databaseName = databaseNames[databaseNames.length - 1]
+  const second = createOfflineStore({ databaseName })
+  await queuePersonalTaskCreate({ accountId: 'student-a', title: 'Cross-tab work', store: first })
+  let finish!: (value: { data: Task | null; error: unknown }) => void
+  let started!: () => void
+  const requestStarted = new Promise<void>(resolve => { started = resolve })
+  const response = new Promise<{ data: Task | null; error: unknown }>(resolve => { finish = resolve })
+  const syncing = syncPendingMutations('student-a', { store: first, client: {
+    insertTask: async () => { started(); return response }, updateTask: vi.fn(), deleteTask: vi.fn(),
+  } })
+  await requestStarted
+  await second.flagAccountRoleChange('student-a', 'instructor')
+  second.allowAccountWrites('student-a')
+  finish(outcome === 'success' ? { data: task(), error: null } : { data: null, error: { status: 503, message: 'Unavailable' } })
+  expect(await syncing).toMatchObject({ needsAttention: 1 })
+  expect(await first.listMutations('student-a')).toMatchObject([{ state: 'needs-attention' }])
+})
+it.each(['keep', 'discard'])('resolves dependent reviewed edits when choosing %s for a local create', async action => {
+  const offlineStore = store()
+  const created = await queuePersonalTaskCreate({ accountId: 'student-a', title: 'Create then edit', store: offlineStore, persistence: { resourceKey: 'tasks:all:student', snapshot: (task: Task) => ({ tasks: [task], submissions: {} }) } })
+  if (!created.mutation) throw new Error('Expected create mutation')
+  await offlineStore.updateMutation('student-a', created.mutation.id, { state: 'syncing' })
+  await queuePersonalTaskUpdate({ accountId: 'student-a', task: created.task, updates: { title: 'Latest local edit' }, store: offlineStore, persistence: { resourceKey: 'tasks:all:student', snapshot: (task: Task) => ({ tasks: [task], submissions: {} }) } })
+  await offlineStore.flagAccountRoleChange('student-a', 'instructor')
+  offlineStore.allowAccountWrites('student-a')
+  if (action === 'keep') {
+    expect(await keepRejectedPersonalTaskAsDraft('student-a', created.mutation.id, { store: offlineStore })).toMatchObject({ title: 'Latest local edit' })
+  } else expect(await discardRejectedPersonalTaskMutation('student-a', created.mutation.id, { store: offlineStore })).toBe(true)
+  expect(await offlineStore.listMutations('student-a')).toEqual([])
+})

@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
+import { filterPushRecipients } from './admission.ts';
 
 /**
  * Webhook target for the `notifications` AFTER INSERT trigger
@@ -167,6 +168,11 @@ Deno.serve(async (req) => {
     targetUserIds = (data ?? []).map((profile) => profile.id);
   }
 
+  try {
+    targetUserIds = await filterPushRecipients((name, args) => admin.rpc(name, args), targetUserIds, record);
+  } catch {
+    return Response.json({ error: 'Recipient admission is unavailable' }, { status: 503 });
+  }
   if (targetUserIds.length === 0) {
     return Response.json({ sent: 0, pruned: 0, skipped: 0 }, { status: 200 });
   }

@@ -71,6 +71,13 @@ Read only the documents needed for the task:
 - If verification fails, fix the cause instead of weakening the check.
 - For UI or visual changes, verify visually with screenshots or equivalent
   rendered output.
+- Treat desktop and mobile as one acceptance scope for every affected feature
+  and account role. Apply shared fixes to both; inspect separate mobile controls
+  and layouts rather than assuming shared code guarantees parity. Verify the
+  affected workflow in desktop and narrow mobile views, including touch access,
+  navigation, overflow and overlapping UI. Add regression coverage when meaningful;
+  `npm test` alone does not establish mobile visual or installed-PWA correctness.
+  Report missing device coverage explicitly; never claim untested mobile parity.
 - Always include Lighthouse MCP in website verification, and report its target,
   device mode, findings, and any unavailable checks alongside functional tests.
 - Use mobile-mcp for mobile PWA device checks alongside Playwright desktop and

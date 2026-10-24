@@ -1,10 +1,11 @@
-import { createContext, createElement, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, createElement, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
 import { getCurrentProfile, type DecryptedProfile } from '../lib/profilePii'
 import { importProviderAvatar } from '../lib/avatars'
 import { offlineStore } from '../lib/offline/offlineStore'
 import { clearWelcomeCompletionForSession } from '../features/guidance/welcomeSession'
 import { readRecoveryAccountId, saveRecoveryAccountId } from '../lib/passwordRecovery'
+import { useInstructorRequest } from '../features/auth/useInstructorRequest'
 
 type ProfileRole = 'student' | 'instructor' | 'admin'
 
@@ -15,7 +16,7 @@ type SessionState = {
   logout: () => Promise<void>
 }
 
-const AuthContext = createContext<(SessionState & { recoveryAccountId: string | null }) | null>(null)
+const AuthContext = createContext<(SessionState & { recoveryAccountId: string | null } & ReturnType<typeof useInstructorRequest>) | null>(null)
 
 type CachedProfile = {
   role: ProfileRole
@@ -25,7 +26,7 @@ type CachedProfile = {
 }
 
 function cachedProfileKey(accountId: string) {
-  return `devsched.profile.v1.${accountId}`
+  return `devsched.profile.v2.${accountId}`
 }
 
 function isProfileRole(value: unknown): value is ProfileRole {
@@ -34,6 +35,7 @@ function isProfileRole(value: unknown): value is ProfileRole {
 
 function readCachedProfile(accountId: string): CachedProfile | null {
   try {
+    window.localStorage.removeItem(`devsched.profile.v1.${accountId}`)
     const stored = window.localStorage.getItem(cachedProfileKey(accountId))
     if (!stored) return null
     const parsed = JSON.parse(stored) as Partial<CachedProfile>
@@ -50,8 +52,9 @@ function readCachedProfile(accountId: string): CachedProfile | null {
 }
 
 function cacheProfile(accountId: string, profile: Pick<DecryptedProfile, 'role' | 'full_name' | 'avatar_url' | 'onboarding_completed'>) {
+  if (!isProfileRole(profile.role)) return
   const cached: CachedProfile = {
-    role: isProfileRole(profile.role) ? profile.role : 'student',
+    role: profile.role,
     full_name: typeof profile.full_name === 'string' ? profile.full_name : null,
     avatar_url: typeof profile.avatar_url === 'string' ? profile.avatar_url : null,
     onboarding_completed: typeof profile.onboarding_completed === 'boolean' ? profile.onboarding_completed : null,
@@ -102,6 +105,28 @@ function useAuthState() {
   const cachedAccountId = useRef<string | null>(null)
   const requestedAccountId = useRef<string | null>(null)
   const accountTransition = useRef(Promise.resolve())
+  const profileRoles = useRef(new Map<string, ProfileRole>())
+  const profileRequest = useRef(0)
+  const profilePreparation = useRef(Promise.resolve(true))
+  const prepareProfile = useCallback((profile: DecryptedProfile) => {
+    const operation = profilePreparation.current.catch(() => false).then(async () => {
+      if (!isProfileRole(profile.role)) return false
+      const previousRole = profileRoles.current.get(profile.id) || readCachedProfile(profile.id)?.role
+      if (previousRole && previousRole !== profile.role) {
+        try {
+          await offlineStore.flagAccountRoleChange(profile.id, profile.role)
+        } catch {
+          return false // Retain the queued data; do not expose the new role yet.
+        } finally {
+          if (requestedAccountId.current === profile.id) offlineStore.allowAccountWrites(profile.id)
+        }
+      }
+      profileRoles.current.set(profile.id, profile.role)
+      return true
+    })
+    profilePreparation.current = operation
+    return operation
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -166,47 +191,43 @@ function useAuthState() {
       if (recordLogin) logAuditEvent(sessionUser.id, sessionUser.email, 'login')
 
       let data: DecryptedProfile | null = null
+      const profileVersion = ++profileRequest.current
       let profileLookupFailed = false
       try {
         data = await getCurrentProfile()
       } catch {
         profileLookupFailed = true
       }
-      if (!active || requestedAccountId.current !== sessionUser.id) return
+      if (!active || requestedAccountId.current !== sessionUser.id || profileVersion !== profileRequest.current) return
 
       let needsOnboard: boolean
       if (!data) {
-        const cached = readCachedProfile(sessionUser.id)
+        const cached = !navigator.onLine ? readCachedProfile(sessionUser.id) : null
         if (profileLookupFailed || !navigator.onLine) {
           data = cached
             ? { id: sessionUser.id, email: sessionUser.email ?? null, ...cached }
             : {
                 id: sessionUser.id,
                 email: sessionUser.email ?? null,
-                role: 'student',
+                role: null,
                 full_name: sessionUser.email?.split('@')[0] ?? null,
                 avatar_url: null,
                 onboarding_completed: false,
               }
-          needsOnboard = data.role === 'student' && data.onboarding_completed === false
+          needsOnboard = !data.role || (data.role === 'student' && data.onboarding_completed === false)
         } else {
         const suppliedName = sessionUser.user_metadata?.full_name
           || sessionUser.user_metadata?.name
         const fullName = typeof suppliedName === 'string'
           ? suppliedName
           : sessionUser.email?.split('@')[0] ?? null
-        await supabase.from('profiles').upsert({
-          id: sessionUser.id,
-          email: sessionUser.email,
-          full_name: fullName,
-          role: 'student',
-          onboarding_completed: false,
-        }, { onConflict: 'id' })
+        // Auth's server trigger owns provisioning. A missing profile must not
+        // become a client-created student or overwrite trusted admission.
         needsOnboard = true
         data = {
           id: sessionUser.id,
           email: sessionUser.email ?? null,
-          role: 'student',
+          role: null,
           full_name: fullName,
           onboarding_completed: false,
         }
@@ -216,7 +237,9 @@ function useAuthState() {
       }
 
       if (!active || requestedAccountId.current !== sessionUser.id) return
-      cacheProfile(sessionUser.id, data)
+      const profileReady = await prepareProfile(data)
+      if (!active || requestedAccountId.current !== sessionUser.id || profileVersion !== profileRequest.current) return
+      if (profileReady) cacheProfile(sessionUser.id, data)
 
       const logout = async () => {
         await logAuditEvent(sessionUser.id, sessionUser.email, 'logout')
@@ -228,7 +251,7 @@ function useAuthState() {
         user: {
           id: sessionUser.id,
           email: sessionUser.email ?? undefined,
-          role: (data?.role as ProfileRole) ?? 'student',
+          role: profileReady && isProfileRole(data?.role) ? data.role : undefined,
           full_name: data?.full_name ?? undefined,
           avatar_url: data?.avatar_url ?? null,
         },
@@ -295,23 +318,28 @@ function useAuthState() {
       active = false
       subscription.unsubscribe()
     }
-  }, [])
+  }, [prepareProfile])
 
+  const refreshAccountId = state.user?.id
   useEffect(() => {
     let active = true
 
     const refreshProfile = async () => {
+      // The initial session load owns initialization until it has a user.
+      if (!refreshAccountId || requestedAccountId.current !== refreshAccountId) return
+      const profileVersion = ++profileRequest.current
       const data = await getCurrentProfile().catch(() => null)
-      if (!active || !data || requestedAccountId.current !== data.id) return
-
-      cacheProfile(data.id, data)
+      if (!active || !data || requestedAccountId.current !== data.id || profileVersion !== profileRequest.current) return
+      const profileReady = await prepareProfile(data)
+      if (!active || requestedAccountId.current !== data.id || profileVersion !== profileRequest.current) return
+      if (profileReady) cacheProfile(data.id, data)
       setState(previous => {
         if (!previous.user || previous.user.id !== data.id) return previous
         return {
           ...previous,
           user: {
             ...previous.user,
-            role: (data.role as ProfileRole) ?? previous.user.role,
+            role: profileReady && isProfileRole(data.role) ? data.role : undefined,
             full_name: data.full_name ?? undefined,
             avatar_url: data.avatar_url ?? null,
           },
@@ -321,20 +349,23 @@ function useAuthState() {
     }
 
     window.addEventListener('devsched-profile-updated', refreshProfile)
+    window.addEventListener('devsched-admission-updated', refreshProfile)
     window.addEventListener('online', refreshProfile)
     return () => {
       active = false
       window.removeEventListener('devsched-profile-updated', refreshProfile)
+      window.removeEventListener('devsched-admission-updated', refreshProfile)
       window.removeEventListener('online', refreshProfile)
     }
-  }, [])
+  }, [prepareProfile, refreshAccountId])
 
   return { ...state, recoveryAccountId }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const state = useAuthState()
-  return createElement(AuthContext.Provider, { value: state }, children)
+  const admission = useInstructorRequest(state.user?.id)
+  return createElement(AuthContext.Provider, { value: { ...state, ...admission } }, children)
 }
 
 export default function useAuth() {

@@ -1,6 +1,7 @@
 import { PGlite } from '@electric-sql/pglite'
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
+import { verifyGmailQueue } from './gmail-notification-assertions.mjs'
 
 const db = new PGlite()
 const uid = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -232,6 +233,7 @@ try {
     await insert(710+index,uid(1))
     assert.deepEqual(await claim(),[],'re-enabling must retain suppression for cancelled in-flight sends')
   }
+  await verifyGmailQueue(db, uid(1))
   await query(`set role authenticated`)
   await assert.rejects(query('select claim_email_deliveries(10)'), /permission denied/)
   await assert.rejects(query('select * from private.email_deliveries'), /permission denied/)

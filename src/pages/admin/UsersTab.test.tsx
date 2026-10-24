@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
 const mock = vi.hoisted(() => ({ reset: vi.fn() }))
+vi.mock('../../features/instructor-requests/InstructorRequestsPanel', () => ({ default: () => null }))
 vi.mock('../../lib/supabase', () => ({ supabase: {
   from: () => ({ select: () => ({ eq: () => ({ limit: async () => ({ count: 3, error: null }) }) }) }),
   auth: { resetPasswordForEmail: mock.reset },

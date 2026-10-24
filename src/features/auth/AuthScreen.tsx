@@ -21,6 +21,7 @@ export default function Auth() {
   const navigate = useNavigate()
   const prefersReduced = useReducedMotion()
   const {
+    accountType, setAccountType,
     email, error, notice, flipDirection, fullName, handleCompleteOnboarding, handleGoogleSignIn,
     handleSignIn, handleSignUp, handleResend, loading, mode, view, showIntro, onboardingParam, password, setEmail,
     setError, setFullName, setPassword, setShowPassword, changeView,
@@ -114,7 +115,8 @@ export default function Auth() {
                     <span className="text-uppercase fw-semibold" style={fieldLabelStyle}>Student account setup</span>
                   </div>
                   <h2 ref={focusHeading} tabIndex={-1} className="fs-4 fw-bold mb-2" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)' }}>Student ID</h2>
-                  <p className="small mb-0" style={{ color: 'var(--color-deep-300)' }}>Public registration is for student accounts only.</p>
+                  <p className="small mb-0" style={{ color: 'var(--color-deep-300)' }}>Students enter their Student ID. Instructors request administrator approval instead.</p>
+                  <Button color="secondary" onClick={() => navigate('/account-status')}>Choose account type or check instructor request</Button>
                 </div>
 
                 <div className="d-flex flex-column gap-4">
@@ -207,7 +209,7 @@ export default function Auth() {
                       ) : (
                         <>
                           <h2 ref={focusHeading} tabIndex={-1} className="fs-4 fw-bold mb-2" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)' }}>Create an account</h2>
-                          <p className="small mb-0" style={{ color: 'var(--color-deep-300)' }}>Create a student account. Admin and instructor accounts are provisioned by the school.</p>
+                          <p className="small mb-0" style={{ color: 'var(--color-deep-300)' }}>Register as a student or request instructor access. Instructor access requires approval.</p>
                         </>
                       )}
                     </div>
@@ -323,6 +325,9 @@ export default function Auth() {
                       {/* Sign In / Sign Up form */}
                       {notice && <p role="status" className="alert alert-success">{notice}</p>}
                       <form onSubmit={mode === 'signin' ? handleSignIn : event => { focusNextHeading.current = true; void handleSignUp(event) }} className="d-flex flex-column gap-4">
+                        {mode === 'signup' && <fieldset><legend className="small fw-semibold">Register as</legend><div className="d-flex gap-4">
+                          {(['student', 'instructor'] as const).map(type => <label key={type} className="d-flex align-items-center gap-2 small"><input type="radio" name="registration-account-type" checked={accountType === type} onChange={() => setAccountType(type)} disabled={loading} />{type === 'student' ? 'Student' : 'Instructor'}</label>)}
+                        </div></fieldset>}
                         {mode === 'signup' && (
                           <div>
                             <label htmlFor="signup-full-name-input" className="d-block text-uppercase fw-semibold mb-2" style={fieldLabelStyle}>

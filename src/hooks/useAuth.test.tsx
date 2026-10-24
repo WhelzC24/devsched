@@ -12,14 +12,20 @@ const mock = vi.hoisted(() => ({
   purgeAccount: vi.fn(),
   blockAccountWrites: vi.fn(),
   allowAccountWrites: vi.fn(),
+  listMutations: vi.fn(async () => []),
+  updateMutation: vi.fn(async () => undefined),
+  flagAccountRoleChange: vi.fn(async () => undefined),
   upsert: vi.fn(async () => ({ error: null })),
   getCurrentProfile: vi.fn(async () => ({
     id: 'student-a', role: 'student', full_name: 'Student A', avatar_url: null, onboarding_completed: true,
   })),
 }))
+vi.mock('../features/auth/useInstructorRequest', () => ({ useInstructorRequest: () => ({
+  admission: { state: 'active', request: null }, admissionLoading: false, admissionError: '', admissionOffline: false, refreshAdmission: vi.fn(),
+}) }))
 
 vi.mock('../lib/offline/offlineStore', () => ({
-  offlineStore: { purgeAccount: mock.purgeAccount, blockAccountWrites: mock.blockAccountWrites, allowAccountWrites: mock.allowAccountWrites },
+  offlineStore: { purgeAccount: mock.purgeAccount, blockAccountWrites: mock.blockAccountWrites, allowAccountWrites: mock.allowAccountWrites, listMutations: mock.listMutations, updateMutation: mock.updateMutation, flagAccountRoleChange: mock.flagAccountRoleChange },
 }))
 vi.mock('../lib/profilePii', () => ({
   getCurrentProfile: () => mock.getCurrentProfile(),
@@ -56,6 +62,34 @@ function AuthTestProvider({ children }: { children: ReactNode }) {
 }
 
 const profileStorage = new Map<string, string>()
+
+it('does not classify an unavailable uncached profile as a student', async () => {
+  mock.getCurrentProfile.mockRejectedValueOnce(new Error('Profile unavailable'))
+  const { result } = renderHook(() => useAuth(), { wrapper: AuthTestProvider })
+  await waitFor(() => expect(result.current.loading).toBe(false))
+  expect(result.current.user?.role).toBeUndefined()
+})
+
+it('preserves and flags queued work before exposing a changed account role', async () => {
+  const { result } = renderHook(() => useAuth(), { wrapper: AuthTestProvider })
+  await waitFor(() => expect(result.current.user?.role).toBe('student'))
+  mock.getCurrentProfile.mockResolvedValueOnce({ id: 'student-a', role: 'instructor', full_name: 'Student A', avatar_url: null, onboarding_completed: true })
+  act(() => window.dispatchEvent(new Event('devsched-profile-updated')))
+  await waitFor(() => expect(result.current.user?.role).toBe('instructor'))
+  expect(mock.flagAccountRoleChange).toHaveBeenCalledWith('student-a', 'instructor')
+})
+it('does not apply an older profile refresh after newer instructor approval', async () => {
+  const { result } = renderHook(() => useAuth(), { wrapper: AuthTestProvider })
+  await waitFor(() => expect(result.current.user?.role).toBe('student'))
+  let release!: () => void
+  mock.getCurrentProfile.mockImplementationOnce(() => new Promise(resolve => { release = () => resolve({ id: 'student-a', role: 'student', full_name: 'Old Profile', avatar_url: null, onboarding_completed: true }) }))
+  act(() => window.dispatchEvent(new Event('devsched-profile-updated')))
+  mock.getCurrentProfile.mockResolvedValueOnce({ id: 'student-a', role: 'instructor', full_name: 'Approved Faculty', avatar_url: null, onboarding_completed: true })
+  act(() => window.dispatchEvent(new Event('devsched-profile-updated')))
+  await waitFor(() => expect(result.current.user?.role).toBe('instructor'))
+  await act(async () => release())
+  expect(result.current.user?.role).toBe('instructor')
+})
 
 beforeEach(() => {
   clearWelcomeCompletionForSession('student-a')
@@ -197,7 +231,7 @@ it('hides the previous account before cache cleanup during a direct account swit
 })
 
 it('uses the cached account profile after an offline session restore', async () => {
-  window.localStorage.setItem('devsched.profile.v1.student-a', JSON.stringify({
+  window.localStorage.setItem('devsched.profile.v2.student-a', JSON.stringify({
     role: 'instructor', full_name: 'Offline Instructor', avatar_url: null, onboarding_completed: true,
   }))
   mock.getCurrentProfile.mockRejectedValueOnce(new Error('Network unavailable'))
@@ -234,8 +268,8 @@ it('caches only the profile fields required for an offline session restore', asy
 
   renderHook(() => useAuth(), { wrapper: AuthTestProvider })
 
-  await waitFor(() => expect(profileStorage.get('devsched.profile.v1.student-a')).toBeTruthy())
-  expect(JSON.parse(profileStorage.get('devsched.profile.v1.student-a') ?? '{}')).toEqual({
+  await waitFor(() => expect(profileStorage.get('devsched.profile.v2.student-a')).toBeTruthy())
+  expect(JSON.parse(profileStorage.get('devsched.profile.v2.student-a') ?? '{}')).toEqual({
     role: 'student',
     full_name: 'Student A',
     avatar_url: null,
@@ -244,7 +278,7 @@ it('caches only the profile fields required for an offline session restore', asy
 })
 
 it('rechecks a cached profile on reconnect so role and onboarding changes take effect', async () => {
-  window.localStorage.setItem('devsched.profile.v1.student-a', JSON.stringify({
+  window.localStorage.setItem('devsched.profile.v2.student-a', JSON.stringify({
     role: 'instructor', full_name: 'Offline Instructor', avatar_url: null, onboarding_completed: true,
   }))
   mock.getCurrentProfile
@@ -278,7 +312,7 @@ it('refreshes the cached profile and onboarding state after a profile update', a
   act(() => window.dispatchEvent(new Event('devsched-profile-updated')))
 
   await waitFor(() => expect(result.current.needsOnboarding).toBe(false))
-  expect(JSON.parse(profileStorage.get('devsched.profile.v1.student-a') ?? '{}')).toMatchObject({
+  expect(JSON.parse(profileStorage.get('devsched.profile.v2.student-a') ?? '{}')).toMatchObject({
     onboarding_completed: true,
   })
 })
@@ -286,28 +320,27 @@ it('refreshes the cached profile and onboarding state after a profile update', a
 it('clears an account profile cache after sign out', async () => {
   const { result } = renderHook(() => useAuth(), { wrapper: AuthTestProvider })
   await waitFor(() => expect(result.current.user?.id).toBe('student-a'))
-  expect(profileStorage.get('devsched.profile.v1.student-a')).toBeTruthy()
+  expect(profileStorage.get('devsched.profile.v2.student-a')).toBeTruthy()
 
   act(() => mock.listener?.('SIGNED_OUT', null))
 
   await waitFor(() => expect(result.current.user).toBeNull())
-  expect(profileStorage.get('devsched.profile.v1.student-a')).toBeUndefined()
+  expect(profileStorage.get('devsched.profile.v2.student-a')).toBeUndefined()
 })
 
-it('does not recache a profile when sign-out happens during its first upsert', async () => {
+it('does not recache a profile when sign-out happens during profile loading', async () => {
   let releaseUpsert: (() => void) | undefined
-  mock.getCurrentProfile.mockResolvedValueOnce(null as never)
-  mock.upsert.mockImplementationOnce(() => new Promise(resolve => {
-    releaseUpsert = () => resolve({ error: null })
+  mock.getCurrentProfile.mockImplementationOnce(() => new Promise(resolve => {
+    releaseUpsert = () => resolve({ id: 'student-a', role: 'student', full_name: 'Student', avatar_url: null, onboarding_completed: true })
   }))
   const { result } = renderHook(() => useAuth(), { wrapper: AuthTestProvider })
-  await waitFor(() => expect(mock.upsert).toHaveBeenCalledOnce())
+  await waitFor(() => expect(mock.getCurrentProfile).toHaveBeenCalledOnce())
 
   act(() => mock.listener?.('SIGNED_OUT', null))
   await waitFor(() => expect(result.current.user).toBeNull())
   await act(async () => { releaseUpsert?.() })
 
-  expect(profileStorage.has('devsched.profile.v1.student-a')).toBe(false)
+  expect(profileStorage.has('devsched.profile.v2.student-a')).toBe(false)
 })
 
 it('clears the session-only welcome marker when an account signs out', async () => {
@@ -337,4 +370,15 @@ it.each(['SIGNED_OUT', 'SIGNED_IN'])('revokes this device push subscription when
   } finally {
     Reflect.deleteProperty(navigator, 'serviceWorker')
   }
+})
+
+it('finishes initial authentication when reconnect fires during profile loading', async () => {
+  let release!: (value: Awaited<ReturnType<typeof mock.getCurrentProfile>>) => void
+  mock.getCurrentProfile.mockImplementationOnce(() => new Promise(resolve => { release = resolve }))
+  const { result } = renderHook(() => useAuth(), { wrapper: AuthTestProvider })
+  await waitFor(() => expect(mock.getCurrentProfile).toHaveBeenCalledTimes(1))
+  await act(async () => { window.dispatchEvent(new Event('online')) })
+  await act(async () => release({ id: 'student-a', role: 'student', full_name: 'Student A', avatar_url: null, onboarding_completed: true }))
+  await waitFor(() => expect(result.current.loading).toBe(false))
+  expect(result.current.user?.id).toBe('student-a')
 })
