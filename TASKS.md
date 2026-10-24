@@ -35,7 +35,7 @@
 - [x] Verify local PostgreSQL authorization/races, captured confirmation/reset inbox and multi-session approval/rejection; retain personal work across role changes.
 - [x] Pass the full local gate (97 files/600 tests, eight DB suites) and fix eight review findings; final Codex follow-up clean. Record current acceptance evidence in [Instructor registration QA](docs/qa/instructor-registration.md).
 - [x] User chose manual administrator approval on 2026-10-24. Google teacher verification/automatic approval is not scheduled; no MIS confirmation is needed for the manual workflow.
-- No hosted migration, admission activation, push, PR or deployment is authorized in this implementation task. Physical installed-PWA coverage requires an available mobile device.
+- [x] User authorized hosted prerequisites and rollout on 2026-10-24. PR #58 merged into master; both admission migrations, send-push v11 and manual admission activation are deployed. Existing roles and setup-account isolation passed production smoke checks. Physical installed-PWA coverage still requires an available mobile device.
 
 ### Opt-in email notifications
 

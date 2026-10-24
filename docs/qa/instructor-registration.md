@@ -1,6 +1,6 @@
 # Instructor registration verification and access inventory
 
-Status: manual workflow implemented, verified and reviewed locally; not deployed.
+Status: manual workflow deployed and activated on 2026-10-24 through PR #58; production smoke checks passed.
 
 Target: isolated Docker stack `devsched-agent-qa`, database port 55422, API 55421, captured inbox 55424. No production mutation is authorized by this implementation.
 
@@ -177,3 +177,22 @@ Final readiness: `npm run gate` passed 97 files / 600 tests, eight database suit
 ## Manual approval decision (2026-10-24)
 
 The user reported that the official Google API Explorer profile check returned HTTP 403 PERMISSION_DENIED. No verifiedTeacher value was obtained, and the error does not establish the account's teacher/student status or the institution's exact API policy. The user then chose to keep manual administrator approval. Automatic Google approval and further teacher-verification tests are not scheduled. Normal Google sign-in remains available for authentication; instructor privileges still require an administrator decision. This documentation decision changes no runtime code or hosted configuration.
+
+
+## Authorized hosted rollout (2026-10-24, PR #58)
+
+The user explicitly authorized applying backend prerequisites and completing the merge. PR #58 merged as `ee9b1505defa6907f9c64079456c6a600b0da645`; local master was fast-forwarded to match. GitHub operations used gh. The standalone GitHub MCP entry was removed, gh authentication verified, and active/portable global instructions now prefer gh. The instruction change passed scripts/validate.sh (installer integration and 18 skills).
+
+- A pre-migration logical backup of the affected public/private/auth/storage/migration schemas was saved outside the repository. pg_restore read the complete 854,967-byte archive and validated 877 catalog objects, including profiles, Auth users and email configuration. Previous send-push v10 source was preserved beside it. Machine-local backup paths and data are not committed.
+- Applied account_admission and account_admission_enforcement through Supabase MCP. Aligned migration history with repository versions 20261023151445 and 20261023151448; no duplicate entries remain for these names.
+- Backfill covered all 15 profiles: 13 active and two setup_required. Roles remained one admin, two instructors and 12 students. New tables have RLS; authenticated clients cannot read private request tables or invoke cutover; anonymous callers cannot execute admission status.
+- Deployed send-push v11 with the existing custom webhook authentication preserved. An unauthenticated request returned HTTP 401.
+- PR CI, master CI and Hostinger deployment succeeded. Master CI passed 97 test files / 600 tests. A concurrent npm-cache save warning did not affect CI success. Copilot's optional review was unavailable because of quota; the completed independent review and clean Codex reviews covered the implementation.
+- A fresh production browser loaded the new Student/Instructor signup choices before operator activation. Then private.activate_account_admission() enabled the manual workflow, retaining 13 active and two setup_required accounts. Requests are enabled; existing email delivery remains enabled and its opt-ins unchanged.
+- Existing student, instructor and admin demo logins passed before and after activation, including decrypted profile role, active admission and task access. The administrator request queue returned an empty array. A rolled-back, read-only authenticated-role check for a setup_required account returned zero visible tasks, courses and other profiles.
+- Production browser checks: admin queue visible and empty at 1440 and 390 px; student/instructor sign-in in 390 px touch-emulated contexts reached their correct dashboards after the expected first-device welcome screen. No horizontal overflow was observed. No accounts, requests or email messages were created for production smoke testing.
+- Lighthouse MCP targeted https://devsched.dcsbisu.com/auth?view=signup: desktop/mobile accessibility 100 and best practices 100. No performance/SEO claim. mobile-mcp again found no connected device; physical installed-PWA and old-client upgrade coverage remain unavailable.
+
+Security advisors were inspected before and after the schema change. The new private tables add expected informational RLS-without-policy notices: client table grants are revoked and access is through guarded functions. Authenticated SECURITY DEFINER notices include the intentional guarded RPCs. Existing warnings remain for pg_net in public, intentional anonymous token unsubscribe, and disabled leaked-password protection; no out-of-scope settings were changed. References: [private RLS notices](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy), [extension placement](https://supabase.com/docs/guides/database/database-linter?lint=0014_extension_in_public), [anonymous function access](https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable), [authenticated function access](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable), [password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
+
+Rollback remains a forward fix or request pause while retaining admission enforcement and history. Manual approval is the selected production path; Google teacher verification remains outside scope.

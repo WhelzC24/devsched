@@ -46,7 +46,7 @@ the panel-approved thesis document. Change SPEC.md first; this summary follows i
 - Open course and project workspaces from oversight pages.
 - Delete institutional events and manage official course cleanup.
 
-The instructor self-registration release is implemented locally and is not yet deployed. Students complete Student ID setup; instructors confirm their `@bisu.edu.ph` email and request administrator approval without a Student ID. Pending new applicants have account-status access only. Approval keeps the same identity and personal work. Administrator provisioning remains restricted. See [verification and rollout](docs/qa/instructor-registration.md).
+Instructor self-registration with manual administrator approval is deployed. Students complete Student ID setup; instructors confirm their `@bisu.edu.ph` email and request administrator approval without a Student ID. Pending new applicants have account-status access only. Approval keeps the same identity and personal work. Administrator provisioning remains restricted. See [verification and rollout](docs/qa/instructor-registration.md).
 
 ## Main Modules
 
