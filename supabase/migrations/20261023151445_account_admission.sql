@@ -1,5 +1,5 @@
 -- Expand first. Admission enforcement remains OFF until a deliberate cutover.
-create table private.account_admission_config(id boolean primary key default true check(id), enabled boolean not null default false);
+create table private.account_admission_config(id boolean primary key default true check(id), enabled boolean not null default false, requests_enabled boolean not null default true);
 insert into private.account_admission_config(id) values(true);
 create table private.account_admissions(
   user_id uuid primary key references public.profiles(id) on delete cascade,
@@ -28,11 +28,11 @@ create table private.instructor_request_history(
   decision text not null,
   reason text,
   decided_at timestamptz not null default now(),
-  unique(request_id)
+  unique(request_id,decision)
 );
 alter table public.audit_logs drop constraint audit_logs_event_type_check;
 alter table public.audit_logs add constraint audit_logs_event_type_check check(event_type in (
-  'login','logout','failed_login','suspicious_login','instructor_request_approved','instructor_request_rejected'));
+  'login','logout','failed_login','suspicious_login','instructor_request_approved','instructor_request_rejected','instructor_account_type_resolved'));
 create table public.account_admission_signals(
   user_id uuid primary key references public.profiles(id) on delete cascade,
   version bigint not null default 1
@@ -74,13 +74,14 @@ begin
   end if;
 end $$;
 create function private.signal_admission(p_user uuid) returns void language sql security definer set search_path='' as $$
-  insert into public.account_admission_signals(user_id) values(p_user)
+  insert into public.account_admission_signals(user_id)
+    select p_user union select id from public.profiles where role='admin' and private.is_active_account(id)
   on conflict(user_id) do update set version=public.account_admission_signals.version+1;
 $$;
 create function private.instructor_conflicts(p_user uuid) returns text[] language sql stable security definer set search_path='' as $$
   select array_remove(array[
     case when exists(select 1 from public.enrollments where student_id=p_user) then 'Course enrollments must be resolved.' end,
-    case when exists(select 1 from public.project_members m join public.projects p on p.id=m.project_id where m.user_id=p_user and p.section_id is not null) then 'Student course-project membership or leadership must be resolved.' end,
+    case when exists(select 1 from public.project_members m where m.user_id=p_user) then 'Student project membership or leadership must be resolved.' end,
     case when exists(select 1 from public.tasks where assigned_to=p_user and project_id is not null) then 'Student project-task assignments must be resolved.' end
   ],null);
 $$;
@@ -90,6 +91,7 @@ declare admission private.account_admissions; r private.instructor_requests;begi
   select * into admission from private.account_admissions where user_id=auth.uid();
   if not found then raise exception 'Account status is unavailable. Try again.' using errcode='55000';end if;
   select * into r from private.instructor_requests where user_id=auth.uid() order by submitted_at desc,id desc limit 1;
+  if not admission.instructor_intent then r.id:=null;end if;
   return jsonb_build_object('state',admission.state,'request',case when r.id is null then null else jsonb_build_object(
     'id',r.id,'version',r.version,'status',r.status,'submittedAt',r.submitted_at,'reason',r.reason) end);
 end $$;
@@ -114,6 +116,9 @@ end $$;
 create function public.submit_instructor_request(p_full_name text,p_department text) returns jsonb language plpgsql security definer set search_path='' as $$
 declare a private.account_admissions;begin
   if auth.uid() is null then raise exception 'Sign in first.' using errcode='42501';end if;
+  if not (select enabled and requests_enabled from private.account_admission_config where id) then
+    raise exception 'New instructor requests are temporarily unavailable. Check again later.' using errcode='23514';
+  end if;
   perform 1 from public.profiles where id=auth.uid() and role='student' for update;
   if not found then raise exception 'Only a student or new applicant can request instructor access.' using errcode='23514';end if;
   select * into a from private.account_admissions where user_id=auth.uid() for update;
@@ -153,10 +158,10 @@ begin
   perform private.require_active_admin();
   return coalesce((select jsonb_agg(jsonb_build_object('id',r.id,'userId',r.user_id,'version',r.version,'status',r.status,
     'submittedAt',r.submitted_at,'reason',r.reason,'evidenceSource',r.evidence_source,
-    'fullName',private.decrypt_profile_value(p.full_name_encrypted),'email',private.decrypt_profile_value(p.email_encrypted),
+    'fullName',private.decrypt_profile_value(p.full_name_encrypted),'email',u.email,
     'department',private.decrypt_profile_value(p.department_encrypted),'conflicts',private.instructor_conflicts(r.user_id),
     'history',(select coalesce(jsonb_agg(jsonb_build_object('decision',h.decision,'reason',h.reason,'decidedAt',h.decided_at)),'[]'::jsonb) from private.instructor_request_history h where h.request_id=r.id)
-  ) order by r.submitted_at desc) from private.instructor_requests r join public.profiles p on p.id=r.user_id),'[]'::jsonb);
+  ) order by r.submitted_at desc) from private.instructor_requests r join public.profiles p on p.id=r.user_id join auth.users u on u.id=r.user_id),'[]'::jsonb);
 end $$;
 
 create function public.decide_instructor_request(p_request_id uuid,p_expected_version integer,p_decision text,p_reason text default null) returns jsonb language plpgsql security definer set search_path='' as $$
@@ -193,6 +198,33 @@ declare r private.instructor_requests; applicant uuid;conflicts text[];result js
   end if;
   return jsonb_build_object('id',r.id,'version',r.version,'status',r.status,'submittedAt',r.submitted_at,'reason',r.reason);
 end $$;
+
+create function public.resolve_instructor_account_type(p_request_id uuid,p_expected_version integer,p_reason text) returns jsonb language plpgsql security definer set search_path='' as $$
+declare r private.instructor_requests;applicant uuid;begin
+  perform private.require_active_admin();
+  select user_id into applicant from private.instructor_requests where id=p_request_id;
+  if applicant is null then raise exception 'Request not found.' using errcode='42501';end if;
+  perform 1 from public.profiles where id=applicant for update;
+  select * into r from private.instructor_requests where id=p_request_id for update;
+  if exists(select 1 from private.instructor_request_history where request_id=r.id and decision='student_setup_allowed') then
+    return jsonb_build_object('status','student_setup_allowed','version',r.version);
+  end if;
+  if r.status not in ('rejected','withdrawn') or p_expected_version is null or r.version<>p_expected_version
+    or exists(select 1 from private.instructor_requests where user_id=applicant and status='pending') then
+    raise exception 'Request changed. Refresh before resolving account type.' using errcode='40001';
+  end if;
+  if not exists(select 1 from public.profiles where id=applicant and role='student') then raise exception 'Account role changed.' using errcode='23514';end if;
+  if length(trim(coalesce(p_reason,''))) not between 3 and 1000 then raise exception 'Provide a resolution reason (3 to 1000 characters).' using errcode='23514';end if;
+  update private.account_admissions set instructor_intent=false,state=case when state='active' then 'active' else 'setup_required' end,updated_at=now() where user_id=applicant;
+  update private.instructor_requests set version=version+1 where id=r.id returning * into r;
+  insert into private.instructor_request_history(request_id,actor_id,decision,reason) values(r.id,auth.uid(),'student_setup_allowed',trim(p_reason));
+  insert into public.audit_logs(user_id,event_type,metadata) values(auth.uid(),'instructor_account_type_resolved',jsonb_build_object('request_id',r.id,'applicant_id',applicant));
+  insert into public.notifications(user_id,type,title,message,link) values(applicant,'info','Student setup available','An administrator has allowed student account setup. Check account status to continue.','/account-status');
+  perform private.signal_admission(applicant);
+  return jsonb_build_object('status','student_setup_allowed','version',r.version);
+end $$;
+revoke all on function public.resolve_instructor_account_type(uuid,integer,text) from public,anon;
+grant execute on function public.resolve_instructor_account_type(uuid,integer,text) to authenticated;
 
 -- Helpers are private even though own-account RPCs deliberately bypass table RLS.
 revoke all on function private.create_account_admission(),private.is_active_account(uuid),private.require_active_admin(),private.signal_admission(uuid),private.instructor_conflicts(uuid) from public,anon,authenticated;

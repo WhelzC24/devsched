@@ -11,7 +11,7 @@ create table public.profiles(id uuid primary key references auth.users(id),role 
 create function private.decrypt_profile_value(value bytea) returns text language sql as $$select convert_from(value,'utf8')$$;
 create function public.handle_new_user() returns trigger language plpgsql security definer as $$begin insert into public.profiles(id) values(new.id);return new;end$$;
 create trigger on_auth_user_created after insert on auth.users for each row execute function public.handle_new_user();
-create table public.course_sections(id uuid primary key default gen_random_uuid(),instructor_id uuid);
+create table public.course_sections(id uuid primary key default gen_random_uuid(),instructor_id uuid,name text);
 create table public.enrollments(id uuid primary key default gen_random_uuid(),student_id uuid,section_id uuid);
 create table public.projects(id uuid primary key default gen_random_uuid(),section_id uuid);
 create table public.project_members(id uuid primary key default gen_random_uuid(),project_id uuid,user_id uuid,role text);

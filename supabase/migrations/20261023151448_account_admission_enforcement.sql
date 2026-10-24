@@ -1,7 +1,7 @@
 -- Add restrictive gates; preserve all inventoried permissive row-scope policies.
 -- Installing this migration does NOT enable the cutover switch.
 do $$ declare t text;begin
-  foreach t in array array['assignment_submissions','audit_logs','course_calendar_events','course_materials','course_posts',
+  foreach t in array array['assignment_submissions','course_calendar_events','course_materials','course_posts',
     'course_sections','enrollments','institutional_events','notification_reads','notification_settings','project_activity',
     'project_announcements','project_comments','project_leader_transfer_requests','project_members','projects','push_subscriptions','tasks'] loop
     execute format('create policy account_admission_active on public.%I as restrictive for all to authenticated using(private.is_active_account((select auth.uid()))) with check(private.is_active_account((select auth.uid())))',t);
@@ -9,6 +9,12 @@ do $$ declare t text;begin
 end $$;
 create policy account_admission_audit_events on public.audit_logs as restrictive for insert to authenticated
   with check(event_type in ('login','logout','failed_login','suspicious_login'));
+create policy account_admission_audit_read on public.audit_logs as restrictive for select to authenticated
+  using(private.is_active_account((select auth.uid())));
+create policy account_admission_audit_update on public.audit_logs as restrictive for update to authenticated
+  using(private.is_active_account((select auth.uid()))) with check(private.is_active_account((select auth.uid())));
+create policy account_admission_audit_delete on public.audit_logs as restrictive for delete to authenticated
+  using(private.is_active_account((select auth.uid())));
 create policy account_admission_storage_read on storage.objects as restrictive for select to authenticated
   using(private.is_active_account((select auth.uid())) or bucket_id='avatars');
 create policy account_admission_storage_insert on storage.objects as restrictive for insert to authenticated
@@ -48,7 +54,6 @@ declare target uuid;begin
   if not (select enabled from private.account_admission_config where id) then return new;end if;
   if tg_table_name='enrollments' then target:=new.student_id;
   elsif tg_table_name='project_members' then
-    if not exists(select 1 from public.projects where id=new.project_id and section_id is not null) then return new;end if;
     target:=new.user_id;
   else
     if new.project_id is null or new.assigned_to is null then return new;end if;
