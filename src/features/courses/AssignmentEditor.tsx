@@ -34,7 +34,7 @@ export default function AssignmentEditor({ assignment, online, onSave, onCancel,
     finally { setSaving(false) }
   }}>
     <label htmlFor={`${prefix}-title`}>Assignment title</label>
-    <input autoFocus id={`${prefix}-title`} className="form-control" value={title} onChange={e => setTitle(e.target.value)} disabled={saving} />
+    <input id={`${prefix}-title`} className="form-control" value={title} onChange={e => setTitle(e.target.value)} disabled={saving} />
     <label htmlFor={`${prefix}-instructions`}>Assignment instructions</label>
     <textarea id={`${prefix}-instructions`} className="form-control" rows={4} value={description} onChange={e => setDescription(e.target.value)} disabled={saving} />
     <label htmlFor={`${prefix}-due`}>Assignment deadline</label>
