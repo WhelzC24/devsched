@@ -120,6 +120,11 @@ rollback or automatic deletion of submitted files/grades.
 
 ## Handoff status
 
-Design approved. This document specifies local implementation; no implementation,
-migration application, deployment or new feature verification has been performed.
-Execute natively in the current session unless the user selects another approach.
+Local implementation completed natively. Five migrations were exercised locally;
+hosted migration application, scheduling and publication remain separate.
+The gate passed 630 tests and eleven database suites. Follow-up Codex review was
+clean after fixes from the independent whole-change review. See
+[verification and explicit device/Lighthouse limits](../../qa/2026-10-25-coursework-feedback.md)
+and [operations](../../qa/coursework-operations.md). The original step checkboxes
+are retained as the detailed acceptance checklist; they do not certify untested
+physical-device or hosted workflows.

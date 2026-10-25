@@ -7,10 +7,12 @@
 - [x] Inspect evaluator comments and the existing course assignment/submission/review implementation.
 - [x] Confirm gradesheet scope is DevSched assignment scores only; user approved the proposed design on 2026-10-25.
 - [x] Record design and phased implementation/verification plan.
-- [ ] Implement editable instructions with revision checks.
-- [ ] Implement private attachment lifecycle and student submission/review controls.
-- [ ] Implement role-scoped assignment gradesheet and safe CSV export.
-- [ ] Complete shared desktop/mobile polish, local Docker authorization/realtime tests, installed-device checks, Lighthouse and repository gates/review.
+- [x] Implement editable instructions with revision checks.
+- [x] Implement private attachment lifecycle and student submission/review controls.
+- [x] Implement role-scoped assignment gradesheet and safe CSV export.
+- [x] Complete desktop/responsive checks, local Docker authorization/realtime tests, installed student upload, Lighthouse and repository gates/review. See the explicit coverage limits in the QA report.
+- [ ] Complete physical-device instructor/admin workflows and remove the temporary local test app/PDF when the disconnected phone reconnects. Test accounts and backend fixtures have been removed.
+- Evidence: [Coursework verification](docs/qa/2026-10-25-coursework-feedback.md).
 - [ ] Publish or apply hosted prerequisites only after separate authorization.
 - Design: [Coursework feedback](docs/superpowers/specs/2026-10-25-coursework-feedback-design.md).
 - Plan: [Coursework feedback implementation](docs/superpowers/plans/2026-10-25-coursework-feedback.md).

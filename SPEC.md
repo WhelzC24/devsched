@@ -22,6 +22,8 @@ DevSched is the native academic workload and collaborative project PWA for BISU 
 
 - Personal tasks support create, edit, delete, priority, due date, and workflow status.
 - Course assignments support publication, student submission, instructor review, grading, and feedback.
+- Published assignment instructions support authorized revision-checked editing. Student submissions support private document/image attachments, progress, cancellation and retry; grading and resubmission preserve review history.
+- Course gradesheets expose assignment scores only, preserve numeric zero and unknown legacy maxima, and provide private student results plus authorized staff search/CSV export. Maximum points remain locked after grading at a known scale, including returned work.
 - Project workspaces expose board cards, student assignees, workload, comments, announcements, activity, and permitted leadership/member controls.
 - Task cards and priority-matrix entries navigate to their owning task or workspace.
 - Priority ordering and project health reflect task priority, unfinished work, and deadlines.
