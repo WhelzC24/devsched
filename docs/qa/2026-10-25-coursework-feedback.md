@@ -54,12 +54,22 @@ acceptance.
   and the attachment was visible after confirmation. The OS chooser's misleading
   Photos & videos label opens its document browser; no speculative filter change
   was shipped. Production's installed app was not modified.
-- Device instructor/admin acceptance is limited to the shared responsive browser
-  coverage; their complete physical-device workflows were not exercised.
+- After reconnecting the same phone, instructor touch-save persisted edited
+  instructions after reload. Returning work succeeded; a local student API
+  resubmission reached the instructor phone without reload. The stale review
+  guard required explicit reload/discard before a touch-save recorded 42/100.
+  The student gradesheet row expanded by touch.
+- The administrator signed into the same standalone local PWA and viewed the
+  expanded 42/100 gradesheet without horizontal overflow. Touch export generated
+  the expected three-line CSV. After restoring native download handling from
+  automation interception, Android showed File downloaded; the saved CSV was
+  read and verified against this fixture's student and score, then removed.
+  The final admin screenshot was inspected. These are targeted coursework checks,
+  not complete physical-device coverage of every instructor/admin feature.
 
-Screenshots, command/review logs and the temporary local fixture are in the
-Git-ignored plan workspace. They contain synthetic QA data and are not published
-as production records.
+Screenshots and command/review logs are in the Git-ignored plan workspace. The
+temporary credential fixture was removed after cleanup. Test data was not
+published as production records.
 
 ## Lighthouse MCP
 
@@ -93,10 +103,12 @@ claiming an additional independent re-review.
 Final instructor and administrator gradesheets were checked at 390 px with no
 horizontal overflow; their screenshots were inspected. The retained local course,
 private files and five temporary accounts were removed, and fixture credentials
-were invalidated. On restart, mobile-mcp reported no connected devices. The
-temporary local test WebAPK and synthetic PDF therefore remain on the disconnected
-phone; production's installed PWA was not changed. Physical instructor/admin
-workflow acceptance remains outstanding.
+were invalidated. After the phone reconnected, a fresh isolated fixture was used
+for the instructor/admin checks above and also removed. Local sign-out completed;
+the temporary test WebAPK was uninstalled; the synthetic PDF and verified CSV
+were removed. The task's two reverse ports and one browser-debug forward were
+removed. The mobile-mcp server's own connection was preserved. The production
+WebAPK remained installed and unchanged; network settings were not changed.
 
 Follow
 [operations](coursework-operations.md) for separately authorized hosted migrations

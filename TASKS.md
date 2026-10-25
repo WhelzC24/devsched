@@ -11,7 +11,7 @@
 - [x] Implement private attachment lifecycle and student submission/review controls.
 - [x] Implement role-scoped assignment gradesheet and safe CSV export.
 - [x] Complete desktop/responsive checks, local Docker authorization/realtime tests, installed student upload, Lighthouse and repository gates/review. See the explicit coverage limits in the QA report.
-- [ ] Complete physical-device instructor/admin workflows and remove the temporary local test app/PDF when the disconnected phone reconnects. Test accounts and backend fixtures have been removed.
+- [x] Reconnect the physical phone; verify instructor edit/return/revision protection/grading and administrator gradesheet/export; remove the temporary app, PDF, CSV, backend fixtures and test connection mappings. Coverage is coursework-specific, not all-role application certification.
 - Evidence: [Coursework verification](docs/qa/2026-10-25-coursework-feedback.md).
 - [ ] Publish or apply hosted prerequisites only after separate authorization.
 - Design: [Coursework feedback](docs/superpowers/specs/2026-10-25-coursework-feedback-design.md).
