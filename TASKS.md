@@ -2,6 +2,16 @@
 
 ## Current work
 
+### Course category navigation and creation follow-through
+
+- [x] User selected persistent category navigation (option 1).
+- [x] Inspect existing course sections, task deep links and representative creation handlers.
+- [x] Write the combined design and complete its read-only builder check: ready to plan.
+- [ ] Obtain approval of the combined design, then write the implementation plan.
+- [ ] Implement and verify course category navigation and post-create reveal/navigation across affected roles and desktop/mobile.
+- Design: [Course navigation](docs/superpowers/specs/2026-10-25-course-navigation-design.md).
+- No product code or hosted changes have been made for this design.
+
 ### Coursework evaluator feedback
 
 - [x] Inspect evaluator comments and the existing course assignment/submission/review implementation.
