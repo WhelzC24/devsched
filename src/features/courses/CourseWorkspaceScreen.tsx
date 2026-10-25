@@ -22,6 +22,8 @@ import { CourseProjectAdministration } from './CourseProjectAdministration'
 import { createCourseProjectWithRoster, createIndividualCourseProjects, persistCourseProjectRoster } from './courseProjectRoster'
 import { initialsFromName } from '../academic/sharedDisplay'
 import { assignmentIdFromHash, useLinkedElementFocus } from '../tasks/taskNavigation'
+import AssignmentEditor from './AssignmentEditor'
+import { updateCourseAssignment } from './courseworkService'
 
 
 function priorityPillColor(priority: string | null): PillColor {
@@ -90,6 +92,7 @@ export default function CourseWorkspace() {
   const [submissionDrafts, setSubmissionDrafts] = useState<Record<string, string>>({})
   const [reviewDrafts, setReviewDrafts] = useState<Record<string, ReviewDraft>>({})
   const [saving, setSaving] = useState(false)
+  const [editingAssignment, setEditingAssignment] = useState<string | null>(null)
 
   const canTeach = user?.role === 'admin' || (user?.role === 'instructor' && course?.instructor_id === user.id)
   const linkedAssignmentId = assignmentIdFromHash(location.hash)
@@ -162,7 +165,7 @@ export default function CourseWorkspace() {
           .order('created_at', { ascending: false }),
         supabase
           .from('tasks')
-          .select('id, title, description, status, priority, due_date, assigned_to, created_by')
+          .select('id, title, description, status, priority, due_date, assigned_to, created_by, updated_at, instructions_edited_at')
           .eq('section_id', courseId)
           .order('due_date', { ascending: true }),
         supabase
@@ -828,6 +831,7 @@ export default function CourseWorkspace() {
                         <div>
                           <h3 className="fw-semibold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-100)' }}>{assignment.title}</h3>
                           <p className="mt-1 mb-0" style={{ fontSize: '12px', lineHeight: 1.4, color: 'var(--color-deep-400)' }}>{assignment.description || 'No description provided.'}</p>
+                          {assignment.instructions_edited_at && <p className="mt-1 mb-0 small">Edited {formatAcademicDateTime(assignment.instructions_edited_at)}</p>}
                           <div className="mt-3 d-flex flex-wrap gap-2">
                             <Pill size="sm" color="neutral" dot>Due {formatAcademicDate(assignment.due_date)}</Pill>
                             <Pill size="sm" color={priorityPillColor(assignment.priority)} uppercase>{assignment.priority || 'medium'}</Pill>
@@ -838,6 +842,15 @@ export default function CourseWorkspace() {
                           <Pill size="sm" color={submissionPillColor(mySubmission.status)} uppercase>{mySubmission.status}</Pill>
                         )}
                       </div>
+
+                      {canTeach && (editingAssignment === assignment.id
+                        ? <AssignmentEditor assignment={assignment} online={isOnline} onCancel={() => setEditingAssignment(null)} onReload={async () => { await loadWorkspace(); setEditingAssignment(null) }} onSave={async input => {
+                          await updateCourseAssignment(input)
+                          setEditingAssignment(null)
+                          toast.success('Instructions updated')
+                          await loadWorkspace()
+                        }} />
+                        : <Button color="secondary" size="sm" className="mt-3" onClick={() => setEditingAssignment(assignment.id)} isDisabled={!isOnline}>Edit assignment</Button>)}
 
                       {!canTeach && (
                         <div className="mt-4 rounded-3 p-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
