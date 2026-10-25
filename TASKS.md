@@ -2,15 +2,19 @@
 
 ## Current work
 
-### Course category navigation and creation follow-through
+### Course navigation, chat and project submission - finalized plan
 
 - [x] User selected persistent category navigation (option 1).
 - [x] Inspect existing course sections, task deep links and representative creation handlers.
-- [x] Write the combined design and complete its read-only builder check: ready to plan.
-- [ ] Obtain approval of the combined design, then write the implementation plan.
-- [ ] Implement and verify course category navigation and post-create reveal/navigation across affected roles and desktop/mobile.
+- [x] Consolidate course/group chat, retained project comments, and student submit/unsubmit requirements.
+- [x] Finalize the design and implementation plan at the user's request. Design builder check found a report/deletion ambiguity; specify metadata-only reports after deletion, with an explicit moderator resolution. Plan self-review covered requirements, interfaces, failure cases and scope.
+- [ ] Implement persistent course/project category navigation and exact-item post-create reveal.
+- [ ] Implement server-authorized project submit/unsubmit, history, task-write protection and offline reconciliation.
+- [ ] Implement authorized course/group chat, replies, own-message controls, moderation, pagination and in-app unread/mute.
+- [ ] Complete desktop/mobile/local Docker/realtime/Lighthouse acceptance, required reviews, fixture cleanup and local source sync.
 - Design: [Course navigation](docs/superpowers/specs/2026-10-25-course-navigation-design.md).
-- No product code or hosted changes have been made for this design.
+- Plan: [Course collaboration implementation](docs/superpowers/plans/2026-10-25-course-collaboration.md).
+- Planning only; implementation has not begun. Hosted migrations and publication require separate authorization.
 
 ### Coursework evaluator feedback
 
