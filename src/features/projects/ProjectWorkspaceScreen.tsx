@@ -1,3 +1,4 @@
+import { ProjectSubmissionControls } from './ProjectSubmissionControls'
 import { insertCreatedRecord } from '../../lib/createRecord'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -26,7 +27,7 @@ import WorkspaceNavigation, { WorkspaceSection } from '../../components/Workspac
 import { projectSectionFromLocation, workspaceSectionHref } from '../courses/courseNavigation'
 import { useCreationNavigation } from '../../hooks/useCreationNavigation'
 import { formatAcademicDate, formatAcademicDateTime } from '../academic/sharedDateFormat'
-import type { CourseSection, InviteForm, LeaderTransferRequest, Profile, Project, ProjectActivity, ProjectAnnouncement, ProjectComment, ProjectMember, ProjectQueryRow, ProjectTask, TaskForm } from './projectWorkspaceTypes'
+import type { CourseSection, InviteForm, LeaderTransferRequest, Profile, Project, ProjectActivity, ProjectAnnouncement, ProjectComment, ProjectMember, ProjectQueryRow, ProjectSubmissionEvent, ProjectSubmissionResult, ProjectTask, TaskForm } from './projectWorkspaceTypes'
 import { initialsFromName } from '../academic/sharedDisplay'
 import { TaskAssigneeDetail } from '../tasks/TaskAssigneeDetail'
 import { canEditProjectTask, canMoveProjectTask, projectCapabilities } from './projectPermissions'
@@ -71,6 +72,7 @@ type ProjectWorkspaceCache = ProjectWorkspaceOfflineSnapshot & {
   announcements: ProjectAnnouncement[]
   activity: ProjectActivity[]
   leaderTransfers: LeaderTransferRequest[]
+  submissionEvents?: ProjectSubmissionEvent[] | null
 }
 
 function projectWorkspaceResourceKey(projectId: string) {
@@ -120,9 +122,11 @@ export default function ProjectWorkspace() {
   const userId = user?.id
   const activeAccountId = useRef(userId)
   const loadVersion = useRef(0)
+  const confirmedSubmission = useRef<{ accountId: string; result: ProjectSubmissionResult; actorName: string | null; outcomeActorName: string | null } | null>(null)
   useLayoutEffect(() => {
     activeAccountId.current = userId
-  }, [userId])
+    confirmedSubmission.current = null
+  }, [userId, projectId])
   const isOnline = useOnlineStatus()
   const [loading, setLoading] = useState(true)
   const [project, setProject] = useState<Project | null>(null)
@@ -132,6 +136,7 @@ export default function ProjectWorkspace() {
   const [comments, setComments] = useState<ProjectComment[]>([])
   const [announcements, setAnnouncements] = useState<ProjectAnnouncement[]>([])
   const [activity, setActivity] = useState<ProjectActivity[]>([])
+  const [submissionEvents, setSubmissionEvents] = useState<ProjectSubmissionEvent[] | null>(null)
   const [leaderTransfers, setLeaderTransfers] = useState<LeaderTransferRequest[]>([])
   const [editingTask, setEditingTask] = useState<ProjectTask | null>(null)
   const [showTaskForm, setShowTaskForm] = useState(false)
@@ -163,6 +168,7 @@ export default function ProjectWorkspace() {
     isCourseProject: Boolean(project?.section_id),
     archived: isArchived,
     inactive: project?.status === 'inactive',
+    submissionState: project?.submission_state,
   })
   const canUseWorkspace = capabilities.canView
   const canManageStandaloneLifecycle = Boolean(
@@ -179,7 +185,7 @@ export default function ProjectWorkspace() {
   const assignableMembers = isIndividualProject && individualOwner ? [individualOwner] : studentMembers
   const inviteCandidates = availableStudents.filter(student => !members.some(member => member.user_id === student.id))
   const healthNow = useProjectHealthClock()
-  const statusInfo = deriveProjectStatus({ status: project?.status ?? null, archivedAt: project?.archived_at, dueDate: project?.due_date ?? null, tasks }, healthNow)
+  const statusInfo = deriveProjectStatus({ status: project?.status ?? null, archivedAt: project?.archived_at, submissionState: project?.submission_state, dueDate: project?.due_date ?? null, tasks }, healthNow)
   const roleAccent = ROLE_ACCENT[(user?.role as Role) ?? 'student']
 
   const clearWorkspace = useCallback(() => {
@@ -190,6 +196,7 @@ export default function ProjectWorkspace() {
     setComments([])
     setAnnouncements([])
     setActivity([])
+    setSubmissionEvents(null)
     setLeaderTransfers([])
   }, [])
 
@@ -198,6 +205,24 @@ export default function ProjectWorkspace() {
     linkedTaskId ? `project-task-${linkedTaskId}` : null,
     !loading && Boolean(linkedTaskId && tasks.some(task => task.id === linkedTaskId)),
   )
+
+  const preserveConfirmedSubmission = useCallback((snapshot: ProjectWorkspaceCache): ProjectWorkspaceCache => {
+    const confirmed = confirmedSubmission.current
+    if (!confirmed || confirmed.accountId !== userId || confirmed.result.project_id !== snapshot.project.id) return snapshot
+    const { result, actorName } = confirmed
+    const incomingRevision = snapshot.project.submission_revision ?? 0
+    return {
+      ...snapshot,
+      project: incomingRevision > result.submission_revision ? snapshot.project : {
+        ...snapshot.project, submission_state: result.submission_state, submission_revision: result.submission_revision,
+        submitted_by: result.submitted_by, submitted_at: result.submitted_at, submitted_by_name: actorName,
+      },
+      submissionEvents: snapshot.submissionEvents == null ? snapshot.submissionEvents : [
+        ...snapshot.submissionEvents.filter(event => event.id !== result.outcome.id),
+        { ...result.outcome, actor_name: confirmed.outcomeActorName },
+      ].sort((a, b) => b.submission_revision - a.submission_revision).slice(0, 20),
+    }
+  }, [userId])
 
   const loadWorkspace = useCallback(async (background = false) => {
     const accountId = userId
@@ -218,7 +243,7 @@ export default function ProjectWorkspace() {
     try {
       const { data: projectData, error: projectError, status: projectStatus } = await supabase
         .from('projects')
-        .select('id, name, description, status, due_date, archived_at, project_type, section_id, created_by, course_sections(id, name, code, year_level, section, instructor_id)')
+        .select('id, name, description, status, due_date, archived_at, project_type, section_id, created_by, submission_state, submission_revision, submitted_by, submitted_at, course_sections(id, name, code, year_level, section, instructor_id)')
         .eq('id', projectId)
         .single()
 
@@ -230,7 +255,7 @@ export default function ProjectWorkspace() {
       const studentsPromise = projectRow.section_id
         ? Promise.resolve({ data: [], error: null })
         : supabase.from('profiles').select('id, role').eq('role', 'student')
-      const [membersResult, studentsResult, tasksResult, commentsResult, announcementsResult, activityResult, transferResult] = await Promise.all([
+      const [membersResult, studentsResult, tasksResult, commentsResult, announcementsResult, activityResult, transferResult, submissionResult] = await Promise.all([
         supabase
           .from('project_members')
           .select('id, project_id, user_id, role, joined_at')
@@ -266,6 +291,7 @@ export default function ProjectWorkspace() {
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
           .limit(1),
+        supabase.from('project_submission_events').select('id, project_id, operation_id, actor_id, action, expected_revision, submission_revision, completed_tasks, cancelled_tasks, created_at').eq('project_id', projectId).order('submission_revision', { ascending: false }).limit(20),
       ])
 
       if (!isCurrentLoad()) return
@@ -284,8 +310,11 @@ export default function ProjectWorkspace() {
       const rawAnnouncements = (announcementsResult.data ?? []) as unknown as ProjectAnnouncement[]
       const rawActivity = (activityResult.data ?? []) as unknown as ProjectActivity[]
       const rawTransfers = (transferResult.data ?? []) as unknown as LeaderTransferRequest[]
+      const rawSubmissions = (submissionResult.data ?? []) as unknown as ProjectSubmissionEvent[]
       const profilesById = await getProfiles([
         ownerId,
+        projectRow.submitted_by,
+        ...rawSubmissions.map(event => event.actor_id),
         ...rawMembers.map(member => member.user_id),
         ...rawTasks.map(task => task.assigned_to),
         ...rawComments.map(comment => comment.author_id),
@@ -302,20 +331,21 @@ export default function ProjectWorkspace() {
         })
         .sort((a, b) => (a.full_name || a.email || '').localeCompare(b.full_name || b.email || ''))
 
-      const freshWorkspace: ProjectWorkspaceCache = {
-        project: { ...projectRow, project_type: projectRow.project_type === 'individual' ? 'individual' : 'group', course_sections: singleCourse(projectRow.course_sections), profiles: profilesById.get(ownerId) ?? null },
+      const freshWorkspace: ProjectWorkspaceCache = preserveConfirmedSubmission({
+        project: { ...projectRow, submitted_by_name: projectRow.submitted_by ? profilesById.get(projectRow.submitted_by)?.full_name ?? null : null, project_type: projectRow.project_type === 'individual' ? 'individual' : 'group', course_sections: singleCourse(projectRow.course_sections), profiles: profilesById.get(ownerId) ?? null },
         members: rawMembers.map(member => ({ ...member, profiles: profilesById.get(member.user_id) ?? null })),
         availableStudents: availableStudentRows,
         tasks: rawTasks.map(task => ({ ...task, profiles: task.assigned_to ? profilesById.get(task.assigned_to) ?? null : null })),
         comments: rawComments.map(comment => ({ ...comment, profiles: profilesById.get(comment.author_id) ?? null })),
         announcements: rawAnnouncements.map(announcement => ({ ...announcement, profiles: profilesById.get(announcement.author_id) ?? null })),
+        submissionEvents: submissionResult.error ? null : rawSubmissions.map(event => ({ ...event, actor_name: event.actor_id ? profilesById.get(event.actor_id)?.full_name ?? null : null })),
         activity: rawActivity.map(item => ({ ...item, profiles: item.actor_id ? profilesById.get(item.actor_id) ?? null : null })),
         leaderTransfers: rawTransfers.map(request => ({
         ...request,
         requester: profilesById.get(request.requested_by) ?? null,
         replacement: profilesById.get(request.requested_to) ?? null,
         })),
-      }
+      })
       let workspace = freshWorkspace
       if (accountId) {
         try {
@@ -334,6 +364,7 @@ export default function ProjectWorkspace() {
       setComments(workspace.comments)
       setAnnouncements(workspace.announcements)
       setActivity(workspace.activity)
+      setSubmissionEvents(workspace.submissionEvents ?? null)
       setLeaderTransfers(workspace.leaderTransfers)
     } catch (error) {
       if (!isCurrentLoad()) return
@@ -355,6 +386,7 @@ export default function ProjectWorkspace() {
       }
       if (!isCurrentLoad()) return
       if (cached) {
+        cached.value = preserveConfirmedSubmission(cached.value)
         setProject(cached.value.project)
         setMembers(cached.value.members)
         setAvailableStudents(cached.value.availableStudents)
@@ -362,6 +394,7 @@ export default function ProjectWorkspace() {
         setComments(cached.value.comments)
         setAnnouncements(cached.value.announcements)
         setActivity(cached.value.activity)
+        setSubmissionEvents(cached.value.submissionEvents ?? null)
         setLeaderTransfers(cached.value.leaderTransfers)
       } else {
         if (!background) clearWorkspace()
@@ -372,7 +405,7 @@ export default function ProjectWorkspace() {
     } finally {
       if (isCurrentLoad()) setLoading(false)
     }
-  }, [clearWorkspace, projectId, userId])
+  }, [clearWorkspace, preserveConfirmedSubmission, projectId, userId])
 
   useEffect(() => {
     const loadVersionRef = loadVersion
@@ -392,6 +425,7 @@ export default function ProjectWorkspace() {
 
   const realtimeSubscriptions = useMemo(() => projectId ? [
     { table: 'projects', filter: `id=eq.${projectId}` },
+    { table: 'project_submission_events', filter: `project_id=eq.${projectId}` },
     { table: 'project_members', filter: `project_id=eq.${projectId}` },
     { table: 'tasks', filter: `project_id=eq.${projectId}` },
     { table: 'project_comments', filter: `project_id=eq.${projectId}` },
@@ -413,7 +447,7 @@ export default function ProjectWorkspace() {
 
   function workspaceSnapshot(): ProjectWorkspaceCache {
     if (!project) throw new Error('Project workspace is unavailable.')
-    return { project, members, availableStudents, tasks, comments, announcements, activity, leaderTransfers }
+    return { project, members, availableStudents, tasks, comments, announcements, activity, leaderTransfers, submissionEvents }
   }
 
   async function createTask() {
@@ -735,6 +769,32 @@ export default function ProjectWorkspace() {
     }
   }
 
+  async function acceptSubmission(result: ProjectSubmissionResult) {
+    if (!userId || activeAccountId.current !== userId || result.project_id !== projectId) return
+    loadVersion.current++
+    const previous = confirmedSubmission.current
+    if (!previous || previous.accountId !== userId || previous.result.project_id !== projectId || previous.result.submission_revision <= result.submission_revision) {
+      confirmedSubmission.current = {
+        accountId: userId, result,
+        actorName: members.find(member => member.user_id === result.submitted_by)?.profiles?.full_name ?? null,
+        outcomeActorName: members.find(member => member.user_id === result.outcome.actor_id)?.profiles?.full_name ?? null,
+      }
+    }
+    const snapshot = preserveConfirmedSubmission(workspaceSnapshot())
+    setProject(snapshot.project)
+    setSubmissionEvents(snapshot.submissionEvents ?? null)
+    try {
+      // Patch the latest cached value atomically so pending task/comment edits survive.
+      await offlineStore.saveResourceWithMutations(userId, projectWorkspaceResourceKey(result.project_id), snapshot,
+        (value, _mutations, cached) => preserveConfirmedSubmission(cached ?? value))
+    } catch {
+      // A committed transition remains authoritative even when local storage fails.
+    }
+    if (activeAccountId.current !== userId || confirmedSubmission.current?.result.project_id !== projectId) return
+    toast.success(result.submission_state === 'submitted' ? 'Project submitted' : 'Project unsubmitted')
+    await loadWorkspace(true)
+  }
+
   if (loading) {
     return (
       <div className="d-flex align-items-center justify-content-center" style={{ minHeight: '40vh', fontSize: '0.875rem', color: 'var(--color-deep-400)' }}>
@@ -755,7 +815,7 @@ export default function ProjectWorkspace() {
 
   return (
     <div className="d-flex flex-column gap-5">
-      {editingTask && <ProjectTaskEditor task={editingTask} members={assignableMembers} onSave={saveTask} onDelete={deleteTask} onClose={() => setEditingTask(null)} />}
+      {editingTask && <ProjectTaskEditor task={editingTask} members={assignableMembers} onSave={saveTask} onDelete={deleteTask} onClose={() => setEditingTask(null)} disabledReason={project.submission_state === 'submitted' ? 'Project is submitted. Unsubmit before saving task changes.' : !capabilities.canCreateTask ? 'Task editing is unavailable with your current permissions.' : undefined} />}
       <Card>
         <Link to={user?.role === 'instructor' ? '/instructor-dashboard?tab=projects' : '/projects'} className="mb-4 d-inline-flex align-items-center gap-2 fw-semibold text-decoration-none" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>
           <ArrowLeft style={{ width: 14, height: 14 }} />
@@ -819,6 +879,11 @@ export default function ProjectWorkspace() {
           </div>
         </div>
       </Card>
+
+      {userId && <ProjectSubmissionControls key={`${userId}:${project.id}`} accountId={userId} project={project}
+        canSubmit={capabilities.canSubmit && studentMembers.filter(isGroupLeader).length === 1}
+        canUnsubmit={capabilities.canUnsubmit && studentMembers.filter(isGroupLeader).length === 1}
+        onTransition={acceptSubmission} history={submissionEvents ?? undefined} historyUnavailable={submissionEvents === null} onRefreshHistory={() => loadWorkspace(true)} />}
 
       {isArchived && (
         <Card variant="gold" noPadding className="px-4 py-3" style={{ fontSize: '0.75rem', color: 'var(--color-amber-dark)' }}>
@@ -889,7 +954,7 @@ export default function ProjectWorkspace() {
                 )}
               </div>
 
-              {showTaskForm && (
+              {showTaskForm && capabilities.canCreateTask && (
                 <div className="mb-4 rounded-3 border p-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
                   <div className="row g-3 row-cols-1 row-cols-md-2">
                     <Input

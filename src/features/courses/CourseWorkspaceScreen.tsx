@@ -197,7 +197,7 @@ export default function CourseWorkspace() {
           .eq('section_id', courseId).order('id',{ascending:true}).range(start,end)).then(data=>({data,error:null})),
         supabase
           .from('projects')
-          .select('id, name, project_type, status, due_date, archived_at')
+          .select('id, name, project_type, status, due_date, archived_at, submission_state')
           .eq('section_id', courseId)
           .order('created_at', { ascending: false }),
       ])
@@ -212,7 +212,7 @@ export default function CourseWorkspace() {
       const courseTasks = (tasksResult.data ?? []) as CourseTask[]
       const taskIds = courseTasks.map(task => task.id)
       let submissionRows: AssignmentSubmission[] = []
-      let projectRows: CourseProject[] = ((projectsResult.data ?? []) as Array<Pick<CourseProject, 'id' | 'name' | 'project_type' | 'status' | 'due_date' | 'archived_at'>>).map(project => ({
+      let projectRows: CourseProject[] = ((projectsResult.data ?? []) as Array<Pick<CourseProject, 'id' | 'name' | 'project_type' | 'status' | 'due_date' | 'archived_at' | 'submission_state'>>).map(project => ({
         ...project,
         project_type: project.project_type === 'individual' ? 'individual' : 'group',
         progress: 0,
@@ -611,7 +611,7 @@ export default function CourseWorkspace() {
               href: `#assignment-${assignment.id}`,
             }
           }),
-            ...projects.map(project => {
+            ...projects.filter(project => project.submission_state !== 'submitted' && !project.archived_at && project.status !== 'inactive').map(project => {
               const urgent = project.overdueTaskCount > 0 || isOverdue(project.due_date)
               const important = project.progress < 50 || project.openTaskCount > 0
               return {
@@ -1116,7 +1116,7 @@ export default function CourseWorkspace() {
                               : `Group Project · Due ${formatAcademicDate(project.due_date)} · ${project.memberCount} member${project.memberCount === 1 ? '' : 's'}`}
                           </p>
                         </div>
-                        <span className="fw-semibold text-primary-emphasis" style={{ fontSize: '11px' }}>{project.progress}%</span>
+                        <div className="d-flex align-items-end flex-column gap-1"><Pill size="sm" color={project.submission_state === 'submitted' ? 'success' : 'neutral'}>{project.submission_state === 'submitted' ? 'Submitted' : 'In progress'}</Pill><span className="fw-semibold text-primary-emphasis" style={{ fontSize: '11px' }}>{project.progress}%</span></div>
                       </div>
                       <ProgressBar className="mt-3" color="coral" value={project.progress} />
                       <div className="mt-2 row row-cols-2 g-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>

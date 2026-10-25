@@ -17,12 +17,12 @@ separate from local implementation.
 - [x] Implement persistent course/project category navigation.
 - [x] Implement exact-item post-create reveal and safe retries; local gate, browser fault checks and follow-up Codex review pass. Installed-device acceptance remains in the final verification item.
 - [x] Implement server-authorized project submit/unsubmit, history and task-write protection; local Docker races, cleanup/forgery regressions and follow-up Codex review pass.
-- [ ] Connect submission controls, health/status displays and offline reconciliation.
+- [x] Connect submission controls, health/status displays and offline reconciliation; 684 tests/full gate, clean Codex review, local realtime/offline fault tests and Android emulator touch submit/unsubmit pass. Physical installed-PWA acceptance remains in the final verification item.
 - [ ] Implement authorized course/group chat, replies, own-message controls, moderation, pagination and in-app unread/mute.
 - [ ] Complete desktop/mobile/local Docker/realtime/Lighthouse acceptance, required reviews, fixture cleanup and local source sync.
 - Design: [Course navigation](docs/superpowers/specs/2026-10-25-course-navigation-design.md).
 - Plan: [Course collaboration implementation](docs/superpowers/plans/2026-10-25-course-collaboration.md).
-- Implementation is active in the isolated collaboration worktree. Verified category navigation is synced locally; later phases remain pending. Hosted migrations and publication require separate authorization.
+- Implementation is active in the isolated collaboration worktree. Verified navigation, creation and submission phases are synced locally; chat and final acceptance remain pending. Hosted migrations and publication require separate authorization.
 
 ### Coursework evaluator feedback
 

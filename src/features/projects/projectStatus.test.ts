@@ -1,6 +1,11 @@
 import { expect, it } from 'vitest'
 import { deriveProjectStatus } from './projectStatus'
 const now = new Date('2026-09-12T04:00:00Z')
+it('shows an explicit submission ahead of overdue health and keeps closed tasks distinct', () => {
+  expect(deriveProjectStatus({ status: 'active', dueDate: '2026-01-01', tasks: [], submissionState: 'submitted' }, now).label).toBe('Submitted')
+  expect(deriveProjectStatus({ status: 'active', dueDate: null, tasks: [{ status: 'completed', due_date: null }] }, now).label).toBe('All tasks closed')
+  expect(deriveProjectStatus({ status: 'active', dueDate: null, tasks: [{ status: 'cancelled', due_date: null }] }, now).label).toBe('All tasks closed')
+})
 const open = { status: 'todo', due_date: null }
 const base = { status: 'active', archivedAt: null, dueDate: '2026-09-20', tasks: [open] }
 it('does not let 75 percent completion hide overdue open work', () => {
@@ -10,8 +15,8 @@ it.each([
   [base, 'On Track'],
   [{ ...base, dueDate: '2026-09-11' }, 'Delayed'],
   [{ ...base, tasks: [{ ...open, due_date: '2026-09-11' }] }, 'Delayed'],
-  [{ ...base, dueDate: '2026-09-11', tasks: [{ ...open, status: 'completed' }] }, 'Completed'],
-  [{ ...base, tasks: [{ ...open, status: 'cancelled' }] }, 'Completed'],
+  [{ ...base, dueDate: '2026-09-11', tasks: [{ ...open, status: 'completed' }] }, 'All tasks closed'],
+  [{ ...base, tasks: [{ ...open, status: 'cancelled' }] }, 'All tasks closed'],
   [{ ...base, tasks: [] }, 'On Track'],
   [{ ...base, dueDate: '2026-09-11', tasks: [] }, 'Delayed'],
   [{ ...base, dueDate: null }, 'No deadline'],

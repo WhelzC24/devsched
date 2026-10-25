@@ -5,7 +5,8 @@ import { MemoryRouter, useLocation } from 'react-router-dom'
 
 const mock = vi.hoisted(() => ({
   insertProject: vi.fn(() => ({ error: null })),
-  projectSelect: vi.fn(() => ({ order: async () => ({ data: [] }) })),
+  projectRows: [] as Record<string, unknown>[],
+  projectSelect: vi.fn(() => ({ order: async () => ({ data: mock.projectRows }) })),
   enrollmentSelect: vi.fn(() => ({ eq: async () => ({ data: [] }) })),
   user: { id: 'student-1', role: 'student' },
   isOnline: true,
@@ -22,6 +23,7 @@ vi.mock('../lib/supabase', () => ({
     from: (table: string) => {
       if (table === 'projects') return { insert: mock.insertProject, select: mock.projectSelect }
       if (table === 'enrollments') return { select: mock.enrollmentSelect }
+      if (table === 'tasks' || table === 'project_members') return { select: () => ({ in: async () => ({ data: [] }) }) }
       throw new Error(`Unexpected table: ${table}`)
     },
   },
@@ -37,7 +39,15 @@ afterEach(() => {
   vi.clearAllMocks()
   mock.user = { id: 'student-1', role: 'student' }
   mock.isOnline = true
+  mock.projectRows = []
   vi.restoreAllMocks()
+})
+
+it('shows submitted state on the project list instead of deriving an overdue label', async () => {
+  mock.projectRows = [{ id: 'submitted-project', name: 'Submitted capstone', description: null, status: 'active', due_date: '2026-01-01', archived_at: null, project_type: 'group', section_id: null, course_sections: null, submission_state: 'submitted' }]
+  render(<MemoryRouter><Projects /></MemoryRouter>)
+  expect(await screen.findByText('Submitted', { exact: true })).toBeTruthy()
+  expect(screen.queryByText('Delayed', { exact: true })).toBeNull()
 })
 
 function ProjectLocation() {

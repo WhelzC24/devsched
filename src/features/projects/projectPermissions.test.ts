@@ -1,6 +1,16 @@
 import { expect, it } from 'vitest'
 import { canEditProjectTask, canMoveProjectTask, projectCapabilities } from './projectPermissions'
 
+it('locks submitted task work while allowing only the current student manager to unsubmit', () => {
+  const input = { actorRole: 'student' as const, isResponsibleInstructor: false, isLegacyInstructorCreator: false, isStudentLeader: true, isStudentMember: true, isIndividualOwner: false, isCourseProject: true, archived: false, inactive: false, submissionState: 'submitted' as const }
+  expect(projectCapabilities(input)).toMatchObject({ canCreateTask: false, canAssignTask: false, canMoveAnyTask: false, canMoveAssignedTask: false, canSubmit: false, canUnsubmit: true, canComment: true })
+  expect(projectCapabilities({ ...input, isStudentLeader: false })).toMatchObject({ canUnsubmit: false, canMoveAssignedTask: false })
+  expect(projectCapabilities({ ...input, actorRole: 'instructor', isStudentLeader: false, isStudentMember: false, isResponsibleInstructor: true })).toMatchObject({ canUnsubmit: false, canAnnounce: true, canComment: true })
+  expect(projectCapabilities({ ...input, actorRole: 'admin', isStudentLeader: false, isStudentMember: false })).toMatchObject({ canUnsubmit: false, canAdministerFromCourse: true })
+  expect(projectCapabilities({ ...input, archived: true })).toMatchObject({ canUnsubmit: false })
+  expect(projectCapabilities({ ...input, submissionState: 'in_progress' })).toMatchObject({ canSubmit: true, canUnsubmit: false, canCreateTask: true })
+})
+
 it('gives an instructor oversight without project-work authority', () => {
   expect(projectCapabilities({ actorRole: 'instructor', isResponsibleInstructor: true, isLegacyInstructorCreator: false, isStudentLeader: false, isStudentMember: false, isIndividualOwner: false, isCourseProject: true, archived: false, inactive: false })).toEqual(expect.objectContaining({
     canView: true,

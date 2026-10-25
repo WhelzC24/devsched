@@ -140,8 +140,8 @@ Functional/screenshot checks above establish the inspected protected layouts.
 
 ## Remaining acceptance
 
-Submit/unsubmit, chat, their local database/realtime
-tests, complete gate/review, final installed-device checks and fixture cleanup are
+Submission controls and local task reconciliation are verified below. Chat,
+whole-workflow acceptance, final installed-device checks and fixture cleanup are
 not yet complete. See the approved implementation plan and TASKS.md. Historical
 task-status corrections are recorded separately in the task backlog audit.
 
@@ -153,3 +153,47 @@ An admin broadcast response was deliberately dropped after acceptance: one POST,
 one shared history row and exact focus; both creation dialogs closed. Local
 email delivery stayed disabled. The complete phase-2 follow-up Codex review is
 clean; its targeted tests passed. Installed-device coverage remains unavailable.
+
+## Submission controls and reconciliation (2026-10-26 local follow-up)
+
+- Submitted is authoritative and separate from task completion; project summaries
+  use All tasks closed for derived completion. Current student leader/individual
+  owner controls are online-only. Instructor/member/admin monitoring has no
+  submission authority. Comments and instructor announcements remain available.
+- Exact server task counts drive confirmation. Pending work for this project's
+  tasks blocks Submit, including queued deletions. Unsubmit remains available
+  with rejected task edits, allowing the existing explicit retry/discard flow.
+- Two browser sessions reproduced offline edits arriving after remote submission:
+  server rejection preserved the local edit as needs-attention. Unsubmit followed
+  by explicit retry saved it once and refreshed the second session.
+- Fault injection found and fixed a client regression: a successful transition
+  followed by failed refresh restored an old cached revision. Confirmed metadata
+  now survives fallback, with an atomic cache patch preserving newer local task
+  and comment drafts. Regression tests pass; six aborted real refresh requests
+  left Submitted displayed and task creation locked.
+- Real group and individual owner submit/unsubmit flows pass. Instructor/member
+  sessions update without reload; administrator oversight displays Submitted and
+  retains monitor-only controls. An open editor preserves its draft and becomes
+  read-only during submission.
+- Responsive inspection at 360, 390, 768, 900, 1100 and 1440 px found no page
+  overflow. The narrow dark-theme confirmation and reduced-motion mode were
+  inspected. Native dialog focus returns to Project submission. Browser chrome
+  remains accessible through the native dialog's standard Tab behavior.
+- With no physical device connected, reused the existing Windows DevSched_QA
+  Android 15/API 35 emulator (WHPX), controlled through Mobile MCP/ADB. The
+  current built app's update Reload loaded successfully. Touch Unsubmit and
+  Submit confirmations fit the screen; both transitions updated desktop task
+  permissions without desktop reload (a window marker survived). This is
+  Android Chrome emulator coverage, not physical-device or installed-PWA proof.
+- Full gate passed: 114 test files / 684 tests, TypeScript, ESLint, database
+  suites, production build, design checks, PWA checks and contrast audit.
+  Repository validation passed (18 skills plus installer integration).
+  Codex review found no actionable regressions; its own 132 focused tests and
+  TypeScript check passed. The independent whole-branch review remains Task 7.
+- Lighthouse MCP on built `/auth?view=signin`, desktop/default throttling,
+  version 13.5.0: performance46, accessibility100, best practices100, SEO82;
+  LCP4.0s, blocking360ms, CLS0.002. The machine was under memory pressure.
+  Earlier Task4 mobile audit: 82/100/100/82, LCP3.9s. Both audits cover public
+  sign-in only; protected-workspace evidence comes from the functional checks.
+- No hosted migrations, outbound email, publication or deployment occurred.
+  Local fixtures remain for chat/final acceptance and will be removed at Task 7.

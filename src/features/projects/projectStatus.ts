@@ -4,10 +4,11 @@ export type ProjectHealthInput = {
   status: string | null
   archivedAt?: string | null
   dueDate: string | null
+  submissionState?: 'in_progress' | 'submitted'
   tasks: { status: string | null; due_date: string | null }[]
 }
 export type ProjectStatus = {
-  label: 'On Track' | 'At Risk' | 'Delayed' | 'Completed' | 'No deadline' | 'Archived' | 'Inactive'
+  label: 'On Track' | 'At Risk' | 'Delayed' | 'All tasks closed' | 'Submitted' | 'No deadline' | 'Archived' | 'Inactive'
   color: Extract<PillColor, 'success' | 'warning' | 'error' | 'neutral'>
   reason: string
 }
@@ -21,8 +22,9 @@ function deadline(value: string | null) {
 export function deriveProjectStatus(project: ProjectHealthInput, now = new Date()): ProjectStatus {
   if (project.archivedAt) return { label: 'Archived', color: 'neutral', reason: 'This project is archived.' }
   if (project.status === 'inactive') return { label: 'Inactive', color: 'neutral', reason: 'This project is inactive.' }
+  if (project.submissionState === 'submitted') return { label: 'Submitted', color: 'success', reason: 'The student leader or owner submitted this project.' }
   const open = project.tasks.filter(t => t.status !== 'completed' && t.status !== 'cancelled')
-  if (project.tasks.length > 0 && open.length === 0) return { label: 'Completed', color: 'success', reason: 'No open tasks remain.' }
+  if (project.tasks.length > 0 && open.length === 0) return { label: 'All tasks closed', color: 'success', reason: 'No open tasks remain. Project submission is a separate student action.' }
   const deadlines = [deadline(project.dueDate), ...open.map(t => deadline(t.due_date))].filter((d): d is number => d !== null)
   if (deadlines.some(d => d < now.getTime())) return { label: 'Delayed', color: 'error', reason: 'The project or an open task is overdue.' }
   if (project.status === 'delayed') return { label: 'Delayed', color: 'error', reason: 'This project is explicitly marked delayed.' }

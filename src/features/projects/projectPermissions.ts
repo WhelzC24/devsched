@@ -10,6 +10,7 @@ export type ProjectCapabilityInput = {
   isCourseProject: boolean
   archived: boolean
   inactive: boolean
+  submissionState?: 'in_progress' | 'submitted'
 }
 
 export type ProjectCapabilities = {
@@ -23,6 +24,8 @@ export type ProjectCapabilities = {
   canManageMembersInWorkspace: boolean
   canTransferLeadership: boolean
   canAdministerFromCourse: boolean
+  canSubmit: boolean
+  canUnsubmit: boolean
 }
 
 type ProjectTaskAuthorityInput = {
@@ -40,22 +43,26 @@ export function projectCapabilities(input: ProjectCapabilityInput): ProjectCapab
     || input.isStudentMember
     || isStudentWorkManager
   const activeStudentWork = isStudentWorkManager && !input.archived && !input.inactive
+  const submitted = input.submissionState === 'submitted'
   const activeAssignedStudentWork = input.actorRole === 'student'
     && input.isStudentMember
     && !input.archived
     && !input.inactive
+    && !submitted
 
   return {
     canView,
     canComment: canView,
     canAnnounce: isAdmin || input.isResponsibleInstructor || input.isLegacyInstructorCreator,
-    canCreateTask: activeStudentWork,
-    canAssignTask: activeStudentWork,
-    canMoveAnyTask: activeStudentWork,
+    canCreateTask: activeStudentWork && !submitted,
+    canAssignTask: activeStudentWork && !submitted,
+    canMoveAnyTask: activeStudentWork && !submitted,
     canMoveAssignedTask: activeAssignedStudentWork,
     canManageMembersInWorkspace: activeStudentWork && input.isStudentLeader && !input.isIndividualOwner && !input.isCourseProject,
     canTransferLeadership: activeStudentWork && input.isStudentLeader && !input.isIndividualOwner,
     canAdministerFromCourse: isAdmin || input.isResponsibleInstructor,
+    canSubmit: activeStudentWork && !submitted,
+    canUnsubmit: activeStudentWork && submitted,
   }
 }
 

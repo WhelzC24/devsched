@@ -42,6 +42,7 @@ type EnrollmentCourseOptionRow = {
 }
 
 type ProjectRow = {
+  submission_state?: 'in_progress' | 'submitted'
   due_date: string | null
   id: string
   name: string
@@ -72,6 +73,7 @@ type ProjectMemberSummary = {
 }
 
 type ProjectSummary = {
+  submissionState: 'in_progress' | 'submitted'
   dueDate: string | null
   tasks: ProjectTaskAggRow[]
   id: string
@@ -123,6 +125,7 @@ function buildProjectSummary(
 
   return {
     dueDate: row.due_date,
+    submissionState: row.submission_state ?? 'in_progress',
     tasks,
     id: row.id,
     name: row.name,
@@ -205,7 +208,7 @@ export default function Projects() {
   const loadProjects = useCallback(async () => {
     const { data } = await supabase
       .from('projects')
-      .select('id, name, description, status, due_date, archived_at, project_type, section_id, course_sections(id, name, code, year_level, section)')
+      .select('id, name, description, status, due_date, archived_at, project_type, section_id, submission_state, course_sections(id, name, code, year_level, section)')
       .order('created_at', { ascending: true })
 
     const rows = (data ?? []) as ProjectRow[]
@@ -307,7 +310,7 @@ export default function Projects() {
         ) : (
           <div className="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
             {visibleProjects.map((project) => {
-              const statusInfo = deriveProjectStatus({ status: project.status, archivedAt: project.archivedAt, dueDate: project.dueDate, tasks: project.tasks }, healthNow)
+              const statusInfo = deriveProjectStatus({ status: project.status, archivedAt: project.archivedAt, submissionState: project.submissionState, dueDate: project.dueDate, tasks: project.tasks }, healthNow)
               return (
                 <div className="col d-flex" key={project.id}>
                   <Card className="d-flex h-100 w-100 flex-column">

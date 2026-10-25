@@ -148,7 +148,7 @@ it('does not show completed or cancelled task deadlines as the next project acti
   mock.rows.projects = [{ id: 'project', name: 'Finished project', created_by: 'teacher', due_date: '2026-10-31', course_sections: null }]
   mock.rows.tasks = [{ id: 'closed', project_id: 'project', status: 'completed', due_date: '2026-10-01' }]
   render(<MemoryRouter><ProjectsOversightTab /></MemoryRouter>)
-  expect(await screen.findByText('Completed')).toBeTruthy()
+  expect(await screen.findByText('All tasks closed')).toBeTruthy()
   expect(screen.queryByText(/Next due:/)).toBeNull()
 })
 

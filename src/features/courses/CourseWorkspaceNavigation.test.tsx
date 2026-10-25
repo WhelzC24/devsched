@@ -83,7 +83,7 @@ it('retains an unsent assignment draft through category and history navigation',
 it('opens legacy assignment links and clears the target when another section is chosen', async () => {
   show('/courses/section#assignment-assignment-a')
   await screen.findByRole('heading', { name: 'Assignment A' })
-  expect(document.activeElement?.id).toBe('assignment-assignment-a')
+  await waitFor(() => expect(document.activeElement?.id).toBe('assignment-assignment-a'))
   expect(screen.getByRole('link', { name: /^Assignments/ }).getAttribute('aria-current')).toBe('page')
   fireEvent.click(screen.getByRole('link', { name: /^Grades/ }))
   await screen.findByRole('heading', { name: 'Assignment gradesheet' })
@@ -104,7 +104,7 @@ it('opens the owning assignment when its score is selected from Grades', async (
   expect(score).toBeTruthy()
   fireEvent.click(score!)
   await screen.findByRole('heading', { name: 'Assignment A' })
-  expect(document.activeElement?.id).toBe('assignment-assignment-a')
+  await waitFor(() => expect(document.activeElement?.id).toBe('assignment-assignment-a'))
 })
 
 it('retains authorized instructor creation controls inside Assignments', async () => {
