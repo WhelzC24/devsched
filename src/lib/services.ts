@@ -1,3 +1,4 @@
+import { insertCreatedRecord } from './createRecord'
 import { supabase } from '../lib/supabase'
 
 // Announcements / Broadcast service
@@ -10,6 +11,7 @@ export const announcementsService = {
    * keeps each recipient's read state independent.
    */
   async sendBroadcast(opts: {
+    id?: string
     type: string
     title: string
     message: string
@@ -17,6 +19,7 @@ export const announcementsService = {
   }) {
     const { type, title, message, audience } = opts
     const broadcastRecord = {
+      id: opts.id ?? crypto.randomUUID(),
       user_id: null,
       type,
       title,
@@ -24,10 +27,11 @@ export const announcementsService = {
       created_at: new Date().toISOString(),
       read: false,
       audience,
+      link: null,
     }
 
-    const { error } = await supabase.from('notifications').insert([broadcastRecord])
-    if (error) throw error
+    await insertCreatedRecord('notifications', [broadcastRecord])
+    return broadcastRecord
   },
 
   /**

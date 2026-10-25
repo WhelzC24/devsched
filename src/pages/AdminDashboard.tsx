@@ -1,3 +1,4 @@
+import { insertCreatedRecord } from '../lib/createRecord'
 import { useSearchParams } from 'react-router-dom'
 import { BookOpen, Briefcase, Calendar, LayoutDashboard, Megaphone, Shield, Upload, Users } from 'lucide-react'
 import CalendarTab from './admin/CalendarTab'
@@ -18,13 +19,17 @@ import { PageSidebar } from '../components/PageSidebar'
 import { CALENDAR_EVENT_TYPES, parseScheduleCsv } from '../features/academic-calendar/scheduleCsv'
 import useOnlineStatus from '../hooks/useOnlineStatus'
 import useAuth from '../hooks/useAuth'
+import { useCreationNavigation } from '../hooks/useCreationNavigation'
 import { useAdminRecentEvents } from '../hooks/useAdminRecentEvents'
 
 export type ImportResult = {
   fileName: string
   imported: number
   errors: string[]
+  createdEvents?: ImportedScheduleEvent[]
+  refreshError?: string
 }
+export type ImportedScheduleEvent = { id: string; date: string; title: string }
 
 
 export default function AdminDashboard() {
@@ -33,6 +38,7 @@ export default function AdminDashboard() {
   const isOnline = useOnlineStatus()
 
   const { user } = useAuth()
+  const creationNavigation = useCreationNavigation({ accountId: user?.id, scopeKey: 'admin-schedule' })
   const { events: liveEvents, status: eventsStatus, error: eventsError, refresh: loadEvents } = useAdminRecentEvents(user?.id)
   const [uploadDrag, setUploadDrag] = useState(false)
   const [importing, setImporting] = useState(false)
@@ -48,6 +54,7 @@ export default function AdminDashboard() {
       return
     }
     setImporting(true)
+    let context = creationNavigation.begin()
     setImportResult(null)
     try {
       if (!/\.csv$/i.test(file.name)) {
@@ -55,7 +62,10 @@ export default function AdminDashboard() {
         return
       }
 
-      const rows = parseScheduleCsv(await file.text())
+      const contents = await file.text()
+      if (!creationNavigation.isCurrent(context)) return
+      const rows = parseScheduleCsv(contents)
+      context = creationNavigation.begin(contents, rows.length - 1)
       if (rows.length < 2) {
         toast.error('Nothing to import', { description: 'The file has no data rows below the header.' })
         return
@@ -63,9 +73,10 @@ export default function AdminDashboard() {
 
       const { data: { session } } = await supabase.auth.getSession()
       const createdBy = session?.user?.id ?? null
+      if (!creationNavigation.isCurrent(context) || createdBy !== user?.id) return
 
       const errors: string[] = []
-      const valid: Array<Record<string, string | null>> = []
+      const valid: Array<Record<string, string | null> & { id: string; title: string; event_date: string }> = []
 
       // Header row is skipped; columns are positional:
       // Title,Type,Date,Start Time,End Time,Location,Description
@@ -84,6 +95,7 @@ export default function AdminDashboard() {
 
         const normalizedType = type.toLowerCase()
         valid.push({
+          id: context.ids[i],
           title,
           event_type: CALENDAR_EVENT_TYPES.includes(normalizedType) ? normalizedType : 'institutional',
           event_date: date,
@@ -101,18 +113,17 @@ export default function AdminDashboard() {
         return
       }
 
-      const { error } = await supabase.from('institutional_events').insert(valid)
-      if (error) {
-        setImportResult({ fileName: file.name, imported: 0, errors: [...errors, `Database error: ${error.message}`] })
-        toast.error('Import failed', { description: error.message })
-        return
-      }
+      await insertCreatedRecord('institutional_events', valid)
 
-      setImportResult({ fileName: file.name, imported: valid.length, errors })
+      setImportResult({ fileName: file.name, imported: valid.length, errors, createdEvents: valid.map(row => ({ id: row.id, date: row.event_date, title: row.title })) })
       toast.success(`Imported ${valid.length} event${valid.length === 1 ? '' : 's'}`, {
         description: errors.length ? `${errors.length} row(s) skipped — see details below.` : 'Now visible on the Institutional Calendar.',
       })
-      await loadEvents()
+      try { await loadEvents() }
+      catch { setImportResult(current => current ? { ...current, refreshError: 'Events were imported, but the recent list could not refresh.' } : current) }
+      const params = new URLSearchParams(searchParams)
+      params.set('tab', 'schedule')
+      creationNavigation.reveal(context, { id: valid[0].id, href: `/admin-dashboard?${params}`, elementId: 'schedule-import-result', label: 'Schedule import' })
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Could not read the file.'
       setImportResult({ fileName: file.name, imported: 0, errors: [message] })
@@ -183,9 +194,9 @@ export default function AdminDashboard() {
         </div>
         <TabTransition tabKey={tab}>
           {tab === 'calendar' && <CalendarTab />}
-          {tab === 'schedule' && <ScheduleTab uploadDrag={uploadDrag} setUploadDrag={setUploadDrag} fileInputRef={fileInputRef} onFileSelected={handleFileSelected} onFileDropped={importScheduleFile} onDownloadTemplate={handleDownloadTemplate} importing={importing} importResult={importResult} recentEvents={liveEvents} isOnline={isOnline} eventsStatus={eventsStatus} eventsError={eventsError} onRefreshEvents={loadEvents} />}
-          {tab === 'announcements' && <AnnouncementsTab />}
-          {tab === 'courses' && <CoursesOversightTab />}
+          {tab === 'schedule' && <ScheduleTab uploadDrag={uploadDrag} setUploadDrag={setUploadDrag} fileInputRef={fileInputRef} onFileSelected={handleFileSelected} onFileDropped={importScheduleFile} onDownloadTemplate={handleDownloadTemplate} importing={importing} importResult={importResult} recentEvents={liveEvents} isOnline={isOnline} eventsStatus={eventsStatus} eventsError={eventsError} onRefreshEvents={loadEvents} onViewImported={item => creationNavigation.reveal(creationNavigation.begin(), { id: item.id, href: `/admin-dashboard?tab=calendar&date=${encodeURIComponent(item.date)}&view=day`, elementId: `calendar-event-${item.id}`, label: 'Calendar entry' })} />}
+          {tab === 'announcements' && <AnnouncementsTab accountId={user?.id} />}
+          {tab === 'courses' && <CoursesOversightTab accountId={user?.id} />}
           {tab === 'projects' && <ProjectsOversightTab />}
           {tab === 'overview' && <OverviewTab switchTab={switchTab} />}
           {tab === 'users' && <UsersTab />}

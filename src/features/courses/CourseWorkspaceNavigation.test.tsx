@@ -1,23 +1,23 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-const mock = vi.hoisted(() => ({ user: { id: 'student', role: 'student' } }))
+const mock = vi.hoisted(() => ({ user: { id: 'student', role: 'student' }, enrollments: [{ id: 'enrollment', student_id: 'student' }], refresh: null as null | (() => Promise<void>), create: vi.fn() }))
 vi.mock('../../hooks/useAuth', () => ({ default: () => ({ user: mock.user }) }))
 vi.mock('../../hooks/useOnlineStatus', () => ({ default: () => true }))
-vi.mock('../../hooks/useRealtimeRefresh', () => ({ useRealtimeRefresh: () => {} }))
+vi.mock('../../hooks/useRealtimeRefresh', () => ({ useRealtimeRefresh: (options: { onRefresh: () => Promise<void> }) => { mock.refresh = options.onRefresh } }))
 vi.mock('../../lib/profilePii', () => ({ getProfiles: async () => new Map([['student', { full_name: 'Student', email: 'student@example.test' }]]) }))
 vi.mock('../../lib/supabase', () => ({ supabase: {
   from: (table: string) => {
     const data = table === 'tasks' ? [{ id: 'assignment-a', title: 'Assignment A', description: 'Instructions', status: 'todo', priority: 'medium', due_date: null, created_by: 'teacher', updated_at: '2026-10-25T00:00:00Z', max_points: 100 }]
-      : table === 'enrollments' ? [{ id: 'enrollment', student_id: 'student' }] : []
+      : table === 'enrollments' ? mock.enrollments : []
     const query = { select: () => query, eq: () => query, in: () => query, not: () => query, order: () => query, range: () => query,
       maybeSingle: async () => ({ data: { id: 'section', name: 'Course', code: 'QA', instructor_id: 'teacher' }, error: null }),
       then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data, error: null }).then(resolve) }
     return query
   },
-  rpc: async () => ({ data: 'ABCDEF', error: null }),
+  rpc: async (name: string, args: unknown) => name === 'create_course_projects_once' ? mock.create(args) : ({ data: 'ABCDEF', error: null }),
 } }))
 import CourseWorkspace from './CourseWorkspaceScreen'
 
@@ -31,9 +31,27 @@ function show(url = '/courses/section') {
 }
 beforeEach(() => {
   mock.user = { id: 'student', role: 'student' }
+  mock.enrollments = [{ id: 'enrollment', student_id: 'student' }]
+  mock.create.mockReset().mockResolvedValue({ data: null, error: { message: 'Failed to fetch' } })
   HTMLElement.prototype.scrollIntoView = vi.fn()
 })
 afterEach(cleanup)
+
+it('reuses a group creation operation after an unrelated enrollment refresh', async () => {
+  mock.user = { id: 'teacher', role: 'instructor' }
+  show('/courses/section?section=projects')
+  const title = await screen.findByPlaceholderText('Project title')
+  fireEvent.change(title, { target: { value: 'Unchanged group' } })
+  fireEvent.click(screen.getByLabelText('Student', { exact: true }))
+  fireEvent.change(screen.getByRole('combobox', { name: 'Group Leader' }), { target: { value: 'student' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Create Group Project' }))
+  await waitFor(() => expect(mock.create).toHaveBeenCalledTimes(1))
+  mock.enrollments = [...mock.enrollments, { id: 'extra-enrollment', student_id: 'extra' }]
+  await act(async () => { await mock.refresh!() })
+  fireEvent.click(screen.getByRole('button', { name: 'Create Group Project' }))
+  await waitFor(() => expect(mock.create).toHaveBeenCalledTimes(2))
+  expect(mock.create.mock.calls[1][0]).toEqual(mock.create.mock.calls[0][0])
+})
 
 it('shows one focused course section instead of the entire scrolling workspace', async () => {
   show()

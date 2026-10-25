@@ -1,3 +1,4 @@
+import { insertCreatedRecord } from '../../lib/createRecord'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, BookOpen, CheckCircle2, ExternalLink, FileText, Loader2, MessageSquare, Plus, Send, Users } from 'lucide-react'
@@ -35,6 +36,7 @@ import SubmissionReviewEditor from './SubmissionReviewEditor'
 import { loadAllCourseworkRows } from './courseworkPagination'
 import WorkspaceNavigation, { WorkspaceSection } from '../../components/WorkspaceNavigation'
 import { courseSectionFromLocation, workspaceSectionHref } from './courseNavigation'
+import { useCreationNavigation } from '../../hooks/useCreationNavigation'
 
 
 function priorityPillColor(priority: string | null): PillColor {
@@ -80,6 +82,7 @@ export default function CourseWorkspace() {
   const location = useLocation()
   const navigate = useNavigate()
   const { user } = useAuth()
+  const creationNavigation = useCreationNavigation({ accountId: user?.id, scopeKey: `course:${courseId}:${user?.role}` })
   const isOnline = useOnlineStatus()
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -104,6 +107,7 @@ export default function CourseWorkspace() {
   const [projectForm, setProjectForm] = useState<ProjectForm>({ name: '', projectType: 'group', dueDate: '', memberIds: [], leaderId: '' })
   const [saving, setSaving] = useState(false)
   const [editingAssignment, setEditingAssignment] = useState<string | null>(null)
+  const [createdProjectBatch, setCreatedProjectBatch] = useState<{ scope: string; items: { id: string; name: string }[] } | null>(null)
   const loadedScope = useRef<string | null>(null)
   const loadRequest = useRef(0)
 
@@ -368,19 +372,23 @@ export default function CourseWorkspace() {
       return
     }
     if (!courseId || !user?.id || !postForm.title.trim()) return
+    const context = creationNavigation.begin(JSON.stringify(['course_posts', postForm]))
+    const id = context.ids[0]
     setSaving(true)
     try {
-      const { error } = await supabase.from('course_posts').insert({
+      await insertCreatedRecord('course_posts', {
+        id,
         section_id: courseId,
         author_id: user.id,
         title: postForm.title.trim(),
         body: postForm.body.trim(),
         post_type: 'announcement',
       })
-      if (error) throw error
+
       toast.success('Course post published')
       setPostForm({ title: '', body: '' })
       await loadWorkspace()
+      creationNavigation.reveal(context, { id, href: `${workspaceSectionHref(location.pathname, location.search, 'overview')}#course-post-${id}`, elementId: `course-post-${id}`, label: 'Course post' })
     } catch (error) {
       toast.error('Post was not saved', { description: error instanceof Error ? error.message : 'Please try again.' })
     } finally {
@@ -394,19 +402,23 @@ export default function CourseWorkspace() {
       return
     }
     if (!courseId || !user?.id || !materialForm.title.trim() || !materialForm.url.trim()) return
+    const context = creationNavigation.begin(JSON.stringify(['course_materials', materialForm]))
+    const id = context.ids[0]
     setSaving(true)
     try {
-      const { error } = await supabase.from('course_materials').insert({
+      await insertCreatedRecord('course_materials', {
+        id,
         section_id: courseId,
         created_by: user.id,
         title: materialForm.title.trim(),
         description: materialForm.description.trim() || null,
         url: materialForm.url.trim(),
       })
-      if (error) throw error
+
       toast.success('Material added')
       setMaterialForm({ title: '', description: '', url: '' })
       await loadWorkspace()
+      creationNavigation.reveal(context, { id, href: `${workspaceSectionHref(location.pathname, location.search, 'materials')}#course-material-${id}`, elementId: `course-material-${id}`, label: 'Material' })
     } catch (error) {
       toast.error('Material was not saved', { description: error instanceof Error ? error.message : 'Please try again.' })
     } finally {
@@ -420,13 +432,16 @@ export default function CourseWorkspace() {
       return
     }
     if (!courseId || !user?.id || !course || !assignmentForm.title.trim()) return
+    const context = creationNavigation.begin(JSON.stringify(['tasks', assignmentForm]))
+    const id = context.ids[0]
     setSaving(true)
     try {
       const dueDate = assignmentForm.dueDate
         ? new Date(`${assignmentForm.dueDate}T23:59:00`).toISOString()
         : null
 
-      const { error } = await supabase.from('tasks').insert({
+      await insertCreatedRecord('tasks', {
+        id,
         section_id: courseId,
         created_by: user.id,
         title: assignmentForm.title.trim(),
@@ -437,10 +452,11 @@ export default function CourseWorkspace() {
         course: course.code || course.name,
       })
 
-      if (error) throw error
+
       toast.success('Assignment created')
       setAssignmentForm({ title: '', description: '', priority: 'medium', dueDate: '' })
       await loadWorkspace()
+      creationNavigation.reveal(context, { id, href: `${workspaceSectionHref(location.pathname, location.search, 'assignments')}#assignment-${id}`, elementId: `assignment-${id}`, label: 'Assignment' })
     } catch (error) {
       toast.error('Assignment was not saved', { description: error instanceof Error ? error.message : 'Please try again.' })
     } finally {
@@ -467,24 +483,32 @@ export default function CourseWorkspace() {
     if (!courseId || !user?.id || !projectForm.name.trim()) return
     if (projectForm.projectType === 'group' && !projectForm.leaderId) return
     if (projectForm.projectType === 'individual' && roster.length === 0) return
+    const projectName = projectForm.name.trim()
+    const names = roster.map(enrollment => `${projectName} - ${enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'}`)
+    const context = creationNavigation.begin(JSON.stringify(projectForm.projectType === 'individual'
+      ? { kind: 'individual', names, studentIds: roster.map(enrollment => enrollment.student_id), dueDate: projectForm.dueDate || null }
+      : { kind: 'group', name: projectName, projectType: 'group', dueDate: projectForm.dueDate || null, memberIds: projectForm.memberIds, leaderId: projectForm.leaderId }))
     setSaving(true)
     try {
-      const projectName = projectForm.name.trim()
       if (projectForm.projectType === 'individual') {
-        await createIndividualCourseProjects({
+        const ids = await createIndividualCourseProjects({
+          operationId: context.ids[0],
           sectionId: courseId,
-          names: roster.map(enrollment => `${projectName} - ${enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'}`),
+          names,
           dueDate: projectForm.dueDate || null,
           studentIds: roster.map(enrollment => enrollment.student_id),
         })
 
         toast.success(`Individual projects created for ${roster.length} student${roster.length === 1 ? '' : 's'}`)
+        setCreatedProjectBatch({ scope: `${user.id}:${courseId}`, items: ids.map((id, index) => ({ id, name: names[index] || 'Project' })) })
         setProjectForm({ name: '', projectType: 'group', dueDate: '', memberIds: [], leaderId: '' })
         await loadWorkspace()
+        creationNavigation.reveal(context, { id: courseId, href: `${workspaceSectionHref(location.pathname, location.search, 'projects')}#course-project-results`, elementId: 'course-project-results', label: 'Individual projects' })
         return
       }
 
-      await createCourseProjectWithRoster({
+      const id = await createCourseProjectWithRoster({
+        operationId: context.ids[0],
         sectionId: courseId,
         name: projectName,
         projectType: 'group',
@@ -495,7 +519,7 @@ export default function CourseWorkspace() {
 
       toast.success('Group project created')
       setProjectForm({ name: '', projectType: 'group', dueDate: '', memberIds: [], leaderId: '' })
-      await loadWorkspace()
+      creationNavigation.reveal(context, { id, href: `/projects/${id}`, elementId: `project-${id}`, label: 'Project' })
     } catch (error) {
       toast.error('Project was not saved', { description: error instanceof Error ? error.message : 'Please try again.' })
     } finally {
@@ -666,7 +690,7 @@ export default function CourseWorkspace() {
         <div className="d-flex flex-column flex-lg-row align-items-lg-end justify-content-lg-between gap-4">
           <div>
             <Pill color="coral" size="sm" uppercase>{course.code || 'COURSE'}</Pill>
-            <h2 className="mt-3 fs-3 fw-bold mb-0" style={{ letterSpacing: 'var(--tracking-display)', color: 'var(--color-deep-50)' }}>{course.name}</h2>
+            <h2 id={`course-${course.id}`} tabIndex={-1} className="mt-3 fs-3 fw-bold mb-0" style={{ letterSpacing: 'var(--tracking-display)', color: 'var(--color-deep-50)' }}>{course.name}</h2>
             <div className="mt-3 d-flex flex-wrap gap-2">
               <Pill size="sm" color="neutral">Year: {course.year_level || 'No year level'}</Pill>
               <Pill size="sm" color="neutral">Section: {course.section || 'No section'}</Pill>
@@ -745,7 +769,7 @@ export default function CourseWorkspace() {
                     No course posts yet.
                   </div>
                 ) : posts.map(post => (
-                  <article key={post.id} className="rounded-3 px-4 py-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+                  <article id={`course-post-${post.id}`} tabIndex={-1} key={post.id} className="rounded-3 px-4 py-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
                     <div className="d-flex align-items-start justify-content-between gap-3">
                       <div>
                         <h3 className="fw-semibold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-100)' }}>{post.title}</h3>
@@ -973,7 +997,7 @@ export default function CourseWorkspace() {
                 {materials.length === 0 ? (
                   <div className="rounded-3 border border-dashed px-4 py-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', fontSize: '12px', color: 'var(--color-deep-400)' }}>No materials yet.</div>
                 ) : materials.map(material => (
-                  <a key={material.id} href={material.url || '#'} target="_blank" rel="noopener noreferrer" className="d-block rounded-3 px-3 py-3 text-decoration-none" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+                  <a id={`course-material-${material.id}`} key={material.id} href={material.url || '#'} target="_blank" rel="noopener noreferrer" className="d-block rounded-3 px-3 py-3 text-decoration-none" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
                     <div className="d-flex align-items-start justify-content-between gap-2">
                       <div>
                         <p className="fw-semibold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-100)' }}>{material.title}</p>
@@ -987,6 +1011,11 @@ export default function CourseWorkspace() {
             </Card>
           </WorkspaceSection>
           <WorkspaceSection active={activeSection === 'projects'} label="Course projects">
+            {createdProjectBatch?.scope === `${user?.id}:${courseId}` && <Card id="course-project-results" tabIndex={-1}>
+              <h2 className="h6">Individual projects created</h2>
+              <p className="small">Open a newly created workspace below.</p>
+              <ul className="mb-0">{createdProjectBatch.items.map(item => <li key={item.id}><Link to={`/projects/${item.id}`}>{item.name}</Link></li>)}</ul>
+            </Card>}
             <Card>
               <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
                 <div>

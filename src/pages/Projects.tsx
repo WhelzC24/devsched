@@ -1,3 +1,4 @@
+import { insertCreatedRecord } from '../lib/createRecord'
 import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from '../lib/supabase'
@@ -5,6 +6,7 @@ import { format, parseISO } from 'date-fns'
 import { Plus, Calendar, Briefcase, X } from 'lucide-react'
 import { toast } from 'sonner'
 import useAuth from '../hooks/useAuth'
+import { useCreationNavigation } from '../hooks/useCreationNavigation'
 import useOnlineStatus from '../hooks/useOnlineStatus'
 import TabTransition from '../components/TabTransition'
 import { getProfiles } from '../lib/profilePii'
@@ -151,6 +153,7 @@ const HEALTH_SUBSCRIPTIONS = [{ table: "projects" }, { table: "tasks" }]
 export default function Projects() {
   const healthNow = useProjectHealthClock()
   const { user } = useAuth()
+  const creationNavigation = useCreationNavigation({ accountId: user?.id, scopeKey: `projects:${user?.role}` })
   const isOnline = useOnlineStatus()
   const [projectView, setProjectView] = useState<'active' | 'archived'>('active')
   const [projects, setProjects] = useState<ProjectSummary[]>([])
@@ -241,33 +244,24 @@ export default function Projects() {
   const roleAccent = ROLE_ACCENT[(user?.role as Role) ?? 'student']
 
   async function createProject() {
-    if (!isOnline) {
-      toast.error('Requires an internet connection to create a project.')
-      return
-    }
-    if (!newProjectName.trim()) return
+    if (!isOnline) { toast.error('Requires an internet connection to create a project.'); return }
+    if (!newProjectName.trim() || !user?.id) return
+    const context = creationNavigation.begin(JSON.stringify(['projects', [newProjectName.trim(), newProjectSectionId, newProjectType]]))
+    const id = context.ids[0]
     setCreatingProject(true)
-    // Do not request a representation here: the RLS visibility policy evaluates
-    // before a new personal project is available to a separate SELECT request.
-    const { error } = await supabase
-      .from('projects')
-      .insert({
-        name: newProjectName.trim(),
-        created_by: user?.id,
-        section_id: newProjectSectionId || null,
-        project_type: newProjectType,
-      })
-    if (error) {
-      toast.error('Failed to create project', { description: error.message })
-    } else {
-      toast.success('Project created', { description: newProjectName.trim() })
+    try {
+      // Keep INSERT separate from SELECT: new personal project RLS visibility is established after the write.
+      await insertCreatedRecord('projects', { id, name: newProjectName.trim(), created_by: user.id, section_id: newProjectSectionId || null, project_type: newProjectType })
+
+      toast.success('Project created')
       setShowNewProject(false)
       setNewProjectName('')
       setNewProjectSectionId('')
       setNewProjectType('group')
-      await loadProjects()
-    }
-    setCreatingProject(false)
+      creationNavigation.reveal(context, { id, href: `/projects/${id}`, elementId: `project-${id}`, label: 'Project' })
+    } catch (error) {
+      toast.error('Failed to create project', { description: error instanceof Error ? error.message : 'Please try again.' })
+    } finally { setCreatingProject(false) }
   }
 
   return (

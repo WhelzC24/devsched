@@ -34,3 +34,10 @@ it('waits for linked content and focuses a location only once', () => {
   rerender(<FocusHarness ready revision={1} />)
   expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledTimes(1)
 })
+
+it('scrolls a tall linked assignment from its beginning so its heading stays visible', () => {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 320, 1400))
+  render(<FocusHarness ready />)
+  expect(document.activeElement?.id).toBe('target-task-1')
+  expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ block: 'start', inline: 'nearest' }))
+})

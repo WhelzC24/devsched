@@ -70,6 +70,7 @@ afterEach(() => {
   mock.liveEvents = []
   mock.projectDues = []
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 function HistoryProbe() {
@@ -313,6 +314,22 @@ it('requires an instructor section and creates a class only for that section', a
     table: 'course_calendar_events',
     row: { section_id: 'section-a', title: 'Studio session' },
   }))
+})
+
+it('reveals a newly created off-month class on its own day without losing the parent tab', async () => {
+  mock.role = 'instructor'
+  mock.tasks = []
+  mock.sections = [{ id: 'section-a', name: 'Project Management', code: 'PM101', section: 'A' }]
+  render(<MemoryRouter initialEntries={['/instructor-dashboard?tab=calendar&date=2026-10-16&view=month']}><AcademicCalendar /><HistoryProbe /></MemoryRouter>)
+  fireEvent.click(screen.getByRole('button', { name: 'Add Class' }))
+  fireEvent.change(await screen.findByRole('combobox', { name: /Course section/ }), { target: { value: 'section-a' } })
+  fireEvent.change(screen.getByRole('textbox', { name: /Title/ }), { target: { value: 'Future studio session' } })
+  fireEvent.change(within(screen.getByRole('dialog')).getByLabelText('Date'), { target: { value: '2027-01-15' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Create Class' }))
+  await waitFor(() => expect(screen.getByTestId('calendar-location').textContent).toContain('date=2027-01-15'))
+  expect(screen.getByTestId('calendar-location').textContent).toContain('view=day')
+  expect(screen.getByTestId('calendar-location').textContent).toContain('tab=calendar')
+  expect(mock.insertedEvent?.row.event_date).toBe('2027-01-15')
 })
 
 it('rejects an event whose end time is before its start time', () => {

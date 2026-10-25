@@ -1,3 +1,4 @@
+import { insertCreatedRecord } from '../../lib/createRecord'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { BookOpen, CheckCircle2, ClipboardList, FileText, MessageSquare, Save, Trash2, UserPlus, Users } from 'lucide-react'
 import { toast } from 'sonner'
@@ -9,6 +10,7 @@ import { Select, SelectItem } from '@/components/base/select/select'
 import { DashboardSkeleton } from '@/components/Skeleton'
 import { supabase } from '../../lib/supabase'
 import { getAdminProfiles } from '../../lib/profilePii'
+import { useCreationNavigation } from '../../hooks/useCreationNavigation'
 
 type ProfileRole = 'student' | 'instructor' | 'admin'
 
@@ -97,7 +99,8 @@ function sectionSelectValue(section: string) {
   return SECTION_OPTIONS.includes(section as (typeof SECTION_OPTIONS)[number]) ? section : ''
 }
 
-export default function CoursesOversightTab() {
+export default function CoursesOversightTab({ accountId }: { accountId?: string }) {
+  const creationNavigation = useCreationNavigation({ accountId, scopeKey: 'admin-courses' })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [sections, setSections] = useState<SectionRow[]>([])
@@ -187,29 +190,19 @@ export default function CoursesOversightTab() {
 
   async function createSection(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!createForm.name.trim() || !createForm.section || !createForm.instructor_id) {
-      toast.error('Add a course name, section, and assigned instructor.')
-      return
-    }
-
+    if (!createForm.name.trim() || !createForm.section || !createForm.instructor_id) { toast.error('Add a course name, section, and assigned instructor.'); return }
+    const context = creationNavigation.begin(JSON.stringify(['course_sections', createForm]))
+    const id = context.ids[0]
     setSaving(true)
     try {
-      const { error } = await supabase.from('course_sections').insert({
-        name: createForm.name.trim(),
-        code: createForm.code.trim() || null,
-        year_level: createForm.year_level.trim() || null,
-        section: createForm.section.trim() || null,
-        instructor_id: createForm.instructor_id,
-      })
-      if (error) throw error
+      await insertCreatedRecord('course_sections', { id, name: createForm.name.trim(), code: createForm.code.trim() || null, year_level: createForm.year_level.trim() || null, section: createForm.section.trim() || null, instructor_id: createForm.instructor_id })
+
       toast.success('Official course section added')
       setCreateForm(emptyForm)
-      await loadCourses()
+      creationNavigation.reveal(context, { id, href: `/courses/${id}`, elementId: `course-${id}`, label: 'Course' })
     } catch (error) {
       toast.error('Section was not added', { description: error instanceof Error ? error.message : 'Please try again.' })
-    } finally {
-      setSaving(false)
-    }
+    } finally { setSaving(false) }
   }
 
   async function updateSection(sectionId: string) {

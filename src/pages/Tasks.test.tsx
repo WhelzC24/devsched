@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import type { Task } from '../hooks/useTasks'
 
 const mock = vi.hoisted(() => ({
-  createTask: vi.fn(async () => ({})),
+  createTask: vi.fn(async () => task('new-personal')),
   updateTask: vi.fn(async () => ({})),
   deleteTask: vi.fn(async () => undefined),
   publishDraft: vi.fn(async () => undefined),
@@ -58,6 +58,33 @@ function task(id: string, overrides: Partial<Task> = {}): Task {
     ...overrides,
   }
 }
+
+function CurrentTaskLocation() {
+  const location = useLocation()
+  return <output aria-label="Task URL">{location.pathname}{location.search}</output>
+}
+
+it('reveals the exact created task despite a search filter and an identical older title', async () => {
+  HTMLElement.prototype.scrollIntoView = vi.fn()
+  mock.tasks = [task('older', { title: 'Same title' })]
+  mock.createTask.mockImplementationOnce(async () => {
+    const created = task('created-uuid', { title: 'Same title', status: 'completed' })
+    mock.tasks = [...mock.tasks, created]
+    return created
+  })
+  render(<MemoryRouter initialEntries={['/tasks?keep=on']}><Tasks /><CurrentTaskLocation /></MemoryRouter>)
+  fireEvent.change(screen.getAllByLabelText('Search tasks')[0], { target: { value: 'unmatched filter' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Add Task' }))
+  fireEvent.change(await screen.findByPlaceholderText('What needs to be done?'), { target: { value: 'Same title' } })
+  fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'completed' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Create Task' }))
+  await waitFor(() => expect(screen.getByLabelText('Task URL').textContent).toBe('/tasks?keep=on&task=created-uuid'))
+  expect(screen.getByRole('group', { name: 'Task: Same title' }).id).toBe('task-created-uuid')
+  expect(document.getElementById('task-older')).toBeNull()
+  fireEvent.change(screen.getAllByLabelText('Search tasks')[0], { target: { value: 'another filter' } })
+  await waitFor(() => expect(screen.getByLabelText('Task URL').textContent).toBe('/tasks?keep=on'))
+  expect(screen.queryByRole('group', { name: 'Task: Same title' })).toBeNull()
+})
 
 it('creates an instructor personal task and exposes management only for it', async () => {
   mock.tasks = [
@@ -116,7 +143,7 @@ it('does not offer offline dragging for a course or project task', () => {
 
 it('shows an explicit create action for a local draft without normal edit or drag controls', async () => {
   mock.tasks = [task('Saved copy', { id: 'local-draft', offlineMutationState: 'draft' })]
-  render(<MemoryRouter><Tasks /></MemoryRouter>)
+  render(<MemoryRouter initialEntries={['/tasks']}><Tasks /><CurrentTaskLocation /></MemoryRouter>)
 
   expect(screen.getByText('Local draft')).toBeTruthy()
   expect(screen.getByTitle('Create this local draft before moving it.')).toBeTruthy()
@@ -124,4 +151,5 @@ it('shows an explicit create action for a local draft without normal edit or dra
   expect(screen.getByRole('button', { name: 'Create task' }).closest('[aria-disabled="true"]')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Create task' }))
   await waitFor(() => expect(mock.publishDraft).toHaveBeenCalledWith('local-draft'))
+  await waitFor(() => expect(screen.getByLabelText('Task URL').textContent).toBe('/tasks?task=local-draft'))
 })

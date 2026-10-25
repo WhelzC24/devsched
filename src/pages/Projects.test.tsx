@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 
 const mock = vi.hoisted(() => ({
   insertProject: vi.fn(() => ({ error: null })),
@@ -37,7 +37,13 @@ afterEach(() => {
   vi.clearAllMocks()
   mock.user = { id: 'student-1', role: 'student' }
   mock.isOnline = true
+  vi.restoreAllMocks()
 })
+
+function ProjectLocation() {
+  const location = useLocation()
+  return <output aria-label="Project URL">{location.pathname}</output>
+}
 
 it('disables standalone project creation while offline', async () => {
   mock.isOnline = false
@@ -51,7 +57,8 @@ it('disables standalone project creation while offline', async () => {
 })
 
 it('creates a personal project without requesting an RLS-protected return representation', async () => {
-  render(<MemoryRouter><Projects /></MemoryRouter>)
+  vi.spyOn(crypto, 'randomUUID').mockReturnValue('00000000-0000-4000-8000-000000000002')
+  render(<MemoryRouter initialEntries={['/projects']}><Projects /><ProjectLocation /></MemoryRouter>)
 
   fireEvent.click(await screen.findByRole('button', { name: 'New Project' }))
   fireEvent.change(screen.getByPlaceholderText('e.g. Thesis Project'), { target: { value: 'My personal project' } })
@@ -59,10 +66,12 @@ it('creates a personal project without requesting an RLS-protected return repres
   fireEvent.click(screen.getByRole('button', { name: 'Create Project' }))
 
   await waitFor(() => expect(mock.insertProject).toHaveBeenCalledWith({
+    id: '00000000-0000-4000-8000-000000000002',
     name: 'My personal project',
     created_by: 'student-1',
     section_id: null,
     project_type: 'individual',
   }))
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New Project' })).toBeNull())
+  expect(screen.getByLabelText('Project URL').textContent).toBe('/projects/00000000-0000-4000-8000-000000000002')
 })

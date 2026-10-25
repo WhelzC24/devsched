@@ -2,7 +2,7 @@ import { AlertCircle, CalendarDays, CheckCircle2, Upload, Loader2 } from 'lucide
 import { Card } from '@/components/base/card/card'
 import { Button } from '@/components/base/buttons/button'
 import { Pill } from '@/components/base/badges/pill'
-import type { ImportResult } from '../AdminDashboard'
+import type { ImportedScheduleEvent, ImportResult } from '../AdminDashboard'
 import type { RecentInstitutionalEvent, RecentEventsStatus } from '../../hooks/useAdminRecentEvents'
 
 interface ScheduleTabProps {
@@ -19,6 +19,7 @@ interface ScheduleTabProps {
   eventsStatus: RecentEventsStatus
   eventsError: Error | null
   onRefreshEvents: () => unknown
+  onViewImported?: (event: ImportedScheduleEvent) => void
 }
 
 function formatDateTime(value: string) {
@@ -47,6 +48,7 @@ export default function ScheduleTab({
   eventsStatus,
   eventsError,
   onRefreshEvents,
+  onViewImported,
 }: ScheduleTabProps) {
   const canImport = isOnline && !importing
 
@@ -112,7 +114,7 @@ export default function ScheduleTab({
 
         {/* Import result */}
         {importResult && (
-          <div className="mt-4 rounded-3 border p-3" style={{ borderColor: 'var(--color-border-cream)' }} role="status" aria-live="polite">
+          <div id="schedule-import-result" tabIndex={-1} className="mt-4 rounded-3 border p-3" style={{ borderColor: 'var(--color-border-cream)' }} role="status" aria-live="polite">
             <div className="d-flex align-items-center gap-2 mb-2">
               {importResult.imported > 0
                 ? <CheckCircle2 size={16} className="text-success flex-shrink-0" />
@@ -128,6 +130,10 @@ export default function ScheduleTab({
                 ))}
               </ul>
             )}
+            {importResult.refreshError && <p role="alert" className="small mb-0">{importResult.refreshError}</p>}
+            {onViewImported && Boolean(importResult.createdEvents?.length) && <ul className="mt-2 mb-0 ps-4">
+              {importResult.createdEvents!.map(event => <li key={event.id}><button type="button" className="btn btn-link p-0 small text-start" onClick={() => onViewImported(event)}>{event.title} - {formatDate(event.date)}</button></li>)}
+            </ul>}
           </div>
         )}
       </Card>

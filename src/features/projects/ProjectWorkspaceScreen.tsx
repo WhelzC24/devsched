@@ -1,3 +1,4 @@
+import { insertCreatedRecord } from '../../lib/createRecord'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Activity, Archive, ArrowLeft, CalendarDays, CheckCircle2, Clock, Loader2, Plus, RotateCcw, Trash2, Users, BookOpen, MessageSquare, Megaphone, LayoutGrid } from 'lucide-react'
@@ -23,6 +24,7 @@ import { deriveProjectStatus } from './projectStatus'
 import { useProjectHealthClock } from './useProjectHealthClock'
 import WorkspaceNavigation, { WorkspaceSection } from '../../components/WorkspaceNavigation'
 import { projectSectionFromLocation, workspaceSectionHref } from '../courses/courseNavigation'
+import { useCreationNavigation } from '../../hooks/useCreationNavigation'
 import { formatAcademicDate, formatAcademicDateTime } from '../academic/sharedDateFormat'
 import type { CourseSection, InviteForm, LeaderTransferRequest, Profile, Project, ProjectActivity, ProjectAnnouncement, ProjectComment, ProjectMember, ProjectQueryRow, ProjectTask, TaskForm } from './projectWorkspaceTypes'
 import { initialsFromName } from '../academic/sharedDisplay'
@@ -114,6 +116,7 @@ export default function ProjectWorkspace() {
   const location = useLocation()
   const navigate = useNavigate()
   const { user } = useAuth()
+  const creationNavigation = useCreationNavigation({ accountId: user?.id, scopeKey: `project:${projectId}:${user?.role}` })
   const userId = user?.id
   const activeAccountId = useRef(userId)
   const loadVersion = useRef(0)
@@ -415,6 +418,8 @@ export default function ProjectWorkspace() {
 
   async function createTask() {
     if (!projectId || !user?.id || !taskForm.title.trim() || !capabilities.canCreateTask) return
+    const context = creationNavigation.begin(JSON.stringify(['task', taskForm]))
+    let createdId: string | null = null
     setSaving(true)
     try {
       try {
@@ -425,21 +430,25 @@ export default function ProjectWorkspace() {
           snapshot: workspaceSnapshot(),
         })
         setTasks(current => [...current, result.task])
+        createdId = result.task.id
         toast.success(isOnline ? 'Project task saved' : 'Project task saved locally')
       } catch (cacheError) {
         if (!isOnline) throw cacheError
-        const { error } = await supabase.from('tasks').insert({
+        createdId = context.ids[0]
+        await insertCreatedRecord('tasks', {
+          id: createdId,
           project_id: projectId, created_by: user.id, title: taskForm.title.trim(),
           description: taskForm.description.trim() || null, priority: taskForm.priority,
           due_date: taskForm.dueDate || null, assigned_to: taskForm.assignedTo || null, status: 'todo',
         })
-        if (error) throw error
+
         await logActivity('added_task', `added task "${taskForm.title.trim()}"`)
         toast.success('Project task added')
         void loadWorkspace(true)
       }
       setTaskForm({ title: '', description: '', dueDate: '', priority: 'medium', assignedTo: '' })
       setShowTaskForm(false)
+      if (createdId) creationNavigation.reveal(context, { id: createdId, href: `${workspaceSectionHref(location.pathname, location.search, 'board')}&task=${encodeURIComponent(createdId)}`, elementId: `project-task-${createdId}`, label: 'Project task' })
     } catch (error) {
       toast.error('Task was not saved', { description: error instanceof Error ? error.message : 'Please try again.' })
     } finally {
@@ -516,16 +525,21 @@ export default function ProjectWorkspace() {
 
   async function addComment(body: string) {
     if (!projectId || !user?.id || !capabilities.canComment || isArchived) throw new Error('Comments are unavailable.')
+    const context = creationNavigation.begin(JSON.stringify(['comment', body]))
+    let createdId: string | null = null
     try {
       const result = await queueProjectCommentCreate({ accountId: user.id, projectId, authorId: user.id, body, snapshot: workspaceSnapshot() })
       setComments(current => [result.comment, ...current])
+      createdId = result.comment.id
     } catch (cacheError) {
       if (!isOnline) throw cacheError
-      const { error } = await supabase.from('project_comments').insert({ project_id: projectId, author_id: user.id, body })
-      if (error) throw error
+      createdId = context.ids[0]
+      await insertCreatedRecord('project_comments', { id: createdId, project_id: projectId, author_id: user.id, body })
+
       await logActivity('commented', 'posted a project comment')
       void loadWorkspace(true)
     }
+    if (createdId) creationNavigation.reveal(context, { id: createdId, href: `${workspaceSectionHref(location.pathname, location.search, 'comments')}#project-comment-${createdId}`, elementId: `project-comment-${createdId}`, label: 'Comment' })
   }
 
   async function inviteMember() {
@@ -752,7 +766,7 @@ export default function ProjectWorkspace() {
             <Pill color={isIndividualProject ? 'purple' : 'coral'} size="sm" uppercase>
               {isIndividualProject ? 'Individual Project Workspace' : 'Group Project Workspace'}
             </Pill>
-            <h2 className="mt-3 fs-3 fw-bold mb-0" style={{ letterSpacing: 'var(--tracking-display)', color: 'var(--color-deep-50)' }}>{project.name}</h2>
+            <h2 id={`project-${project.id}`} tabIndex={-1} className="mt-3 fs-3 fw-bold mb-0" style={{ letterSpacing: 'var(--tracking-display)', color: 'var(--color-deep-50)' }}>{project.name}</h2>
             <p className="mt-1 mb-0" style={{ maxWidth: '42rem', fontSize: 'var(--text-sm)', color: 'var(--color-deep-300)' }}>{project.description || (isIndividualProject ? 'Solo project board, milestones, comments, activity, and workload tracking.' : 'Team board, milestones, comments, activity, and workload tracking.')}</p>
             <div className="mt-3 d-flex flex-wrap gap-2">
               <Pill size="sm" color="neutral">Type: {isIndividualProject ? 'Individual Project' : 'Group Project'}</Pill>

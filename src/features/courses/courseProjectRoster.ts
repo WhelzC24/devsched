@@ -1,6 +1,7 @@
 import { supabase } from '../../lib/supabase'
 
 type CourseProjectCreateInput = {
+  operationId: string
   sectionId: string
   name: string
   projectType: 'individual' | 'group'
@@ -10,29 +11,28 @@ type CourseProjectCreateInput = {
 }
 
 export async function createCourseProjectWithRoster(input: CourseProjectCreateInput) {
-  const { data, error } = await supabase.rpc('create_course_project', {
-    p_section_id: input.sectionId,
-    p_name: input.name,
-    p_project_type: input.projectType,
-    p_due_date: input.dueDate,
-    p_member_ids: input.memberIds,
-    p_leader_id: input.leaderId || null,
+  const { operationId, sectionId, ...request } = input
+  const { data, error } = await supabase.rpc('create_course_projects_once', {
+    p_operation_id: operationId,
+    p_section_id: sectionId,
+    p_request: { kind: 'group', ...request },
   })
   if (error) throw error
-  return data as string
+  return (data as string[])[0]
 }
 
 export async function createIndividualCourseProjects(input: {
+  operationId: string
   sectionId: string
   names: string[]
   dueDate: string | null
   studentIds: string[]
 }) {
-  const { data, error } = await supabase.rpc('create_individual_course_projects', {
-    p_section_id: input.sectionId,
-    p_names: input.names,
-    p_due_date: input.dueDate,
-    p_student_ids: input.studentIds,
+  const { operationId, sectionId, ...request } = input
+  const { data, error } = await supabase.rpc('create_course_projects_once', {
+    p_operation_id: operationId,
+    p_section_id: sectionId,
+    p_request: { kind: 'individual', ...request },
   })
   if (error) throw error
   return data as string[]

@@ -21,6 +21,15 @@ export function assignmentIdFromHash(hash: string) {
   }
 }
 
+export function focusWorkspaceElement(element: HTMLElement, behavior: ScrollBehavior = 'instant') {
+  if (!element.matches('a[href],button,input,textarea,select,[tabindex]')) element.tabIndex = -1
+  element.style.scrollMarginBlock = '5rem 6rem'
+  element.focus({ preventScroll: true })
+  const fontSize = Number.parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16
+  const viewportHeight = window.visualViewport?.height ?? window.innerHeight
+  element.scrollIntoView?.({ block: element.getBoundingClientRect().height > viewportHeight - fontSize * 11 ? 'start' : 'center', inline: 'nearest', behavior })
+}
+
 export function useLinkedElementFocus(linkKey: string, elementId: string | null, ready: boolean) {
   const handledLink = useRef<string | null>(null)
 
@@ -28,8 +37,7 @@ export function useLinkedElementFocus(linkKey: string, elementId: string | null,
     if (!ready || !elementId || handledLink.current === linkKey) return
     const element = document.getElementById(elementId)
     if (!element) return
-    element.focus({ preventScroll: true })
-    element.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+    focusWorkspaceElement(element)
     handledLink.current = linkKey
   }, [elementId, linkKey, ready])
 }

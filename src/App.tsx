@@ -8,6 +8,7 @@ import PageTransition from './components/PageTransition'
 import StatusSurfaceStack from './components/StatusSurfaceStack'
 import UpdateToast from './components/UpdateToast'
 import useAuth, { AuthProvider } from './hooks/useAuth'
+import { useCreatedItemFocus } from './hooks/useCreationNavigation'
 import { DashboardSkeleton, KanbanSkeleton, CalendarSkeleton } from './components/Skeleton'
 import RouteErrorBoundary from './components/RouteErrorBoundary'
 import { GuidanceProvider } from './features/guidance/GuidanceProvider'
@@ -75,6 +76,7 @@ export function ChromeOverlays() {
     && !hasWelcomeCompletionInSession(user.id),
   )
   const suppressed = loading || !user || admission?.state !== 'active' || isPublicRoute || pathname === '/welcome' || welcomePending || isGuidanceVisible
+  useCreatedItemFocus(!loading && admission?.state === 'active' ? user?.id : null)
 
   return (
     <>
