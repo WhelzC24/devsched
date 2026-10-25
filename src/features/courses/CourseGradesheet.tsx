@@ -3,11 +3,15 @@ import { Button } from '@/components/base/buttons/button'
 import type { AssignmentSubmission } from './courseWorkspaceTypes'
 import { buildGradesheet, exportGradesheetCsv, gradeCellLabel, type GradeAssignment, type GradeStudent } from './gradesheet'
 
-type Props = { assignments: GradeAssignment[]; students: GradeStudent[]; submissions: AssignmentSubmission[]; canExport: boolean }
-export default function CourseGradesheet({ assignments, students, submissions, canExport }: Props) {
+type Props = { assignments: GradeAssignment[]; students: GradeStudent[]; submissions: AssignmentSubmission[]; canExport: boolean; onOpenAssignment?: (assignmentId: string) => void }
+export default function CourseGradesheet({ assignments, students, submissions, canExport, onOpenAssignment }: Props) {
   const [search, setSearch] = useState('')
   const rows = useMemo(() => buildGradesheet(assignments, students.filter(student => `${student.name} ${student.email}`.toLowerCase().includes(search.toLowerCase())), submissions), [assignments, students, submissions, search])
-  const cellLink = (assignmentId: string, label: string) => <a href={`#assignment-${assignmentId}`}>{label}</a>
+  const cellLink = (assignmentId: string, label: string) => <a href={`#assignment-${assignmentId}`} onClick={event => {
+    if (!onOpenAssignment || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    onOpenAssignment(assignmentId)
+  }}>{label}</a>
   return <section aria-label="Assignment gradesheet" className="mt-4 rounded-3 border p-3" style={{ background: 'var(--color-surface)', borderColor: 'var(--color-border-warm)' }}>
     <h3 className="h6">Assignment gradesheet</h3>
     <p className="small">Scores for DevSched assignments. Totals include graded work with known maximum points; this is not a final course grade.</p>

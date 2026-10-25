@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { Activity, Archive, ArrowLeft, CalendarDays, CheckCircle2, Clock, Loader2, Plus, RotateCcw, Trash2, Users } from 'lucide-react'
+import { Activity, Archive, ArrowLeft, CalendarDays, CheckCircle2, Clock, Loader2, Plus, RotateCcw, Trash2, Users, BookOpen, MessageSquare, Megaphone, LayoutGrid } from 'lucide-react'
 import { toast } from 'sonner'
 import useAuth from '../../hooks/useAuth'
 import useOnlineStatus from '../../hooks/useOnlineStatus'
@@ -17,9 +17,12 @@ import { Textarea } from '../../components/base/textarea/textarea'
 import { Select, SelectItem } from '../../components/base/select/select'
 import { Label } from '../../components/base/input/label'
 import { Avatar } from '../../components/base/avatar/avatar'
+import { ProgressBar } from '../../components/base/progress-bar/progress-bar'
 import { ROLE_ACCENT, type Role } from '../../components/navConfig'
 import { deriveProjectStatus } from './projectStatus'
 import { useProjectHealthClock } from './useProjectHealthClock'
+import WorkspaceNavigation, { WorkspaceSection } from '../../components/WorkspaceNavigation'
+import { projectSectionFromLocation, workspaceSectionHref } from '../courses/courseNavigation'
 import { formatAcademicDate, formatAcademicDateTime } from '../academic/sharedDateFormat'
 import type { CourseSection, InviteForm, LeaderTransferRequest, Profile, Project, ProjectActivity, ProjectAnnouncement, ProjectComment, ProjectMember, ProjectQueryRow, ProjectTask, TaskForm } from './projectWorkspaceTypes'
 import { initialsFromName } from '../academic/sharedDisplay'
@@ -134,6 +137,7 @@ export default function ProjectWorkspace() {
   const [inviteForm, setInviteForm] = useState<InviteForm>({ userId: '', role: 'member' })
   const [saving, setSaving] = useState(false)
   const linkedTaskId = new URLSearchParams(location.search).get('task')
+  const activeSection = projectSectionFromLocation(location.search)
 
   const isArchived = Boolean(project?.archived_at)
   const isIndividualProject = project?.project_type === 'individual'
@@ -839,231 +843,252 @@ export default function ProjectWorkspace() {
         </Card>
       )}
 
-      <div className="row g-5">
-        <div className="col-12 col-xl-8 d-flex flex-column gap-5">
-          <Card>
-            <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
-              <div>
-                <h2 className="fw-bold mb-0 small" style={{ color: 'var(--color-deep-50)' }}>Project Board</h2>
-                <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>Monday-style task flow from backlog to done.</p>
+      <div className="workspace-layout">
+        <WorkspaceNavigation label="Project sections" activeId={activeSection} items={[
+          { id: 'overview', label: 'Overview', icon: BookOpen },
+          { id: 'board', label: 'Board', icon: LayoutGrid, count: tasks.length },
+          { id: 'comments', label: 'Comments', icon: MessageSquare, count: comments.length },
+          { id: 'announcements', label: 'Announcements', icon: Megaphone, count: announcements.length },
+          { id: 'activity', label: 'Activity', icon: Activity },
+          { id: 'members', label: isIndividualProject ? 'Owner' : 'Members', icon: Users, count: visibleMembers.length },
+        ].map(item => ({ ...item, href: workspaceSectionHref(location.pathname, location.search, item.id) }))} />
+        <div className="workspace-content" key={`${user?.id}:${projectId}`}>
+          <WorkspaceSection active={activeSection === 'overview'} label="Project overview">
+            <Card>
+              <h2 className="fw-bold mb-2 small">Project overview</h2>
+              <p className="mb-3 text-body-secondary">Use the board to organize work, comments for project feedback, and activity to follow changes.</p>
+              <ProgressBar color="success" label="Project progress" showValue value={progress} />
+              <Link className="btn btn-primary mt-3" to={workspaceSectionHref(location.pathname, location.search, 'board')}>Open board</Link>
+            </Card>
+          </WorkspaceSection>
+          <WorkspaceSection active={activeSection === 'board'} label="Project board">
+            <Card>
+              <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
+                <div>
+                  <h2 className="fw-bold mb-0 small" style={{ color: 'var(--color-deep-50)' }}>Project Board</h2>
+                  <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>Monday-style task flow from backlog to done.</p>
+                </div>
+                {capabilities.canCreateTask && (
+                  <Button color="primary" size="sm" iconLeading={Plus} onClick={() => setShowTaskForm(value => !value)}>
+                    Add Task
+                  </Button>
+                )}
               </div>
-              {capabilities.canCreateTask && (
-                <Button color="primary" size="sm" iconLeading={Plus} onClick={() => setShowTaskForm(value => !value)}>
-                  Add Task
-                </Button>
-              )}
-            </div>
 
-            {showTaskForm && (
-              <div className="mb-4 rounded-3 border p-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
-                <div className="row g-3 row-cols-1 row-cols-md-2">
-                  <Input
-                    label="Task title"
-                    placeholder="Task title"
-                    value={taskForm.title}
-                    onChange={e => setTaskForm(form => ({ ...form, title: e.target.value }))}
+              {showTaskForm && (
+                <div className="mb-4 rounded-3 border p-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
+                  <div className="row g-3 row-cols-1 row-cols-md-2">
+                    <Input
+                      label="Task title"
+                      placeholder="Task title"
+                      value={taskForm.title}
+                      onChange={e => setTaskForm(form => ({ ...form, title: e.target.value }))}
+                    />
+                    <Select
+                      label="Assignee"
+                      value={taskForm.assignedTo}
+                      onChange={e => setTaskForm(form => ({ ...form, assignedTo: e.target.value }))}
+                    >
+                      <option value="">Unassigned</option>
+                      {assignableMembers.map(member => (
+                        <SelectItem key={member.user_id} id={member.user_id} label={member.profiles?.full_name || member.profiles?.email || 'Member'} />
+                      ))}
+                    </Select>
+                    <div className="d-flex flex-column gap-1 w-100">
+                      <Label htmlFor="new-task-due-date">Due date</Label>
+                      <input
+                        id="new-task-due-date"
+                        type="date"
+                        className="form-control"
+                        value={taskForm.dueDate}
+                        onChange={(e) => setTaskForm(form => ({ ...form, dueDate: e.target.value }))}
+                      />
+                    </div>
+                    <Select
+                      label="Priority"
+                      value={taskForm.priority}
+                      onChange={e => setTaskForm(form => ({ ...form, priority: e.target.value as ProjectTask['priority'] }))}
+                    >
+                      <SelectItem id="low" label="Low" />
+                      <SelectItem id="medium" label="Medium" />
+                      <SelectItem id="high" label="High" />
+                      <SelectItem id="critical" label="Critical" />
+                    </Select>
+                  </div>
+                  <Textarea
+                    label="Task details"
+                    placeholder="Task details"
+                    rows={3}
+                    className="mt-3"
+                    value={taskForm.description}
+                    onChange={e => setTaskForm(form => ({ ...form, description: e.target.value }))}
                   />
+                  <div className="mt-3 d-flex justify-content-end gap-2">
+                    <Button color="secondary" size="sm" onClick={() => setShowTaskForm(false)}>Cancel</Button>
+                    <Button color="primary" size="sm" onClick={createTask} isDisabled={saving || !taskForm.title.trim()} isLoading={saving}>Save Task</Button>
+                  </div>
+                </div>
+              )}
+
+              <ProjectBoard
+                tasks={tasks.map(t => ({ id: t.id, title: t.title, status: t.status, due_date: t.due_date, assigned_to: t.assigned_to, created_by: t.created_by }))}
+                columns={boardColumns}
+                focusedTaskId={linkedTaskId}
+                canDragTask={(task) => canMoveProjectTask(task, user?.id, capabilities)}
+                onStatusChange={handleTaskStatusChange}
+                renderTaskDetails={(boardTask) => {
+                  const task = tasks.find(item => item.id === boardTask.id)
+                  if (!task) return null
+                  const editable = canEditProjectTask(task, user?.id, capabilities)
+                  const assignedToCurrentUser = task.assigned_to === user?.id
+                  const accessLabel = assignedToCurrentUser ? 'Your task' : editable ? 'Manage' : 'View only'
+                  return (
+                    <div style={{ minWidth: 0 }}>
+                      <div className="d-flex align-items-start justify-content-between gap-1">
+                        <h4 className="text-truncate fw-semibold mb-0" style={{ fontSize: '0.75rem', lineHeight: '1.25rem', color: 'var(--color-deep-100)' }}>{task.title}</h4>
+                        <Pill size="sm" color={priorityPillColor[task.priority]} uppercase className="flex-shrink-0">{task.priority}</Pill>
+                      </div>
+                      {task.description && <p className="mt-1 mb-0" style={{ ...clamp2, fontSize: '0.6875rem', lineHeight: '1.25rem', color: 'var(--color-deep-400)' }}>{task.description}</p>}
+                      <div className="mt-2 d-flex flex-wrap align-items-center gap-2" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>
+                        <span className="d-flex align-items-center gap-1"><CalendarDays style={{ width: 12, height: 12 }} />{formatAcademicDate(task.due_date)}</span>
+                        <TaskAssigneeDetail
+                          projectId={project.id}
+                          projectSectionId={project.section_id}
+                          assigneeName={task.profiles?.full_name || task.profiles?.email}
+                          showOnPersonalProject
+                        />
+                        <Pill size="sm" color={assignedToCurrentUser ? 'success' : 'neutral'}>{accessLabel}</Pill>
+                        {task.offlineMutationState && <Pill size="sm" color={task.offlineMutationState === 'needs-attention' ? 'error' : 'warning'}>{task.offlineMutationState === 'needs-attention' ? 'Sync issue' : 'Saving'}</Pill>}
+                        {editable && <button type="button" className="btn btn-sm btn-outline-secondary" aria-label={`Edit task: ${task.title}`} onClick={() => setEditingTask(task)}>Edit</button>}
+                      </div>
+                    </div>
+                  )
+                }}
+              />
+            </Card>
+          </WorkspaceSection>
+          <WorkspaceSection active={activeSection === 'comments'} label="Project comments">
+            <ProjectComments comments={comments} currentUserId={user?.id} canComment={capabilities.canComment && !isArchived} onCreate={addComment} onUpdate={updateComment} onDelete={deleteComment} onMutationError={() => loadWorkspace(true)} />
+          </WorkspaceSection>
+          <WorkspaceSection active={activeSection === 'announcements'} label="Project announcements">
+            <ProjectAnnouncements projectId={project.id} announcements={announcements} canPublish={capabilities.canAnnounce && !isArchived} onRefresh={() => loadWorkspace(true)} />
+          </WorkspaceSection>
+          <WorkspaceSection active={activeSection === 'activity'} label="Project activity">
+            <Card>
+              <div className="mb-4 d-flex align-items-center gap-2">
+                <Activity style={{ width: 16, height: 16, color: 'var(--color-accent)' }} />
+                <div>
+                  <h2 className="fw-bold mb-0 small" style={{ color: 'var(--color-deep-50)' }}>Activity Feed</h2>
+                  <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>Recent project movement.</p>
+                </div>
+              </div>
+              <div className="d-flex flex-column gap-3">
+                {activity.length === 0 ? (
+                  <div className="rounded-3 border border-dashed px-4 py-3 text-center" style={{ fontSize: '0.75rem', borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-400)' }}>No activity yet.</div>
+                ) : activity.map(item => (
+                  <div key={item.id} className="d-flex gap-3 rounded-3 border px-3 py-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+                    {item.action === 'moved_task' ? <CheckCircle2 className="flex-shrink-0 mt-1" style={{ width: 16, height: 16, color: 'var(--color-emerald)' }} /> : <Clock className="flex-shrink-0 mt-1" style={{ width: 16, height: 16, color: 'var(--color-accent)' }} />}
+                    <div style={{ minWidth: 0 }}>
+                      <p className="mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-100)' }}>{item.profiles?.full_name || 'Team member'} {item.summary}</p>
+                      <p className="mt-1 mb-0" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>{formatAcademicDateTime(item.created_at)}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </WorkspaceSection>
+          <WorkspaceSection active={activeSection === 'members'} label="Project members">
+            <Card>
+              <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
+                <div className="d-flex align-items-center gap-2">
+                  <Users style={{ width: 16, height: 16, color: 'var(--color-accent)' }} />
+                  <div>
+                    <h2 className="fw-bold mb-0 small" style={{ color: 'var(--color-deep-50)' }}>{isIndividualProject ? 'Project Owner' : 'Team Workload'}</h2>
+                    <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>{isIndividualProject ? 'Student owner and task load.' : 'Assignees and task load.'}</p>
+                  </div>
+                </div>
+                {capabilities.canManageMembersInWorkspace && (
+                  <Button color="secondary" size="sm" iconLeading={Plus} onClick={() => setShowInviteForm(value => !value)} isDisabled={!isOnline} title={!isOnline ? 'Requires an internet connection.' : undefined}>
+                    Invite
+                  </Button>
+                )}
+              </div>
+
+              {showInviteForm && capabilities.canManageMembersInWorkspace && (
+                <div className="mb-4 rounded-3 border p-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
                   <Select
-                    label="Assignee"
-                    value={taskForm.assignedTo}
-                    onChange={e => setTaskForm(form => ({ ...form, assignedTo: e.target.value }))}
+                    aria-label="Student to invite"
+                    value={inviteForm.userId}
+                    onChange={event => setInviteForm({ userId: event.target.value, role: 'member' })}
                   >
-                    <option value="">Unassigned</option>
-                    {assignableMembers.map(member => (
-                      <SelectItem key={member.user_id} id={member.user_id} label={member.profiles?.full_name || member.profiles?.email || 'Member'} />
+                    <option value="">Select a student</option>
+                    {inviteCandidates.map(student => (
+                      <SelectItem key={student.id} id={student.id} label={student.full_name || student.email || 'Student'} />
                     ))}
                   </Select>
-                  <div className="d-flex flex-column gap-1 w-100">
-                    <Label htmlFor="new-task-due-date">Due date</Label>
-                    <input
-                      id="new-task-due-date"
-                      type="date"
-                      className="form-control"
-                      value={taskForm.dueDate}
-                      onChange={(e) => setTaskForm(form => ({ ...form, dueDate: e.target.value }))}
-                    />
-                  </div>
-                  <Select
-                    label="Priority"
-                    value={taskForm.priority}
-                    onChange={e => setTaskForm(form => ({ ...form, priority: e.target.value as ProjectTask['priority'] }))}
-                  >
-                    <SelectItem id="low" label="Low" />
-                    <SelectItem id="medium" label="Medium" />
-                    <SelectItem id="high" label="High" />
-                    <SelectItem id="critical" label="Critical" />
-                  </Select>
+                  {inviteCandidates.length === 0 && <p className="mt-2 mb-0" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-400)' }}>All available students are already on this project.</p>}
+                  <Button color="primary" size="sm" className="mt-2" onClick={inviteMember} isDisabled={!isOnline || saving || !inviteForm.userId} title={!isOnline ? 'Requires an internet connection.' : undefined}>
+                    Add Member
+                  </Button>
                 </div>
-                <Textarea
-                  label="Task details"
-                  placeholder="Task details"
-                  rows={3}
-                  className="mt-3"
-                  value={taskForm.description}
-                  onChange={e => setTaskForm(form => ({ ...form, description: e.target.value }))}
-                />
-                <div className="mt-3 d-flex justify-content-end gap-2">
-                  <Button color="secondary" size="sm" onClick={() => setShowTaskForm(false)}>Cancel</Button>
-                  <Button color="primary" size="sm" onClick={createTask} isDisabled={saving || !taskForm.title.trim()} isLoading={saving}>Save Task</Button>
-                </div>
-              </div>
-            )}
-
-            <ProjectBoard
-              tasks={tasks.map(t => ({ id: t.id, title: t.title, status: t.status, due_date: t.due_date, assigned_to: t.assigned_to, created_by: t.created_by }))}
-              columns={boardColumns}
-              focusedTaskId={linkedTaskId}
-              canDragTask={(task) => canMoveProjectTask(task, user?.id, capabilities)}
-              onStatusChange={handleTaskStatusChange}
-              renderTaskDetails={(boardTask) => {
-                const task = tasks.find(item => item.id === boardTask.id)
-                if (!task) return null
-                const editable = canEditProjectTask(task, user?.id, capabilities)
-                const assignedToCurrentUser = task.assigned_to === user?.id
-                const accessLabel = assignedToCurrentUser ? 'Your task' : editable ? 'Manage' : 'View only'
-                return (
-                  <div style={{ minWidth: 0 }}>
-                    <div className="d-flex align-items-start justify-content-between gap-1">
-                      <h4 className="text-truncate fw-semibold mb-0" style={{ fontSize: '0.75rem', lineHeight: '1.25rem', color: 'var(--color-deep-100)' }}>{task.title}</h4>
-                      <Pill size="sm" color={priorityPillColor[task.priority]} uppercase className="flex-shrink-0">{task.priority}</Pill>
-                    </div>
-                    {task.description && <p className="mt-1 mb-0" style={{ ...clamp2, fontSize: '0.6875rem', lineHeight: '1.25rem', color: 'var(--color-deep-400)' }}>{task.description}</p>}
-                    <div className="mt-2 d-flex flex-wrap align-items-center gap-2" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>
-                      <span className="d-flex align-items-center gap-1"><CalendarDays style={{ width: 12, height: 12 }} />{formatAcademicDate(task.due_date)}</span>
-                      <TaskAssigneeDetail
-                        projectId={project.id}
-                        projectSectionId={project.section_id}
-                        assigneeName={task.profiles?.full_name || task.profiles?.email}
-                        showOnPersonalProject
-                      />
-                      <Pill size="sm" color={assignedToCurrentUser ? 'success' : 'neutral'}>{accessLabel}</Pill>
-                      {task.offlineMutationState && <Pill size="sm" color={task.offlineMutationState === 'needs-attention' ? 'error' : 'warning'}>{task.offlineMutationState === 'needs-attention' ? 'Sync issue' : 'Saving'}</Pill>}
-                      {editable && <button type="button" className="btn btn-sm btn-outline-secondary" aria-label={`Edit task: ${task.title}`} onClick={() => setEditingTask(task)}>Edit</button>}
-                    </div>
-                  </div>
-                )
-              }}
-            />
-          </Card>
-
-          <ProjectAnnouncements projectId={project.id} announcements={announcements} canPublish={capabilities.canAnnounce && !isArchived} onRefresh={() => loadWorkspace(true)} />
-          <ProjectComments comments={comments} currentUserId={user?.id} canComment={capabilities.canComment && !isArchived} onCreate={addComment} onUpdate={updateComment} onDelete={deleteComment} onMutationError={() => loadWorkspace(true)} />
-        </div>
-
-        <aside className="col-12 col-xl-4 d-flex flex-column gap-5">
-          <Card>
-            <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
-              <div className="d-flex align-items-center gap-2">
-                <Users style={{ width: 16, height: 16, color: 'var(--color-accent)' }} />
-                <div>
-                  <h2 className="fw-bold mb-0 small" style={{ color: 'var(--color-deep-50)' }}>{isIndividualProject ? 'Project Owner' : 'Team Workload'}</h2>
-                  <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>{isIndividualProject ? 'Student owner and task load.' : 'Assignees and task load.'}</p>
-                </div>
-              </div>
-              {capabilities.canManageMembersInWorkspace && (
-                <Button color="secondary" size="sm" iconLeading={Plus} onClick={() => setShowInviteForm(value => !value)} isDisabled={!isOnline} title={!isOnline ? 'Requires an internet connection.' : undefined}>
-                  Invite
-                </Button>
               )}
-            </div>
 
-            {showInviteForm && capabilities.canManageMembersInWorkspace && (
-              <div className="mb-4 rounded-3 border p-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
-                <Select
-                  aria-label="Student to invite"
-                  value={inviteForm.userId}
-                  onChange={event => setInviteForm({ userId: event.target.value, role: 'member' })}
-                >
-                  <option value="">Select a student</option>
-                  {inviteCandidates.map(student => (
-                    <SelectItem key={student.id} id={student.id} label={student.full_name || student.email || 'Student'} />
-                  ))}
-                </Select>
-                {inviteCandidates.length === 0 && <p className="mt-2 mb-0" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-400)' }}>All available students are already on this project.</p>}
-                <Button color="primary" size="sm" className="mt-2" onClick={inviteMember} isDisabled={!isOnline || saving || !inviteForm.userId} title={!isOnline ? 'Requires an internet connection.' : undefined}>
-                  Add Member
-                </Button>
-              </div>
-            )}
-
-            <div className="d-flex flex-column gap-2">
-              {visibleMembers.length === 0 ? (
-                <div className="rounded-3 border border-dashed px-4 py-3 text-center" style={{ fontSize: '0.75rem', borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-400)' }}>No team members yet.</div>
-              ) : visibleMembers.map(member => {
-                const name = member.profiles?.full_name || member.profiles?.email || 'Team member'
-                const assigned = tasks.filter(task => task.assigned_to === member.user_id)
-                const done = assigned.filter(task => task.status === 'completed').length
-                return (
-                  <div key={member.id} className="rounded-3 border px-3 py-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
-                    <div className="d-flex align-items-center gap-3">
-                      {/* `className` carries the role tint for the initials fallback. It is
-                          dropped when a picture is shown, otherwise the tint would sit behind
-                          a photo that already fills the circle. */}
-                      <Avatar
-                        size="md"
-                        src={member.profiles?.avatar_url ?? undefined}
-                        alt=""
-                        initials={initialsFromName(name, 'PM')}
-                        className={member.profiles?.avatar_url ? undefined : `${roleAccent.softBg} ${roleAccent.softFg}`}
-                      />
-                      <div className="flex-grow-1" style={{ minWidth: 0 }}>
-                        <p className="text-truncate mb-0 fw-semibold" style={{ fontSize: '0.75rem', color: 'var(--color-deep-100)' }}>{name}</p>
-                        {/* One line, not two. `isGroupLeader` is true exactly when
-                            `projectRoleLabel` already returns "Group Leader", so rendering both
-                            printed "Group Leader" and "Current Group Leader" stacked. Emphasis
-                            carries the distinction instead of a second line of text. */}
-                        <p
-                          className={`mb-0 ${!isIndividualProject && isGroupLeader(member) ? 'fw-semibold' : ''}`}
-                          style={{
-                            fontSize: '0.625rem',
-                            color: !isIndividualProject && isGroupLeader(member) ? 'var(--color-accent-dark)' : 'var(--color-deep-400)',
-                          }}
-                        >
-                          {projectRoleLabel(member.role, member.profiles?.role, project.project_type)}
-                        </p>
-                      </div>
-                      <div className="d-flex flex-column align-items-end gap-1">
-                        <span style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>{done}/{assigned.length}</span>
-                        {!isIndividualProject && canRequestLeaderTransfer && member.profiles?.role === 'student' && !isGroupLeader(member) && (
-                          pendingLeaderTransfer?.requested_to === member.user_id ? (
-                            <Pill size="sm" color="coral">Transfer requested</Pill>
-                          ) : (
-                            <button onClick={() => requestLeaderTransfer(member)} disabled={!isOnline || saving || Boolean(pendingLeaderTransfer)} title={!isOnline ? 'Requires an internet connection.' : undefined} className="btn rounded-2 border fw-semibold" style={{ padding: '4px 8px', fontSize: '0.625rem', color: 'var(--color-deep-300)', borderColor: 'var(--color-border-warm)' }}>
-                              Request Transfer
-                            </button>
-                          )
-                        )}
+              <div className="d-flex flex-column gap-2">
+                {visibleMembers.length === 0 ? (
+                  <div className="rounded-3 border border-dashed px-4 py-3 text-center" style={{ fontSize: '0.75rem', borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-400)' }}>No team members yet.</div>
+                ) : visibleMembers.map(member => {
+                  const name = member.profiles?.full_name || member.profiles?.email || 'Team member'
+                  const assigned = tasks.filter(task => task.assigned_to === member.user_id)
+                  const done = assigned.filter(task => task.status === 'completed').length
+                  return (
+                    <div key={member.id} className="rounded-3 border px-3 py-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+                      <div className="d-flex align-items-center gap-3">
+                        {/* `className` carries the role tint for the initials fallback. It is
+                            dropped when a picture is shown, otherwise the tint would sit behind
+                            a photo that already fills the circle. */}
+                        <Avatar
+                          size="md"
+                          src={member.profiles?.avatar_url ?? undefined}
+                          alt=""
+                          initials={initialsFromName(name, 'PM')}
+                          className={member.profiles?.avatar_url ? undefined : `${roleAccent.softBg} ${roleAccent.softFg}`}
+                        />
+                        <div className="flex-grow-1" style={{ minWidth: 0 }}>
+                          <p className="text-truncate mb-0 fw-semibold" style={{ fontSize: '0.75rem', color: 'var(--color-deep-100)' }}>{name}</p>
+                          {/* One line, not two. `isGroupLeader` is true exactly when
+                              `projectRoleLabel` already returns "Group Leader", so rendering both
+                              printed "Group Leader" and "Current Group Leader" stacked. Emphasis
+                              carries the distinction instead of a second line of text. */}
+                          <p
+                            className={`mb-0 ${!isIndividualProject && isGroupLeader(member) ? 'fw-semibold' : ''}`}
+                            style={{
+                              fontSize: '0.625rem',
+                              color: !isIndividualProject && isGroupLeader(member) ? 'var(--color-accent-dark)' : 'var(--color-deep-400)',
+                            }}
+                          >
+                            {projectRoleLabel(member.role, member.profiles?.role, project.project_type)}
+                          </p>
+                        </div>
+                        <div className="d-flex flex-column align-items-end gap-1">
+                          <span style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>{done}/{assigned.length}</span>
+                          {!isIndividualProject && canRequestLeaderTransfer && member.profiles?.role === 'student' && !isGroupLeader(member) && (
+                            pendingLeaderTransfer?.requested_to === member.user_id ? (
+                              <Pill size="sm" color="coral">Transfer requested</Pill>
+                            ) : (
+                              <button onClick={() => requestLeaderTransfer(member)} disabled={!isOnline || saving || Boolean(pendingLeaderTransfer)} title={!isOnline ? 'Requires an internet connection.' : undefined} className="btn rounded-2 border fw-semibold" style={{ padding: '4px 8px', fontSize: '0.625rem', color: 'var(--color-deep-300)', borderColor: 'var(--color-border-warm)' }}>
+                                Request Transfer
+                              </button>
+                            )
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                )
-              })}
-            </div>
-          </Card>
-
-          <Card>
-            <div className="mb-4 d-flex align-items-center gap-2">
-              <Activity style={{ width: 16, height: 16, color: 'var(--color-accent)' }} />
-              <div>
-                <h2 className="fw-bold mb-0 small" style={{ color: 'var(--color-deep-50)' }}>Activity Feed</h2>
-                <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>Recent project movement.</p>
+                  )
+                })}
               </div>
-            </div>
-            <div className="d-flex flex-column gap-3">
-              {activity.length === 0 ? (
-                <div className="rounded-3 border border-dashed px-4 py-3 text-center" style={{ fontSize: '0.75rem', borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-400)' }}>No activity yet.</div>
-              ) : activity.map(item => (
-                <div key={item.id} className="d-flex gap-3 rounded-3 border px-3 py-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
-                  {item.action === 'moved_task' ? <CheckCircle2 className="flex-shrink-0 mt-1" style={{ width: 16, height: 16, color: 'var(--color-emerald)' }} /> : <Clock className="flex-shrink-0 mt-1" style={{ width: 16, height: 16, color: 'var(--color-accent)' }} />}
-                  <div style={{ minWidth: 0 }}>
-                    <p className="mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-100)' }}>{item.profiles?.full_name || 'Team member'} {item.summary}</p>
-                    <p className="mt-1 mb-0" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>{formatAcademicDateTime(item.created_at)}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Card>
-        </aside>
+            </Card>
+          </WorkspaceSection>
+        </div>
       </div>
     </div>
   )

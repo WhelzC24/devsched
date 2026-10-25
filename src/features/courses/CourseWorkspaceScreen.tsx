@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, BookOpen, CheckCircle2, ExternalLink, FileText, Loader2, MessageSquare, Plus, Send, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import useAuth from '../../hooks/useAuth'
@@ -33,6 +33,8 @@ import AssignmentReviewHistory from './AssignmentReviewHistory'
 import { buildGradesheet } from './gradesheet'
 import SubmissionReviewEditor from './SubmissionReviewEditor'
 import { loadAllCourseworkRows } from './courseworkPagination'
+import WorkspaceNavigation, { WorkspaceSection } from '../../components/WorkspaceNavigation'
+import { courseSectionFromLocation, workspaceSectionHref } from './courseNavigation'
 
 
 function priorityPillColor(priority: string | null): PillColor {
@@ -76,6 +78,7 @@ function isDueWithinDays(value: string | null, days: number) {
 export default function CourseWorkspace() {
   const { courseId } = useParams()
   const location = useLocation()
+  const navigate = useNavigate()
   const { user } = useAuth()
   const isOnline = useOnlineStatus()
   const [loading, setLoading] = useState(true)
@@ -106,6 +109,7 @@ export default function CourseWorkspace() {
 
   const canTeach = user?.role === 'admin' || (user?.role === 'instructor' && course?.instructor_id === user.id)
   const linkedAssignmentId = assignmentIdFromHash(location.hash)
+  const activeSection = courseSectionFromLocation(location.search, location.hash)
 
   useLinkedElementFocus(
     `${location.key}:${location.hash}`,
@@ -693,9 +697,17 @@ export default function CourseWorkspace() {
         </div>
       </Card>
 
-      <div className="row g-4">
-        <div className="col-12 col-xl-7">
-          <div className="d-flex flex-column gap-4">
+      <div className="workspace-layout">
+        <WorkspaceNavigation label="Course sections" activeId={activeSection} items={[
+          { id: 'overview', label: 'Overview', icon: BookOpen },
+          { id: 'assignments', label: 'Assignments', icon: CheckCircle2, count: assignments.length },
+          { id: 'grades', label: 'Grades', icon: FileText },
+          { id: 'materials', label: 'Materials', icon: FileText, count: materials.length },
+          { id: 'projects', label: 'Projects', icon: Users, count: projects.length },
+          { id: 'people', label: 'People', icon: Users, count: roster.length },
+        ].map(item => ({ ...item, href: workspaceSectionHref(location.pathname, location.search, item.id) }))} />
+        <div className="workspace-content" key={`${user?.id}:${courseId}`}>
+          <WorkspaceSection active={activeSection === 'overview'} label="Course overview">
             <Card>
               <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
                 <div>
@@ -746,7 +758,48 @@ export default function CourseWorkspace() {
                 ))}
               </div>
             </Card>
-
+            {canTeach && (
+              <Card>
+                <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
+                  <div>
+                    <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Priority Matrix</h2>
+                    <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>Urgent course work and project progress signals.</p>
+                  </div>
+                  <CheckCircle2 size={16} className="text-warning" />
+                </div>
+                {instructorPriorityItems.length === 0 ? (
+                  <div className="rounded-3 border border-dashed px-4 py-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', fontSize: '12px', color: 'var(--color-deep-400)' }}>No urgent course or project items.</div>
+                ) : (
+                  <div className="d-flex flex-column gap-2">
+                    {instructorPriorityItems.map(item => (
+                      <Link key={item.id} to={item.href} className="d-block rounded-3 px-3 py-3 text-decoration-none" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+                        <div className="d-flex align-items-start justify-content-between gap-3">
+                          <div>
+                            <p className="fw-semibold mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>{item.title}</p>
+                            <p className="mt-1 mb-0" style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>{item.type} · {item.detail}</p>
+                          </div>
+                          <Pill size="sm" color={item.urgency === 'Urgent' ? 'error' : 'neutral'} uppercase>{item.urgency}</Pill>
+                        </div>
+                        <p className="mt-2 mb-0 fw-semibold text-primary-emphasis" style={{ fontSize: '10px' }}>{item.importance}</p>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </Card>
+            )}
+            <Card>
+              <div className="d-flex align-items-start gap-3">
+                <BookOpen size={16} className="text-primary" style={{ marginTop: 2 }} />
+                <div>
+                  <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Your course workspace</h2>
+                  <p className="mt-1 mb-0" style={{ fontSize: '12px', lineHeight: 1.4, color: 'var(--color-deep-400)' }}>
+                    Choose a section to follow course updates, submit work, check grades, and collaborate on projects.
+                  </p>
+                </div>
+              </div>
+            </Card>
+          </WorkspaceSection>
+          <WorkspaceSection active={activeSection === 'assignments'} label="Course assignments">
             <Card>
               <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
                 <div>
@@ -886,93 +939,18 @@ export default function CourseWorkspace() {
                   )
                 })}
               </div>
-              <CourseGradesheet
-                assignments={assignments.map(item => ({ id: item.id, title: item.title, max_points: item.max_points ?? null }))}
-                students={roster.filter(item => canTeach || item.student_id === user?.id).map(item => ({ id: item.student_id, name: item.profiles?.full_name || item.profiles?.email || 'Student', email: item.profiles?.email ?? '' }))}
-                submissions={submissions} canExport={canTeach} />
             </Card>
-          </div>
-        </div>
-
-        <aside className="col-12 col-xl-5">
-          <div className="d-flex flex-column gap-4">
-            {canTeach && (
-              <Card>
-                <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
-                  <div>
-                    <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Priority Matrix</h2>
-                    <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>Urgent course work and project progress signals.</p>
-                  </div>
-                  <CheckCircle2 size={16} className="text-warning" />
-                </div>
-                {instructorPriorityItems.length === 0 ? (
-                  <div className="rounded-3 border border-dashed px-4 py-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', fontSize: '12px', color: 'var(--color-deep-400)' }}>No urgent course or project items.</div>
-                ) : (
-                  <div className="d-flex flex-column gap-2">
-                    {instructorPriorityItems.map(item => (
-                      <Link key={item.id} to={item.href} className="d-block rounded-3 px-3 py-3 text-decoration-none" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
-                        <div className="d-flex align-items-start justify-content-between gap-3">
-                          <div>
-                            <p className="fw-semibold mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>{item.title}</p>
-                            <p className="mt-1 mb-0" style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>{item.type} · {item.detail}</p>
-                          </div>
-                          <Pill size="sm" color={item.urgency === 'Urgent' ? 'error' : 'neutral'} uppercase>{item.urgency}</Pill>
-                        </div>
-                        <p className="mt-2 mb-0 fw-semibold text-primary-emphasis" style={{ fontSize: '10px' }}>{item.importance}</p>
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </Card>
-            )}
-
-            {canTeach && (
-              <Card>
-                <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
-                  <div>
-                    <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Student Progress</h2>
-                    <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>Per-student assignment, project, and overdue work status.</p>
-                  </div>
-                  <Users size={16} className="text-success" />
-                </div>
-                {studentProgress.length === 0 ? (
-                  <div className="rounded-3 border border-dashed px-4 py-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', fontSize: '12px', color: 'var(--color-deep-400)' }}>No enrolled students to monitor yet.</div>
-                ) : (
-                  <div className="d-flex flex-column gap-3">
-                    {studentProgress.map(student => {
-                      const assignmentTotal = assignments.length
-                      const projectTaskLabel = `${student.completedProjectTasks}/${student.assignedProjectTasks} project tasks done`
-                      const needsAttention = student.missingAssignments > 0 || student.overdueProjectTasks > 0
-                      return (
-                        <article key={student.studentId} className="rounded-3 px-3 py-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
-                          <div className="d-flex align-items-start justify-content-between gap-3">
-                            <div style={{ minWidth: 0 }}>
-                              <p className="text-truncate fw-semibold mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>{student.name}</p>
-                              <p className="text-truncate mb-0" style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>{student.email}</p>
-                            </div>
-                            <Pill size="sm" color={needsAttention ? 'error' : 'success'} uppercase>{needsAttention ? 'Needs attention' : 'On track'}</Pill>
-                          </div>
-                          <div className="mt-3 row row-cols-2 g-2" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>
-                            <div className="col">{student.submittedAssignments}/{assignmentTotal} assignments submitted</div>
-                            <div className="col">{student.missingAssignments} missing</div>
-                            <div className="col">{student.gradedAssignments} graded</div>
-                            <div className="col">Known-scale graded score: {student.averageGrade === null ? 'N/A' : `${student.averageGrade}%`}</div>
-                            <div className="col">{student.ownedIndividualProjects} individual project{student.ownedIndividualProjects === 1 ? '' : 's'}</div>
-                            <div className="col">{student.groupProjects} group project{student.groupProjects === 1 ? '' : 's'}</div>
-                            <div className="col">{projectTaskLabel}</div>
-                            <div className="col">{student.overdueProjectTasks} overdue task{student.overdueProjectTasks === 1 ? '' : 's'}</div>
-                          </div>
-                          {student.averageProjectProgress > 0 && (
-                            <ProgressBar className="mt-3" color="success" label="Project progress" showValue value={student.averageProjectProgress} />
-                          )}
-                        </article>
-                      )
-                    })}
-                  </div>
-                )}
-              </Card>
-            )}
-
+          </WorkspaceSection>
+          <WorkspaceSection active={activeSection === 'grades'} label="Course grades">
+            <Card>
+              <CourseGradesheet
+                  assignments={assignments.map(item => ({ id: item.id, title: item.title, max_points: item.max_points ?? null }))}
+                  students={roster.filter(item => canTeach || item.student_id === user?.id).map(item => ({ id: item.student_id, name: item.profiles?.full_name || item.profiles?.email || 'Student', email: item.profiles?.email ?? '' }))}
+                  submissions={submissions} canExport={canTeach}
+                  onOpenAssignment={id => navigate(`${workspaceSectionHref(location.pathname, location.search, 'assignments')}#assignment-${encodeURIComponent(id)}`)} />
+            </Card>
+          </WorkspaceSection>
+          <WorkspaceSection active={activeSection === 'materials'} label="Course materials">
             <Card>
               <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
                 <div>
@@ -1007,38 +985,8 @@ export default function CourseWorkspace() {
                 ))}
               </div>
             </Card>
-
-            <Card>
-              <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
-                <div>
-                  <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Roster</h2>
-                  <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>Students enrolled in this section.</p>
-                </div>
-                <Users size={16} className="text-primary" />
-              </div>
-
-              {roster.length === 0 ? (
-                <div className="rounded-3 border border-dashed px-4 py-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', fontSize: '12px', color: 'var(--color-deep-400)' }}>No students enrolled yet.</div>
-              ) : (
-                <div className="d-flex flex-column gap-2">
-                  {roster.map(enrollment => (
-                    <div key={enrollment.id} className="d-flex align-items-center gap-3 rounded-3 px-3 py-2" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
-                      <Avatar
-                        size="sm"
-                        src={enrollment.profiles?.avatar_url ?? undefined}
-                        alt=""
-                        initials={enrollment.profiles?.full_name ? initialsFromName(enrollment.profiles.full_name, 'S') : (enrollment.profiles?.email || 'S').slice(0, 2).toUpperCase()}
-                      />
-                      <div style={{ minWidth: 0 }}>
-                        <p className="text-truncate fw-semibold mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>{enrollment.profiles?.full_name || 'Student'}</p>
-                        <p className="text-truncate mb-0" style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>{enrollment.profiles?.email || 'No email'}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </Card>
-
+          </WorkspaceSection>
+          <WorkspaceSection active={activeSection === 'projects'} label="Course projects">
             <Card>
               <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
                 <div>
@@ -1183,20 +1131,86 @@ export default function CourseWorkspace() {
                 </div>
               )}
             </Card>
-
-            <Card>
-              <div className="d-flex align-items-start gap-3">
-                <BookOpen size={16} className="text-primary" style={{ marginTop: 2 }} />
-                <div>
-                  <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Native Classroom Module</h2>
-                  <p className="mt-1 mb-0" style={{ fontSize: '12px', lineHeight: 1.4, color: 'var(--color-deep-400)' }}>
-                    This workspace keeps course posts, materials, assignments, roster, submissions, and feedback inside DevSched using Supabase.
-                  </p>
+          </WorkspaceSection>
+          <WorkspaceSection active={activeSection === 'people'} label="Course people">
+            {canTeach && (
+              <Card>
+                <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
+                  <div>
+                    <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Student Progress</h2>
+                    <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>Per-student assignment, project, and overdue work status.</p>
+                  </div>
+                  <Users size={16} className="text-success" />
                 </div>
+                {studentProgress.length === 0 ? (
+                  <div className="rounded-3 border border-dashed px-4 py-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', fontSize: '12px', color: 'var(--color-deep-400)' }}>No enrolled students to monitor yet.</div>
+                ) : (
+                  <div className="d-flex flex-column gap-3">
+                    {studentProgress.map(student => {
+                      const assignmentTotal = assignments.length
+                      const projectTaskLabel = `${student.completedProjectTasks}/${student.assignedProjectTasks} project tasks done`
+                      const needsAttention = student.missingAssignments > 0 || student.overdueProjectTasks > 0
+                      return (
+                        <article key={student.studentId} className="rounded-3 px-3 py-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+                          <div className="d-flex align-items-start justify-content-between gap-3">
+                            <div style={{ minWidth: 0 }}>
+                              <p className="text-truncate fw-semibold mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>{student.name}</p>
+                              <p className="text-truncate mb-0" style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>{student.email}</p>
+                            </div>
+                            <Pill size="sm" color={needsAttention ? 'error' : 'success'} uppercase>{needsAttention ? 'Needs attention' : 'On track'}</Pill>
+                          </div>
+                          <div className="mt-3 row row-cols-2 g-2" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>
+                            <div className="col">{student.submittedAssignments}/{assignmentTotal} assignments submitted</div>
+                            <div className="col">{student.missingAssignments} missing</div>
+                            <div className="col">{student.gradedAssignments} graded</div>
+                            <div className="col">Known-scale graded score: {student.averageGrade === null ? 'N/A' : `${student.averageGrade}%`}</div>
+                            <div className="col">{student.ownedIndividualProjects} individual project{student.ownedIndividualProjects === 1 ? '' : 's'}</div>
+                            <div className="col">{student.groupProjects} group project{student.groupProjects === 1 ? '' : 's'}</div>
+                            <div className="col">{projectTaskLabel}</div>
+                            <div className="col">{student.overdueProjectTasks} overdue task{student.overdueProjectTasks === 1 ? '' : 's'}</div>
+                          </div>
+                          {student.averageProjectProgress > 0 && (
+                            <ProgressBar className="mt-3" color="success" label="Project progress" showValue value={student.averageProjectProgress} />
+                          )}
+                        </article>
+                      )
+                    })}
+                  </div>
+                )}
+              </Card>
+            )}
+            <Card>
+              <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
+                <div>
+                  <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Roster</h2>
+                  <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>Students enrolled in this section.</p>
+                </div>
+                <Users size={16} className="text-primary" />
               </div>
+
+              {roster.length === 0 ? (
+                <div className="rounded-3 border border-dashed px-4 py-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', fontSize: '12px', color: 'var(--color-deep-400)' }}>No students enrolled yet.</div>
+              ) : (
+                <div className="d-flex flex-column gap-2">
+                  {roster.map(enrollment => (
+                    <div key={enrollment.id} className="d-flex align-items-center gap-3 rounded-3 px-3 py-2" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+                      <Avatar
+                        size="sm"
+                        src={enrollment.profiles?.avatar_url ?? undefined}
+                        alt=""
+                        initials={enrollment.profiles?.full_name ? initialsFromName(enrollment.profiles.full_name, 'S') : (enrollment.profiles?.email || 'S').slice(0, 2).toUpperCase()}
+                      />
+                      <div style={{ minWidth: 0 }}>
+                        <p className="text-truncate fw-semibold mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>{enrollment.profiles?.full_name || 'Student'}</p>
+                        <p className="text-truncate mb-0" style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>{enrollment.profiles?.email || 'No email'}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </Card>
-          </div>
-        </aside>
+          </WorkspaceSection>
+        </div>
       </div>
     </div>
   )

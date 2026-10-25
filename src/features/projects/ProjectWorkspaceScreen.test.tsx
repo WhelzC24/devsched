@@ -68,13 +68,38 @@ function profile(id: string, name: string, role: string) {
   return { id, full_name: name, email: `${id}@example.com`, role, avatar_url: null }
 }
 
-function workspaceTree() {
-  return <MemoryRouter initialEntries={['/projects/project-1']}><Routes><Route path="/projects/:projectId" element={<ProjectWorkspace />} /></Routes></MemoryRouter>
+function workspaceTree(url = '/projects/project-1?section=board') {
+  return <MemoryRouter initialEntries={[url]}><Routes><Route path="/projects/:projectId" element={<ProjectWorkspace />} /></Routes></MemoryRouter>
 }
 
-function renderWorkspace() {
-  return render(workspaceTree())
+function renderWorkspace(url?: string) {
+  return render(workspaceTree(url))
 }
+
+it('keeps project task and comment drafts in separate focused sections', async () => {
+  mock.user = { id: 'leader', role: 'student' }
+  renderWorkspace('/projects/project-1')
+  await screen.findByRole('heading', { name: 'Capstone' })
+  expect(screen.getByRole('navigation', { name: 'Project sections' })).toBeTruthy()
+  expect(screen.queryByRole('heading', { name: 'Project Board' })).toBeNull()
+  fireEvent.click(screen.getByRole('link', { name: /^Board/ }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Add Task' }))
+  fireEvent.change(screen.getByLabelText('Task title'), { target: { value: 'Keep task draft' } })
+  fireEvent.click(screen.getByRole('link', { name: /^Comments/ }))
+  fireEvent.change(await screen.findByRole('textbox', { name: 'Project comment' }), { target: { value: 'Keep discussion draft' } })
+  expect(screen.queryByRole('button', { name: 'Save Task' })).toBeNull()
+  fireEvent.click(screen.getByRole('link', { name: /^Board/ }))
+  expect((screen.getByLabelText('Task title') as HTMLInputElement).value).toBe('Keep task draft')
+  fireEvent.click(screen.getByRole('link', { name: /^Comments/ }))
+  expect((screen.getByRole('textbox', { name: 'Project comment' }) as HTMLTextAreaElement).value).toBe('Keep discussion draft')
+})
+
+it('selects Board for existing task links even if another section is in the query', async () => {
+  renderWorkspace('/projects/project-1?section=comments&task=owned')
+  await screen.findByRole('heading', { name: 'Project Board' })
+  expect(screen.getByRole('link', { name: /^Board/ }).getAttribute('aria-current')).toBe('page')
+  expect(screen.queryByRole('textbox', { name: 'Project comment' })).toBeNull()
+})
 
 it('retains one main landmark when composed within the application shell target', async () => {
   render(<><a href="#main-content">Skip to main content</a><main id="main-content" tabIndex={-1}>{workspaceTree()}</main></>)
@@ -84,6 +109,7 @@ it('retains one main landmark when composed within the application shell target'
 })
 
 beforeEach(() => {
+  HTMLElement.prototype.scrollIntoView = vi.fn()
   for (const accountId of ['teacher', 'leader', 'member', 'admin']) offlineStore.allowAccountWrites(accountId)
   vi.clearAllMocks()
   mock.inserts = []
@@ -131,9 +157,10 @@ it('gives a responsible instructor view-only oversight and comments', async () =
   expect(screen.queryByRole('button', { name: /invite/i })).toBeNull()
   expect(screen.queryByRole('button', { name: /archive project/i })).toBeNull()
   expect(screen.queryByRole('button', { name: /delete project/i })).toBeNull()
-  expect(screen.getByRole('textbox', { name: 'Project comment' }).hasAttribute('disabled')).toBe(false)
   expect(screen.getByTestId('board-owned').getAttribute('data-draggable')).toBe('false')
   expect(screen.getByText('Instructor: Teacher')).toBeTruthy()
+  fireEvent.click(screen.getByRole('link', { name: /^Comments/ }))
+  expect(screen.getByRole('textbox', { name: 'Project comment' }).hasAttribute('disabled')).toBe(false)
 })
 
 it('lets a student leader create, edit, assign to students, and request transfer', async () => {
@@ -144,10 +171,11 @@ it('lets a student leader create, edit, assign to students, and request transfer
   expect(within(assignee).getAllByRole('option').map(option => option.textContent)).toEqual(['Unassigned', 'Student Leader', 'Student Member'])
   expect(screen.getByRole('button', { name: 'Edit task: Leader task' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Edit task: Historical instructor task' })).toBeNull()
-  expect(screen.getByRole('button', { name: 'Request Transfer' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: /invite/i })).toBeNull()
   expect(screen.getByTestId('board-owned').getAttribute('data-draggable')).toBe('true')
   expect(screen.getByTestId('board-historical').getAttribute('data-draggable')).toBe('false')
+  fireEvent.click(screen.getByRole('link', { name: /^Members/ }))
+  expect(screen.getByRole('button', { name: 'Request Transfer' })).toBeTruthy()
 })
 
 it('lets a standalone group leader add a student member', async () => {
@@ -157,7 +185,8 @@ it('lets a standalone group leader add a student member', async () => {
   mock.profiles.set('outsider', profile('outsider', 'Available Student', 'student'))
 
   renderWorkspace()
-  fireEvent.click(await screen.findByRole('button', { name: 'Invite' }))
+  fireEvent.click(await screen.findByRole('link', { name: /^Members/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Invite' }))
   fireEvent.change(screen.getByLabelText('Student to invite'), { target: { value: 'outsider' } })
   fireEvent.click(screen.getByRole('button', { name: 'Add Member' }))
 

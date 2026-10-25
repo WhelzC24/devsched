@@ -20,7 +20,7 @@ vi.mock('../../lib/supabase',()=>({supabase:{
 import CourseWorkspace from './CourseWorkspaceScreen'
 afterEach(()=>{cleanup();mock.rows=[]})
 it('retains another assignment draft when one assignment is submitted and refreshed',async()=>{
-  render(<MemoryRouter initialEntries={['/courses/section']}><Routes><Route path="/courses/:courseId" element={<CourseWorkspace/>}/></Routes></MemoryRouter>)
+  render(<MemoryRouter initialEntries={['/courses/section?section=assignments']}><Routes><Route path="/courses/:courseId" element={<CourseWorkspace/>}/></Routes></MemoryRouter>)
   await screen.findByRole('heading',{name:'Assignment a'})
   const editors=screen.getAllByLabelText('Assignment submission')
   fireEvent.change(editors[0],{target:{value:'Submit this answer'}})
