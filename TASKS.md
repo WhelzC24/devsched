@@ -16,7 +16,8 @@ separate from local implementation.
 - [x] Finalize the design and implementation plan at the user's request. Design builder check found a report/deletion ambiguity; specify metadata-only reports after deletion, with an explicit moderator resolution. Plan self-review covered requirements, interfaces, failure cases and scope.
 - [x] Implement persistent course/project category navigation.
 - [x] Implement exact-item post-create reveal and safe retries; local gate, browser fault checks and follow-up Codex review pass. Installed-device acceptance remains in the final verification item.
-- [ ] Implement server-authorized project submit/unsubmit, history, task-write protection and offline reconciliation.
+- [x] Implement server-authorized project submit/unsubmit, history and task-write protection; local Docker races, cleanup/forgery regressions and follow-up Codex review pass.
+- [ ] Connect submission controls, health/status displays and offline reconciliation.
 - [ ] Implement authorized course/group chat, replies, own-message controls, moderation, pagination and in-app unread/mute.
 - [ ] Complete desktop/mobile/local Docker/realtime/Lighthouse acceptance, required reviews, fixture cleanup and local source sync.
 - Design: [Course navigation](docs/superpowers/specs/2026-10-25-course-navigation-design.md).

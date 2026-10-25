@@ -85,6 +85,46 @@ task focused immediately, then synchronized under the same UUID; the database
 and a reload each showed one record. A new off-month instructor class opened its
 January 15, 2027 day and exact entry at 360px without page overflow.
 
+## Phase 3: project submission authority
+
+Backend implementation is locally verified; frontend controls are the next phase.
+
+- Submission state/revision is separate from legacy project status and deadlines.
+  Current active student leadership/ownership, current enrollment and unarchived
+  active work are required. Ambiguous legacy owner/manager candidates fail closed.
+- PostgreSQL serializes task and roster mutations with transitions on the parent
+  project. Submitted task creates, edits, movement and deletion are denied; parent
+  deletion still cascades. Course assignments and personal tasks stay independent.
+  Direct authenticated submission-column writes and history writes are denied.
+- Retry history records one transition/activity per project/operation. Changed
+  payload/actor reuse fails; an old retry returns the current state alongside its
+  original outcome and cannot undo a newer transition.
+- PGlite tests cover roles, cancelled-only/empty/open readiness, more than1,000
+  completed tasks, current enrollment/leadership, retry/revision rules, private
+  history, metadata protection and authorized parent deletion.
+- Actual isolated Docker PostgreSQL checks demonstrate blocked competing sessions
+  with `pg_blocking_pids` before releasing the lock holder. Task-before-submit,
+  submit-before-task, enrollment removal and leadership reassignment maintain the
+  required state. Concurrent transitions produce one success and HTTP409; lost
+  responses preserve one event per operation. Comments and instructor announcements
+  remain writable while submitted. Dedicated test users/records are removed.
+- The real database caught the existing activity action constraint missing the new
+  actions. Tests now load that constraint and the migration retains prior actions.
+  Stale revisions use PT409, avoiding PostgREST14's retries of custom40001 errors.
+- Review regressions cover trusted Auth-account cleanup of authored tasks and
+  assignee SET NULL actions. Narrow nested-FK exceptions require the Auth/profile
+  parent to be gone; assignee cleanup permits only assignment/timestamp changes.
+  Direct submitted-task writes remain blocked. Actual local Auth deletion covers
+  both paths while its submitted course project survives.
+- The existing activity-insert policy was reproduced in the DB fixture. Direct
+  member inserts of submitted/unsubmitted actions now fail a restrictive policy;
+  authorized RPCs still create the canonical activity and history. Both PGlite
+  and actual local HTTP tests confirm this protection.
+- Only the isolated local backend has received60000. Hosted activation, remaining
+  frontend controls/offline reconciliation and final whole-branch acceptance remain
+  separate. The backend full gate passed; affected DB checks were rerun after the
+  cascade/audit fixes and the follow-up Codex review is clean.
+
 ## Lighthouse MCP
 
 Built sign-in `/auth?view=signin`, default throttling, Lighthouse13.5.0:
