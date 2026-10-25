@@ -2,6 +2,19 @@
 
 ## Current work
 
+### Coursework evaluator feedback
+
+- [x] Inspect evaluator comments and the existing course assignment/submission/review implementation.
+- [x] Confirm gradesheet scope is DevSched assignment scores only; user approved the proposed design on 2026-10-25.
+- [x] Record design and phased implementation/verification plan.
+- [ ] Implement editable instructions with revision checks.
+- [ ] Implement private attachment lifecycle and student submission/review controls.
+- [ ] Implement role-scoped assignment gradesheet and safe CSV export.
+- [ ] Complete shared desktop/mobile polish, local Docker authorization/realtime tests, installed-device checks, Lighthouse and repository gates/review.
+- [ ] Publish or apply hosted prerequisites only after separate authorization.
+- Design: [Coursework feedback](docs/superpowers/specs/2026-10-25-coursework-feedback-design.md).
+- Plan: [Coursework feedback implementation](docs/superpowers/plans/2026-10-25-coursework-feedback.md).
+
 ### Gmail notification sender
 
 - [x] User selected an existing Google mailbox and added the two Gmail Edge secret names; credentials are not stored in Git or printed.
