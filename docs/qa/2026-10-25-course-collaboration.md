@@ -197,3 +197,51 @@ clean; its targeted tests passed. Installed-device coverage remains unavailable.
   sign-in only; protected-workspace evidence comes from the functional checks.
 - No hosted migrations, outbound email, publication or deployment occurred.
   Local fixtures remain for chat/final acceptance and will be removed at Task 7.
+
+## Chat backend (local only, 2026-10-26)
+
+- Added lazy course/group rooms, current-role/enrollment/member authorization,
+  online message/reply/edit/tombstone operations, revision checks, per-account
+  read/mute state, private reports and explicit moderator resolutions. Individual
+  projects have no chat. Submitted projects retain discussion access; archived
+  or inactive project chat is read-only.
+- UUID operations retain identity through retries. Authorization precedes replay
+  lookup; hashed receipts contain no message snapshots. Account locks enforce
+  30 new sends per minute across rooms. Room locks serialize message sequences
+  with commit order. Latest/older/reconnect reads use 50-row keyset pages.
+- Read cursors are monotonic and bounded by committed room history. Edits and
+  tombstones do not create unread messages. Mute suppresses category badges
+  while the room's unread count remains available.
+- Reports are private to their reporter and current room moderators. Deletion
+  clears message bodies; reports retain metadata/reason, not a body snapshot.
+  Moderators explicitly resolve Content removed. Reports support paired
+  timestamp/UUID paging and a status filter, including an unresolved-case queue.
+- Fresh database tests cover authority, inactive accounts, reassignment/removal,
+  guessed IDs, retries after access loss, Unicode limits/whitespace, same-room
+  replies, own revisions, quotas, paging and moderation privacy.
+- Actual local Supabase HTTP/websocket tests cover concurrent room creation,
+  duplicate/lost-response sends, stale HTTP409 edits, reconnect catch-up, live
+  membership revocation, and cleared tombstones without old bodies. A held
+  transaction proves later sends block before committing in sequence; a cursor
+  cannot acknowledge an uncommitted message. Concurrent reads preserve the
+  greatest cursor and mute.35 parallel sends accept30 and reject5; an already
+  accepted retry at the limit is not charged again.
+- Review found two actionable defects and both were reproduced before fixing:
+  Realtime DELETE bypassed RLS and exposed the composite read-state participation
+  key; read rows now use opaque UUID primary keys, and actual unrelated-subscriber
+  deletion events contain only that ID. The original latest50 reports endpoint
+  hid older cases; regression tests now traverse52 reports without duplication
+  and expose remaining open cases after the first50 are resolved.
+- Final gate:115 files /692 tests plus all database, build, lint, design, PWA and
+  contrast checks. Repository validation:18 skills and installer integration.
+  Follow-up Codex review is clean; its TypeScript, ESLint, DB and8 service tests
+  also passed. Author-run HTTP/websocket evidence is separate from that review.
+- Each integration run removed its own fictional users/course/projects. Admission
+  enforcement was temporarily enabled for pending-account tests, then restored
+  to its original local value. External email remained disabled. Older retained
+  collaboration UI fixtures are still reserved for final acceptance.
+- Migration70000 exists only in the dedicated local QA backend. It has NOT been
+  applied to hosted Supabase. Chat UI/categories are not yet exposed. This phase
+  does not establish chat mobile/installed-PWA UX; those checks follow the UI.
+  No push/email job is created by the chat migration. Current public-sign-in
+  Lighthouse results are unchanged from the submission follow-up above.

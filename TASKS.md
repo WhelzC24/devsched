@@ -19,6 +19,7 @@ separate from local implementation.
 - [x] Implement server-authorized project submit/unsubmit, history and task-write protection; local Docker races, cleanup/forgery regressions and follow-up Codex review pass.
 - [x] Connect submission controls, health/status displays and offline reconciliation; 684 tests/full gate, clean Codex review, local realtime/offline fault tests and Android emulator touch submit/unsubmit pass. Physical installed-PWA acceptance remains in the final verification item.
 - [ ] Implement authorized course/group chat, replies, own-message controls, moderation, pagination and in-app unread/mute.
+- Chat backend and typed services are verified locally: 692 tests/full gate, real Docker HTTP/websocket ordering, retry, revocation and quota checks, plus clean follow-up Codex review. Chat UI and its acceptance remain pending.
 - [ ] Complete desktop/mobile/local Docker/realtime/Lighthouse acceptance, required reviews, fixture cleanup and local source sync.
 - Design: [Course navigation](docs/superpowers/specs/2026-10-25-course-navigation-design.md).
 - Plan: [Course collaboration implementation](docs/superpowers/plans/2026-10-25-course-collaboration.md).
