@@ -1,3 +1,4 @@
+import { ChatWorkspace } from '../chat/ChatWorkspace'
 import { ProjectSubmissionControls } from './ProjectSubmissionControls'
 import { insertCreatedRecord } from '../../lib/createRecord'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -145,7 +146,12 @@ export default function ProjectWorkspace() {
   const [inviteForm, setInviteForm] = useState<InviteForm>({ userId: '', role: 'member' })
   const [saving, setSaving] = useState(false)
   const linkedTaskId = new URLSearchParams(location.search).get('task')
-  const activeSection = projectSectionFromLocation(location.search)
+  const requestedSection = projectSectionFromLocation(location.search)
+  const activeSection = requestedSection === 'chat' && project?.project_type === 'individual' ? 'overview' : requestedSection
+  const chatScope = `${user?.id}:${projectId}`
+  const [chatBadge, setChatBadge] = useState({ scope: '', count: 0 })
+  const updateChatBadge = useCallback((count: number) => setChatBadge({ scope: chatScope, count }), [chatScope])
+  const unreadChat = chatBadge.scope === chatScope ? chatBadge.count : 0
 
   const isArchived = Boolean(project?.archived_at)
   const isIndividualProject = project?.project_type === 'individual'
@@ -930,6 +936,7 @@ export default function ProjectWorkspace() {
           { id: 'announcements', label: 'Announcements', icon: Megaphone, count: announcements.length },
           { id: 'activity', label: 'Activity', icon: Activity },
           { id: 'members', label: isIndividualProject ? 'Owner' : 'Members', icon: Users, count: visibleMembers.length },
+          ...(!isIndividualProject ? [{ id: 'chat', label: 'Chat', icon: MessageSquare, count: unreadChat || undefined }] : []),
         ].map(item => ({ ...item, href: workspaceSectionHref(location.pathname, location.search, item.id) }))} />
         <div className="workspace-content" key={`${user?.id}:${projectId}`}>
           <WorkspaceSection active={activeSection === 'overview'} label="Project overview">
@@ -1167,6 +1174,9 @@ export default function ProjectWorkspace() {
               </div>
             </Card>
           </WorkspaceSection>
+          {user?.id && projectId && !isIndividualProject && <WorkspaceSection active={activeSection === 'chat'} label="Group chat">
+            <ChatWorkspace accountId={user.id} scope={{ kind: 'project', id: projectId }} active={activeSection === 'chat'} onUnreadChange={updateChatBadge} />
+          </WorkspaceSection>}
         </div>
       </div>
     </div>

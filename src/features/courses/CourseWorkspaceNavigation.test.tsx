@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-rou
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 const mock = vi.hoisted(() => ({ user: { id: 'student', role: 'student' }, enrollments: [{ id: 'enrollment', student_id: 'student' }], refresh: null as null | (() => Promise<void>), create: vi.fn() }))
+vi.mock('../chat/ChatWorkspace', () => ({ ChatWorkspace: ({ scope }: { scope: { kind: string; id: string } }) => <div><h2>{scope.kind === 'course' ? 'Course chat' : 'Group chat'}</h2><textarea aria-label="Chat draft" /></div> }))
 vi.mock('../../hooks/useAuth', () => ({ default: () => ({ user: mock.user }) }))
 vi.mock('../../hooks/useOnlineStatus', () => ({ default: () => true }))
 vi.mock('../../hooks/useRealtimeRefresh', () => ({ useRealtimeRefresh: (options: { onRefresh: () => Promise<void> }) => { mock.refresh = options.onRefresh } }))
@@ -111,4 +112,16 @@ it('retains authorized instructor creation controls inside Assignments', async (
   mock.user = { id: 'teacher', role: 'instructor' }
   show('/courses/section?section=assignments')
   expect(await screen.findByRole('button', { name: 'Create Assignment' })).toBeTruthy()
+})
+
+it('opens course chat as its own focused category and preserves its draft across sections', async () => {
+  show()
+  await screen.findByRole('heading', { name: 'Course Stream' })
+  fireEvent.click(screen.getByRole('link', { name: /^Chat/ }))
+  await screen.findByRole('heading', { name: 'Course chat' })
+  fireEvent.change(screen.getByLabelText('Chat draft'), { target: { value: 'Keep my class discussion draft' } })
+  fireEvent.click(screen.getByRole('link', { name: /^Materials/ }))
+  expect(screen.queryByRole('heading', { name: 'Course chat' })).toBeNull()
+  fireEvent.click(screen.getByRole('link', { name: /^Chat/ }))
+  expect((screen.getByLabelText('Chat draft') as HTMLTextAreaElement).value).toBe('Keep my class discussion draft')
 })

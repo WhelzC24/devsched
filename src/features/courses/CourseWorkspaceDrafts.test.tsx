@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
 const mock=vi.hoisted(()=>({ user:{id:'student',role:'student'}, rows:[] as Array<Record<string,unknown>> }))
+vi.mock('../chat/ChatWorkspace', () => ({ ChatWorkspace: ({ scope }: { scope: { kind: string; id: string } }) => <div><h2>{scope.kind === 'course' ? 'Course chat' : 'Group chat'}</h2><textarea aria-label="Chat draft" /></div> }))
 vi.mock('../../hooks/useAuth',()=>({default:()=>({user:mock.user})}))
 vi.mock('../../hooks/useOnlineStatus',()=>({default:()=>true}))
 vi.mock('../../hooks/useRealtimeRefresh',()=>({useRealtimeRefresh:()=>{}}))

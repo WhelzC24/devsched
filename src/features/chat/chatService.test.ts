@@ -1,7 +1,9 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 const rpc = vi.hoisted(() => vi.fn())
-vi.mock('../../lib/supabase', () => ({ supabase: { rpc } }))
-import { acknowledgeChatRead, deleteChatMessage, editChatMessage, getChatRoom, getChatRoomState, loadChatMessages, loadChatReports, reportChatMessage, resolveChatReport, sendChatMessage, setChatMuted } from './chatService'
+const single = vi.hoisted(() => vi.fn())
+const eq = vi.hoisted(() => vi.fn())
+vi.mock('../../lib/supabase', () => ({ supabase: { rpc, from: () => { const builder = { select: () => builder, eq: (...args: unknown[]) => { eq(...args); return builder }, maybeSingle: single }; return builder } } }))
+import { acknowledgeChatRead, deleteChatMessage, editChatMessage, getChatRoom, getChatRoomState, loadChatMessage, loadChatMessages, loadChatReports, reportChatMessage, resolveChatReport, sendChatMessage, setChatMuted } from './chatService'
 
 beforeEach(() => { rpc.mockReset(); rpc.mockResolvedValue({ data: { id: 'accepted' }, error: null }) })
 it('loads authorized course/group rooms without trusting a browser role or author', async () => {
@@ -49,6 +51,14 @@ it('sends private reports and explicit moderation resolutions without message sn
 it('pages older moderation cases and supports an unresolved queue', async () => {
   await loadChatReports('room', { beforeCreatedAt: '2026-10-25T08:00:00Z', beforeId: 'last-report', status: 'open' })
   expect(rpc).toHaveBeenLastCalledWith('list_chat_reports', { p_room_id: 'room', p_before_created_at: '2026-10-25T08:00:00Z', p_before_id: 'last-report', p_status: 'open' })
+})
+it('loads a reported message through its authorized room and row identity', async () => {
+  eq.mockClear(); single.mockResolvedValue({ data: null, error: null })
+  expect(await loadChatMessage('room', 'message')).toBeNull()
+  expect(eq.mock.calls).toEqual([['room_id', 'room'], ['id', 'message']])
+  const error = { code: '42501', message: 'Access denied' }
+  single.mockResolvedValue({ data: null, error })
+  await expect(loadChatMessage('room', 'message')).rejects.toBe(error)
 })
 it('propagates access, revision and rate-limit errors unchanged without automatic retries', async () => {
   const error = { code: 'PT409', message: 'Message revision changed' }

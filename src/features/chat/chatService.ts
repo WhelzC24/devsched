@@ -16,6 +16,12 @@ export function loadChatMessages(roomId: string, cursor: { beforeSequence?: numb
     p_room_id: roomId, p_before_sequence: cursor.beforeSequence ?? null, p_after_sequence: cursor.afterSequence ?? null,
   })
 }
+
+export async function loadChatMessage(roomId: string, messageId: string): Promise<ChatMessageRecord | null> {
+  const { data, error } = await supabase.from('chat_messages').select('id,room_id,room_sequence,author_id,body,reply_to_id,revision,created_at,edited_at,deleted_at').eq('room_id', roomId).eq('id', messageId).maybeSingle()
+  if (error) throw error
+  return data as ChatMessageRecord | null
+}
 export function getChatRoomState(roomId: string) {
   return call<ChatRoomState>('get_chat_room_state', { p_room_id: roomId })
 }

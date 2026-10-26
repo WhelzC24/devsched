@@ -1,3 +1,4 @@
+import { ChatWorkspace } from '../chat/ChatWorkspace'
 import { insertCreatedRecord } from '../../lib/createRecord'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -114,6 +115,10 @@ export default function CourseWorkspace() {
   const canTeach = user?.role === 'admin' || (user?.role === 'instructor' && course?.instructor_id === user.id)
   const linkedAssignmentId = assignmentIdFromHash(location.hash)
   const activeSection = courseSectionFromLocation(location.search, location.hash)
+  const chatScope = `${user?.id}:${courseId}`
+  const [chatBadge, setChatBadge] = useState({ scope: '', count: 0 })
+  const updateChatBadge = useCallback((count: number) => setChatBadge({ scope: chatScope, count }), [chatScope])
+  const unreadChat = chatBadge.scope === chatScope ? chatBadge.count : 0
 
   useLinkedElementFocus(
     `${location.key}:${location.hash}`,
@@ -729,6 +734,7 @@ export default function CourseWorkspace() {
           { id: 'materials', label: 'Materials', icon: FileText, count: materials.length },
           { id: 'projects', label: 'Projects', icon: Users, count: projects.length },
           { id: 'people', label: 'People', icon: Users, count: roster.length },
+          { id: 'chat', label: 'Chat', icon: Users, count: unreadChat || undefined },
         ].map(item => ({ ...item, href: workspaceSectionHref(location.pathname, location.search, item.id) }))} />
         <div className="workspace-content" key={`${user?.id}:${courseId}`}>
           <WorkspaceSection active={activeSection === 'overview'} label="Course overview">
@@ -1239,6 +1245,9 @@ export default function CourseWorkspace() {
               )}
             </Card>
           </WorkspaceSection>
+          {user?.id && courseId && <WorkspaceSection active={activeSection === 'chat'} label="Course chat">
+            <ChatWorkspace accountId={user.id} scope={{ kind: 'course', id: courseId }} active={activeSection === 'chat'} onUnreadChange={updateChatBadge} />
+          </WorkspaceSection>}
         </div>
       </div>
     </div>

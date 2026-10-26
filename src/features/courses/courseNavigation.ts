@@ -1,8 +1,8 @@
 import { assignmentIdFromHash } from '../tasks/taskNavigation'
 
-export const COURSE_SECTION_IDS = ['overview', 'assignments', 'grades', 'materials', 'projects', 'people'] as const
+export const COURSE_SECTION_IDS = ['overview', 'assignments', 'grades', 'materials', 'projects', 'people', 'chat'] as const
 export type CourseSectionId = typeof COURSE_SECTION_IDS[number]
-export const PROJECT_SECTION_IDS = ['overview', 'board', 'comments', 'announcements', 'activity', 'members'] as const
+export const PROJECT_SECTION_IDS = ['overview', 'board', 'comments', 'announcements', 'activity', 'members', 'chat'] as const
 export type ProjectSectionId = typeof PROJECT_SECTION_IDS[number]
 
 export function courseSectionFromLocation(search: string, hash: string): CourseSectionId {

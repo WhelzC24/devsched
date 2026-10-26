@@ -22,6 +22,7 @@ const mock = vi.hoisted(() => ({
   rpc: vi.fn(),
 }))
 
+vi.mock('../chat/ChatWorkspace', () => ({ ChatWorkspace: ({ scope }: { scope: { kind: string; id: string } }) => <div><h2>{scope.kind === 'course' ? 'Course chat' : 'Group chat'}</h2><textarea aria-label="Chat draft" /></div> }))
 vi.mock('../../hooks/useAuth', () => ({ default: () => ({ user: mock.user }) }))
 vi.mock('../../hooks/useOnlineStatus', () => ({ default: () => mock.isOnline }))
 vi.mock('../../hooks/useRealtimeRefresh', () => ({ useRealtimeRefresh: (options: { onRefresh: () => Promise<void> }) => { mock.refresh = options.onRefresh } }))
@@ -144,7 +145,8 @@ it('preserves a confirmed submission when the next refresh falls back to an olde
   fireEvent.click(trigger)
   await screen.findByText('2 completed tasks')
   fireEvent.click(screen.getByRole('button', { name: 'Confirm Submit' }))
-  await waitFor(() => expect(cachedRead).toHaveBeenCalledWith('leader', 'project-workspace:project-1'))
+  // The RPC fixture reads once before writing; wait for the later failed-refresh fallback too.
+  await waitFor(() => expect(cachedRead.mock.calls.filter(args => args[0] === 'leader' && args[1] === 'project-workspace:project-1').length).toBeGreaterThanOrEqual(2))
   await act(async () => { await Promise.all(cachedRead.mock.results.map(result => result.value)) })
   expect(screen.getByRole('button', { name: 'Unsubmit Project' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Add Task' })).toBeNull()
@@ -469,4 +471,22 @@ it('closes a task editor after saving an optimistic project task edit', async ()
   await expect(offlineStore.listMutations('leader')).resolves.toMatchObject([
     { kind: 'project-task', operation: 'update' },
   ])
+})
+
+it('offers group chat alongside retained project comments', async () => {
+  mock.user = { id: 'leader', role: 'student' }
+  renderWorkspace()
+  await screen.findByRole('heading', { name: 'Capstone' })
+  fireEvent.click(screen.getByRole('link', { name: /^Chat/ }))
+  expect(await screen.findByRole('heading', { name: 'Group chat' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: /^Comments/ })).toBeTruthy()
+})
+it('does not expose chat for an individual project, including a guessed section URL', async () => {
+  mock.user = { id: 'leader', role: 'student' }
+  mock.project = { ...mock.project, project_type: 'individual' }
+  renderWorkspace('/projects/project-1?section=chat')
+  await screen.findByRole('heading', { name: 'Capstone' })
+  expect(screen.queryByRole('link', { name: /^Chat/ })).toBeNull()
+  expect(screen.queryByRole('heading', { name: 'Group chat' })).toBeNull()
+  expect(screen.getByRole('region', { name: 'Project overview' })).toBeTruthy()
 })
