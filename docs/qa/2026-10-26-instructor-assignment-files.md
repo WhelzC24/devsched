@@ -47,7 +47,8 @@ retain authorized downloads and preserve read-only file drafts.
 ## Deployment boundary
 
 Backend commit e1784f1 contains migration
-20261026090000_assignment_instruction_files.sql. Local application and runtime
-acceptance are complete. Hosted application and frontend publication remain
-separate from the already deployed course lifecycle rollout until authorized.
-No production academic records or real recipients were used for these tests.
+20261026090000_assignment_instruction_files.sql. Hosted Supabase applied it as
+journal version `20261026162047`; the instruction columns and both RPCs were
+verified. PR #62 merged as `8931f47`; CI `40358823627` and FTP deployment
+`40358823609` passed. No production academic records or real recipients were
+used for these tests.

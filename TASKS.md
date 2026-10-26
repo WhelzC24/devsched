@@ -33,7 +33,7 @@ separate from local implementation.
 ### Queued: instructor assignment attachments
 
 - [x] Implement and verify [instructor assignment files](docs/superpowers/plans/2026-10-26-instructor-assignment-files.md): 759 tests, 16 database suites, application/repository gates, real private upload/realtime/download and Android native picker/touch publication passed. Final independent finding about guidance placement is fixed. Owned fixtures and Storage objects removed. See [assignment file QA](docs/qa/2026-10-26-instructor-assignment-files.md).
-- [ ] Apply the separately authorized hosted instruction-file migration and publish the frontend after final review. Course-management rollout is already complete.
+- [x] Apply the separately authorized hosted instruction-file migration and publish the frontend after final review. Hosted journal version `20261026162047`; PR #62 merged as `8931f47`; CI `40358823627` and FTP deployment `40358823609` passed. Course-management rollout is also complete.
 
 ### Course navigation, chat and project submission - finalized plan
 
