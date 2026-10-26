@@ -17,6 +17,7 @@ export function validateAssignmentFiles(files: File[]): string | null {
 }
 
 export type AssignmentAttachment = {
-  id: string; task_id: string; student_id: string; submission_id: string | null
+  id: string; task_id: string; student_id: string | null; submission_id: string | null
+  purpose?: 'submission' | 'instruction'; instruction_attached_at?: string | null
   storage_path: string; original_name: string; content_type: string; size_bytes: number
 }

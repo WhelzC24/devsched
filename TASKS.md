@@ -32,7 +32,8 @@ separate from local implementation.
 
 ### Queued: instructor assignment attachments
 
-- [ ] Finish [instructor assignment files](docs/superpowers/plans/2026-10-26-instructor-assignment-files.md). Local private upload/publication, access separation, cleanup and shared UI are implemented; isolated DB and actual teacher upload/student realtime download/submission-compatibility checks pass. Complete final gates/device/review and separately scoped hosted rollout. Existing student submission uploads remain available.
+- [x] Implement and verify [instructor assignment files](docs/superpowers/plans/2026-10-26-instructor-assignment-files.md): 759 tests, 16 database suites, application/repository gates, real private upload/realtime/download and Android native picker/touch publication passed. Final independent finding about guidance placement is fixed. Owned fixtures and Storage objects removed. See [assignment file QA](docs/qa/2026-10-26-instructor-assignment-files.md).
+- [ ] Apply the separately authorized hosted instruction-file migration and publish the frontend after final review. Course-management rollout is already complete.
 
 ### Course navigation, chat and project submission - finalized plan
 

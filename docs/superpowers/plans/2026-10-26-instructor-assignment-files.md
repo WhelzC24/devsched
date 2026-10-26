@@ -41,13 +41,13 @@
 
 **Files:** Create `src/features/courses/AssignmentInstructionFiles.tsx` and tests; modify assignment file service/types and CourseWorkspaceScreen.
 
-- [ ] Write/run failing UI/service tests for file selection, upload progress/cancel, stale drafts, safe retries, removal confirmation, offline/read-only controls and student downloads.
-- [ ] Reuse the upload transport and file list; provide a clearly labeled activity-sheet/template editor and creation guidance. Refresh confirmed state without discarding failed drafts.
-- [ ] Run affected suites/typecheck/lint; commit passing frontend batch.
+- [x] Write/run failing UI/service tests for file selection, upload progress/cancel, stale drafts, safe retries, removal confirmation, offline/read-only controls and student downloads.
+- [x] Reuse the upload transport and file list; provide a clearly labeled activity-sheet/template editor and creation guidance. Refresh confirmed state without discarding failed drafts.
+- [x] Run affected suites/typecheck/lint; commit passing frontend batch.
 
 ### Task 3: Runtime acceptance and delivery
 
-- [ ] Verify actual local HTTP/Storage access with fictional student/instructor/admin accounts, reassignment, archived reads and cleanup; remove owned fixtures.
-- [ ] Verify desktop/narrow/mobile emulator with file selection/touch, keyboard/dark/reduced motion and Lighthouse scope.
-- [ ] Run full gates and required fresh reviews; fix actionable defects and revalidate. Commit/sync the main local folder.
+- [x] Verify actual local HTTP/Storage access with fictional student/instructor/admin accounts, reassignment, archived reads and cleanup; remove owned fixtures.
+- [x] Verify desktop/narrow/mobile emulator with file selection/touch, keyboard/dark/reduced motion and Lighthouse scope.
+- [x] Run full gates and required fresh reviews; fix actionable defects and revalidate. Commit/sync the main local folder.
 - [ ] Apply hosted prerequisites and publish only within the separately authorized rollout scope; do not certify human questionnaire responses by automation.
