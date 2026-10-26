@@ -23,7 +23,7 @@ separate from local implementation.
 - [x] Complete bounded desktop/mobile/local Docker/realtime/Lighthouse acceptance, required reviews and fixture cleanup; 732 tests/full gate and repository validation pass. Physical OPPO/all-language IME coverage remains unavailable; Android emulator installed-PWA coverage is recorded. Verified commits are synced into the main local project folder.
 - Design: [Course navigation](docs/superpowers/specs/2026-10-25-course-navigation-design.md).
 - Plan: [Course collaboration implementation](docs/superpowers/plans/2026-10-25-course-collaboration.md).
-- Local implementation and acceptance are complete, with exact coverage limits and Lighthouse performance findings in the QA report. Hosted migrations and publication require separate authorization.
+- Local implementation and bounded acceptance are complete. User-authorized hosted migrations, PR #59 merge, Hostinger deployment, cleanup Actions run and production public-page checks passed on 2026-10-26. See [hosted rollout](docs/qa/2026-10-26-hosted-collaboration-rollout.md) for exact revisions/runs and remaining coverage limits.
 
 ### Coursework evaluator feedback
 
@@ -36,7 +36,7 @@ separate from local implementation.
 - [x] Complete desktop/responsive checks, local Docker authorization/realtime tests, installed student upload, Lighthouse and repository gates/review. See the explicit coverage limits in the QA report.
 - [x] Reconnect the physical phone; verify instructor edit/return/revision protection/grading and administrator gradesheet/export; remove the temporary app, PDF, CSV, backend fixtures and test connection mappings. Coverage is coursework-specific, not all-role application certification.
 - Evidence: [Coursework verification](docs/qa/2026-10-25-coursework-feedback.md).
-- [ ] Publish or apply hosted prerequisites only after separate authorization.
+- [x] Following separate authorization, applied hosted prerequisites and merged PR #59; deployment and GitHub cleanup execution passed. Hosted protected-browser/all-role realtime certification remains separate from the bounded rollout checks.
 - Design: [Coursework feedback](docs/superpowers/specs/2026-10-25-coursework-feedback-design.md).
 - Plan: [Coursework feedback implementation](docs/superpowers/plans/2026-10-25-coursework-feedback.md).
 

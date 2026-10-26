@@ -4,6 +4,41 @@ The user authorized production prerequisites, hourly cleanup, PR publication and
 merge on 2026-10-26. This record covers backend preparation before frontend
 publication; GitHub PR/check/deployment results identify the subsequent revision.
 
+## Publication result
+
+- [PR59](https://github.com/WhelzC24/devsched/pull/59) merged to master as
+  `dc327ae6824b0fb02970280ff3d5fb693ec79f51` at05:00:30UTC.
+  PR CI passed for head `64d374f`; post-merge
+  [CI40271969205](https://github.com/WhelzC24/devsched/actions/runs/40271969205)
+  also passed. No unresolved review threads remained. Copilot reported exhausted
+  quota; the completed independent review and clean follow-up Codex reviews
+  supplied review evidence rather than claiming a successful Copilot review.
+- [Hostinger deployment40271965966](https://github.com/WhelzC24/devsched/actions/runs/40271965966)
+  passed build, PWA verification and FTP sync for that merge revision. FTP sync
+  completed at05:02:21UTC. No Hostinger panel/CDN configuration was changed.
+- [Cleanup40271967302](https://github.com/WhelzC24/devsched/actions/runs/40271967302)
+  passed on GitHub Actions, processing0 expired candidates. The workflow is active
+  on master, hourly at minute17UTC; future schedules are not claimed as already run.
+- Live public sign-in returned200 and loaded the new frontend. Project bundle
+  `ProjectWorkspaceScreen-BD6foqoH.js` contains Unsubmit Project; shared bundle
+  `courseNavigation-CiWBQmXr.js` contains My reports. Both returned200. The
+  service worker was activated with no verification-recovery prompt in this
+  browser session. This does not imply CDN challenges can never recur.
+- Playwright sign-in checks at1440/900/390/360px found no horizontal overflow
+  or page errors. Mobile flip-card navigation to signup worked without submitting
+  registration or sending email. Local screenshot was inspected. No production
+  account credentials were entered for this public-page smoke test.
+- Lighthouse MCP13.5.0/default throttling against
+  `https://devsched.dcsbisu.com/auth?view=signin`: mobile at05:03UTC scored
+  **90/100/100/82**, LCP3.02s, TBT0ms, CLS0; desktop at05:04UTC scored
+  **67/100/100/82**, LCP3.05s, TBT0ms, CLS0.00181. Scores are
+  performance/accessibility/best-practices/SEO. Performance and SEO remain
+  opportunities; these public-page audits do not cover authenticated portals.
+- Main local DevSched folder was fast-forwarded to master. This follow-up record
+  changes documentation only; the deployed application revision remains the
+  merge above. Physical phone and production protected-role/live-WebSocket
+  acceptance remain bounded by the coverage notes below.
+
 ## Backup and migrations
 
 - Saved a restricted-access, checksum-verified snapshot outside the repository.

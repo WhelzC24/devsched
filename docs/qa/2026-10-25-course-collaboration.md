@@ -1,7 +1,8 @@
 # Course collaboration implementation evidence
 
-Local work in progress on `feat/course-collaboration`, based on `c2c97a3`.
-No hosted migrations or publication are performed by this implementation.
+Local implementation on `feat/course-collaboration` is complete, based on
+`c2c97a3`. The dated phases below describe local evidence. A separately authorized
+[hosted rollout](2026-10-26-hosted-collaboration-rollout.md) followed on 2026-10-26.
 
 ## Phase 1: focused workspace navigation
 
