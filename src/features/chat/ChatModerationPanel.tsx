@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { loadChatMessage, loadChatReports } from './chatService'
 import type { ChatMessageRecord, ChatReport, ChatResolution } from './chatTypes'
 
-export function ChatModerationPanel({ roomId, liveMessages, online, busy, writable, remove, resolve, onAccessCheck }: {
-  roomId: string; liveMessages: ChatMessageRecord[]; online: boolean; busy: boolean; writable: boolean
+export function ChatModerationPanel({ roomId, liveMessages, online, busy, remove, resolve, onAccessCheck }: {
+  roomId: string; liveMessages: ChatMessageRecord[]; online: boolean; busy: boolean
   remove: (message: ChatMessageRecord) => Promise<unknown>
   resolve: (id: string, revision: number, resolution: ChatResolution) => Promise<unknown>
   onAccessCheck: () => Promise<unknown>
@@ -96,7 +96,7 @@ export function ChatModerationPanel({ roomId, liveMessages, online, busy, writab
         <div className="d-flex flex-wrap gap-2">
           <button className="btn btn-outline-secondary btn-sm" disabled={!online || busy || loading} onClick={() => void decide(report, 'reviewed')}>Mark reviewed</button>
           <button className="btn btn-outline-secondary btn-sm" disabled={!online || busy || loading} onClick={() => void decide(report, 'dismissed')}>Dismiss report</button>
-          <button className="btn btn-outline-danger btn-sm" disabled={!online || busy || loading || !message || (!message.deleted_at && !writable)} onClick={() => void decide(report, 'content_removed', true)}>{message?.deleted_at ? 'Resolve: Content removed' : 'Remove and resolve'}</button>
+          <button className="btn btn-outline-danger btn-sm" disabled={!online || busy || loading || !message} onClick={() => void decide(report, 'content_removed', true)}>{message?.deleted_at ? 'Resolve: Content removed' : 'Remove and resolve'}</button>
         </div>
       </article>
     })}

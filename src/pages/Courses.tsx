@@ -1,5 +1,8 @@
 import { insertCreatedRecord } from '../lib/createRecord'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh'
+import { CourseManagement, type CourseManagementResult } from '../features/courses/CourseManagement'
 import { BookOpen, GraduationCap, Plus, UserPlus, Users } from 'lucide-react'
 import useAuth from '../hooks/useAuth'
 import { useCreationNavigation } from '../hooks/useCreationNavigation'
@@ -31,6 +34,9 @@ type Course = {
   enrollmentCount: number
   source: string | null
   color: CourseColor
+  instructorId: string
+  archivedAt: string | null
+  revision: number
 }
 
 type CourseSectionRow = {
@@ -42,6 +48,8 @@ type CourseSectionRow = {
   source: string | null
   instructor_id: string
   enrollments: { id: string }[] | null
+  archived_at?: string | null
+  management_revision?: number
 }
 
 type WorkspaceForm = {
@@ -57,10 +65,14 @@ type EnrollmentCourseRow = {
 const colorCycle: CourseColor[] = ['coral', 'purple', 'gold']
 const SECTION_OPTIONS = ['Block A', 'Block B'] as const
 const emptyWorkspaceForm: WorkspaceForm = { name: '', yearLevel: '3rd Year', section: '' }
+const courseListSubscriptions = [{ table: 'course_sections' }, { table: 'enrollments' }]
 
 
 export default function Courses() {
   const { user } = useAuth()
+  const [search, setSearch] = useSearchParams()
+  const archivedView = search.get('view') === 'archived'
+  const loadVersion = useRef(0)
   const creationNavigation = useCreationNavigation({ accountId: user?.id, scopeKey: `courses:${user?.role}` })
   const isOnline = useOnlineStatus()
   const [courses, setCourses] = useState<Course[]>([])
@@ -72,14 +84,16 @@ export default function Courses() {
 
   const loadCourses = useCallback(async () => {
     if (!user) return
+    const version = ++loadVersion.current
 
     let rows: CourseSectionRow[]
 
     if (user.role === 'student') {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('enrollments')
-        .select('course_sections(id, name, code, year_level, section, source, instructor_id, enrollments(id))')
+        .select('course_sections(id, name, code, year_level, section, source, instructor_id, archived_at, management_revision, enrollments(id))')
         .eq('student_id', user.id)
+      if (error) throw error
 
       rows = ((data ?? []) as unknown as EnrollmentCourseRow[])
         .map(enrollment => Array.isArray(enrollment.course_sections) ? enrollment.course_sections[0] : enrollment.course_sections)
@@ -87,16 +101,18 @@ export default function Courses() {
     } else {
       let query = supabase
         .from('course_sections')
-        .select('id, name, code, year_level, section, source, instructor_id, enrollments(id)')
+        .select('id, name, code, year_level, section, source, instructor_id, archived_at, management_revision, enrollments(id)')
         .order('created_at', { ascending: true })
 
       if (user.role === 'instructor') query = query.eq('instructor_id', user.id)
 
-      const { data } = await query
+      const { data, error } = await query
+      if (error) throw error
       rows = (data ?? []) as unknown as CourseSectionRow[]
     }
 
     const profilesById = await getProfiles(rows.map(course => course.instructor_id))
+    if (version !== loadVersion.current) return
 
     setCourses(rows.map((course, index) => ({
       id: course.id,
@@ -109,6 +125,9 @@ export default function Courses() {
       enrollmentCount: Array.isArray(course.enrollments) ? course.enrollments.length : 0,
       source: course.source,
       color: colorCycle[index % colorCycle.length],
+      instructorId: course.instructor_id,
+      archivedAt: course.archived_at ?? null,
+      revision: course.management_revision ?? 0,
     })))
     setLoading(false)
   }, [user])
@@ -119,10 +138,24 @@ export default function Courses() {
     queueMicrotask(() => {
       void loadCourses().then(() => {
         if (cancelled) return
-      })
+      }).catch(() => { if (!cancelled) { setLoading(false); toast.error('Courses could not be refreshed. Reconnect and try again.') } })
     })
     return () => { cancelled = true }
   }, [loadCourses])
+  useRealtimeRefresh({ channelName: user ? `course-list:${user.id}` : null, subscriptions: courseListSubscriptions, enabled: isOnline, onRefresh: loadCourses })
+
+  function acceptManagement(id: string, result: CourseManagementResult) {
+    ++loadVersion.current
+    setCourses(current => result.deleted ? current.filter(row => row.id !== id) : current.map(row => {
+      const updated = result.course
+      return row.id === id && updated && (updated.management_revision ?? 0) >= row.revision
+        ? { ...row, name: updated.name, yearLevel: updated.year_level, section: updated.section, archivedAt: updated.archived_at ?? null, revision: updated.management_revision ?? 0 } : row
+    }))
+    if (result.course) {
+      setSearch(current => { const next = new URLSearchParams(current); if (result.course?.archived_at) next.set('view', 'archived'); else next.delete('view'); return next })
+      requestAnimationFrame(() => document.getElementById(`course-${id}`)?.scrollIntoView({ block: 'nearest', behavior: 'auto' }))
+    }
+  }
 
   async function joinCourse(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -165,8 +198,10 @@ export default function Courses() {
     } finally { setCreatingWorkspace(false) }
   }
 
-  const totalEnrollments = courses.reduce((sum, course) => sum + course.enrollmentCount, 0)
-  const averageClassSize = courses.length > 0 ? Math.round(totalEnrollments / courses.length) : 0
+  const activeCourses = courses.filter(course => !course.archivedAt)
+  const visibleCourses = courses.filter(course => Boolean(course.archivedAt) === archivedView)
+  const totalEnrollments = activeCourses.reduce((sum, course) => sum + course.enrollmentCount, 0)
+  const averageClassSize = activeCourses.length > 0 ? Math.round(totalEnrollments / activeCourses.length) : 0
 
   return (
     <div className="d-flex flex-column gap-4" data-tour-target="course-list">
@@ -177,11 +212,15 @@ export default function Courses() {
             {loading
               ? 'Loading course sections...'
               : user?.role === 'student'
-                ? `${courses.length} enrolled course section${courses.length === 1 ? '' : 's'}`
-                : `${courses.length} course section${courses.length === 1 ? '' : 's'} · ${totalEnrollments} enrolled student${totalEnrollments === 1 ? '' : 's'}`}
+                ? `${activeCourses.length} active enrolled course section${activeCourses.length === 1 ? '' : 's'}`
+                : `${activeCourses.length} active course section${activeCourses.length === 1 ? '' : 's'} · ${totalEnrollments} enrolled student${totalEnrollments === 1 ? '' : 's'}`}
           </p>
         </div>
       </header>
+      <div className="d-flex flex-wrap gap-2" aria-label="Course lists">
+        <Button color={archivedView ? 'secondary' : 'primary'} onClick={() => setSearch(current => { const next = new URLSearchParams(current); next.delete('view'); return next })}>Active Courses ({activeCourses.length})</Button>
+        <Button color={archivedView ? 'primary' : 'secondary'} onClick={() => setSearch(current => { const next = new URLSearchParams(current); next.set('view', 'archived'); return next })}>Archived Courses ({courses.length - activeCourses.length})</Button>
+      </div>
 
       {!isOnline && <p className="mb-0 small text-secondary" role="status">Course enrollment and workspace creation require an internet connection.</p>}
 
@@ -192,7 +231,7 @@ export default function Courses() {
               <div className="d-flex align-items-center justify-content-center rounded-3" style={{ width: 36, height: 36, backgroundColor: 'color-mix(in srgb, var(--color-accent) 12%, transparent)' }}>
                 <BookOpen size={18} style={{ color: 'var(--color-accent)' }} />
               </div>
-              <div className="mt-3 fw-bold" style={{ fontSize: '1.5rem', color: 'var(--color-deep-50)' }}>{courses.length}</div>
+              <div className="mt-3 fw-bold" style={{ fontSize: '1.5rem', color: 'var(--color-deep-50)' }}>{activeCourses.length}</div>
               <div style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>Course Sections</div>
             </Card>
           </div>
@@ -294,9 +333,9 @@ export default function Courses() {
             <div className="col" key={i}><CardSkeleton /></div>
           ))}
         </div>
-      ) : courses.length === 0 ? (
+      ) : visibleCourses.length === 0 ? (
         <Card className="border-2 border-dashed text-center py-4" style={{ borderColor: 'var(--color-border-warm)' }}>
-          <p className="fw-medium mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-200)' }}>No courses yet</p>
+          <p className="fw-medium mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-200)' }}>{archivedView ? 'No archived courses' : 'No active courses yet'}</p>
           <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>
             {user?.role === 'student'
               ? 'Your enrolled course sections will appear here after you join a course or an administrator adds you.'
@@ -305,8 +344,8 @@ export default function Courses() {
         </Card>
       ) : (
         <div className="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
-          {courses.map(course => (
-            <div className="col d-flex" key={course.id}>
+          {visibleCourses.map(course => (
+            <div className="col d-flex" key={course.id} id={`course-${course.id}`}>
               <Card variant={course.color} className="d-flex h-100 w-100 flex-column">
                 <div className="d-flex align-items-center justify-content-between gap-2">
                   <Pill color={course.color} size="sm">{course.code || 'COURSE'}</Pill>
@@ -327,13 +366,17 @@ export default function Courses() {
                 </div>
 
                 <Button
-                  href={`/courses/${course.id}`}
+                  href={`/courses/${course.id}${archivedView ? '?view=archived' : ''}`}
                   color="primary"
                   size="sm"
                   className="mt-4 w-100"
                 >
                   Open Workspace
                 </Button>
+                {(user?.role === 'admin' || (user?.role === 'instructor' && course.instructorId === user.id)) && <div className="mt-3"><CourseManagement
+                  course={{ id: course.id, name: course.name, year_level: course.yearLevel, section: course.section, archived_at: course.archivedAt, management_revision: course.revision }}
+                  online={isOnline} onChanged={result => acceptManagement(course.id, result)}
+                /></div>}
               </Card>
             </div>
           ))}

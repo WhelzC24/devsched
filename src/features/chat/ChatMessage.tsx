@@ -14,7 +14,7 @@ export function ChatMessage({ message, author, own, moderator, writable, online,
       <div className="chat-message-actions" aria-label="Message actions">
         <button type="button" className="btn btn-link btn-sm" disabled={!online || !writable} onClick={onReply}>Reply</button>
         {own && <button type="button" className="btn btn-link btn-sm" disabled={!online || !writable} onClick={onEdit} aria-label="Edit message">Edit</button>}
-        {(own || moderator) && <button type="button" className="btn btn-link btn-sm text-danger" disabled={!online || !writable} onClick={onDelete} aria-label="Delete message">{own ? 'Delete' : 'Remove'}</button>}
+        {(own || moderator) && <button type="button" className="btn btn-link btn-sm text-danger" disabled={!online || (!writable && !moderator)} onClick={onDelete} aria-label="Delete message">{own ? 'Delete' : 'Remove'}</button>}
         <button type="button" className="btn btn-link btn-sm" disabled={!online} onClick={onReport} aria-label="Report message">Report</button>
       </div>
     </>}

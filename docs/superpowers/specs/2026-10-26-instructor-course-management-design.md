@@ -1,9 +1,10 @@
 # Instructor course management
 
-Status: design for review. User confirmed authority over every currently assigned
-course, including admin-created courses, and permanent removal of all course-owned
-work after typed confirmation. No lifecycle application code or hosted migration
-is implemented by this document.
+Status: local implementation and bounded acceptance completed following the user's
+request to finish the remaining tasks. Hosted rollout is separate. User confirmed
+authority over every currently assigned course, including admin-created courses,
+and permanent removal of all course-owned work after typed confirmation. See
+`docs/qa/2026-10-26-course-lifecycle.md` for verification and limitations.
 
 ## Intent and boundaries
 

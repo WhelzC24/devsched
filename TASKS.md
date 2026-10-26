@@ -11,23 +11,24 @@ separate from local implementation.
 ### Sign-in loading visibility
 
 - [x] Show the authentication overlay immediately instead of fading from invisible. Keep the existing auth-state handoff without an artificial delay. Focused 35 tests, lint, build and Codex review pass; desktop/mobile browser checks and Android emulator authentication pass. See [loading QA](docs/qa/2026-10-26-signin-loading.md).
-- [ ] Publish with the other pending frontend fixes after authorization.
+- [x] Published with PR #60; merged as `0fe6dce`, production CI and FTP deployment passed.
 
 ### Instructor course management - requested
 
 - [x] Draft [course management design](docs/superpowers/specs/2026-10-26-instructor-course-management-design.md). User confirmed all currently assigned courses, including admin-created courses, and deletion of all course-owned work after typed confirmation. Fresh builder check: nothing important left.
-- [ ] User design review, then implementation planning and local implementation: course editing, Active/Archived Courses, archive/restore, protected permanent deletion, clipboard toast, server authority and durable file cleanup. No lifecycle code or hosted change has been applied yet.
+- [x] Implement course editing, Active/Archived Courses, archive/restore, protected permanent deletion, clipboard toast, server authority and durable file cleanup. Local Docker/HTTP/Storage/race and desktop/mobile checks passed; final 749 tests/123 files and full application checks pass. See [course lifecycle QA](docs/qa/2026-10-26-course-lifecycle.md).
+- [ ] Separately authorize/apply the hosted course-lifecycle migration before publishing its frontend; finish final review/commit and keep the local project folder synced.
 
 ### Join Course desktop alignment
 
 - [x] Align the class-code input and Join Course button on desktop; retain stacked mobile controls and accessible helper text. Rendered bounds match at 576/768/900/1100/1440px; 360/390px and Android412px have no horizontal overflow. Gate741 tests and Codex review pass. See [alignment QA](docs/qa/2026-10-26-join-course-alignment.md).
-- [ ] Publish with the pending public-introduction fix after authorization.
+- [x] Published with PR #60; production deployment passed.
 
 ### Public introduction routing
 
 - [x] Make signed-out visits to the bare site URL explicitly open the introduction even after a prior sign-in visit; preserve explicit auth views, callback context and signed-in routing.
 - [x] Verify redirect regressions, desktop/mobile built behavior, local gate (741 tests) and clean Codex review. Android emulator native navigation passed; physical phone unavailable.
-- [ ] Publish the verified frontend fix through the authorized PR/merge workflow. See [routing verification](docs/qa/2026-10-26-public-introduction-routing.md).
+- [x] Published through PR #60, merged as `0fe6dce`; CI/deployment pass and fresh production desktop/mobile checks confirm the introduction. See [routing verification](docs/qa/2026-10-26-public-introduction-routing.md).
 
 ### Queued: instructor assignment attachments
 

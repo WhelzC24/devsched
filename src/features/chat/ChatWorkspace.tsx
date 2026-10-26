@@ -124,7 +124,7 @@ function ChatWorkspaceContent({ accountId, scope, active, onUnreadChange }: Chat
     </Modal>
     <Modal isOpen={active && moderation && Boolean(chat.roomState?.can_moderate)} onClose={() => setModeration(false)} ariaLabelledBy={moderationTitle} focusFallbackRef={heading}>
       <h2 id={moderationTitle} className="fs-5 fw-bold mb-3">Moderation</h2>
-      {active && moderation && chat.room && <ChatModerationPanel roomId={chat.room.id} liveMessages={chat.messages} online={chat.online} busy={chat.busy} writable={writable} remove={chat.remove} resolve={chat.resolveReport} onAccessCheck={chat.refresh} />}
+      {active && moderation && chat.room && <ChatModerationPanel roomId={chat.room.id} liveMessages={chat.messages} online={chat.online} busy={chat.busy} remove={chat.remove} resolve={chat.resolveReport} onAccessCheck={chat.refresh} />}
       <button className="btn btn-outline-secondary btn-sm mt-3" onClick={() => setModeration(false)}>Close moderation</button>
     </Modal>
     <Modal isOpen={active && ownReports} onClose={() => setOwnReports(false)} ariaLabelledBy={reportsTitle} focusFallbackRef={heading}>

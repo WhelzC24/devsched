@@ -16,6 +16,13 @@ beforeEach(() => {
   mock.message.mockReset().mockResolvedValue(message)
 })
 afterEach(cleanup)
+it('keeps safety removal available to moderators in an archived read-only chat', async () => {
+  mock.chat.roomState = { can_moderate: true, writable: false, unread_count: 0, muted: false }
+  render(<ChatWorkspace {...props} />)
+  const remove = screen.getByRole('button', { name: 'Delete message' }) as HTMLButtonElement
+  expect(remove.disabled).toBe(false)
+  expect((screen.getByRole('button', { name: 'Edit message' }) as HTMLButtonElement).disabled).toBe(true)
+})
 it('lets ordinary reporters read their own case status without exposing moderation', async () => {
   mock.reports.mockResolvedValue([{ id: 'case', status: 'reviewed', reason: 'My private report', created_at: '2026-10-25T08:00:00Z' }])
   render(<ChatWorkspace {...props} />)
