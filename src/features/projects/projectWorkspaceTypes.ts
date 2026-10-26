@@ -18,7 +18,7 @@ export type ProjectSubmissionResult = {
   completed_tasks: number; cancelled_tasks: number; open_tasks: number; replayed: boolean
   outcome: ProjectSubmissionEvent
 }
-export type CourseSection = { id: string; name: string; code: string | null; year_level: string | null; section: string | null; instructor_id: string }
+export type CourseSection = { id: string; name: string; code: string | null; year_level: string | null; section: string | null; instructor_id: string; archived_at?: string | null }
 export type Project = ProjectSubmissionSnapshot & { id: string; name: string; description: string | null; status: string | null; due_date: string | null; archived_at: string | null; project_type: 'individual' | 'group'; section_id: string | null; created_by: string; profiles: Profile | null; course_sections: CourseSection | null }
 export type ProjectQueryRow = Omit<Project, 'profiles' | 'course_sections'> & { course_sections: CourseSection | CourseSection[] | null }
 export type ProjectMember = { id: string; project_id: string; user_id: string; role: string | null; joined_at: string; profiles: Profile | null }

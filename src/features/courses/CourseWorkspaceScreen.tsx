@@ -1,4 +1,5 @@
 import { ChatWorkspace } from '../chat/ChatWorkspace'
+import { ClassCodeCopy, CourseManagement } from './CourseManagement'
 import { insertCreatedRecord } from '../../lib/createRecord'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -113,6 +114,8 @@ export default function CourseWorkspace() {
   const loadRequest = useRef(0)
 
   const canTeach = user?.role === 'admin' || (user?.role === 'instructor' && course?.instructor_id === user.id)
+  const isArchived = Boolean(course?.archived_at)
+  const canWrite = canTeach && !isArchived
   const linkedAssignmentId = assignmentIdFromHash(location.hash)
   const activeSection = courseSectionFromLocation(location.search, location.hash)
   const chatScope = `${user?.id}:${courseId}`
@@ -162,7 +165,7 @@ export default function CourseWorkspace() {
     try {
       const { data: courseData, error: courseError } = await supabase
         .from('course_sections')
-        .select('id, name, code, year_level, section, instructor_id')
+        .select('id, name, code, year_level, section, instructor_id, archived_at, management_revision')
         .eq('id', courseId)
         .maybeSingle()
 
@@ -688,7 +691,7 @@ export default function CourseWorkspace() {
         </Card>
       )}
       <Card>
-        <Link to="/courses" className="mb-4 d-inline-flex align-items-center gap-2 fw-semibold text-decoration-none" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>
+        <Link to={isArchived ? '/courses?view=archived' : '/courses'} className="mb-4 d-inline-flex align-items-center gap-2 fw-semibold text-decoration-none" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>
           <ArrowLeft size={14} />
           Back to courses
         </Link>
@@ -699,7 +702,7 @@ export default function CourseWorkspace() {
             <div className="mt-3 d-flex flex-wrap gap-2">
               <Pill size="sm" color="neutral">Year: {course.year_level || 'No year level'}</Pill>
               <Pill size="sm" color="neutral">Section: {course.section || 'No section'}</Pill>
-              {canTeach && <Pill size="sm" color="neutral" className="font-monospace">Class Code: {course.class_code || 'Generating...'}</Pill>}
+              {canTeach && <ClassCodeCopy code={course.class_code} />}
               <Pill size="sm" color="neutral">Instructor: {course.profiles?.full_name || 'Not assigned'}</Pill>
             </div>
           </div>
@@ -726,6 +729,13 @@ export default function CourseWorkspace() {
         </div>
       </Card>
 
+      {isArchived && <p role="status" className="alert alert-secondary mb-0">Archived course: existing work is available to read. Restore the course to make academic changes.</p>}
+      {canTeach && <CourseManagement course={course} online={isOnline} onChanged={result => {
+        ++loadRequest.current
+        if (result.deleted) { navigate('/courses?view=archived'); return }
+        if (result.course) setCourse(current => current && (result.course!.management_revision ?? 0) >= (current.management_revision ?? 0) ? { ...current, ...result.course } : current)
+      }} />}
+
       <div className="workspace-layout">
         <WorkspaceNavigation label="Course sections" activeId={activeSection} items={[
           { id: 'overview', label: 'Overview', icon: BookOpen },
@@ -747,7 +757,7 @@ export default function CourseWorkspace() {
                 <MessageSquare size={16} className="text-primary" />
               </div>
 
-              {canTeach && (
+              {canWrite && (
                 <div className="mb-4 rounded-3 p-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
                   <Input
                     aria-label="Announcement title"
@@ -788,7 +798,7 @@ export default function CourseWorkspace() {
                 ))}
               </div>
             </Card>
-            {canTeach && (
+            {canWrite && (
               <Card>
                 <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
                   <div>
@@ -839,7 +849,7 @@ export default function CourseWorkspace() {
                 <CheckCircle2 size={16} className="text-success" />
               </div>
 
-              {canTeach && (
+              {canWrite && (
                 <div className="mb-4 rounded-3 p-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
                   <div className="row g-3">
                     <div className="col-12 col-md-6">
@@ -915,7 +925,7 @@ export default function CourseWorkspace() {
                         )}
                       </div>
 
-                      {canTeach && (editingAssignment === assignment.id
+                      {canWrite && (editingAssignment === assignment.id
                         ? <AssignmentEditor assignment={assignment} online={isOnline} onCancel={() => setEditingAssignment(null)} onReload={async () => { await loadWorkspace(); setEditingAssignment(null) }} onSave={async input => {
                           await updateCourseAssignment(input)
                           setEditingAssignment(null)
@@ -923,7 +933,7 @@ export default function CourseWorkspace() {
                           await loadWorkspace()
                         }} />
                         : <Button color="secondary" size="sm" className="mt-3" onClick={() => setEditingAssignment(assignment.id)} isDisabled={!isOnline}>Edit assignment</Button>)}
-                      {canTeach && <AssignmentPointsEditor key={`${assignment.id}:${assignment.updated_at}`} assignment={assignment} online={isOnline} locked={Boolean(assignment.max_points_locked)} onSaved={loadWorkspace} />}
+                      {canWrite && <AssignmentPointsEditor key={`${assignment.id}:${assignment.updated_at}`} assignment={assignment} online={isOnline} locked={Boolean(assignment.max_points_locked)} onSaved={loadWorkspace} />}
 
                       {!canTeach && (
                         <div className="mt-4 rounded-3 p-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
@@ -937,9 +947,9 @@ export default function CourseWorkspace() {
                               {mySubmission.grade !== null && <p className="mt-2 mb-0 fw-semibold text-primary-emphasis">Grade: {mySubmission.grade}</p>}
                             </div>
                           ) : null}
-                          {<AssignmentSubmissionEditor
+                          {!isArchived && <AssignmentSubmissionEditor
                             key={`${user?.id}:${assignment.id}`}
-                            taskId={assignment.id} online={isOnline} initial={mySubmission}
+                            taskId={assignment.id} online={isOnline && !isArchived} initial={mySubmission}
                             attachments={attachments.filter(file => file.submission_id === mySubmission?.id)}
                             onSubmit={submitAssignment} />}
                         </div>
@@ -959,7 +969,7 @@ export default function CourseWorkspace() {
                                   </div>
                                   <Pill size="sm" color={submissionPillColor(submission.status)} uppercase>{submission.status}</Pill>
                                 </div>
-                                <SubmissionReviewEditor key={`${user?.id}:${submission.id}`} submission={submission} online={isOnline} onSave={reviewSubmission} />
+                                <SubmissionReviewEditor key={`${user?.id}:${submission.id}`} submission={submission} online={isOnline && !isArchived} onSave={reviewSubmission} />
                               </div>
                             )
                           })}
@@ -990,7 +1000,7 @@ export default function CourseWorkspace() {
                 <FileText size={16} className="text-primary" />
               </div>
 
-              {canTeach && (
+              {canWrite && (
                 <div className="mb-4 d-flex flex-column gap-2 rounded-3 p-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
                   <Input aria-label="Material title" placeholder="Material title" value={materialForm.title} onChange={e => setMaterialForm(form => ({ ...form, title: e.target.value }))} />
                   <Input aria-label="Material link" placeholder="https://resource-link" value={materialForm.url} onChange={e => setMaterialForm(form => ({ ...form, url: e.target.value }))} />
@@ -1031,7 +1041,7 @@ export default function CourseWorkspace() {
                 <Users size={16} className="text-success" />
               </div>
 
-              {canTeach && (
+              {canWrite && (
                 <div className="mb-4 d-flex flex-column gap-3 rounded-3 p-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
                   <Input
                     aria-label="Project title"
@@ -1151,7 +1161,7 @@ export default function CourseWorkspace() {
                       )}
                       <p className="mt-2 mb-0 fw-semibold text-primary-emphasis" style={{ fontSize: '11px' }}>Open Project →</p>
                       </Link>
-                      {canTeach && <CourseProjectAdministration
+                      {canWrite && <CourseProjectAdministration
                         project={project}
                         roster={roster}
                         members={projectMemberSummaries}

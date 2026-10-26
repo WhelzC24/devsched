@@ -1,6 +1,10 @@
+import { ClassCodeCopy, CourseManagement } from '../../features/courses/CourseManagement'
+import useOnlineStatus from '../../hooks/useOnlineStatus'
+import { useSearchParams } from 'react-router-dom'
 import { insertCreatedRecord } from '../../lib/createRecord'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { BookOpen, CheckCircle2, ClipboardList, FileText, MessageSquare, Save, Trash2, UserPlus, Users } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useRealtimeRefresh } from '../../hooks/useRealtimeRefresh'
+import { BookOpen, CheckCircle2, ClipboardList, FileText, MessageSquare, Save, UserPlus, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card } from '@/components/base/card/card'
 import { Pill } from '@/components/base/badges/pill'
@@ -24,6 +28,8 @@ type CourseSection = {
   year_level: string | null
   section: string | null
   class_code: string | null
+  archived_at?: string | null
+  management_revision?: number
 }
 
 type Profile = {
@@ -67,6 +73,7 @@ type SectionRow = CourseSection & {
 }
 
 const SECTION_OPTIONS = ['Block A', 'Block B'] as const
+const oversightSubscriptions = ['course_sections', 'enrollments', 'tasks', 'course_posts', 'course_materials', 'assignment_submissions'].map(table => ({ table }))
 
 const emptyForm: SectionForm = {
   name: '',
@@ -95,11 +102,10 @@ function toForm(section: CourseSection): SectionForm {
   }
 }
 
-function sectionSelectValue(section: string) {
-  return SECTION_OPTIONS.includes(section as (typeof SECTION_OPTIONS)[number]) ? section : ''
-}
-
 export default function CoursesOversightTab({ accountId }: { accountId?: string }) {
+  const online = useOnlineStatus()
+  const [search, setSearch] = useSearchParams()
+  const archivedView = search.get('view') === 'archived'
   const creationNavigation = useCreationNavigation({ accountId, scopeKey: 'admin-courses' })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -109,12 +115,14 @@ export default function CoursesOversightTab({ accountId }: { accountId?: string 
   const [createForm, setCreateForm] = useState<SectionForm>(emptyForm)
   const [editForms, setEditForms] = useState<Record<string, SectionForm>>({})
   const [studentBySection, setStudentBySection] = useState<Record<string, string>>({})
+  const loadVersion = useRef(0)
 
-  const loadCourses = useCallback(async () => {
-    setLoading(true)
+  const loadCourses = useCallback(async (background = false) => {
+    const version = ++loadVersion.current
+    if (!background) setLoading(true)
     try {
       const [sectionsResult, enrollmentsResult, tasksResult, postsResult, materialsResult, submissionsResult, profiles] = await Promise.all([
-        supabase.from('course_sections').select('id, code, name, instructor_id, created_by, source, year_level, section').order('name', { ascending: true }),
+        supabase.from('course_sections').select('id, code, name, instructor_id, created_by, source, year_level, section, archived_at, management_revision').order('name', { ascending: true }),
         supabase.from('enrollments').select('id, section_id, student_id'),
         supabase.from('tasks').select('id, section_id, status, due_date').not('section_id', 'is', null),
         supabase.from('course_posts').select('id, section_id'),
@@ -166,22 +174,24 @@ export default function CoursesOversightTab({ accountId }: { accountId?: string 
         }
       })
 
+      if (version !== loadVersion.current) return
       setInstructors(directory.filter(profile => profile.role === 'instructor'))
       setStudents(directory.filter(profile => profile.role === 'student'))
       setSections(sectionRows)
       setEditForms(Object.fromEntries(sectionRows.map(section => [section.id, toForm(section)])))
     } catch (error) {
-      toast.error('Course oversight failed to load', { description: error instanceof Error ? error.message : 'Please try again.' })
+      if (version === loadVersion.current) toast.error('Course oversight failed to load', { description: error instanceof Error ? error.message : 'Please try again.' })
     } finally {
-      setLoading(false)
+      if (version === loadVersion.current) setLoading(false)
     }
   }, [])
 
   useEffect(() => {
     queueMicrotask(() => { void loadCourses() })
   }, [loadCourses])
+  useRealtimeRefresh({ channelName: accountId ? `admin-courses:${accountId}` : null, subscriptions: oversightSubscriptions, onRefresh: () => loadCourses(true), enabled: online })
 
-  const totals = useMemo(() => sections.reduce((acc, section) => ({
+  const totals = useMemo(() => sections.filter(section => !section.archived_at).reduce((acc, section) => ({
     courses: acc.courses + 1,
     students: acc.students + section.roster.length,
     assignments: acc.assignments + section.assignments,
@@ -207,47 +217,16 @@ export default function CoursesOversightTab({ accountId }: { accountId?: string 
 
   async function updateSection(sectionId: string) {
     const form = editForms[sectionId]
-    if (!form?.name.trim() || !form.section || !form.instructor_id) {
-      toast.error('Course name, section, and assigned instructor are required.')
-      return
-    }
-
+    if (!form?.instructor_id) return
     setSaving(true)
     try {
-      const { error } = await supabase
-        .from('course_sections')
-        .update({
-          name: form.name.trim(),
-          code: form.code.trim() || null,
-          year_level: form.year_level.trim() || null,
-          section: form.section.trim() || null,
-          instructor_id: form.instructor_id,
-        })
-        .eq('id', sectionId)
+      const { error } = await supabase.from('course_sections').update({ instructor_id: form.instructor_id }).eq('id', sectionId)
       if (error) throw error
-      toast.success('Course section updated')
+      toast.success('Assigned instructor updated')
       await loadCourses()
     } catch (error) {
-      toast.error('Section was not updated', { description: error instanceof Error ? error.message : 'Please try again.' })
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  async function removeSection(section: SectionRow) {
-    if (!window.confirm(`Remove ${section.name}? Empty official sections can be removed safely.`)) return
-
-    setSaving(true)
-    try {
-      const { error } = await supabase.from('course_sections').delete().eq('id', section.id)
-      if (error) throw error
-      toast.success('Course section removed')
-      await loadCourses()
-    } catch (error) {
-      toast.error('Section was not removed', { description: error instanceof Error ? error.message : 'Remove workspace posts, materials, assignments, and enrollments first.' })
-    } finally {
-      setSaving(false)
-    }
+      toast.error('Instructor assignment was not updated', { description: error instanceof Error ? error.message : 'Please retry.' })
+    } finally { setSaving(false) }
   }
 
   async function enrollStudent(sectionId: string) {
@@ -306,6 +285,10 @@ export default function CoursesOversightTab({ accountId }: { accountId?: string 
 
   return (
     <div className="d-flex flex-column gap-4">
+      <div className="d-flex flex-wrap gap-2" aria-label="Course lists">
+        <Button color={archivedView ? 'secondary' : 'primary'} onClick={() => setSearch(current => { const next = new URLSearchParams(current); next.delete('view'); return next })}>Active Courses ({sections.filter(row => !row.archived_at).length})</Button>
+        <Button color={archivedView ? 'primary' : 'secondary'} onClick={() => setSearch(current => { const next = new URLSearchParams(current); next.set('view', 'archived'); return next })}>Archived Courses ({sections.filter(row => row.archived_at).length})</Button>
+      </div>
       <div className="row row-cols-2 row-cols-lg-4 g-3">
         {statCards.map(stat => (
           <div key={stat.label} className="col">
@@ -349,7 +332,7 @@ export default function CoursesOversightTab({ accountId }: { accountId?: string 
             </Select>
           </div>
           <div className="col-lg-12">
-            <Button type="submit" color="primary" size="sm" iconLeading={BookOpen} isDisabled={saving} className="w-100 justify-content-center">
+            <Button type="submit" color="primary" size="sm" iconLeading={BookOpen} isDisabled={saving || !online} className="w-100 justify-content-center">
               Add Course Section
             </Button>
           </div>
@@ -361,20 +344,20 @@ export default function CoursesOversightTab({ accountId }: { accountId?: string 
           <p className="mt-1 small mb-0" style={{ color: 'var(--color-deep-400)' }}>Official and instructor-created course workspace management plus visibility into resources, rosters, and submission flow.</p>
         </div>
         <div className="row g-3">
-          {sections.length === 0 ? (
+          {sections.filter(section => Boolean(section.archived_at) === archivedView).length === 0 ? (
             <div className="col-12">
               <div className="border border-dashed rounded-3 p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
                 <BookOpen size={24} className="d-block mx-auto mb-2" style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
-                <p className="mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-400)' }}>No course sections exist yet. Add the first official section with the form above.</p>
+                <p className="mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-400)' }}>{archivedView ? 'No archived courses.' : 'No active courses. Add an official section with the form above.'}</p>
               </div>
             </div>
-          ) : sections.map(section => {
+          ) : sections.filter(section => Boolean(section.archived_at) === archivedView).map(section => {
             const form = editForms[section.id] ?? toForm(section)
             const enrolledIds = new Set(section.roster.map(student => student.id))
             const availableStudents = students.filter(student => !enrolledIds.has(student.id))
 
             return (
-              <div key={section.id} className="col-xl-6">
+              <div key={section.id} id={`course-${section.id}`} className="col-xl-6">
               <Card style={{ backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 20%, transparent)' }}>
                 <div className="d-flex flex-wrap align-items-start justify-content-between gap-3">
                   <div>
@@ -384,10 +367,7 @@ export default function CoursesOversightTab({ accountId }: { accountId?: string 
                       <Pill color="neutral" size="sm">{section.year_level || 'No year'}</Pill>
                       <Pill color="neutral" size="sm">{section.section || 'No section'}</Pill>
                       <Pill color="neutral" size="sm">{section.source === 'instructor' ? 'Instructor-created' : 'Admin-created'}</Pill>
-                      {/* Neutral + mono, not coral: this is a value to read and share, not an action.
-                          A solid brand fill here competed head-on with the "Open Workspace" CTA in the
-                          same card, so nothing in the card read as the obvious next step. */}
-                      <Pill color="neutral" size="sm" className="font-monospace">Class Code: {section.class_code || 'Generating...'}</Pill>
+                      <ClassCodeCopy code={section.class_code} />
                       <Pill color="neutral" size="sm">Instructor: {displayName(section.instructor)}</Pill>
                     </div>
                   </div>
@@ -395,36 +375,25 @@ export default function CoursesOversightTab({ accountId }: { accountId?: string 
                     <Button href={`/courses/${section.id}`} color="primary" size="sm">
                       Open Workspace
                     </Button>
-                    <Button color="tertiary-destructive" size="sm" iconLeading={Trash2} onClick={() => void removeSection(section)} isDisabled={saving}>
-                      Remove
-                    </Button>
+
                   </div>
                 </div>
 
+                <div className="mt-3"><CourseManagement course={section} online={online} onChanged={result => {
+                  ++loadVersion.current
+                  setSections(current => result.deleted ? current.filter(row => row.id !== section.id) : current.map(row => row.id === section.id && result.course && (result.course.management_revision ?? 0) >= (row.management_revision ?? 0) ? { ...row, ...result.course } : row))
+                  if (result.course) setSearch(current => { const next = new URLSearchParams(current); if (result.course?.archived_at) next.set('view', 'archived'); else next.delete('view'); return next })
+                  requestAnimationFrame(() => document.getElementById(`course-${section.id}`)?.scrollIntoView({ block: 'nearest', behavior: 'auto' }))
+                }} /></div>
                 <div className="mt-4 row g-2">
-                  <div className="col-sm-6">
-                    <Input label="Course name" value={form.name} onChange={e => setEditForms(current => ({ ...current, [section.id]: { ...form, name: e.target.value } }))} />
-                  </div>
-                  <div className="col-sm-6">
-                    <Input label="Course code" value={form.code} onChange={e => setEditForms(current => ({ ...current, [section.id]: { ...form, code: e.target.value } }))} />
-                  </div>
-                  <div className="col-sm-6">
-                    <Input label="Year level" value={form.year_level} onChange={e => setEditForms(current => ({ ...current, [section.id]: { ...form, year_level: e.target.value } }))} />
-                  </div>
-                  <div className="col-sm-6">
-                    <Select label="Section" value={sectionSelectValue(form.section)} onChange={e => setEditForms(current => ({ ...current, [section.id]: { ...form, section: e.target.value } }))}>
-                      <option value="">Select section</option>
-                      {SECTION_OPTIONS.map(sectionOption => <SelectItem key={sectionOption} id={sectionOption} label={sectionOption} />)}
-                    </Select>
-                  </div>
                   <div className="col-sm-12">
                     <Select label="Handled by instructor" value={form.instructor_id} onChange={e => setEditForms(current => ({ ...current, [section.id]: { ...form, instructor_id: e.target.value } }))}>
                       {instructors.map(instructor => <SelectItem key={instructor.id} id={instructor.id} label={displayName(instructor)} />)}
                     </Select>
                   </div>
                   <div className="col-sm-12">
-                    <Button color="primary" size="sm" iconLeading={Save} onClick={() => void updateSection(section.id)} isDisabled={saving} className="w-100 justify-content-center">
-                      Save Official Details
+                    <Button color="primary" size="sm" iconLeading={Save} onClick={() => void updateSection(section.id)} isDisabled={saving || !online} className="w-100 justify-content-center">
+                      Save Instructor Assignment
                     </Button>
                   </div>
                 </div>
@@ -479,7 +448,7 @@ export default function CoursesOversightTab({ accountId }: { accountId?: string 
                         {availableStudents.map(student => <SelectItem key={student.id} id={student.id} label={displayName(student)} />)}
                       </Select>
                     </div>
-                    <Button color="tertiary" size="sm" iconLeading={UserPlus} onClick={() => void enrollStudent(section.id)} isDisabled={saving}>
+                    <Button color="tertiary" size="sm" iconLeading={UserPlus} onClick={() => void enrollStudent(section.id)} isDisabled={saving || !online || Boolean(section.archived_at)}>
                       Enroll
                     </Button>
                   </div>
@@ -489,7 +458,7 @@ export default function CoursesOversightTab({ accountId }: { accountId?: string 
                     ) : section.roster.map(student => (
                       <div key={student.id} className="d-flex align-items-center justify-content-between gap-2 rounded-3 px-3 py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 40%, transparent)', fontSize: '11px' }}>
                         <span className="text-truncate" style={{ color: 'var(--color-deep-200)' }}>{displayName(student)}</span>
-                        <button type="button" onClick={() => void removeEnrollment(section, student)} disabled={saving} className="btn btn-link btn-sm text-danger fw-medium text-decoration-none p-0">Remove</button>
+                        <button type="button" onClick={() => void removeEnrollment(section, student)} disabled={saving || !online || Boolean(section.archived_at)} className="btn btn-link btn-sm text-danger fw-medium text-decoration-none p-0">Remove</button>
                       </div>
                     ))}
                   </div>

@@ -153,7 +153,8 @@ export default function ProjectWorkspace() {
   const updateChatBadge = useCallback((count: number) => setChatBadge({ scope: chatScope, count }), [chatScope])
   const unreadChat = chatBadge.scope === chatScope ? chatBadge.count : 0
 
-  const isArchived = Boolean(project?.archived_at)
+  const isArchived = Boolean(project?.archived_at || project?.course_sections?.archived_at)
+  const courseSectionId = project?.section_id
   const isIndividualProject = project?.project_type === 'individual'
   const studentMembers = members.filter(member => member.profiles?.role === 'student')
   const groupLeader = studentMembers.find(member => member.role === 'manager')
@@ -249,7 +250,7 @@ export default function ProjectWorkspace() {
     try {
       const { data: projectData, error: projectError, status: projectStatus } = await supabase
         .from('projects')
-        .select('id, name, description, status, due_date, archived_at, project_type, section_id, created_by, submission_state, submission_revision, submitted_by, submitted_at, course_sections(id, name, code, year_level, section, instructor_id)')
+        .select('id, name, description, status, due_date, archived_at, project_type, section_id, created_by, submission_state, submission_revision, submitted_by, submitted_at, course_sections(id, name, code, year_level, section, instructor_id, archived_at)')
         .eq('id', projectId)
         .single()
 
@@ -431,6 +432,7 @@ export default function ProjectWorkspace() {
 
   const realtimeSubscriptions = useMemo(() => projectId ? [
     { table: 'projects', filter: `id=eq.${projectId}` },
+    ...(courseSectionId ? [{ table: 'course_sections', filter: `id=eq.${courseSectionId}` }] : []),
     { table: 'project_submission_events', filter: `project_id=eq.${projectId}` },
     { table: 'project_members', filter: `project_id=eq.${projectId}` },
     { table: 'tasks', filter: `project_id=eq.${projectId}` },
@@ -438,7 +440,7 @@ export default function ProjectWorkspace() {
     { table: 'project_announcements', filter: `project_id=eq.${projectId}` },
     { table: 'project_activity', filter: `project_id=eq.${projectId}` },
     { table: 'project_leader_transfer_requests', filter: `project_id=eq.${projectId}` },
-  ] : [], [projectId])
+  ] : [], [projectId, courseSectionId])
 
   useRealtimeRefresh({
     channelName: projectId ? `project-workspace:${projectId}` : null,
