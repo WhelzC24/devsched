@@ -3,6 +3,11 @@
 This release is implemented and tested locally. Hosted rollout requires separate
 authorization. Do not deploy the new frontend before its backend prerequisites.
 
+The user authorized hosted rollout on 2026-10-26. The eight combined coursework
+and collaboration migrations and cleanup command passed hosted checks; see
+[the rollout record](2026-10-26-hosted-collaboration-rollout.md). Frontend
+publication and GitHub scheduler execution are verified against their exact runs.
+
 ## Backend prerequisites
 
 Back up affected tasks, submissions, review history and Storage configuration.

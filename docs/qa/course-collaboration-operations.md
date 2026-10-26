@@ -4,6 +4,11 @@ Implementation and schema checks are local. This document does not authorize
 hosted migrations, publication or deployment. Merging master automatically
 deploys the frontend, so do not merge before separately authorized prerequisites.
 
+Hosted prerequisites were authorized and applied on 2026-10-26; see
+[the scoped verification record](2026-10-26-hosted-collaboration-rollout.md).
+The authorization requirement above describes future rollouts, not an outstanding
+permission request for this approved release.
+
 ## Prerequisites and activation
 
 1. Record the deployed frontend revision, hosted migration inventory and backup
