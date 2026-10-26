@@ -78,6 +78,22 @@ afterEach(async () => {
 })
 
 describe('offline project commands', () => {
+  it('keeps an offline edit rejected by submission until an explicit retry after unsubmit', async () => {
+    const offlineStore = store()
+    const base = snapshot({ tasks: [task({ status: 'completed' })] })
+    const queued = await queueProjectTaskUpdate({ accountId: 'student-a', projectId: 'project-1', task: base.tasks[0], updates: { title: 'Offline edit', description: null, priority: 'medium', due_date: null, assigned_to: 'student-a' }, snapshot: base, store: offlineStore })
+    const updateTask = vi.fn().mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'Project is submitted. Unsubmit it before changing tasks.' } }).mockResolvedValue({ data: task({ title: 'Offline edit', status: 'completed', updated_at: '2026-10-10T00:05:00.000Z' }), error: null })
+    const client = { updateTask, recordActivity: vi.fn(async () => ({ error: null })) }
+    await expect(syncPendingMutations('student-a', { store: offlineStore, projectClient: client })).resolves.toEqual({ completed: 0, pending: 0, needsAttention: 1 })
+    await expect(offlineStore.listMutations('student-a')).resolves.toMatchObject([{ id: queued.mutation.id, state: 'needs-attention', payload: queued.mutation.payload, lastError: expect.stringMatching(/Unsubmit/) }])
+    await expect(offlineStore.loadResource('student-a', 'project-workspace:project-1')).resolves.toMatchObject({ value: { tasks: [{ title: 'Offline edit', offlineMutationState: 'needs-attention' }] } })
+    await expect(syncPendingMutations('student-a', { store: offlineStore, projectClient: client })).resolves.toEqual({ completed: 0, pending: 0, needsAttention: 1 })
+    expect(updateTask).toHaveBeenCalledTimes(1)
+    expect(await retryRejectedProjectMutation('student-a', queued.mutation.id, { store: offlineStore })).toBe(true)
+    await expect(offlineStore.listMutations('student-a')).resolves.toMatchObject([{ id: queued.mutation.id, state: 'pending', payload: queued.mutation.payload }])
+    await expect(syncPendingMutations('student-a', { store: offlineStore, projectClient: client })).resolves.toEqual({ completed: 1, pending: 0, needsAttention: 0 })
+    expect(updateTask.mock.calls[1]).toEqual(updateTask.mock.calls[0])
+  })
   it('persists an optimistic project task status change with its base revision', async () => {
     const offlineStore = store()
     const base = snapshot()

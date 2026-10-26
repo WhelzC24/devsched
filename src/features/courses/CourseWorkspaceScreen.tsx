@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { ChatWorkspace } from '../chat/ChatWorkspace'
+import { insertCreatedRecord } from '../../lib/createRecord'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, BookOpen, CheckCircle2, ExternalLink, FileText, Loader2, MessageSquare, Plus, Send, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import useAuth from '../../hooks/useAuth'
@@ -17,11 +19,25 @@ import { Checkbox } from '@/components/base/checkbox/checkbox'
 import { Avatar } from '@/components/base/avatar/avatar'
 import { ProgressBar } from '@/components/base/progress-bar/progress-bar'
 import { formatAcademicDate, formatAcademicDateTime } from '../academic/sharedDateFormat'
-import type { AssignmentForm, AssignmentSubmission, CourseMaterial, CoursePost, CourseProject, CourseSection, CourseTask, Enrollment, ProjectActivitySummary, ProjectForm, ProjectMemberSummary, ProjectTaskSummary, ReviewDraft, StudentProgress } from './courseWorkspaceTypes'
+import type { AssignmentForm, AssignmentSubmission, CourseMaterial, CoursePost, CourseProject, CourseSection, CourseTask, Enrollment, ProjectActivitySummary, ProjectForm, ProjectMemberSummary, ProjectTaskSummary, StudentProgress } from './courseWorkspaceTypes'
 import { CourseProjectAdministration } from './CourseProjectAdministration'
 import { createCourseProjectWithRoster, createIndividualCourseProjects, persistCourseProjectRoster } from './courseProjectRoster'
 import { initialsFromName } from '../academic/sharedDisplay'
 import { assignmentIdFromHash, useLinkedElementFocus } from '../tasks/taskNavigation'
+import AssignmentEditor from './AssignmentEditor'
+import { reviewCourseSubmission, submitCourseAssignment, updateCourseAssignment, type SubmissionUpdate } from './courseworkService'
+import AssignmentSubmissionEditor from './AssignmentSubmissionEditor'
+import AssignmentFiles from './AssignmentFiles'
+import type { AssignmentAttachment } from './assignmentAttachments'
+import CourseGradesheet from './CourseGradesheet'
+import AssignmentPointsEditor from './AssignmentPointsEditor'
+import AssignmentReviewHistory from './AssignmentReviewHistory'
+import { buildGradesheet } from './gradesheet'
+import SubmissionReviewEditor from './SubmissionReviewEditor'
+import { loadAllCourseworkRows } from './courseworkPagination'
+import WorkspaceNavigation, { WorkspaceSection } from '../../components/WorkspaceNavigation'
+import { courseSectionFromLocation, workspaceSectionHref } from './courseNavigation'
+import { useCreationNavigation } from '../../hooks/useCreationNavigation'
 
 
 function priorityPillColor(priority: string | null): PillColor {
@@ -65,7 +81,9 @@ function isDueWithinDays(value: string | null, days: number) {
 export default function CourseWorkspace() {
   const { courseId } = useParams()
   const location = useLocation()
+  const navigate = useNavigate()
   const { user } = useAuth()
+  const creationNavigation = useCreationNavigation({ accountId: user?.id, scopeKey: `course:${courseId}:${user?.role}` })
   const isOnline = useOnlineStatus()
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -75,6 +93,7 @@ export default function CourseWorkspace() {
   const [assignments, setAssignments] = useState<CourseTask[]>([])
   const [roster, setRoster] = useState<Enrollment[]>([])
   const [submissions, setSubmissions] = useState<AssignmentSubmission[]>([])
+  const [attachments, setAttachments] = useState<AssignmentAttachment[]>([])
   const [projects, setProjects] = useState<CourseProject[]>([])
   const [projectTaskSummaries, setProjectTaskSummaries] = useState<ProjectTaskSummary[]>([])
   const [projectMemberSummaries, setProjectMemberSummaries] = useState<ProjectMemberSummary[]>([])
@@ -87,12 +106,19 @@ export default function CourseWorkspace() {
     dueDate: '',
   })
   const [projectForm, setProjectForm] = useState<ProjectForm>({ name: '', projectType: 'group', dueDate: '', memberIds: [], leaderId: '' })
-  const [submissionDrafts, setSubmissionDrafts] = useState<Record<string, string>>({})
-  const [reviewDrafts, setReviewDrafts] = useState<Record<string, ReviewDraft>>({})
   const [saving, setSaving] = useState(false)
+  const [editingAssignment, setEditingAssignment] = useState<string | null>(null)
+  const [createdProjectBatch, setCreatedProjectBatch] = useState<{ scope: string; items: { id: string; name: string }[] } | null>(null)
+  const loadedScope = useRef<string | null>(null)
+  const loadRequest = useRef(0)
 
   const canTeach = user?.role === 'admin' || (user?.role === 'instructor' && course?.instructor_id === user.id)
   const linkedAssignmentId = assignmentIdFromHash(location.hash)
+  const activeSection = courseSectionFromLocation(location.search, location.hash)
+  const chatScope = `${user?.id}:${courseId}`
+  const [chatBadge, setChatBadge] = useState({ scope: '', count: 0 })
+  const updateChatBadge = useCallback((count: number) => setChatBadge({ scope: chatScope, count }), [chatScope])
+  const unreadChat = chatBadge.scope === chatScope ? chatBadge.count : 0
 
   useLinkedElementFocus(
     `${location.key}:${location.hash}`,
@@ -107,12 +133,20 @@ export default function CourseWorkspace() {
     setAssignments([])
     setRoster([])
     setSubmissions([])
+    setAttachments([])
     setProjects([])
     setProjectTaskSummaries([])
     setProjectMemberSummaries([])
   }, [])
 
-  const loadWorkspace = useCallback(async (isBackground = false) => {
+  const loadWorkspace = useCallback(async (isBackground = true) => {
+    const scope = `${user?.id}:${user?.role}:${courseId}`
+    const request = ++loadRequest.current
+    isBackground = isBackground && loadedScope.current === scope
+    if (!isBackground) {
+      setLoading(true)
+      clearWorkspace()
+    }
     if (!isOnline) {
       setLoadError('Course workspace is unavailable while offline. Reconnect to load it.')
       setLoading(false)
@@ -122,10 +156,6 @@ export default function CourseWorkspace() {
       clearWorkspace()
       setLoading(false)
       return
-    }
-    if (!isBackground) {
-      setLoading(true)
-      clearWorkspace()
     }
     setLoadError(null)
 
@@ -137,6 +167,7 @@ export default function CourseWorkspace() {
         .maybeSingle()
 
       if (courseError) throw courseError
+      if (request !== loadRequest.current) return
       if (!courseData) {
         clearWorkspace()
         return
@@ -160,18 +191,18 @@ export default function CourseWorkspace() {
           .select('id, title, description, url, file_path, created_at')
           .eq('section_id', courseId)
           .order('created_at', { ascending: false }),
-        supabase
+        loadAllCourseworkRows((start,end)=>supabase
           .from('tasks')
-          .select('id, title, description, status, priority, due_date, assigned_to, created_by')
+          .select('id, title, description, status, priority, due_date, assigned_to, created_by, updated_at, instructions_edited_at, max_points, max_points_locked')
           .eq('section_id', courseId)
-          .order('due_date', { ascending: true }),
-        supabase
+          .order('due_date', { ascending: true }).order('id',{ascending:true}).range(start,end)).then(data=>({data,error:null})),
+        loadAllCourseworkRows((start,end)=>supabase
           .from('enrollments')
           .select('id, student_id')
-          .eq('section_id', courseId),
+          .eq('section_id', courseId).order('id',{ascending:true}).range(start,end)).then(data=>({data,error:null})),
         supabase
           .from('projects')
-          .select('id, name, project_type, status, due_date, archived_at')
+          .select('id, name, project_type, status, due_date, archived_at, submission_state')
           .eq('section_id', courseId)
           .order('created_at', { ascending: false }),
       ])
@@ -181,11 +212,12 @@ export default function CourseWorkspace() {
       if (tasksResult.error) throw tasksResult.error
       if (rosterResult.error) throw rosterResult.error
       if (projectsResult.error) throw projectsResult.error
+      if (request !== loadRequest.current) return
 
       const courseTasks = (tasksResult.data ?? []) as CourseTask[]
       const taskIds = courseTasks.map(task => task.id)
       let submissionRows: AssignmentSubmission[] = []
-      let projectRows: CourseProject[] = ((projectsResult.data ?? []) as Array<Pick<CourseProject, 'id' | 'name' | 'project_type' | 'status' | 'due_date' | 'archived_at'>>).map(project => ({
+      let projectRows: CourseProject[] = ((projectsResult.data ?? []) as Array<Pick<CourseProject, 'id' | 'name' | 'project_type' | 'status' | 'due_date' | 'archived_at' | 'submission_state'>>).map(project => ({
         ...project,
         project_type: project.project_type === 'individual' ? 'individual' : 'group',
         progress: 0,
@@ -201,15 +233,21 @@ export default function CourseWorkspace() {
       }))
 
       if (taskIds.length > 0) {
-        const { data, error } = await supabase
+        const data = await loadAllCourseworkRows((start,end) => supabase
           .from('assignment_submissions')
-          .select('id, task_id, student_id, content, attachment_url, status, grade, feedback, submitted_at')
+          .select('id, task_id, student_id, content, attachment_url, status, grade, feedback, submitted_at, updated_at')
           .in('task_id', taskIds)
-          .order('submitted_at', { ascending: false })
+          .order('id', { ascending: true }).range(start,end))
 
-        if (error) throw error
+        if (request !== loadRequest.current) return
         submissionRows = ((data ?? []) as unknown as AssignmentSubmission[]).map(row => ({ ...row, profiles: null }))
       }
+
+      const files = taskIds.length ? await loadAllCourseworkRows((start,end)=>supabase.from('assignment_uploads')
+        .select('id, task_id, student_id, submission_id, storage_path, original_name, content_type, size_bytes')
+        .in('task_id', taskIds).not('submission_id', 'is', null).order('id',{ascending:true}).range(start,end)) : []
+      if (request !== loadRequest.current) return
+      setAttachments(files as AssignmentAttachment[])
 
       const projectIds = projectRows.map(project => project.id)
       if (projectIds.length > 0) {
@@ -232,6 +270,7 @@ export default function CourseWorkspace() {
         if (projectTasksResult.error) throw projectTasksResult.error
         if (projectMembersResult.error) throw projectMembersResult.error
         if (projectActivityResult.error) throw projectActivityResult.error
+        if (request !== loadRequest.current) return
 
         const projectTasks = (projectTasksResult.data ?? []) as ProjectTaskSummary[]
         const projectMembers = (projectMembersResult.data ?? []) as unknown as ProjectMemberSummary[]
@@ -239,6 +278,7 @@ export default function CourseWorkspace() {
         setProjectTaskSummaries(projectTasks)
         setProjectMemberSummaries(projectMembers)
         const memberProfilesById = await getProfiles(projectMembers.map(member => member.user_id))
+        if (request !== loadRequest.current) return
         const projectMembersWithProfiles = projectMembers.map(member => ({
           ...member,
           profiles: member.user_id ? memberProfilesById.get(member.user_id) ?? null : null,
@@ -284,6 +324,7 @@ export default function CourseWorkspace() {
         ...submissionRows.map(submission => submission.student_id),
       ]
       const profilesById = await getProfiles(profileIds)
+      if (request !== loadRequest.current) return
       normalizedCourse.profiles = profilesById.get(normalizedCourse.instructor_id) ?? null
 
       setCourse(normalizedCourse)
@@ -293,7 +334,9 @@ export default function CourseWorkspace() {
       setRoster(rosterRows.map(enrollment => ({ ...enrollment, profiles: profilesById.get(enrollment.student_id) ?? null })))
       setSubmissions(submissionRows.map(submission => ({ ...submission, profiles: profilesById.get(submission.student_id) ?? null })))
       setProjects(projectRows)
+      loadedScope.current = scope
     } catch (error) {
+      if (request !== loadRequest.current) return
       setLoadError('Course workspace is unavailable. Check your connection and try again.')
       if (!isBackground) {
         clearWorkspace()
@@ -302,7 +345,7 @@ export default function CourseWorkspace() {
         })
       }
     } finally {
-      if (!isBackground) setLoading(false)
+      if (request === loadRequest.current && !isBackground) setLoading(false)
     }
   }, [clearWorkspace, courseId, isOnline, user])
 
@@ -334,19 +377,23 @@ export default function CourseWorkspace() {
       return
     }
     if (!courseId || !user?.id || !postForm.title.trim()) return
+    const context = creationNavigation.begin(JSON.stringify(['course_posts', postForm]))
+    const id = context.ids[0]
     setSaving(true)
     try {
-      const { error } = await supabase.from('course_posts').insert({
+      await insertCreatedRecord('course_posts', {
+        id,
         section_id: courseId,
         author_id: user.id,
         title: postForm.title.trim(),
         body: postForm.body.trim(),
         post_type: 'announcement',
       })
-      if (error) throw error
+
       toast.success('Course post published')
       setPostForm({ title: '', body: '' })
       await loadWorkspace()
+      creationNavigation.reveal(context, { id, href: `${workspaceSectionHref(location.pathname, location.search, 'overview')}#course-post-${id}`, elementId: `course-post-${id}`, label: 'Course post' })
     } catch (error) {
       toast.error('Post was not saved', { description: error instanceof Error ? error.message : 'Please try again.' })
     } finally {
@@ -360,19 +407,23 @@ export default function CourseWorkspace() {
       return
     }
     if (!courseId || !user?.id || !materialForm.title.trim() || !materialForm.url.trim()) return
+    const context = creationNavigation.begin(JSON.stringify(['course_materials', materialForm]))
+    const id = context.ids[0]
     setSaving(true)
     try {
-      const { error } = await supabase.from('course_materials').insert({
+      await insertCreatedRecord('course_materials', {
+        id,
         section_id: courseId,
         created_by: user.id,
         title: materialForm.title.trim(),
         description: materialForm.description.trim() || null,
         url: materialForm.url.trim(),
       })
-      if (error) throw error
+
       toast.success('Material added')
       setMaterialForm({ title: '', description: '', url: '' })
       await loadWorkspace()
+      creationNavigation.reveal(context, { id, href: `${workspaceSectionHref(location.pathname, location.search, 'materials')}#course-material-${id}`, elementId: `course-material-${id}`, label: 'Material' })
     } catch (error) {
       toast.error('Material was not saved', { description: error instanceof Error ? error.message : 'Please try again.' })
     } finally {
@@ -386,13 +437,16 @@ export default function CourseWorkspace() {
       return
     }
     if (!courseId || !user?.id || !course || !assignmentForm.title.trim()) return
+    const context = creationNavigation.begin(JSON.stringify(['tasks', assignmentForm]))
+    const id = context.ids[0]
     setSaving(true)
     try {
       const dueDate = assignmentForm.dueDate
         ? new Date(`${assignmentForm.dueDate}T23:59:00`).toISOString()
         : null
 
-      const { error } = await supabase.from('tasks').insert({
+      await insertCreatedRecord('tasks', {
+        id,
         section_id: courseId,
         created_by: user.id,
         title: assignmentForm.title.trim(),
@@ -403,10 +457,11 @@ export default function CourseWorkspace() {
         course: course.code || course.name,
       })
 
-      if (error) throw error
+
       toast.success('Assignment created')
       setAssignmentForm({ title: '', description: '', priority: 'medium', dueDate: '' })
       await loadWorkspace()
+      creationNavigation.reveal(context, { id, href: `${workspaceSectionHref(location.pathname, location.search, 'assignments')}#assignment-${id}`, elementId: `assignment-${id}`, label: 'Assignment' })
     } catch (error) {
       toast.error('Assignment was not saved', { description: error instanceof Error ? error.message : 'Please try again.' })
     } finally {
@@ -433,24 +488,32 @@ export default function CourseWorkspace() {
     if (!courseId || !user?.id || !projectForm.name.trim()) return
     if (projectForm.projectType === 'group' && !projectForm.leaderId) return
     if (projectForm.projectType === 'individual' && roster.length === 0) return
+    const projectName = projectForm.name.trim()
+    const names = roster.map(enrollment => `${projectName} - ${enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'}`)
+    const context = creationNavigation.begin(JSON.stringify(projectForm.projectType === 'individual'
+      ? { kind: 'individual', names, studentIds: roster.map(enrollment => enrollment.student_id), dueDate: projectForm.dueDate || null }
+      : { kind: 'group', name: projectName, projectType: 'group', dueDate: projectForm.dueDate || null, memberIds: projectForm.memberIds, leaderId: projectForm.leaderId }))
     setSaving(true)
     try {
-      const projectName = projectForm.name.trim()
       if (projectForm.projectType === 'individual') {
-        await createIndividualCourseProjects({
+        const ids = await createIndividualCourseProjects({
+          operationId: context.ids[0],
           sectionId: courseId,
-          names: roster.map(enrollment => `${projectName} - ${enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'}`),
+          names,
           dueDate: projectForm.dueDate || null,
           studentIds: roster.map(enrollment => enrollment.student_id),
         })
 
         toast.success(`Individual projects created for ${roster.length} student${roster.length === 1 ? '' : 's'}`)
+        setCreatedProjectBatch({ scope: `${user.id}:${courseId}`, items: ids.map((id, index) => ({ id, name: names[index] || 'Project' })) })
         setProjectForm({ name: '', projectType: 'group', dueDate: '', memberIds: [], leaderId: '' })
         await loadWorkspace()
+        creationNavigation.reveal(context, { id: courseId, href: `${workspaceSectionHref(location.pathname, location.search, 'projects')}#course-project-results`, elementId: 'course-project-results', label: 'Individual projects' })
         return
       }
 
-      await createCourseProjectWithRoster({
+      const id = await createCourseProjectWithRoster({
+        operationId: context.ids[0],
         sectionId: courseId,
         name: projectName,
         projectType: 'group',
@@ -461,7 +524,7 @@ export default function CourseWorkspace() {
 
       toast.success('Group project created')
       setProjectForm({ name: '', projectType: 'group', dueDate: '', memberIds: [], leaderId: '' })
-      await loadWorkspace()
+      creationNavigation.reveal(context, { id, href: `/projects/${id}`, elementId: `project-${id}`, label: 'Project' })
     } catch (error) {
       toast.error('Project was not saved', { description: error instanceof Error ? error.message : 'Please try again.' })
     } finally {
@@ -499,61 +562,20 @@ export default function CourseWorkspace() {
     await loadWorkspace(true)
   }
 
-  async function submitAssignment(taskId: string) {
-    if (!isOnline) {
-      toast.error('Requires an internet connection to submit an assignment.')
-      return
-    }
-    if (!user?.id) return
-    const content = submissionDrafts[taskId]?.trim()
-    if (!content) return
-    setSaving(true)
-    try {
-      const { error } = await supabase.from('assignment_submissions').upsert({
-        task_id: taskId,
-        student_id: user.id,
-        content,
-        status: 'submitted',
-        submitted_at: new Date().toISOString(),
-      }, { onConflict: 'task_id,student_id' })
-      if (error) throw error
-      toast.success('Assignment submitted')
-      setSubmissionDrafts(current => ({ ...current, [taskId]: '' }))
-      await loadWorkspace()
-    } catch (error) {
-      toast.error('Submission failed', { description: error instanceof Error ? error.message : 'Please try again.' })
-    } finally {
-      setSaving(false)
-    }
+  async function submitAssignment(input: SubmissionUpdate) {
+    if (!isOnline || !user?.id) throw new Error('Connect to the internet to submit work.')
+    const result = await submitCourseAssignment(input)
+    toast.success('Assignment submitted')
+    await loadWorkspace()
+    return result
   }
 
-  async function reviewSubmission(submission: AssignmentSubmission) {
-    if (!isOnline) {
-      toast.error('Requires an internet connection to review an assignment.')
-      return
-    }
-    const draft = reviewDrafts[submission.id]
-    if (!draft?.feedback.trim() && !draft?.grade.trim()) return
-    setSaving(true)
-    try {
-      const { error } = await supabase
-        .from('assignment_submissions')
-        .update({
-          feedback: draft.feedback.trim() || null,
-          grade: draft.grade.trim() ? Number(draft.grade) : null,
-          status: draft.grade.trim() ? 'graded' : 'returned',
-          reviewed_at: new Date().toISOString(),
-        })
-        .eq('id', submission.id)
-
-      if (error) throw error
-      toast.success('Submission reviewed')
-      await loadWorkspace()
-    } catch (error) {
-      toast.error('Review failed', { description: error instanceof Error ? error.message : 'Please try again.' })
-    } finally {
-      setSaving(false)
-    }
+  async function reviewSubmission(submission: AssignmentSubmission, grade: string, feedback: string) {
+    if (!isOnline) throw new Error('Connect to review work.')
+    const result = await reviewCourseSubmission(submission, grade, feedback)
+    toast.success('Submission reviewed')
+    await loadWorkspace()
+    return result
   }
 
   if (loading) {
@@ -594,7 +616,7 @@ export default function CourseWorkspace() {
               href: `#assignment-${assignment.id}`,
             }
           }),
-            ...projects.map(project => {
+            ...projects.filter(project => project.submission_state !== 'submitted' && !project.archived_at && project.status !== 'inactive').map(project => {
               const urgent = project.overdueTaskCount > 0 || isOverdue(project.due_date)
               const important = project.progress < 50 || project.openTaskCount > 0
               return {
@@ -616,6 +638,7 @@ export default function CourseWorkspace() {
         const studentSubmissions = submissions.filter(submission => submission.student_id === studentId)
         const submittedAssignmentIds = new Set(studentSubmissions.map(submission => submission.task_id))
         const gradedSubmissions = studentSubmissions.filter(submission => typeof submission.grade === 'number')
+        const normalized = buildGradesheet(assignments.map(item => ({ id: item.id, title: item.title, max_points: item.max_points ?? null })), [{ id: studentId, name: '', email: '' }], studentSubmissions)[0]
         const ownedIndividualProjectIds = new Set(
           projectMemberSummaries
             .filter(member => member.user_id === studentId && ['owner', 'manager'].includes(member.role || ''))
@@ -641,8 +664,8 @@ export default function CourseWorkspace() {
           submittedAssignments: submittedAssignmentIds.size,
           missingAssignments: assignments.filter(assignment => !submittedAssignmentIds.has(assignment.id)).length,
           gradedAssignments: gradedSubmissions.length,
-          averageGrade: gradedSubmissions.length > 0
-            ? Math.round(gradedSubmissions.reduce((sum, submission) => sum + (submission.grade || 0), 0) / gradedSubmissions.length)
+          averageGrade: normalized.possible !== null && normalized.possible > 0 && normalized.earned !== null
+            ? Math.round(normalized.earned / normalized.possible * 100)
             : null,
           ownedIndividualProjects: studentProjects.filter(project => project.project_type === 'individual').length,
           groupProjects: studentProjects.filter(project => project.project_type === 'group').length,
@@ -658,6 +681,7 @@ export default function CourseWorkspace() {
 
   return (
     <div className="d-flex flex-column gap-4">
+      {loadError && isOnline && course && <div role="alert" className="border rounded p-3">{loadError} Your current work is kept below. <Button size="sm" color="secondary" onClick={() => void loadWorkspace()}>Retry refresh</Button></div>}
       {!isOnline && (
         <Card variant="gold" noPadding className="px-4 py-3" style={{ fontSize: '12px', color: 'var(--color-amber-dark)' }}>
           Course posts, materials, assignments, submissions, grades, and project administration require an internet connection. Personal task changes can still be saved locally.
@@ -671,7 +695,7 @@ export default function CourseWorkspace() {
         <div className="d-flex flex-column flex-lg-row align-items-lg-end justify-content-lg-between gap-4">
           <div>
             <Pill color="coral" size="sm" uppercase>{course.code || 'COURSE'}</Pill>
-            <h2 className="mt-3 fs-3 fw-bold mb-0" style={{ letterSpacing: 'var(--tracking-display)', color: 'var(--color-deep-50)' }}>{course.name}</h2>
+            <h2 id={`course-${course.id}`} tabIndex={-1} className="mt-3 fs-3 fw-bold mb-0" style={{ letterSpacing: 'var(--tracking-display)', color: 'var(--color-deep-50)' }}>{course.name}</h2>
             <div className="mt-3 d-flex flex-wrap gap-2">
               <Pill size="sm" color="neutral">Year: {course.year_level || 'No year level'}</Pill>
               <Pill size="sm" color="neutral">Section: {course.section || 'No section'}</Pill>
@@ -702,9 +726,18 @@ export default function CourseWorkspace() {
         </div>
       </Card>
 
-      <div className="row g-4">
-        <div className="col-12 col-xl-7">
-          <div className="d-flex flex-column gap-4">
+      <div className="workspace-layout">
+        <WorkspaceNavigation label="Course sections" activeId={activeSection} items={[
+          { id: 'overview', label: 'Overview', icon: BookOpen },
+          { id: 'assignments', label: 'Assignments', icon: CheckCircle2, count: assignments.length },
+          { id: 'grades', label: 'Grades', icon: FileText },
+          { id: 'materials', label: 'Materials', icon: FileText, count: materials.length },
+          { id: 'projects', label: 'Projects', icon: Users, count: projects.length },
+          { id: 'people', label: 'People', icon: Users, count: roster.length },
+          { id: 'chat', label: 'Chat', icon: Users, count: unreadChat || undefined },
+        ].map(item => ({ ...item, href: workspaceSectionHref(location.pathname, location.search, item.id) }))} />
+        <div className="workspace-content" key={`${user?.id}:${courseId}`}>
+          <WorkspaceSection active={activeSection === 'overview'} label="Course overview">
             <Card>
               <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
                 <div>
@@ -742,7 +775,7 @@ export default function CourseWorkspace() {
                     No course posts yet.
                   </div>
                 ) : posts.map(post => (
-                  <article key={post.id} className="rounded-3 px-4 py-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+                  <article id={`course-post-${post.id}`} tabIndex={-1} key={post.id} className="rounded-3 px-4 py-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
                     <div className="d-flex align-items-start justify-content-between gap-3">
                       <div>
                         <h3 className="fw-semibold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-100)' }}>{post.title}</h3>
@@ -755,7 +788,48 @@ export default function CourseWorkspace() {
                 ))}
               </div>
             </Card>
-
+            {canTeach && (
+              <Card>
+                <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
+                  <div>
+                    <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Priority Matrix</h2>
+                    <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>Urgent course work and project progress signals.</p>
+                  </div>
+                  <CheckCircle2 size={16} className="text-warning" />
+                </div>
+                {instructorPriorityItems.length === 0 ? (
+                  <div className="rounded-3 border border-dashed px-4 py-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', fontSize: '12px', color: 'var(--color-deep-400)' }}>No urgent course or project items.</div>
+                ) : (
+                  <div className="d-flex flex-column gap-2">
+                    {instructorPriorityItems.map(item => (
+                      <Link key={item.id} to={item.href} className="d-block rounded-3 px-3 py-3 text-decoration-none" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+                        <div className="d-flex align-items-start justify-content-between gap-3">
+                          <div>
+                            <p className="fw-semibold mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>{item.title}</p>
+                            <p className="mt-1 mb-0" style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>{item.type} · {item.detail}</p>
+                          </div>
+                          <Pill size="sm" color={item.urgency === 'Urgent' ? 'error' : 'neutral'} uppercase>{item.urgency}</Pill>
+                        </div>
+                        <p className="mt-2 mb-0 fw-semibold text-primary-emphasis" style={{ fontSize: '10px' }}>{item.importance}</p>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </Card>
+            )}
+            <Card>
+              <div className="d-flex align-items-start gap-3">
+                <BookOpen size={16} className="text-primary" style={{ marginTop: 2 }} />
+                <div>
+                  <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Your course workspace</h2>
+                  <p className="mt-1 mb-0" style={{ fontSize: '12px', lineHeight: 1.4, color: 'var(--color-deep-400)' }}>
+                    Choose a section to follow course updates, submit work, check grades, and collaborate on projects.
+                  </p>
+                </div>
+              </div>
+            </Card>
+          </WorkspaceSection>
+          <WorkspaceSection active={activeSection === 'assignments'} label="Course assignments">
             <Card>
               <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
                 <div>
@@ -828,10 +902,12 @@ export default function CourseWorkspace() {
                         <div>
                           <h3 className="fw-semibold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-100)' }}>{assignment.title}</h3>
                           <p className="mt-1 mb-0" style={{ fontSize: '12px', lineHeight: 1.4, color: 'var(--color-deep-400)' }}>{assignment.description || 'No description provided.'}</p>
+                          {assignment.instructions_edited_at && <p className="mt-1 mb-0 small">Edited {formatAcademicDateTime(assignment.instructions_edited_at)}</p>}
                           <div className="mt-3 d-flex flex-wrap gap-2">
                             <Pill size="sm" color="neutral" dot>Due {formatAcademicDate(assignment.due_date)}</Pill>
                             <Pill size="sm" color={priorityPillColor(assignment.priority)} uppercase>{assignment.priority || 'medium'}</Pill>
-                            <Pill size="sm" color="neutral">{taskSubmissions.length}/{roster.length} submitted</Pill>
+                            {canTeach && <Pill size="sm" color="neutral">{taskSubmissions.length}/{roster.length} submitted</Pill>}
+                            <Pill size="sm" color="neutral">Maximum: {assignment.max_points ?? 'not set'}</Pill>
                           </div>
                         </div>
                         {mySubmission && (
@@ -839,68 +915,51 @@ export default function CourseWorkspace() {
                         )}
                       </div>
 
+                      {canTeach && (editingAssignment === assignment.id
+                        ? <AssignmentEditor assignment={assignment} online={isOnline} onCancel={() => setEditingAssignment(null)} onReload={async () => { await loadWorkspace(); setEditingAssignment(null) }} onSave={async input => {
+                          await updateCourseAssignment(input)
+                          setEditingAssignment(null)
+                          toast.success('Instructions updated')
+                          await loadWorkspace()
+                        }} />
+                        : <Button color="secondary" size="sm" className="mt-3" onClick={() => setEditingAssignment(assignment.id)} isDisabled={!isOnline}>Edit assignment</Button>)}
+                      {canTeach && <AssignmentPointsEditor key={`${assignment.id}:${assignment.updated_at}`} assignment={assignment} online={isOnline} locked={Boolean(assignment.max_points_locked)} onSaved={loadWorkspace} />}
+
                       {!canTeach && (
                         <div className="mt-4 rounded-3 p-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
                           {mySubmission ? (
                             <div style={{ fontSize: '12px', color: 'var(--color-deep-300)' }}>
                               <p className="fw-semibold mb-0" style={{ color: 'var(--color-deep-100)' }}>Submitted {formatAcademicDateTime(mySubmission.submitted_at)}</p>
                               <p className="mt-2 mb-0" style={{ whiteSpace: 'pre-wrap' }}>{mySubmission.content}</p>
+                              <AssignmentFiles files={attachments.filter(file => file.submission_id === mySubmission.id)} online={isOnline} />
+                              <AssignmentReviewHistory key={`${user?.id}:${mySubmission.id}`} submissionId={mySubmission.id} online={isOnline} />
                               {mySubmission.feedback && <p className="mt-2 mb-0 rounded-2 px-3 py-2" style={{ backgroundColor: 'var(--color-surface)' }}>Feedback: {mySubmission.feedback}</p>}
                               {mySubmission.grade !== null && <p className="mt-2 mb-0 fw-semibold text-primary-emphasis">Grade: {mySubmission.grade}</p>}
                             </div>
-                          ) : (
-                            <>
-                              <Textarea
-                                aria-label="Assignment submission"
-                                placeholder="Write your answer or paste your submission link..."
-                                rows={3}
-                                value={submissionDrafts[assignment.id] || ''}
-                                onChange={e => setSubmissionDrafts(current => ({ ...current, [assignment.id]: e.target.value }))}
-                              />
-                              <Button color="primary" size="sm" className="mt-2" onClick={() => submitAssignment(assignment.id)} isDisabled={!isOnline || saving || !submissionDrafts[assignment.id]?.trim()} title={!isOnline ? 'Requires an internet connection.' : undefined} isLoading={saving}>
-                                Submit Assignment
-                              </Button>
-                            </>
-                          )}
+                          ) : null}
+                          {<AssignmentSubmissionEditor
+                            key={`${user?.id}:${assignment.id}`}
+                            taskId={assignment.id} online={isOnline} initial={mySubmission}
+                            attachments={attachments.filter(file => file.submission_id === mySubmission?.id)}
+                            onSubmit={submitAssignment} />}
                         </div>
                       )}
 
                       {canTeach && taskSubmissions.length > 0 && (
                         <div className="mt-4 d-flex flex-column gap-2">
                           {taskSubmissions.map(submission => {
-                            const draft = reviewDrafts[submission.id] || { grade: submission.grade?.toString() || '', feedback: submission.feedback || '' }
                             return (
                               <div key={submission.id} className="rounded-3 p-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
                                 <div className="d-flex flex-column flex-md-row align-items-md-start justify-content-md-between gap-2">
                                   <div style={{ fontSize: '12px', color: 'var(--color-deep-300)' }}>
                                     <p className="fw-semibold mb-0" style={{ color: 'var(--color-deep-100)' }}>{submission.profiles?.full_name || submission.profiles?.email || 'Student'}</p>
                                     <p className="mt-1 mb-0" style={{ whiteSpace: 'pre-wrap' }}>{submission.content}</p>
+                                    <AssignmentFiles files={attachments.filter(file => file.submission_id === submission.id)} online={isOnline} />
+                                    <AssignmentReviewHistory key={`${user?.id}:${submission.id}`} submissionId={submission.id} online={isOnline} />
                                   </div>
                                   <Pill size="sm" color={submissionPillColor(submission.status)} uppercase>{submission.status}</Pill>
                                 </div>
-                                <div className="mt-3 row g-2">
-                                  <div className="col-4 col-md-3">
-                                    <Input
-                                      aria-label="Grade"
-                                      placeholder="Grade"
-                                      value={draft.grade}
-                                      onChange={e => setReviewDrafts(current => ({ ...current, [submission.id]: { ...draft, grade: e.target.value } }))}
-                                    />
-                                  </div>
-                                  <div className="col-8 col-md-6">
-                                    <Input
-                                      aria-label="Feedback"
-                                      placeholder="Feedback"
-                                      value={draft.feedback}
-                                      onChange={e => setReviewDrafts(current => ({ ...current, [submission.id]: { ...draft, feedback: e.target.value } }))}
-                                    />
-                                  </div>
-                                  <div className="col-12 col-md-3">
-                                    <Button color="primary" size="sm" className="w-100 justify-content-center" onClick={() => reviewSubmission(submission)} isDisabled={!isOnline || saving} title={!isOnline ? 'Requires an internet connection.' : undefined} isLoading={saving}>
-                                      Review
-                                    </Button>
-                                  </div>
-                                </div>
+                                <SubmissionReviewEditor key={`${user?.id}:${submission.id}`} submission={submission} online={isOnline} onSave={reviewSubmission} />
                               </div>
                             )
                           })}
@@ -911,88 +970,17 @@ export default function CourseWorkspace() {
                 })}
               </div>
             </Card>
-          </div>
-        </div>
-
-        <aside className="col-12 col-xl-5">
-          <div className="d-flex flex-column gap-4">
-            {canTeach && (
-              <Card>
-                <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
-                  <div>
-                    <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Priority Matrix</h2>
-                    <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>Urgent course work and project progress signals.</p>
-                  </div>
-                  <CheckCircle2 size={16} className="text-warning" />
-                </div>
-                {instructorPriorityItems.length === 0 ? (
-                  <div className="rounded-3 border border-dashed px-4 py-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', fontSize: '12px', color: 'var(--color-deep-400)' }}>No urgent course or project items.</div>
-                ) : (
-                  <div className="d-flex flex-column gap-2">
-                    {instructorPriorityItems.map(item => (
-                      <Link key={item.id} to={item.href} className="d-block rounded-3 px-3 py-3 text-decoration-none" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
-                        <div className="d-flex align-items-start justify-content-between gap-3">
-                          <div>
-                            <p className="fw-semibold mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>{item.title}</p>
-                            <p className="mt-1 mb-0" style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>{item.type} · {item.detail}</p>
-                          </div>
-                          <Pill size="sm" color={item.urgency === 'Urgent' ? 'error' : 'neutral'} uppercase>{item.urgency}</Pill>
-                        </div>
-                        <p className="mt-2 mb-0 fw-semibold text-primary-emphasis" style={{ fontSize: '10px' }}>{item.importance}</p>
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </Card>
-            )}
-
-            {canTeach && (
-              <Card>
-                <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
-                  <div>
-                    <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Student Progress</h2>
-                    <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>Per-student assignment, project, and overdue work status.</p>
-                  </div>
-                  <Users size={16} className="text-success" />
-                </div>
-                {studentProgress.length === 0 ? (
-                  <div className="rounded-3 border border-dashed px-4 py-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', fontSize: '12px', color: 'var(--color-deep-400)' }}>No enrolled students to monitor yet.</div>
-                ) : (
-                  <div className="d-flex flex-column gap-3">
-                    {studentProgress.map(student => {
-                      const assignmentTotal = assignments.length
-                      const projectTaskLabel = `${student.completedProjectTasks}/${student.assignedProjectTasks} project tasks done`
-                      const needsAttention = student.missingAssignments > 0 || student.overdueProjectTasks > 0
-                      return (
-                        <article key={student.studentId} className="rounded-3 px-3 py-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
-                          <div className="d-flex align-items-start justify-content-between gap-3">
-                            <div style={{ minWidth: 0 }}>
-                              <p className="text-truncate fw-semibold mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>{student.name}</p>
-                              <p className="text-truncate mb-0" style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>{student.email}</p>
-                            </div>
-                            <Pill size="sm" color={needsAttention ? 'error' : 'success'} uppercase>{needsAttention ? 'Needs attention' : 'On track'}</Pill>
-                          </div>
-                          <div className="mt-3 row row-cols-2 g-2" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>
-                            <div className="col">{student.submittedAssignments}/{assignmentTotal} assignments submitted</div>
-                            <div className="col">{student.missingAssignments} missing</div>
-                            <div className="col">{student.gradedAssignments} graded</div>
-                            <div className="col">Avg grade: {student.averageGrade ?? 'N/A'}</div>
-                            <div className="col">{student.ownedIndividualProjects} individual project{student.ownedIndividualProjects === 1 ? '' : 's'}</div>
-                            <div className="col">{student.groupProjects} group project{student.groupProjects === 1 ? '' : 's'}</div>
-                            <div className="col">{projectTaskLabel}</div>
-                            <div className="col">{student.overdueProjectTasks} overdue task{student.overdueProjectTasks === 1 ? '' : 's'}</div>
-                          </div>
-                          {student.averageProjectProgress > 0 && (
-                            <ProgressBar className="mt-3" color="success" label="Project progress" showValue value={student.averageProjectProgress} />
-                          )}
-                        </article>
-                      )
-                    })}
-                  </div>
-                )}
-              </Card>
-            )}
-
+          </WorkspaceSection>
+          <WorkspaceSection active={activeSection === 'grades'} label="Course grades">
+            <Card>
+              <CourseGradesheet
+                  assignments={assignments.map(item => ({ id: item.id, title: item.title, max_points: item.max_points ?? null }))}
+                  students={roster.filter(item => canTeach || item.student_id === user?.id).map(item => ({ id: item.student_id, name: item.profiles?.full_name || item.profiles?.email || 'Student', email: item.profiles?.email ?? '' }))}
+                  submissions={submissions} canExport={canTeach}
+                  onOpenAssignment={id => navigate(`${workspaceSectionHref(location.pathname, location.search, 'assignments')}#assignment-${encodeURIComponent(id)}`)} />
+            </Card>
+          </WorkspaceSection>
+          <WorkspaceSection active={activeSection === 'materials'} label="Course materials">
             <Card>
               <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
                 <div>
@@ -1015,7 +1003,7 @@ export default function CourseWorkspace() {
                 {materials.length === 0 ? (
                   <div className="rounded-3 border border-dashed px-4 py-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', fontSize: '12px', color: 'var(--color-deep-400)' }}>No materials yet.</div>
                 ) : materials.map(material => (
-                  <a key={material.id} href={material.url || '#'} target="_blank" rel="noopener noreferrer" className="d-block rounded-3 px-3 py-3 text-decoration-none" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+                  <a id={`course-material-${material.id}`} key={material.id} href={material.url || '#'} target="_blank" rel="noopener noreferrer" className="d-block rounded-3 px-3 py-3 text-decoration-none" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
                     <div className="d-flex align-items-start justify-content-between gap-2">
                       <div>
                         <p className="fw-semibold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-100)' }}>{material.title}</p>
@@ -1027,38 +1015,13 @@ export default function CourseWorkspace() {
                 ))}
               </div>
             </Card>
-
-            <Card>
-              <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
-                <div>
-                  <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Roster</h2>
-                  <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>Students enrolled in this section.</p>
-                </div>
-                <Users size={16} className="text-primary" />
-              </div>
-
-              {roster.length === 0 ? (
-                <div className="rounded-3 border border-dashed px-4 py-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', fontSize: '12px', color: 'var(--color-deep-400)' }}>No students enrolled yet.</div>
-              ) : (
-                <div className="d-flex flex-column gap-2">
-                  {roster.map(enrollment => (
-                    <div key={enrollment.id} className="d-flex align-items-center gap-3 rounded-3 px-3 py-2" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
-                      <Avatar
-                        size="sm"
-                        src={enrollment.profiles?.avatar_url ?? undefined}
-                        alt=""
-                        initials={enrollment.profiles?.full_name ? initialsFromName(enrollment.profiles.full_name, 'S') : (enrollment.profiles?.email || 'S').slice(0, 2).toUpperCase()}
-                      />
-                      <div style={{ minWidth: 0 }}>
-                        <p className="text-truncate fw-semibold mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>{enrollment.profiles?.full_name || 'Student'}</p>
-                        <p className="text-truncate mb-0" style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>{enrollment.profiles?.email || 'No email'}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </Card>
-
+          </WorkspaceSection>
+          <WorkspaceSection active={activeSection === 'projects'} label="Course projects">
+            {createdProjectBatch?.scope === `${user?.id}:${courseId}` && <Card id="course-project-results" tabIndex={-1}>
+              <h2 className="h6">Individual projects created</h2>
+              <p className="small">Open a newly created workspace below.</p>
+              <ul className="mb-0">{createdProjectBatch.items.map(item => <li key={item.id}><Link to={`/projects/${item.id}`}>{item.name}</Link></li>)}</ul>
+            </Card>}
             <Card>
               <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
                 <div>
@@ -1159,7 +1122,7 @@ export default function CourseWorkspace() {
                               : `Group Project · Due ${formatAcademicDate(project.due_date)} · ${project.memberCount} member${project.memberCount === 1 ? '' : 's'}`}
                           </p>
                         </div>
-                        <span className="fw-semibold text-primary-emphasis" style={{ fontSize: '11px' }}>{project.progress}%</span>
+                        <div className="d-flex align-items-end flex-column gap-1"><Pill size="sm" color={project.submission_state === 'submitted' ? 'success' : 'neutral'}>{project.submission_state === 'submitted' ? 'Submitted' : 'In progress'}</Pill><span className="fw-semibold text-primary-emphasis" style={{ fontSize: '11px' }}>{project.progress}%</span></div>
                       </div>
                       <ProgressBar className="mt-3" color="coral" value={project.progress} />
                       <div className="mt-2 row row-cols-2 g-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>
@@ -1203,20 +1166,89 @@ export default function CourseWorkspace() {
                 </div>
               )}
             </Card>
-
-            <Card>
-              <div className="d-flex align-items-start gap-3">
-                <BookOpen size={16} className="text-primary" style={{ marginTop: 2 }} />
-                <div>
-                  <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Native Classroom Module</h2>
-                  <p className="mt-1 mb-0" style={{ fontSize: '12px', lineHeight: 1.4, color: 'var(--color-deep-400)' }}>
-                    This workspace keeps course posts, materials, assignments, roster, submissions, and feedback inside DevSched using Supabase.
-                  </p>
+          </WorkspaceSection>
+          <WorkspaceSection active={activeSection === 'people'} label="Course people">
+            {canTeach && (
+              <Card>
+                <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
+                  <div>
+                    <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Student Progress</h2>
+                    <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>Per-student assignment, project, and overdue work status.</p>
+                  </div>
+                  <Users size={16} className="text-success" />
                 </div>
+                {studentProgress.length === 0 ? (
+                  <div className="rounded-3 border border-dashed px-4 py-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', fontSize: '12px', color: 'var(--color-deep-400)' }}>No enrolled students to monitor yet.</div>
+                ) : (
+                  <div className="d-flex flex-column gap-3">
+                    {studentProgress.map(student => {
+                      const assignmentTotal = assignments.length
+                      const projectTaskLabel = `${student.completedProjectTasks}/${student.assignedProjectTasks} project tasks done`
+                      const needsAttention = student.missingAssignments > 0 || student.overdueProjectTasks > 0
+                      return (
+                        <article key={student.studentId} className="rounded-3 px-3 py-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+                          <div className="d-flex align-items-start justify-content-between gap-3">
+                            <div style={{ minWidth: 0 }}>
+                              <p className="text-truncate fw-semibold mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>{student.name}</p>
+                              <p className="text-truncate mb-0" style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>{student.email}</p>
+                            </div>
+                            <Pill size="sm" color={needsAttention ? 'error' : 'success'} uppercase>{needsAttention ? 'Needs attention' : 'On track'}</Pill>
+                          </div>
+                          <div className="mt-3 row row-cols-2 g-2" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>
+                            <div className="col">{student.submittedAssignments}/{assignmentTotal} assignments submitted</div>
+                            <div className="col">{student.missingAssignments} missing</div>
+                            <div className="col">{student.gradedAssignments} graded</div>
+                            <div className="col">Known-scale graded score: {student.averageGrade === null ? 'N/A' : `${student.averageGrade}%`}</div>
+                            <div className="col">{student.ownedIndividualProjects} individual project{student.ownedIndividualProjects === 1 ? '' : 's'}</div>
+                            <div className="col">{student.groupProjects} group project{student.groupProjects === 1 ? '' : 's'}</div>
+                            <div className="col">{projectTaskLabel}</div>
+                            <div className="col">{student.overdueProjectTasks} overdue task{student.overdueProjectTasks === 1 ? '' : 's'}</div>
+                          </div>
+                          {student.averageProjectProgress > 0 && (
+                            <ProgressBar className="mt-3" color="success" label="Project progress" showValue value={student.averageProjectProgress} />
+                          )}
+                        </article>
+                      )
+                    })}
+                  </div>
+                )}
+              </Card>
+            )}
+            <Card>
+              <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
+                <div>
+                  <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Roster</h2>
+                  <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>Students enrolled in this section.</p>
+                </div>
+                <Users size={16} className="text-primary" />
               </div>
+
+              {roster.length === 0 ? (
+                <div className="rounded-3 border border-dashed px-4 py-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', fontSize: '12px', color: 'var(--color-deep-400)' }}>No students enrolled yet.</div>
+              ) : (
+                <div className="d-flex flex-column gap-2">
+                  {roster.map(enrollment => (
+                    <div key={enrollment.id} className="d-flex align-items-center gap-3 rounded-3 px-3 py-2" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+                      <Avatar
+                        size="sm"
+                        src={enrollment.profiles?.avatar_url ?? undefined}
+                        alt=""
+                        initials={enrollment.profiles?.full_name ? initialsFromName(enrollment.profiles.full_name, 'S') : (enrollment.profiles?.email || 'S').slice(0, 2).toUpperCase()}
+                      />
+                      <div style={{ minWidth: 0 }}>
+                        <p className="text-truncate fw-semibold mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>{enrollment.profiles?.full_name || 'Student'}</p>
+                        <p className="text-truncate mb-0" style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>{enrollment.profiles?.email || 'No email'}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </Card>
-          </div>
-        </aside>
+          </WorkspaceSection>
+          {user?.id && courseId && <WorkspaceSection active={activeSection === 'chat'} label="Course chat">
+            <ChatWorkspace accountId={user.id} scope={{ kind: 'course', id: courseId }} active={activeSection === 'chat'} onUnreadChange={updateChatBadge} />
+          </WorkspaceSection>}
+        </div>
       </div>
     </div>
   )

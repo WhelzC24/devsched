@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render as renderUi, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import type { ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { ProjectAnnouncement } from './projectWorkspaceTypes'
 
@@ -11,6 +13,7 @@ vi.mock('../../lib/supabase', () => ({ supabase: { from: () => ({
   delete: () => ({ eq: (key: string, value: string) => { mock.remove(key, value); return Promise.resolve({ error: null }) } }),
 }) } }))
 import { ProjectAnnouncements } from './ProjectAnnouncements'
+const render = (ui: ReactNode) => renderUi(ui, { wrapper: MemoryRouter })
 
 afterEach(() => { cleanup(); vi.clearAllMocks(); mock.user = { id: 'teacher' } })
 const announcements = [{ id: 'a1', project_id: 'p1', title: 'Checkpoint', body: 'Bring the build', created_at: '2026-09-20', updated_at: '2026-09-20', author_id: 'teacher', profiles: { id: 'teacher', full_name: 'Teacher', email: null } }] satisfies ProjectAnnouncement[]
@@ -21,8 +24,20 @@ it('publishes a scoped announcement and refreshes', async () => {
   fireEvent.change(screen.getByLabelText('Announcement title'), { target: { value: 'Milestone' } })
   fireEvent.change(screen.getByLabelText('Announcement body'), { target: { value: 'Submit Friday' } })
   fireEvent.click(screen.getByRole('button', { name: 'Publish' }))
-  await waitFor(() => expect(mock.insert).toHaveBeenCalledWith({ project_id: 'p1', author_id: 'teacher', title: 'Milestone', body: 'Submit Friday' }))
+  await waitFor(() => expect(mock.insert).toHaveBeenCalledWith({ id: expect.any(String), project_id: 'p1', author_id: 'teacher', title: 'Milestone', body: 'Submit Friday' }))
   expect(onRefresh).toHaveBeenCalled()
+})
+
+it('retains saved confirmation and retries viewing instead of publishing twice when refresh fails', async () => {
+  const onRefresh = vi.fn().mockRejectedValueOnce(new Error('Refresh unavailable')).mockResolvedValue(undefined)
+  render(<ProjectAnnouncements projectId="p1" announcements={[]} canPublish onRefresh={onRefresh} />)
+  fireEvent.change(screen.getByLabelText('Announcement title'), { target: { value: 'Saved notice' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Publish' }))
+  expect((await screen.findByRole('alert')).textContent).toMatch(/published.*refresh/i)
+  expect((screen.getByRole('button', { name: 'Publish' }) as HTMLButtonElement).disabled).toBe(true)
+  fireEvent.click(screen.getByRole('button', { name: 'Retry refresh' }))
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+  expect(mock.insert).toHaveBeenCalledTimes(1)
 })
 
 it('shows students the list without publishing or comment controls', () => {

@@ -1,6 +1,44 @@
 # DevSched tasks
 
+Status audit (2026-10-25): older sections include historical evidence and genuine
+follow-ups. The [backlog audit](docs/qa/2026-10-25-task-backlog-audit.md) identifies
+superseded entries; an unchecked item is not automatically an unfinished coding
+change. Human acceptance, hosted activation and unverified live scenarios remain
+separate from local implementation.
+
 ## Current work
+
+### Course navigation, chat and project submission - finalized plan
+
+- [x] User selected persistent category navigation (option 1).
+- [x] Inspect existing course sections, task deep links and representative creation handlers.
+- [x] Consolidate course/group chat, retained project comments, and student submit/unsubmit requirements.
+- [x] Finalize the design and implementation plan at the user's request. Design builder check found a report/deletion ambiguity; specify metadata-only reports after deletion, with an explicit moderator resolution. Plan self-review covered requirements, interfaces, failure cases and scope.
+- [x] Implement persistent course/project category navigation.
+- [x] Implement exact-item post-create reveal and safe retries; local gate, browser fault checks and follow-up Codex review pass. Installed-device acceptance remains in the final verification item.
+- [x] Implement server-authorized project submit/unsubmit, history and task-write protection; local Docker races, cleanup/forgery regressions and follow-up Codex review pass.
+- [x] Connect submission controls, health/status displays and offline reconciliation; 684 tests/full gate, clean Codex review, local realtime/offline fault tests and Android emulator touch submit/unsubmit pass. Physical installed-PWA acceptance remains in the final verification item.
+- [x] Implement authorized course/group chat, replies, own-message controls, moderation, pagination and in-app unread/mute.
+- Chat UI/backend are verified locally: 724 tests/full gate, real Docker HTTP/websocket checks, multirole browser delivery and moderation, Android installed-app touch sending with the keyboard open, plus clean follow-up Codex reviews. Physical-device coverage remains unavailable; final whole-branch acceptance follows.
+- [x] Complete bounded desktop/mobile/local Docker/realtime/Lighthouse acceptance, required reviews and fixture cleanup; 732 tests/full gate and repository validation pass. Physical OPPO/all-language IME coverage remains unavailable; Android emulator installed-PWA coverage is recorded. Verified commits are synced into the main local project folder.
+- Design: [Course navigation](docs/superpowers/specs/2026-10-25-course-navigation-design.md).
+- Plan: [Course collaboration implementation](docs/superpowers/plans/2026-10-25-course-collaboration.md).
+- Local implementation and acceptance are complete, with exact coverage limits and Lighthouse performance findings in the QA report. Hosted migrations and publication require separate authorization.
+
+### Coursework evaluator feedback
+
+- [x] Inspect evaluator comments and the existing course assignment/submission/review implementation.
+- [x] Confirm gradesheet scope is DevSched assignment scores only; user approved the proposed design on 2026-10-25.
+- [x] Record design and phased implementation/verification plan.
+- [x] Implement editable instructions with revision checks.
+- [x] Implement private attachment lifecycle and student submission/review controls.
+- [x] Implement role-scoped assignment gradesheet and safe CSV export.
+- [x] Complete desktop/responsive checks, local Docker authorization/realtime tests, installed student upload, Lighthouse and repository gates/review. See the explicit coverage limits in the QA report.
+- [x] Reconnect the physical phone; verify instructor edit/return/revision protection/grading and administrator gradesheet/export; remove the temporary app, PDF, CSV, backend fixtures and test connection mappings. Coverage is coursework-specific, not all-role application certification.
+- Evidence: [Coursework verification](docs/qa/2026-10-25-coursework-feedback.md).
+- [ ] Publish or apply hosted prerequisites only after separate authorization.
+- Design: [Coursework feedback](docs/superpowers/specs/2026-10-25-coursework-feedback-design.md).
+- Plan: [Coursework feedback implementation](docs/superpowers/plans/2026-10-25-coursework-feedback.md).
 
 ### Gmail notification sender
 
@@ -22,7 +60,8 @@
 - [x] Integrate registration/update recovery and foreground/reconnect checks without page navigation, cache deletion, offline-queue changes or automatic update activation.
 - [x] Verify built-browser recovery, retained form text, a single main-document load, timeout cleanup and manual completion; include desktop/mobile Lighthouse and mobile-device connectivity limits.
 - [x] Complete final Codex review, fix the worker/probe classification gap with a failing regression, and commit verified changes locally. Full gate: 538 tests/seven DB suites; post-review affected checks: 35 focused tests, TypeScript, build and PWA verification.
-- [ ] Publish/deploy only after explicit authorization, then verify the newly deployed automation against a real expired CDN session.
+- [x] Authorized publication completed: PR #56 merged and its CI/FTP deployment succeeded. See the backlog audit for GitHub evidence.
+- [ ] Verify deployed recovery against a deliberately expired CDN session, including retained queued work and manual fallback. A successful deployment alone does not establish this acceptance.
 - Plan: [Worker recovery](docs/superpowers/plans/2026-10-23-cdn-worker-recovery.md). Evidence: [QA](docs/qa/2026-10-23-cdn-worker-recovery.md).
 
 ### Instructor self-registration
@@ -52,14 +91,14 @@
 - [x] Resolve the independent review findings, obtain a clean final review and commit the verified backend/UI batches.
 - [x] Sync the verified commits and test tooling into the main local checkout; confirm its tracked source matches the reviewed feature branch.
 - [x] Apply reviewed hosted email migrations and deploy the three Edge endpoints with sending disabled; verify settings load across all three production roles and a reversible save/reload test.
-- [ ] Configure the authorized sender/domain/provider and verify a separately approved live canary recipient before enabling sending.
-- [ ] Resolve Hostinger's service-worker HTTP 403 through the instructor/server administrator and support; verify the existing browser updates without clearing its storage.
+- [x] Sender/provider and live canary completed through the later Gmail rollout; user confirmed Inbox arrival and authorized normal opt-in sending. See Gmail notification sender above.
+- Upstream CDN policy exception is deferred by the user's decision to retain Hostinger's challenge; the recovery approach supersedes requesting panel changes as this release's implementation path. The deployed expired-session acceptance remains tracked above.
 - [x] Verify temporary foreground recovery via `/api/pwa-refresh`: normal CDN verification completes, the old browser updates its worker, and reopening loads the current bundle without clearing storage. This does not permanently change CDN challenge policy.
-- Publication: PR #55 merged as `9aa2632`; post-merge CI and website deployment passed. Hosted email delivery remains unconfigured.
+- Publication: PR #55 merged as `9aa2632`; post-merge CI and website deployment passed. The later Gmail rollout supersedes its initially unconfigured sender state.
 - Production smoke found a missing hosted RPC (`PGRST202`), now fixed; the existing-browser service-worker HTTP 403 remains. See [initial evidence](docs/qa/2026-10-23-production-email-smoke.md), [backend correction](docs/qa/2026-10-23-production-email-fix.md) and [administrator handoff](docs/qa/hostinger-service-worker-support-request.md).
 - Evidence: [Email verification](docs/qa/2026-10-23-email-notifications.md).
 - Setup/rollback: [Operations runbook](docs/qa/email-notification-operations.md).
-- Hosted email schema/endpoints are applied. Sending/provider activation and live delivery acceptance remain separate outstanding work.
+- Hosted email schema/endpoints, Gmail sender activation and one approved Inbox canary are recorded as complete. Wider delivery remains subject to opt-in/access/quota rules; do not infer delivery of untested messages.
 
 ### Questionnaire pilot corrections
 
@@ -97,7 +136,8 @@
 - [x] Complete the independent whole-branch review, reproduce/fix its recovery-restoration finding, and obtain a clean independent fix review (26 tests also passed during review).
 - [x] Include Lighthouse MCP verification: final sign-in/signup mobile and sign-in desktop accessibility/best-practices scores are 100/100; performance and SEO remain follow-up opportunities.
 - [x] Sync into the main local checkout, preserve existing local work, and verify its build, 35 auth/routing tests, repository checks and Lighthouse MCP results.
-- [ ] Verify signup/confirmation/Student ID persistence and actual password replacement with a captured inbox or disposable test recipient. Blocked: neither environment is available; no existing demo passwords were changed.
+- [x] Captured local confirmation/password-reset checks were completed in later admission/questionnaire QA; password replacement accepted the new password and rejected the old/reused link. No existing demo passwords were changed.
+- [ ] Reconcile full signup-to-Student-ID persistence/reload acceptance for this earlier auth checklist. Local captured inbox is now available; the old environment-unavailable blocker is obsolete. Valid six-digit setup is recorded, but that alone is not complete end-to-end persistence evidence.
 - [x] User authorized PR publication and merge after disclosure of the live-email test gap. Keep that limitation explicit; GitHub records CI and merge status.
 
 Plan: docs/superpowers/plans/2026-10-20-pwa-evaluation-improvements.md.

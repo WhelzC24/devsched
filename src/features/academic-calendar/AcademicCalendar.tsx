@@ -1,5 +1,6 @@
+import { insertCreatedRecord } from '../../lib/createRecord'
 import { useState, useMemo, useEffect, useRef } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   DndContext,
   DragOverlay,
@@ -13,6 +14,7 @@ import { supabase } from '../../lib/supabase'
 import useTasks from '../../hooks/useTasks'
 import { TaskLoadError } from '../tasks/TaskLoadError'
 import useAuth from '../../hooks/useAuth'
+import { useCreationNavigation } from '../../hooks/useCreationNavigation'
 import useOnlineStatus from '../../hooks/useOnlineStatus'
 import type { Task } from '../../hooks/useTasks'
 import { format, startOfWeek, addDays, addMonths, isSameDay, isToday, parseISO } from 'date-fns'
@@ -77,6 +79,8 @@ function TaskSyncMarker({ state }: { state?: Task['offlineMutationState'] }) {
 export default function AcademicCalendar({ embedded = false, showDelete = false, onEventAdded }: AcademicCalendarProps) {
   const { tasks, createTask, updateTask, error: taskError, refresh: refreshTasks } = useTasks()
   const { user } = useAuth()
+  const location = useLocation()
+  const creationNavigation = useCreationNavigation({ accountId: user?.id, scopeKey: `calendar:${user?.role}:${embedded}` })
   const isOnline = useOnlineStatus()
   const navigate = useNavigate()
   const today = useMemo(() => new Date(), [])
@@ -218,8 +222,12 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
     }
     setSaving(true)
     setEventError('')
+    const context = creationNavigation.begin(JSON.stringify([eventForm, selectedSectionId]))
+    const id = context.ids[0]
+    const createdDate = eventForm.event_date
 
     const eventFields = {
+      id,
       title: eventForm.title.trim(),
       description: eventForm.description.trim() || null,
       event_date: eventForm.event_date,
@@ -228,12 +236,16 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
       location: eventForm.location.trim() || null,
       created_by: user?.id,
     }
-    const { error } = user?.role === 'instructor'
-      ? await supabase.from('course_calendar_events').insert([{ ...eventFields, section_id: selectedSectionId }])
-      : await supabase.from('institutional_events').insert([{ ...eventFields, event_type: eventForm.event_type }])
-
-    setSaving(false)
-    if (error) { setEventError(error.message); return }
+    try {
+      if (user?.role === 'instructor') {
+        await insertCreatedRecord('course_calendar_events', [{ ...eventFields, section_id: selectedSectionId }])
+      } else {
+        await insertCreatedRecord('institutional_events', [{ ...eventFields, event_type: eventForm.event_type }])
+      }
+    } catch (error) {
+      setEventError(error && typeof error === 'object' && 'message' in error ? String(error.message) : 'Calendar entry could not be saved.')
+      return
+    } finally { setSaving(false) }
 
     setShowEventModal(false)
     setSelectedSectionId('')
@@ -248,6 +260,8 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
     })
     fetchCalendarData()
     onEventAdded?.()
+    const params = writeCalendarUrlState(searchParams, { date: parseISO(createdDate), view: 'day' })
+    creationNavigation.reveal(context, { id, href: `${location.pathname}?${params}`, elementId: `calendar-${user?.role === 'instructor' ? 'course-class' : 'event'}-${id}`, label: 'Calendar entry' })
   }
 
   async function deleteCalendarEvent(target: { id: string; title: string; kind: 'event' | 'course-class' }) {
@@ -280,12 +294,15 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
     if (!user || !quickCreateDate) return
     const title = quickTitle.trim()
     if (!title) return
+    const context = creationNavigation.begin()
     setQuickSaving(true)
     try {
-      await createTask(title, { dueDate: quickCreateDate })
+      const created = await createTask(title, { dueDate: quickCreateDate })
       toast.success('Task added', { description: `"${title}" on ${quickCreateDate}` })
       setQuickCreateDate(null)
       setQuickTitle('')
+      const params = writeCalendarUrlState(searchParams, { date: parseISO(quickCreateDate), view: 'day' })
+      creationNavigation.reveal(context, { id: created.id, href: `${location.pathname}?${params}`, elementId: `calendar-task-${created.id}`, label: 'Task' })
     } catch (error) {
       toast.error('Failed to add task', { description: error instanceof Error ? error.message : 'Please try again.' })
     } finally {
@@ -845,6 +862,8 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                             {typeEvents.map((ev: CalendarEvent) => (
                               <div
                                 key={ev.id}
+                                id={`calendar-${ev.kind}-${ev.id}`}
+                                tabIndex={-1}
                                 className="border rounded-3 px-3 py-2"
                                 style={{ backgroundColor: c.bg, borderColor: c.border }}
                               >

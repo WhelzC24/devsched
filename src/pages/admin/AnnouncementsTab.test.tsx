@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render as renderUi, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import type { ReactNode } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 const mock = vi.hoisted(() => ({ history: vi.fn(), online: true }))
 vi.mock('../../lib/services', () => ({ announcementsService: { getBroadcastHistory: mock.history } }))
 vi.mock('../../hooks/useOnlineStatus', () => ({ default: () => mock.online }))
 import AnnouncementsTab from './AnnouncementsTab'
+const render = (ui: ReactNode) => renderUi(ui, { wrapper: MemoryRouter })
 beforeEach(() => { mock.online = true; mock.history.mockReset() })
 afterEach(cleanup)
 

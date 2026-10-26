@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import useTasks from '../hooks/useTasks'
 import useAuth from '../hooks/useAuth'
+import { useCreationNavigation, type CreationContext } from '../hooks/useCreationNavigation'
 import { formatDistanceToNow, parseISO } from 'date-fns'
 import { Card } from '../components/base/card/card'
 import { statusEdgeClass } from '../components/statusEdge'
@@ -151,6 +152,8 @@ export default function Tasks() {
   const { user } = useAuth()
   const isOnline = useOnlineStatus()
   const location = useLocation()
+  const navigate = useNavigate()
+  const creationNavigation = useCreationNavigation({ accountId: user?.id, scopeKey: `tasks:${user?.role}` })
   const linkedTaskId = new URLSearchParams(location.search).get('task')
   const [search, setSearch] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
@@ -212,6 +215,7 @@ export default function Tasks() {
     }
     setCreating(true)
     setFormError(null)
+    const creationContext = creationNavigation.begin()
     try {
       const options: Record<string, unknown> = {
         status: formData.status,
@@ -222,9 +226,10 @@ export default function Tasks() {
       }
       if (formData.description.trim()) options.description = formData.description.trim()
       if (formData.due_date) options.dueDate = formData.due_date
-      await createTask(formData.title.trim(), options)
+      const created = await createTask(formData.title.trim(), options)
       setShowForm(false)
       setFormData({ title: '', description: '', status: 'todo', priority: 'medium', due_date: '' })
+      revealCreatedTask(creationContext, created.id)
     } catch (err) {
       setFormError((err as Error).message || 'Failed to create task')
     } finally {
@@ -232,7 +237,32 @@ export default function Tasks() {
     }
   }
 
+  function revealCreatedTask(context: CreationContext, id: string) {
+    const params = new URLSearchParams(location.search)
+    params.delete('new')
+    params.delete('focus')
+    params.set('task', id)
+    creationNavigation.reveal(context, { id, href: `${location.pathname}?${params}`, elementId: `task-${id}`, label: 'Task' })
+  }
+
+  function clearTaskSelection() {
+    if (!linkedTaskId) return
+    const params = new URLSearchParams(location.search)
+    params.delete('task')
+    navigate(`${location.pathname}${params.size ? `?${params}` : ''}`, { replace: true })
+  }
+
+  async function createSavedDraft(id: string) {
+    if (creating) return
+    const context = creationNavigation.begin()
+    setCreating(true)
+    try { await publishDraft(id); revealCreatedTask(context, id) }
+    catch (error) { toast.error('Could not create task', { description: error instanceof Error ? error.message : 'Please try again.' }) }
+    finally { setCreating(false) }
+  }
+
   const filteredTasks = workloadTasks.filter((t) => {
+    if (t.id === linkedTaskId) return true
     if (search && !t.title.toLowerCase().includes(search.toLowerCase())) return false
     if (filterContext && taskContextLabel(t) !== filterContext) return false
     return true
@@ -276,11 +306,11 @@ export default function Tasks() {
       sidebar={
         <PageSidebar title="Task tools"
           mobileToolbar={<>
-            <Input ref={searchRef} icon={Search} placeholder="Search tasks..." aria-label="Search tasks" value={search} onChange={event => setSearch(event.target.value)} className="w-100" />
+            <Input ref={searchRef} icon={Search} placeholder="Search tasks..." aria-label="Search tasks" value={search} onChange={event => { setSearch(event.target.value); clearTaskSelection() }} className="w-100" />
             <span className="small" style={{ color: 'var(--color-deep-300)' }}>{filteredTasks.length} visible</span>
             <Button color="primary" size="sm" iconLeading={Plus} onClick={() => { setShowForm(true); setFormError(null) }}>Add Task</Button>
           </>}
-          mobileContent={<SegmentedControl aria-label="Filter tasks by context" options={contextFilterOptions} value={filterContext ?? 'all'} onChange={id => setFilterContext(id === 'all' ? null : String(id))} />}
+          mobileContent={<SegmentedControl aria-label="Filter tasks by context" options={contextFilterOptions} value={filterContext ?? 'all'} onChange={id => { setFilterContext(id === 'all' ? null : String(id)); clearTaskSelection() }} />}
         >
           <div className="d-flex flex-column gap-3">
             <Card>
@@ -291,7 +321,7 @@ export default function Tasks() {
                 placeholder="Search tasks..."
                 aria-label="Search tasks"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => { setSearch(e.target.value); clearTaskSelection() }}
                 className="w-100"
               />
             </Card>
@@ -301,7 +331,7 @@ export default function Tasks() {
                 aria-label="Filter tasks by context"
                 options={contextFilterOptions}
                 value={filterContext ?? 'all'}
-                onChange={(id) => setFilterContext(id === 'all' ? null : String(id))}
+                onChange={(id) => { setFilterContext(id === 'all' ? null : String(id)); clearTaskSelection() }}
               />
             </Card>
             <Card>
@@ -471,7 +501,7 @@ export default function Tasks() {
                                         <button type="button" className="btn btn-sm btn-outline-danger" onPointerDown={(event) => event.stopPropagation()} onClick={() => {
                                           if (window.confirm('Discard this local draft?')) void discardDraft(task.id).catch(error => toast.error('Could not discard draft', { description: (error as Error).message }))
                                         }}>Discard draft</button>
-                                        <button type="button" className="btn btn-sm btn-primary" onPointerDown={(event) => event.stopPropagation()} onClick={() => void publishDraft(task.id).catch(error => toast.error('Could not create task', { description: (error as Error).message }))}>Create task</button>
+                                        <button type="button" className="btn btn-sm btn-primary" onPointerDown={(event) => event.stopPropagation()} disabled={creating} onClick={() => void createSavedDraft(task.id)}>Create task</button>
                                       </div>
                                     </div>
                                   )}

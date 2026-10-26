@@ -18,11 +18,14 @@ const mock = vi.hoisted(() => ({
   projectLoad: null as Promise<{ data: Record<string, unknown> | null; error: unknown }> | null,
   isOnline: true,
   toastError: vi.fn(),
+  refresh: null as null | (() => Promise<void>),
+  rpc: vi.fn(),
 }))
 
+vi.mock('../chat/ChatWorkspace', () => ({ ChatWorkspace: ({ scope }: { scope: { kind: string; id: string } }) => <div><h2>{scope.kind === 'course' ? 'Course chat' : 'Group chat'}</h2><textarea aria-label="Chat draft" /></div> }))
 vi.mock('../../hooks/useAuth', () => ({ default: () => ({ user: mock.user }) }))
 vi.mock('../../hooks/useOnlineStatus', () => ({ default: () => mock.isOnline }))
-vi.mock('../../hooks/useRealtimeRefresh', () => ({ useRealtimeRefresh: () => undefined }))
+vi.mock('../../hooks/useRealtimeRefresh', () => ({ useRealtimeRefresh: (options: { onRefresh: () => Promise<void> }) => { mock.refresh = options.onRefresh } }))
 vi.mock('../../lib/profilePii', () => ({ getProfiles: async () => mock.profiles }))
 vi.mock('sonner', () => ({ toast: { error: mock.toastError, success: vi.fn() } }))
 vi.mock('../../components/ProjectBoard', () => ({ default: (props: {
@@ -34,13 +37,17 @@ vi.mock('../../components/ProjectBoard', () => ({ default: (props: {
   {props.tasks.map(task => <div key={task.id} data-testid={`board-${task.id}`} data-draggable={String(props.canDragTask(task as never))}>{props.renderTaskDetails(task)}</div>)}
   <button onClick={() => props.onStatusChange(props.tasks[0]!.id, 'in_progress')}>Move first task to doing</button>
 </div> }))
-vi.mock('../../lib/supabase', () => ({ supabase: { rpc: vi.fn(async () => ({ error: null })), from: (table: string) => {
+vi.mock('../../lib/supabase', () => ({ supabase: { rpc: mock.rpc, from: (table: string) => {
+  let head = false
+  let status = 'open'
   const builder = {
-    select: () => builder,
+    select: (_fields?: string, options?: { head?: boolean }) => { head = Boolean(options?.head); return builder },
     eq: (column: string, value: unknown) => {
       mock.filters.push({ table, column, value })
+      if (column === 'status') status = String(value)
       return builder
     },
+    not: () => builder,
     order: () => builder,
     limit: () => builder,
     insert: async (value: unknown) => { mock.inserts.push({ table, value }); return { error: null } },
@@ -54,7 +61,7 @@ vi.mock('../../lib/supabase', () => ({ supabase: { rpc: vi.fn(async () => ({ err
       ? mock.projectLoad ?? Promise.resolve({ data: mock.project, error: null })
       : Promise.resolve({ data: { id: 'changed' }, error: null }),
     maybeSingle: () => Promise.resolve({ data: mock.updateCount === 1 ? { id: 'changed' } : null, error: null }),
-    then: (resolve: (value: unknown) => void) => resolve({ data: mock.rows[table] ?? [], error: null, count: mock.updateCount }),
+    then: (resolve: (value: unknown) => void) => resolve({ data: mock.rows[table] ?? [], error: null, count: head ? (mock.rows.tasks ?? []).filter(task => status === 'open' ? !['completed', 'cancelled'].includes(String((task as { status: string }).status)) : (task as { status: string }).status === status).length : mock.updateCount }),
   }
   return builder
 } } }))
@@ -68,13 +75,112 @@ function profile(id: string, name: string, role: string) {
   return { id, full_name: name, email: `${id}@example.com`, role, avatar_url: null }
 }
 
-function workspaceTree() {
-  return <MemoryRouter initialEntries={['/projects/project-1']}><Routes><Route path="/projects/:projectId" element={<ProjectWorkspace />} /></Routes></MemoryRouter>
+function workspaceTree(url = '/projects/project-1?section=board') {
+  return <MemoryRouter initialEntries={[url]}><Routes><Route path="/projects/:projectId" element={<ProjectWorkspace />} /></Routes></MemoryRouter>
 }
 
-function renderWorkspace() {
-  return render(workspaceTree())
+function renderWorkspace(url?: string) {
+  return render(workspaceTree(url))
 }
+
+it('updates submission controls through realtime and freezes task controls while retaining comments', async () => {
+  mock.user = { id: 'leader', role: 'student' }
+  renderWorkspace()
+  await screen.findByRole('button', { name: 'Add Task' })
+  expect(await screen.findByRole('button', { name: 'Submit Project' })).toBeTruthy()
+  mock.project = { ...mock.project, submission_state: 'submitted', submission_revision: 1, submitted_by: 'leader', submitted_at: '2026-10-25T08:00:00Z' }
+  mock.rows.project_submission_events = [{ id: 'submission-event', project_id: 'project-1', action: 'submit', actor_id: 'leader', created_at: '2026-10-25T08:00:00Z', submission_revision: 1 }]
+  await act(async () => { await mock.refresh!() })
+  expect(screen.getByRole('button', { name: 'Unsubmit Project' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Add Task' })).toBeNull()
+  expect(screen.queryByRole('button', { name: /^Edit task:/ })).toBeNull()
+  expect(screen.getByTestId('board-owned').getAttribute('data-draggable')).toBe('false')
+  expect(screen.getByText('Submission history')).toBeTruthy()
+  fireEvent.click(screen.getByRole('link', { name: /^Comments/ }))
+  expect(screen.getByRole('textbox', { name: 'Project comment' })).toBeTruthy()
+})
+
+it('shows submitted state to an instructor without offering student transition actions', async () => {
+  mock.project = { ...mock.project, submission_state: 'submitted', submission_revision: 1, submitted_by: 'leader', submitted_at: '2026-10-25T08:00:00Z' }
+  renderWorkspace()
+  await screen.findByRole('heading', { name: 'Capstone' })
+  expect(screen.getByText(/^Submitted by/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Submit Project' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Unsubmit Project' })).toBeNull()
+})
+it('retains an open edit draft but disables saving while another session submits', async () => {
+  mock.user = { id: 'leader', role: 'student' }
+  renderWorkspace()
+  await screen.findByRole('heading', { name: 'Capstone' })
+  fireEvent.click(within(screen.getByTestId('board-owned')).getByRole('button', { name: 'Edit task: Leader task' }))
+  fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Preserve this edit draft' } })
+  mock.project = { ...mock.project, submission_state: 'submitted', submission_revision: 1 }
+  await act(async () => { await mock.refresh!() })
+  expect((screen.getByRole('button', { name: 'Save task' }) as HTMLButtonElement).disabled).toBe(true)
+  expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Preserve this edit draft')
+  mock.project = { ...mock.project, submission_state: 'in_progress', submission_revision: 2 }
+  await act(async () => { await mock.refresh!() })
+  expect((screen.getByRole('button', { name: 'Save task' }) as HTMLButtonElement).disabled).toBe(false)
+  expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Preserve this edit draft')
+})
+
+it('preserves a confirmed submission when the next refresh falls back to an older saved workspace', async () => {
+  mock.user = { id: 'leader', role: 'student' }
+  mock.rows.tasks = mock.rows.tasks.map(task => ({ ...(task as object), status: 'completed' }))
+  mock.project = { ...mock.project, submission_state: 'in_progress', submission_revision: 0 }
+  renderWorkspace()
+  const trigger = await screen.findByRole('button', { name: 'Submit Project' })
+  await waitFor(() => expect((trigger as HTMLButtonElement).disabled).toBe(false))
+  mock.rpc.mockImplementation(async () => {
+    const saved = await offlineStore.loadResource<{ tasks: Array<{ id: string; title: string }>; comments: Array<{ id: string; body: string }> }>('leader', 'project-workspace:project-1')
+    await offlineStore.saveResource('leader', 'project-workspace:project-1', {
+      ...saved!.value,
+      tasks: saved!.value.tasks.map(task => ({ ...task, title: 'Latest locally saved task draft' })),
+      comments: [{ id: 'local-comment', body: 'Latest locally saved comment draft' }],
+    })
+    mock.projectLoad = Promise.resolve({ data: null, error: new TypeError('Failed to fetch') })
+    return { data: { project_id: 'project-1', submission_state: 'submitted', submission_revision: 1, submitted_by: 'leader', submitted_at: '2026-10-25T08:00:00Z', outcome: { id: 'event', action: 'submit', actor_id: 'leader', submission_revision: 1, created_at: '2026-10-25T08:00:00Z' } }, error: null }
+  })
+  const cachedRead = vi.spyOn(offlineStore, 'loadResource')
+  fireEvent.click(trigger)
+  await screen.findByText('2 completed tasks')
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm Submit' }))
+  // The RPC fixture reads once before writing; wait for the later failed-refresh fallback too.
+  await waitFor(() => expect(cachedRead.mock.calls.filter(args => args[0] === 'leader' && args[1] === 'project-workspace:project-1').length).toBeGreaterThanOrEqual(2))
+  await act(async () => { await Promise.all(cachedRead.mock.results.map(result => result.value)) })
+  expect(screen.getByRole('button', { name: 'Unsubmit Project' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Add Task' })).toBeNull()
+  expect((await offlineStore.loadResource<{ project: { submission_state: string; submission_revision: number } }>('leader', 'project-workspace:project-1'))?.value.project).toMatchObject({ submission_state: 'submitted', submission_revision: 1 })
+  const saved = await offlineStore.loadResource<{ tasks: Array<{ title: string }>; comments: Array<{ body: string }> }>('leader', 'project-workspace:project-1')
+  expect(saved?.value.tasks.every(task => task.title === 'Latest locally saved task draft')).toBe(true)
+  expect(saved?.value.comments).toEqual([{ id: 'local-comment', body: 'Latest locally saved comment draft' }])
+  cachedRead.mockRestore()
+})
+
+it('keeps project task and comment drafts in separate focused sections', async () => {
+  mock.user = { id: 'leader', role: 'student' }
+  renderWorkspace('/projects/project-1')
+  await screen.findByRole('heading', { name: 'Capstone' })
+  expect(screen.getByRole('navigation', { name: 'Project sections' })).toBeTruthy()
+  expect(screen.queryByRole('heading', { name: 'Project Board' })).toBeNull()
+  fireEvent.click(screen.getByRole('link', { name: /^Board/ }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Add Task' }))
+  fireEvent.change(screen.getByLabelText('Task title'), { target: { value: 'Keep task draft' } })
+  fireEvent.click(screen.getByRole('link', { name: /^Comments/ }))
+  fireEvent.change(await screen.findByRole('textbox', { name: 'Project comment' }), { target: { value: 'Keep discussion draft' } })
+  expect(screen.queryByRole('button', { name: 'Save Task' })).toBeNull()
+  fireEvent.click(screen.getByRole('link', { name: /^Board/ }))
+  expect((screen.getByLabelText('Task title') as HTMLInputElement).value).toBe('Keep task draft')
+  fireEvent.click(screen.getByRole('link', { name: /^Comments/ }))
+  expect((screen.getByRole('textbox', { name: 'Project comment' }) as HTMLTextAreaElement).value).toBe('Keep discussion draft')
+})
+
+it('selects Board for existing task links even if another section is in the query', async () => {
+  renderWorkspace('/projects/project-1?section=comments&task=owned')
+  await screen.findByRole('heading', { name: 'Project Board' })
+  expect(screen.getByRole('link', { name: /^Board/ }).getAttribute('aria-current')).toBe('page')
+  expect(screen.queryByRole('textbox', { name: 'Project comment' })).toBeNull()
+})
 
 it('retains one main landmark when composed within the application shell target', async () => {
   render(<><a href="#main-content">Skip to main content</a><main id="main-content" tabIndex={-1}>{workspaceTree()}</main></>)
@@ -84,8 +190,10 @@ it('retains one main landmark when composed within the application shell target'
 })
 
 beforeEach(() => {
+  HTMLElement.prototype.scrollIntoView = vi.fn()
   for (const accountId of ['teacher', 'leader', 'member', 'admin']) offlineStore.allowAccountWrites(accountId)
   vi.clearAllMocks()
+  mock.rpc.mockReset().mockResolvedValue({ error: null })
   mock.inserts = []
   mock.updates = []
   mock.updateOptions = []
@@ -131,9 +239,10 @@ it('gives a responsible instructor view-only oversight and comments', async () =
   expect(screen.queryByRole('button', { name: /invite/i })).toBeNull()
   expect(screen.queryByRole('button', { name: /archive project/i })).toBeNull()
   expect(screen.queryByRole('button', { name: /delete project/i })).toBeNull()
-  expect(screen.getByRole('textbox', { name: 'Project comment' }).hasAttribute('disabled')).toBe(false)
   expect(screen.getByTestId('board-owned').getAttribute('data-draggable')).toBe('false')
   expect(screen.getByText('Instructor: Teacher')).toBeTruthy()
+  fireEvent.click(screen.getByRole('link', { name: /^Comments/ }))
+  expect(screen.getByRole('textbox', { name: 'Project comment' }).hasAttribute('disabled')).toBe(false)
 })
 
 it('lets a student leader create, edit, assign to students, and request transfer', async () => {
@@ -144,10 +253,11 @@ it('lets a student leader create, edit, assign to students, and request transfer
   expect(within(assignee).getAllByRole('option').map(option => option.textContent)).toEqual(['Unassigned', 'Student Leader', 'Student Member'])
   expect(screen.getByRole('button', { name: 'Edit task: Leader task' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Edit task: Historical instructor task' })).toBeNull()
-  expect(screen.getByRole('button', { name: 'Request Transfer' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: /invite/i })).toBeNull()
   expect(screen.getByTestId('board-owned').getAttribute('data-draggable')).toBe('true')
   expect(screen.getByTestId('board-historical').getAttribute('data-draggable')).toBe('false')
+  fireEvent.click(screen.getByRole('link', { name: /^Members/ }))
+  expect(screen.getByRole('button', { name: 'Request Transfer' })).toBeTruthy()
 })
 
 it('lets a standalone group leader add a student member', async () => {
@@ -157,7 +267,8 @@ it('lets a standalone group leader add a student member', async () => {
   mock.profiles.set('outsider', profile('outsider', 'Available Student', 'student'))
 
   renderWorkspace()
-  fireEvent.click(await screen.findByRole('button', { name: 'Invite' }))
+  fireEvent.click(await screen.findByRole('link', { name: /^Members/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Invite' }))
   fireEvent.change(screen.getByLabelText('Student to invite'), { target: { value: 'outsider' } })
   fireEvent.click(screen.getByRole('button', { name: 'Add Member' }))
 
@@ -360,4 +471,22 @@ it('closes a task editor after saving an optimistic project task edit', async ()
   await expect(offlineStore.listMutations('leader')).resolves.toMatchObject([
     { kind: 'project-task', operation: 'update' },
   ])
+})
+
+it('offers group chat alongside retained project comments', async () => {
+  mock.user = { id: 'leader', role: 'student' }
+  renderWorkspace()
+  await screen.findByRole('heading', { name: 'Capstone' })
+  fireEvent.click(screen.getByRole('link', { name: /^Chat/ }))
+  expect(await screen.findByRole('heading', { name: 'Group chat' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: /^Comments/ })).toBeTruthy()
+})
+it('does not expose chat for an individual project, including a guessed section URL', async () => {
+  mock.user = { id: 'leader', role: 'student' }
+  mock.project = { ...mock.project, project_type: 'individual' }
+  renderWorkspace('/projects/project-1?section=chat')
+  await screen.findByRole('heading', { name: 'Capstone' })
+  expect(screen.queryByRole('link', { name: /^Chat/ })).toBeNull()
+  expect(screen.queryByRole('heading', { name: 'Group chat' })).toBeNull()
+  expect(screen.getByRole('region', { name: 'Project overview' })).toBeTruthy()
 })

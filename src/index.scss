@@ -1399,6 +1399,16 @@ body {
 
 // A fixed status card must never cover the last actionable controls in a page.
 // `:has()` applies clearance only while the stack has a visible child.
+@media (max-width: 767.98px) {
+  .app-content-shell {
+    scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .app-content-shell > main {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
 @supports selector(body:has(*)) {
   @media (min-width: 768px) {
     body:has(.status-surface-stack > *) .app-content-shell {

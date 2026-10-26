@@ -1,4 +1,6 @@
 import { useEffect, useId, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import { useCreationNavigation } from '../../hooks/useCreationNavigation'
 import { Megaphone, Send, AlertTriangle, CalendarDays, Info, Bell, Users, X, type LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card } from '@/components/base/card/card'
@@ -85,7 +87,9 @@ function Modal({ open, onClose, title, children }: { open: boolean; onClose: () 
   )
 }
 
-export default function AnnouncementsTab() {
+export default function AnnouncementsTab({ accountId }: { accountId?: string }) {
+  const location = useLocation()
+  const creationNavigation = useCreationNavigation({ accountId, scopeKey: 'admin-announcements' })
   const isOnline = useOnlineStatus()
   const [historyError, setHistoryError] = useState(false)
   const [announcements, setAnnouncements] = useState<Announcement[]>([])
@@ -128,15 +132,20 @@ export default function AnnouncementsTab() {
   }
 
   async function confirmSend() {
+    const context = creationNavigation.begin(JSON.stringify([type, title.trim(), message.trim(), audience]))
     setSending(true)
     try {
-      await announcementsService.sendBroadcast({
+      const saved = await announcementsService.sendBroadcast({
+        id: context.ids[0],
         type,
         title: title.trim(),
         message: message.trim(),
         audience,
       })
 
+      if (!creationNavigation.isCurrent(context)) return
+      const savedAnnouncement = mapAnnouncementRecord(saved)
+      setAnnouncements(current => [savedAnnouncement, ...current.filter(item => item.id !== saved.id)])
       toast.success('Announcement sent', { description: `"${title}" — ${audience === 'all' ? 'All users' : audience} notified.` })
       setShowNewModal(false)
       setShowConfirm(false)
@@ -148,9 +157,11 @@ export default function AnnouncementsTab() {
       // Refresh the broadcast history list
       try {
         const records = await announcementsService.getBroadcastHistory()
-        setAnnouncements(records.map(mapAnnouncementRecord))
+        const next = records.map(mapAnnouncementRecord)
+        setAnnouncements(next.some(item => item.id === saved.id) ? next : [savedAnnouncement, ...next])
         setHistoryError(false)
       } catch { setHistoryError(true) }
+      creationNavigation.reveal(context, { id: saved.id, href: `${location.pathname}${location.search}#broadcast-${saved.id}`, elementId: `broadcast-${saved.id}`, label: 'Announcement' })
     } catch (err: unknown) {
       toast.error('Failed to send announcement', { description: err instanceof Error ? err.message : 'Unknown error' })
     } finally {
@@ -210,7 +221,7 @@ export default function AnnouncementsTab() {
               const cfg = TYPE_CONFIG[a.type]
               const Icon = cfg.icon
               return (
-                <div key={a.id} className="d-flex align-items-start gap-3 p-3 rounded-3" style={{ backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
+                <div id={`broadcast-${a.id}`} tabIndex={-1} key={a.id} className="d-flex align-items-start gap-3 p-3 rounded-3" style={{ backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
                   <div className={`d-flex flex-shrink-0 align-items-center justify-content-center rounded-3 ${cfg.color}`} style={{ width: 40, height: 40 }}>
                     <Icon size={20} />
                   </div>

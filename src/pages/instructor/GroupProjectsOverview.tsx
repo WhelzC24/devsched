@@ -14,6 +14,7 @@ import { Button } from '@/components/base/buttons/button'
 import { Skeleton } from '../../components/Skeleton'
 
 type ProjectRow = {
+  submission_state?: 'in_progress' | 'submitted'
   id: string
   name: string
   status: string | null
@@ -80,7 +81,7 @@ function GroupProjectsOverview() {
             return {
               id: p.id,
               name: p.name,
-              health: { status: p.status, dueDate: p.due_date, tasks: (tasks || []) as TaskStatusRow[] },
+              health: { status: p.status, submissionState: p.submission_state, dueDate: p.due_date, tasks: (tasks || []) as TaskStatusRow[] },
               progress,
               members: memberNames || '—',
               due: p.due_date

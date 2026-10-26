@@ -22,7 +22,12 @@ DevSched is the native academic workload and collaborative project PWA for BISU 
 
 - Personal tasks support create, edit, delete, priority, due date, and workflow status.
 - Course assignments support publication, student submission, instructor review, grading, and feedback.
+- Published assignment instructions support authorized revision-checked editing. Student submissions support private document/image attachments, progress, cancellation and retry; grading and resubmission preserve review history.
+- Course gradesheets expose assignment scores only, preserve numeric zero and unknown legacy maxima, and provide private student results plus authorized staff search/CSV export. Maximum points remain locked after grading at a known scale, including returned work.
 - Project workspaces expose board cards, student assignees, workload, comments, announcements, activity, and permitted leadership/member controls.
+- Course and project categories have addressable sections and preserve mounted drafts. Successful creation reveals the exact saved item; ambiguous retries retain identity without overwriting newer remote work.
+- Only the current eligible student group leader or individual owner may submit/unsubmit a course project. Submission requires at least one task and all tasks closed; server revisions and immutable history protect retries. Submitted projects lock task writes while discussion remains available. Task-derived health is separate from submission state.
+- Private online chat exists per course and group project, with replies, own edits/removal, history paging, visible read acknowledgments and per-account mute. Individual projects have no chat. Current membership/admission is checked server-side for every operation. Reports are private to the reporter and authorized moderators, with reporter-visible status and explicit resolutions.
 - Task cards and priority-matrix entries navigate to their owning task or workspace.
 - Priority ordering and project health reflect task priority, unfinished work, and deadlines.
 - Header totals and badges use the same role-scoped workload as the unfiltered Task Board, including cached records and pending local changes.
@@ -55,6 +60,7 @@ DevSched is the native academic workload and collaborative project PWA for BISU 
 - Personal tasks, project tasks, and project comments may save locally and synchronize on reconnect within their permissions.
 - Pending, conflicted, rejected, retry, and discard states distinguish local persistence from confirmed server persistence.
 - Announcements and institutional/course event publication remain online-only.
+- Project submission transitions and chat require connectivity. Unsent chat drafts remain in the mounted account/scope only; chat bodies are not persisted in the offline cache or mutation queue. Read-only chat preserves an existing draft; revoked access clears private chat state.
 - Browser storage is device-specific; clearing it can remove unsynchronized changes.
 
 ## Experience requirements

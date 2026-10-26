@@ -67,7 +67,7 @@ export function ProjectComments({ comments, currentUserId, canComment, onCreate,
       {comments.length === 0 ? <div className="rounded-3 border border-dashed px-4 py-3 text-center small">No project comments yet.</div> : comments.map(comment => {
         const name = comment.profiles?.full_name || comment.profiles?.email || 'Team member'
         const own = comment.author_id === currentUserId
-        return <article key={comment.id} className="rounded-3 border px-3 py-3">
+        return <article id={`project-comment-${comment.id}`} tabIndex={-1} key={comment.id} className="rounded-3 border px-3 py-3">
           <div className="d-flex align-items-center gap-2"><Avatar size="xs" src={comment.profiles?.avatar_url ?? undefined} alt="" initials={initialsFromName(name, 'PM')} /><div><p className="mb-0 fw-semibold small">{name}</p><p className="mb-0 small text-body-secondary">{formatAcademicDateTime(comment.created_at)}</p></div></div>
           {editingId === comment.id ? <div className="mt-3"><Textarea aria-label="Edit project comment" value={editBody} onChange={event => setEditBody(event.target.value)} /><Button color="primary" size="sm" className="mt-2" onClick={() => void saveEdit()} isDisabled={busy || !editBody.trim()}>Save comment</Button></div>
             : <p className="mt-3 mb-0" style={{ whiteSpace: 'pre-wrap' }}>{comment.body}</p>}

@@ -1,6 +1,8 @@
+import { insertCreatedRecord } from '../lib/createRecord'
 import { useCallback, useEffect, useState } from 'react'
 import { BookOpen, GraduationCap, Plus, UserPlus, Users } from 'lucide-react'
 import useAuth from '../hooks/useAuth'
+import { useCreationNavigation } from '../hooks/useCreationNavigation'
 import useOnlineStatus from '../hooks/useOnlineStatus'
 import { supabase } from '../lib/supabase'
 import { getProfiles, profileName } from '../lib/profilePii'
@@ -57,6 +59,7 @@ const emptyWorkspaceForm: WorkspaceForm = { name: '', yearLevel: '3rd Year', sec
 
 export default function Courses() {
   const { user } = useAuth()
+  const creationNavigation = useCreationNavigation({ accountId: user?.id, scopeKey: `courses:${user?.role}` })
   const isOnline = useOnlineStatus()
   const [courses, setCourses] = useState<Course[]>([])
   const [loading, setLoading] = useState(true)
@@ -143,35 +146,21 @@ export default function Courses() {
 
   async function createWorkspace(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!isOnline) {
-      toast.error('Requires an internet connection to create a course workspace.')
-      return
-    }
+    if (!isOnline) { toast.error('Requires an internet connection to create a course workspace.'); return }
     if (!user || user.role !== 'instructor') return
-    if (!workspaceForm.name.trim() || !workspaceForm.section) {
-      toast.error('Add a course name and section block.')
-      return
-    }
-
+    if (!workspaceForm.name.trim() || !workspaceForm.section) { toast.error('Add a course name and section block.'); return }
+    const context = creationNavigation.begin(JSON.stringify(['course_sections', workspaceForm]))
+    const id = context.ids[0]
     setCreatingWorkspace(true)
     try {
-      const { error } = await supabase.from('course_sections').insert({
-        name: workspaceForm.name.trim(),
-        year_level: workspaceForm.yearLevel.trim() || null,
-        section: workspaceForm.section,
-        instructor_id: user.id,
-        created_by: user.id,
-        source: 'instructor',
-      })
-      if (error) throw error
+      await insertCreatedRecord('course_sections', { id, name: workspaceForm.name.trim(), year_level: workspaceForm.yearLevel.trim() || null, section: workspaceForm.section, instructor_id: user.id, created_by: user.id, source: 'instructor' })
+
       toast.success('Course workspace created')
       setWorkspaceForm(emptyWorkspaceForm)
-      await loadCourses()
+      creationNavigation.reveal(context, { id, href: `/courses/${id}`, elementId: `course-${id}`, label: 'Course' })
     } catch (error) {
       toast.error('Course workspace was not created', { description: error instanceof Error ? error.message : 'Please try again.' })
-    } finally {
-      setCreatingWorkspace(false)
-    }
+    } finally { setCreatingWorkspace(false) }
   }
 
   const totalEnrollments = courses.reduce((sum, course) => sum + course.enrollmentCount, 0)

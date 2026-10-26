@@ -13,6 +13,7 @@ import { useRealtimeRefresh } from '../../hooks/useRealtimeRefresh'
 const projectSubscriptions = ['projects', 'project_members', 'tasks', 'project_comments', 'project_activity'].map(table => ({ table }))
 
 type Project = {
+  submission_state?: 'in_progress' | 'submitted'
   id: string
   name: string
   description: string | null
@@ -87,7 +88,7 @@ export default function ProjectsOversightTab() {
     setLoadError(null)
     try {
       const [projectsResult, membersResult, tasksResult, commentsResult, activityResult] = await Promise.all([
-        supabase.from('projects').select('id, name, description, status, due_date, archived_at, project_type, created_by, section_id, course_sections(name, code, year_level, section)').order('created_at', { ascending: false }),
+        supabase.from('projects').select('id, name, description, status, due_date, archived_at, project_type, created_by, section_id, submission_state, course_sections(name, code, year_level, section)').order('created_at', { ascending: false }),
         supabase.from('project_members').select('project_id, user_id'),
         supabase.from('tasks').select('project_id, status, due_date').not('project_id', 'is', null),
         supabase.from('project_comments').select('id, project_id'),
@@ -122,8 +123,9 @@ export default function ProjectsOversightTab() {
           comments: (commentsResult.data ?? []).filter(comment => comment.project_id === project.id).length,
           activity: (activityResult.data ?? []).filter(item => item.project_id === project.id).length,
           nextDueDate,
-          deadlineLabel: projectTasks.length > 0 && projectTasks.every(task => task.status === 'completed')
-            ? 'Completed' : project.status === 'cancelled' ? 'Cancelled' : `Next due: ${nextDueDate ? formatDate(nextDueDate) : 'No deadline'}`,
+          deadlineLabel: project.submission_state === 'submitted' ? 'Submitted'
+            : projectTasks.length > 0 && projectTasks.every(task => task.status === 'completed' || task.status === 'cancelled')
+              ? 'All tasks closed' : project.status === 'cancelled' ? 'Cancelled' : `Next due: ${nextDueDate ? formatDate(nextDueDate) : 'No deadline'}`,
           courseName: formatCourseName(singleSection(project.course_sections)),
           yearLevel: singleSection(project.course_sections)?.year_level ?? null,
           sectionName: singleSection(project.course_sections)?.section ?? null,
