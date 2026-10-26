@@ -18,12 +18,12 @@ separate from local implementation.
 - [x] Implement exact-item post-create reveal and safe retries; local gate, browser fault checks and follow-up Codex review pass. Installed-device acceptance remains in the final verification item.
 - [x] Implement server-authorized project submit/unsubmit, history and task-write protection; local Docker races, cleanup/forgery regressions and follow-up Codex review pass.
 - [x] Connect submission controls, health/status displays and offline reconciliation; 684 tests/full gate, clean Codex review, local realtime/offline fault tests and Android emulator touch submit/unsubmit pass. Physical installed-PWA acceptance remains in the final verification item.
-- [ ] Implement authorized course/group chat, replies, own-message controls, moderation, pagination and in-app unread/mute.
-- Chat backend and typed services are verified locally: 692 tests/full gate, real Docker HTTP/websocket ordering, retry, revocation and quota checks, plus clean follow-up Codex review. Chat UI and its acceptance remain pending.
+- [x] Implement authorized course/group chat, replies, own-message controls, moderation, pagination and in-app unread/mute.
+- Chat UI/backend are verified locally: 724 tests/full gate, real Docker HTTP/websocket checks, multirole browser delivery and moderation, Android installed-app touch sending with the keyboard open, plus clean follow-up Codex reviews. Physical-device coverage remains unavailable; final whole-branch acceptance follows.
 - [ ] Complete desktop/mobile/local Docker/realtime/Lighthouse acceptance, required reviews, fixture cleanup and local source sync.
 - Design: [Course navigation](docs/superpowers/specs/2026-10-25-course-navigation-design.md).
 - Plan: [Course collaboration implementation](docs/superpowers/plans/2026-10-25-course-collaboration.md).
-- Implementation is active in the isolated collaboration worktree. Verified navigation, creation and submission phases are synced locally; chat and final acceptance remain pending. Hosted migrations and publication require separate authorization.
+- Implementation is active in the isolated collaboration worktree. Navigation, creation, submission and chat are implemented; final acceptance and local sync remain in progress. Hosted migrations and publication require separate authorization.
 
 ### Coursework evaluator feedback
 

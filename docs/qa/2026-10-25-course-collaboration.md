@@ -245,3 +245,56 @@ clean; its targeted tests passed. Installed-device coverage remains unavailable.
   does not establish chat mobile/installed-PWA UX; those checks follow the UI.
   No push/email job is created by the chat migration. Current public-sign-in
   Lighthouse results are unchanged from the submission follow-up above.
+
+## Chat UI and installed-app verification (local only, 2026-10-26)
+
+- Course/group Chat categories preserve other workspace panels and drafts.
+  Individual projects expose no Chat, including a guessed chat URL. Comments
+  remain separate, lasting project feedback; chat is quick coordination.
+- Leader, member, instructor and admin browser sessions verified live course/group
+  delivery, replies, own edits/deletes, private reports and moderation. Members
+  have no foreign edit/delete or moderation controls. Reports remain open until
+  explicit resolution; remote deletion clears the body in an already-open case.
+- Hidden panels do not read messages. Muting suppresses the category badge.
+  Arrivals while reading history retain position and expose Jump to latest even
+  across category switches. A 50-to-67 message history expansion had no duplicate
+  IDs and preserved the visible message anchor. Long-message read acknowledgments
+  occur after reaching the end, rather than requiring the whole row to fit.
+- Offline text stays unsent in the mounted session; reconnect does not send it.
+  Chat bodies are not put into persistent offline queues or service-worker
+  caches. Chat-only activity left fixture notification/email job counts unchanged.
+- Live membership removal cleared private messages and an open edit draft. The
+  exact original membership was restored; access returned without resurrecting
+  the editor. Late requests cannot restore data after access loss.
+- Review reproduced and fixed late-response access-loss races, stale moderation
+  bodies and a missing hidden-arrival Jump indicator. Regression tests also
+  cover stale revisions, successful-send focus and removed reply targets.
+- Checked widths 360/390/768/900/1100/1440, a 4,000-code-point unbroken URL,
+  light/dark themes and reduced motion. No page horizontal overflow was found.
+  Student leader/member, instructor and admin narrow layouts have reachable
+  visible message fields and shared bottom-navigation clearance.
+- Physical OPPO was disconnected. Mobile MCP used the existing Pixel 6 Android
+  15 emulator. A temporary local Home Screen installation launched Chrome's
+  WebappActivity with standalone display mode; this is browser-managed installed
+  PWA coverage, not a separate WebAPK or physical-device claim.
+- Native keyboard tests found and fixed Send overlapping bottom navigation and
+  the global page lacking footer clearance. The built fix was verified after
+  accepting Update/Reload and reopening the owned installed app: no injected
+  style, 96px main bottom padding, field hit target TEXTAREA, Send reachable.
+  Native touch sent "QA footer OK" exactly once to the instructor, cleared the
+  draft and retained textarea focus and the open keyboard. One emulator reload
+  target stalled; closing only that target and relaunching recovered it.
+- Mobile MCP timed out while typing one longer test string; the observed partial
+  text was verified before sending. Composition-event unit checks pass, but this
+  does not establish every language/keyboard IME combination.
+- Final implementation gate: 118 files / 724 tests plus TypeScript, ESLint,
+  database suites, build, design, PWA and contrast checks. Follow-up chat review
+  and footer-only Codex review found no actionable defects. Whole-branch
+  independent review and fixture cleanup remain the final acceptance phase.
+- Lighthouse MCP public sign-in, built local target, version 13.5.0/default
+  throttling: mobile 82/100/100/82 (performance/accessibility/best-practices/SEO),
+  LCP3.9s, TBT25ms, CLS0; desktop 61/100/100/82, LCP3.9s, TBT123ms,
+  CLS0.00134. These pre-footer public-sign-in results are separate from the
+  authenticated functional/visual evidence; MCP did not inject an auth session.
+- Local commits: chat UI `6911f98`, shared mobile footer clearance `9d0d047`.
+  No hosted schema application, push, merge or deployment occurred.
