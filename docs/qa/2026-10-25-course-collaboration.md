@@ -360,6 +360,11 @@ clean; its targeted tests passed. Installed-device coverage remains unavailable.
   production app/package or other origin was targeted. Emulator remains usable.
 - Screenshots and setup notes remain only in ignored local QA storage. No test
   credentials, research paths or runtime databases are included in commits.
+- Final automatic approval review blocked recursive deletion of the ignored
+  execution-evidence folder with "blocked by policy". The disposable credential
+  file was removed with a narrow file operation; ignored test/review logs remain.
+  The owned preview server was stopped. This housekeeping limitation does not
+  change the verified database/device cleanup above.
 - Main local DevSched source receives the verified commits by fast-forward,
   preserving unrelated files. The feature branch/worktree remain available.
   No push, PR, master merge, hosted migration or deployment occurred. Follow
