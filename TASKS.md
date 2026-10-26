@@ -10,7 +10,8 @@ separate from local implementation.
 
 ### Instructor course management - requested
 
-- [ ] Design instructor course editing (name, year, section/block), archive/restore navigation, permanent deletion from Archived Courses, and click-to-copy class codes with toast feedback. Verify ownership boundaries and dependent academic data before implementation.
+- [x] Draft [course management design](docs/superpowers/specs/2026-10-26-instructor-course-management-design.md). User confirmed all currently assigned courses, including admin-created courses, and deletion of all course-owned work after typed confirmation. Fresh builder check: nothing important left.
+- [ ] User design review, then implementation planning and local implementation: course editing, Active/Archived Courses, archive/restore, protected permanent deletion, clipboard toast, server authority and durable file cleanup. No lifecycle code or hosted change has been applied yet.
 
 ### Join Course desktop alignment
 
