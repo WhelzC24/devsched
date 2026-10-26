@@ -75,10 +75,24 @@ findings after the fixes.
 
 ## Publication boundary
 
-Migration `20261026080000_course_lifecycle.sql` is applied only to local QA.
-Hosted activation must precede the new frontend and requires its separately
-scoped rollout authorization. It adds guards/metadata; it does not archive or
-delete existing hosted courses automatically.
+The user separately authorized hosted activation. Supabase MCP applied
+`20261026080000_course_lifecycle.sql` as hosted migration name `course_lifecycle`,
+journal version `20261026150407`. Compare names when reconciling the MCP-generated
+journal version with the source filename. A restricted scoped pre-rollout backup
+of affected academic data and function definitions is stored outside Git
+(SHA256 `21A7F32FAA295F51B49B337A500067F2F15EA51947FF7A3B532854778B53B2C7`).
+
+Hosted checks confirmed all 10 courses remain active, 16 lifecycle triggers are
+installed, authenticated management RPC access is granted, anonymous execution is
+denied, and clients cannot insert private management permits. No existing course
+was archived or deleted as part of activation.
+
+PR #61 merged as `1d22378a77f26eb6c8992a5cbe6d5c19b04af7e8` after successful
+PR CI. Production CI run 40346553902 and FTP deployment run 40346554037 passed.
+A fresh public browser check confirmed the current deployed main bundle and the
+new Courses asset (HTTP 200, archive controls present). Production academic
+mutations were not used for smoke testing; functional mutation evidence above
+comes from isolated Docker fixtures.
 
 The earlier independent frontend fixes are already deployed through PR #60,
 merge `0fe6dce6756714e9c56cdd55bffbaaffdbcd7c7f`. CI run 40341250385 and FTP run

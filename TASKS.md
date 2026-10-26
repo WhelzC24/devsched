@@ -17,7 +17,7 @@ separate from local implementation.
 
 - [x] Draft [course management design](docs/superpowers/specs/2026-10-26-instructor-course-management-design.md). User confirmed all currently assigned courses, including admin-created courses, and deletion of all course-owned work after typed confirmation. Fresh builder check: nothing important left.
 - [x] Implement course editing, Active/Archived Courses, archive/restore, protected permanent deletion, clipboard toast, server authority and durable file cleanup. Local Docker/HTTP/Storage/race and desktop/mobile checks passed; final 749 tests/123 files and full application checks pass. See [course lifecycle QA](docs/qa/2026-10-26-course-lifecycle.md).
-- [ ] Separately authorize/apply the hosted course-lifecycle migration before publishing its frontend; finish final review/commit and keep the local project folder synced.
+- [x] User authorized hosted activation; Supabase MCP applied `course_lifecycle` (hosted journal `20261026150407`), verified guards/grants and preserved all 10 active courses. Committed as `3e57f23`; final reviews passed, PR #61 merged as `1d22378`, CI/FTP deployment and public asset smoke passed. Local source is synced.
 
 ### Join Course desktop alignment
 
@@ -32,7 +32,7 @@ separate from local implementation.
 
 ### Queued: instructor assignment attachments
 
-- [ ] Add private instructor-uploaded activity sheets, instructions or templates to assignment creation/editing and student viewing. User queued this on 2026-10-26; design, implementation and hosted changes are deferred. Existing student submission uploads remain available.
+- [ ] Finish [instructor assignment files](docs/superpowers/plans/2026-10-26-instructor-assignment-files.md). Local private upload/publication, access separation, cleanup and shared UI are implemented; isolated DB and actual teacher upload/student realtime download/submission-compatibility checks pass. Complete final gates/device/review and separately scoped hosted rollout. Existing student submission uploads remain available.
 
 ### Course navigation, chat and project submission - finalized plan
 
