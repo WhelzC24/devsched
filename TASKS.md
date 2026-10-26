@@ -8,6 +8,11 @@ separate from local implementation.
 
 ## Current work
 
+### Sign-in loading visibility
+
+- [x] Show the authentication overlay immediately instead of fading from invisible. Keep the existing auth-state handoff without an artificial delay. Focused 35 tests, lint, build and Codex review pass; desktop/mobile browser checks and Android emulator authentication pass. See [loading QA](docs/qa/2026-10-26-signin-loading.md).
+- [ ] Publish with the other pending frontend fixes after authorization.
+
 ### Instructor course management - requested
 
 - [x] Draft [course management design](docs/superpowers/specs/2026-10-26-instructor-course-management-design.md). User confirmed all currently assigned courses, including admin-created courses, and deletion of all course-owned work after typed confirmation. Fresh builder check: nothing important left.

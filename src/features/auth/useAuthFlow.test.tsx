@@ -71,6 +71,7 @@ it('waits for the signed-in account to reach app auth state before leaving the f
   expect(mock.signInWithPassword).toHaveBeenCalledOnce()
   expect(screen.getByTestId('path').textContent).toBe('/auth')
   expect(screen.queryByTestId('workspace')).toBeNull()
+  expect(screen.getByTestId('loading').textContent).toBe('true')
 
   mock.user = { id: 'student-a' }
   view.rerender(
