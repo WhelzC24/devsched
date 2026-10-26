@@ -8,6 +8,15 @@ separate from local implementation.
 
 ## Current work
 
+### Instructor course management - requested
+
+- [ ] Design instructor course editing (name, year, section/block), archive/restore navigation, permanent deletion from Archived Courses, and click-to-copy class codes with toast feedback. Verify ownership boundaries and dependent academic data before implementation.
+
+### Join Course desktop alignment
+
+- [x] Align the class-code input and Join Course button on desktop; retain stacked mobile controls and accessible helper text. Rendered bounds match at 576/768/900/1100/1440px; 360/390px and Android412px have no horizontal overflow. Gate741 tests and Codex review pass. See [alignment QA](docs/qa/2026-10-26-join-course-alignment.md).
+- [ ] Publish with the pending public-introduction fix after authorization.
+
 ### Public introduction routing
 
 - [x] Make signed-out visits to the bare site URL explicitly open the introduction even after a prior sign-in visit; preserve explicit auth views, callback context and signed-in routing.
