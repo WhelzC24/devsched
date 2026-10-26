@@ -15,11 +15,6 @@ interface AuthLoadingProps {
 
 export default function AuthLoading({ messages = DEFAULT_MESSAGES }: AuthLoadingProps) {
   const [msgIdx, setMsgIdx] = useState(0)
-  const [visible, setVisible] = useState(false)
-
-  useEffect(() => {
-    requestAnimationFrame(() => setVisible(true))
-  }, [])
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -37,9 +32,8 @@ export default function AuthLoading({ messages = DEFAULT_MESSAGES }: AuthLoading
       style={{
         zIndex: 1090,
         background: 'var(--color-canvas)',
-        opacity: visible ? 0.97 : 0,
+        opacity: 1,
         backdropFilter: 'blur(24px)',
-        transition: 'opacity 0.5s',
       }}
     >
       <div className="position-relative mb-4 d-flex align-items-center justify-content-center" style={{ width: 96, height: 96 }}>
@@ -95,7 +89,6 @@ export default function AuthLoading({ messages = DEFAULT_MESSAGES }: AuthLoading
         }
         @media (prefers-reduced-motion: reduce) {
           .auth-motion, .auth-loading-msg { animation: none !important; }
-          .auth-loading-overlay { transition: none !important; }
         }
       `}</style>
     </div>

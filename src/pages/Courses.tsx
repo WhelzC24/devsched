@@ -12,6 +12,8 @@ import { Card } from '@/components/base/card/card'
 import { Pill } from '@/components/base/badges/pill'
 import { Button } from '@/components/base/buttons/button'
 import { Input } from '@/components/base/input/input'
+import { Label } from '@/components/base/input/label'
+import { HintText } from '@/components/base/input/hint-text'
 import { Select, SelectItem } from '@/components/base/select/select'
 import { Avatar } from '@/components/base/avatar/avatar'
 import { initialsFromName } from '../features/academic/sharedDisplay'
@@ -217,21 +219,23 @@ export default function Courses() {
 
       {user?.role === 'student' && (
         <Card>
-          <form onSubmit={joinCourse} className="d-flex flex-column flex-sm-row align-items-sm-end gap-3">
-            <div className="flex-grow-1">
+          <form onSubmit={joinCourse} className="d-flex flex-column gap-1">
+            <Label htmlFor="join-course-code">Join Course</Label>
+            <div className="d-flex flex-column flex-sm-row align-items-sm-stretch gap-3">
               <Input
-                label="Join Course"
-                hint="Enter the class code shared by your instructor or administrator."
+                id="join-course-code"
+                aria-describedby="join-course-hint"
                 placeholder="Class code"
                 value={classCode}
                 onChange={e => setClassCode(e.target.value.toUpperCase())}
                 inputClassName="text-uppercase"
                 style={{ letterSpacing: '0.05em' }}
               />
+              <Button type="submit" color="primary" iconLeading={UserPlus} className="flex-shrink-0 text-nowrap" isDisabled={!isOnline || joining || !classCode.trim()} isLoading={joining} title={!isOnline ? 'Requires an internet connection to join a course.' : undefined}>
+                {joining ? 'Joining...' : 'Join Course'}
+              </Button>
             </div>
-            <Button type="submit" color="primary" iconLeading={UserPlus} isDisabled={!isOnline || joining || !classCode.trim()} isLoading={joining} title={!isOnline ? 'Requires an internet connection to join a course.' : undefined}>
-              {joining ? 'Joining...' : 'Join Course'}
-            </Button>
+            <HintText id="join-course-hint">Enter the class code shared by your instructor or administrator.</HintText>
           </form>
         </Card>
       )}
