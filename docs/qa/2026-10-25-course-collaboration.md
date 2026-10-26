@@ -298,3 +298,101 @@ clean; its targeted tests passed. Installed-device coverage remains unavailable.
   authenticated functional/visual evidence; MCP did not inject an auth session.
 - Local commits: chat UI `6911f98`, shared mobile footer clearance `9d0d047`.
   No hosted schema application, push, merge or deployment occurred.
+
+## Final acceptance and review (2026-10-26)
+
+- Reused unchanged, bounded evidence from Tasks1-6 above: create/reveal/retry,
+  persistent categories, student group/individual submit/unsubmit, permissions,
+  stale/offline reconciliation and live chat. Final student-member and unrelated
+  instructor/student UI checks confirm private group contents are unavailable to
+  outsiders. Existing instructor project comments still reach students while
+  the project is submitted, separately from chat.
+- A fresh independent whole-branch reviewer inspected immutable range
+  `c2c97a3..441852e`. No Critical findings; two Important findings were reproduced
+  and fixed: read-only write rejection erased an authorized draft, and ordinary
+  reporters could not inspect case status. The offline empty-room wording was
+  treated as a correctness issue because unavailable history must not imply an
+  empty discussion. All three have failing-then-passing regressions.
+- Write permission failures now recheck read authority. The actual server race
+  held a pending send, archived the owned QA project, then released the request.
+  HTTP42501 retained the exact unsent draft/history, disabled Send and did not
+  claim revoked membership. The original archive state was restored in finally.
+- My reports uses the existing RLS-protected reporter read policy, scoped to
+  room/account, with 50-row paired keyset pages. Refresh/polling revalidates the
+  loaded window without dropping older cases. An ordinary member's 390px modal
+  displayed only their two Content removed cases, with no moderation controls.
+  No new schema or publication change was needed for this read path.
+- The genuine installed-app Update/Reload loaded the final build. Native My
+  reports opened successfully. A page-scoped offline reload restored the cached
+  project and showed Reconnect to load chat history, no private cached chat body,
+  and disabled Send. Connectivity was restored in finally; OS network settings
+  and other origins were not changed.
+- Final gate passed: **732 tests /120 files**, TypeScript, ESLint, all database
+  suites, production build, design lint/tokens, PWA and contrast checks.
+  Repository validation passed18 skills plus installer integration. Initial
+  report-panel lint failures were corrected before this passing gate. Follow-up
+  `codex review --uncommitted` found no actionable defects and independently ran
+  targeted tests, build and lint. Final fix commit: `8c6ece5`.
+- Final Lighthouse MCP, local built `/auth?view=signin`, version13.5.0/default
+  throttling at04:15UTC: mobile **75/100/100/82**, LCP4.14s, TBT248.5ms,
+  CLS0; desktop **42/100/100/82**, LCP4.08s, TBT440ms, CLS0.00153.
+  Scores are performance/accessibility/best-practices/SEO. Public sign-in
+  performance and SEO remain improvement opportunities; these runs occurred on
+  the loaded QA workstation and do not establish production performance.
+  Lighthouse did not authenticate into protected workspaces. Later chat-only
+  fixes do not change this sign-in target.
+- Coverage limits: physical OPPO was absent, so the approved Android emulator
+  fallback was used; no physical-device/WebAPK/all-language-IME claim is made.
+  Hosted activation and hosted membership revocation remain untested in this
+  local scope. Persistent offline chat history/queue is intentionally excluded.
+
+## Cleanup and handoff
+
+- Removed all fixture-owned projects before courses, then tasks, exact shared
+  notice IDs, six fictional Auth accounts and their dependent rows. Confirmed
+  zero owned projects/courses/chat rooms/accounts remain. The pre-existing
+  unrelated QA Rehearsal Student Broadcast was preserved. Local email remained
+  disabled and admission enforcement returned to its original disabled setting.
+- Removed the owned emulator Home Screen entry (launcher confirmed Item removed),
+  cleared only the local4177 origin's storage/service worker, and closed the six
+  owned Android tabs and browser role contexts. Removed reverse4177/55421 and
+  forward9225 mappings; Mobile MCP's own transport remains available. No
+  production app/package or other origin was targeted. Emulator remains usable.
+- Screenshots and setup notes remain only in ignored local QA storage. No test
+  credentials, research paths or runtime databases are included in commits.
+- Main local DevSched source receives the verified commits by fast-forward,
+  preserving unrelated files. The feature branch/worktree remain available.
+  No push, PR, master merge, hosted migration or deployment occurred. Follow
+  [operations](course-collaboration-operations.md) for separately authorized rollout.
+
+## Execution decisions
+
+These record the inline executor's rulings in order, including their practical
+cost if wrong. No review findings are deferred as Minor.
+
+1. Use the native managed worktree and existing dependency junction/local-only
+   QA override. Cost: tooling-path coupling; isolated from the product checkout.
+2. Use installed Git Bash for skill scripts because PowerShell's `bash` resolved
+   to WSL. Cost: a Windows-specific local execution path, no product dependency.
+3. Keep category panels mounted and hidden/inert, test URL/link boundaries, hide
+   narrow-view decorative icons, expose Chat only when functional, retain Comments.
+   Cost: additional mounted UI; mitigated by inactive read/body-fetch guards.
+4. Share the creation-context identity guard and return the accepted notice record
+   on refresh failure. Cost: more creation state; prevents cross-account reveal
+   and duplicate shared notices without another auth observer.
+5. Preserve client IDs and confirm ambiguous creates through authorized reads;
+   add migration55000 receipts for server-generated project IDs. Cost: an extra
+   hosted prerequisite and retained receipt metadata.
+6. Pending project tasks block Submit but allow authorized Unsubmit; comments and
+   other projects do not block. Cost: explicit retry/discard remains necessary.
+7. Include admin oversight in submission-status summaries despite its omission
+   from the proposed file list. Cost: one additional admin view/test, no new
+   admin submission authority.
+8. Fix mobile footer clearance in the shared shell after installed-app proof.
+   Cost: additional bottom spacing on mobile pages; desktop stays scoped out.
+9. Hosted behavior remains outside this local review. Cost: rollout still needs
+   separate authorization and hosted acceptance before deployment.
+10. Physical OPPO/all-language IME remain unverified. Cost: emulator results cannot
+    certify every phone/keyboard combination.
+11. Do not persist private offline chat history or queue sends. Cost: drafts exist
+    only in the mounted session, and history requires reconnection.

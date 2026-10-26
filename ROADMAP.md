@@ -45,6 +45,13 @@ Pending separate publication authorization for the evaluation corrections.
 
 ## Continuing evaluation
 
+Course collaboration is implemented locally: focused workspace categories, exact
+creation reveal/retry, student submit/unsubmit and private course/group chat.
+Bounded local acceptance, independent review fixes and cleanup are complete;
+coverage limits are recorded in TASKS.md and docs/qa/2026-10-25-course-collaboration.md.
+Hosted rollout is separate and must
+follow docs/qa/course-collaboration-operations.md before frontend activation.
+
 Use role-appropriate evaluation questionnaires and documented hands-on procedures. Keep software-quality claims bounded by the supporting tests and user results; local checks are not an ISO certification or proof of academic outcomes.
 
 Private research documents and machine-specific paths stay in ignored local references.

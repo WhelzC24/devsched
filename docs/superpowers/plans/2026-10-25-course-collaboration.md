@@ -220,7 +220,9 @@ separate authorized workflow.
 
 ## Handoff status
 
-Planning only. The design builder check and plan self-review are recorded in
-TASKS.md. No new application code, schema application or deployment
-is performed by finalizing this document. Implementation begins only after the
-user requests it, using native execution as previously preferred.
+Implemented locally under the user's approval, with native inline execution.
+Tasks 1-7, final review fixes and fixture cleanup are recorded in TASKS.md and
+docs/qa/2026-10-25-course-collaboration.md. Physical-device and all-language IME
+coverage remain unavailable; installed Android emulator evidence is recorded.
+The three new migrations were tested only in isolated local Supabase. Hosted
+application, push, PR, merge and deployment remain separately authorized work.

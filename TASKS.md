@@ -20,10 +20,10 @@ separate from local implementation.
 - [x] Connect submission controls, health/status displays and offline reconciliation; 684 tests/full gate, clean Codex review, local realtime/offline fault tests and Android emulator touch submit/unsubmit pass. Physical installed-PWA acceptance remains in the final verification item.
 - [x] Implement authorized course/group chat, replies, own-message controls, moderation, pagination and in-app unread/mute.
 - Chat UI/backend are verified locally: 724 tests/full gate, real Docker HTTP/websocket checks, multirole browser delivery and moderation, Android installed-app touch sending with the keyboard open, plus clean follow-up Codex reviews. Physical-device coverage remains unavailable; final whole-branch acceptance follows.
-- [ ] Complete desktop/mobile/local Docker/realtime/Lighthouse acceptance, required reviews, fixture cleanup and local source sync.
+- [x] Complete bounded desktop/mobile/local Docker/realtime/Lighthouse acceptance, required reviews and fixture cleanup; 732 tests/full gate and repository validation pass. Physical OPPO/all-language IME coverage remains unavailable; Android emulator installed-PWA coverage is recorded. Verified commits are synced into the main local project folder.
 - Design: [Course navigation](docs/superpowers/specs/2026-10-25-course-navigation-design.md).
 - Plan: [Course collaboration implementation](docs/superpowers/plans/2026-10-25-course-collaboration.md).
-- Implementation is active in the isolated collaboration worktree. Navigation, creation, submission and chat are implemented; final acceptance and local sync remain in progress. Hosted migrations and publication require separate authorization.
+- Local implementation and acceptance are complete, with exact coverage limits and Lighthouse performance findings in the QA report. Hosted migrations and publication require separate authorization.
 
 ### Coursework evaluator feedback
 
