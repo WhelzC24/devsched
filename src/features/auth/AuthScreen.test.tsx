@@ -42,6 +42,13 @@ it('opens registration from its URL and supplies password-manager field semantic
   expect(screen.getByLabelText('Password').getAttribute('autocomplete')).toBe('new-password')
 })
 
+it('honors an explicit introduction link for a returning visitor', () => {
+  vi.stubGlobal('localStorage', { getItem: (key: string) => key === 'devsched-auth-intro-seen' ? '1' : null, setItem: vi.fn(), removeItem: vi.fn() })
+  show('/auth?view=intro')
+  expect(screen.getByRole('heading', { name: 'Make room for the work that matters.' })).toBeTruthy()
+  expect(screen.queryByLabelText('Password')).toBeNull()
+})
+
 it('explains an unusable callback instead of silently returning to the introduction', () => {
   show('/auth?code=unusable-callback')
   expect(screen.getByRole('alert').textContent).toContain('same browser')

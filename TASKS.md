@@ -8,6 +8,16 @@ separate from local implementation.
 
 ## Current work
 
+### Public introduction routing
+
+- [x] Make signed-out visits to the bare site URL explicitly open the introduction even after a prior sign-in visit; preserve explicit auth views, callback context and signed-in routing.
+- [x] Verify redirect regressions, desktop/mobile built behavior, local gate (741 tests) and clean Codex review. Android emulator native navigation passed; physical phone unavailable.
+- [ ] Publish the verified frontend fix through the authorized PR/merge workflow. See [routing verification](docs/qa/2026-10-26-public-introduction-routing.md).
+
+### Queued: instructor assignment attachments
+
+- [ ] Add private instructor-uploaded activity sheets, instructions or templates to assignment creation/editing and student viewing. User queued this on 2026-10-26; design, implementation and hosted changes are deferred. Existing student submission uploads remain available.
+
 ### Course navigation, chat and project submission - finalized plan
 
 - [x] User selected persistent category navigation (option 1).
