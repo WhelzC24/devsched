@@ -29,6 +29,7 @@ import AssignmentEditor from './AssignmentEditor'
 import { reviewCourseSubmission, submitCourseAssignment, updateCourseAssignment, type SubmissionUpdate } from './courseworkService'
 import AssignmentSubmissionEditor from './AssignmentSubmissionEditor'
 import AssignmentFiles from './AssignmentFiles'
+import AssignmentInstructionFiles from './AssignmentInstructionFiles'
 import type { AssignmentAttachment } from './assignmentAttachments'
 import CourseGradesheet from './CourseGradesheet'
 import AssignmentPointsEditor from './AssignmentPointsEditor'
@@ -247,8 +248,8 @@ export default function CourseWorkspace() {
       }
 
       const files = taskIds.length ? await loadAllCourseworkRows((start,end)=>supabase.from('assignment_uploads')
-        .select('id, task_id, student_id, submission_id, storage_path, original_name, content_type, size_bytes')
-        .in('task_id', taskIds).not('submission_id', 'is', null).order('id',{ascending:true}).range(start,end)) : []
+        .select('id, task_id, student_id, submission_id, storage_path, original_name, content_type, size_bytes, purpose, instruction_attached_at')
+        .in('task_id', taskIds).or('submission_id.not.is.null,instruction_attached_at.not.is.null').order('id',{ascending:true}).range(start,end)) : []
       if (request !== loadRequest.current) return
       setAttachments(files as AssignmentAttachment[])
 
@@ -892,6 +893,7 @@ export default function CourseWorkspace() {
                     value={assignmentForm.description}
                     onChange={e => setAssignmentForm(form => ({ ...form, description: e.target.value }))}
                   />
+                  <p className="small mt-2 mb-0">Create the assignment first, then add activity sheets or templates in its file editor. DevSched opens the new assignment for you.</p>
                   <Button color="primary" size="sm" iconLeading={Plus} className="mt-2" onClick={createAssignment} isDisabled={!isOnline || saving || !assignmentForm.title.trim()} title={!isOnline ? 'Requires an internet connection.' : undefined} isLoading={saving}>
                     Create Assignment
                   </Button>
@@ -934,6 +936,11 @@ export default function CourseWorkspace() {
                         }} />
                         : <Button color="secondary" size="sm" className="mt-3" onClick={() => setEditingAssignment(assignment.id)} isDisabled={!isOnline}>Edit assignment</Button>)}
                       {canWrite && <AssignmentPointsEditor key={`${assignment.id}:${assignment.updated_at}`} assignment={assignment} online={isOnline} locked={Boolean(assignment.max_points_locked)} onSaved={loadWorkspace} />}
+                      {attachments.some(file => file.task_id === assignment.id && file.purpose === 'instruction' && file.instruction_attached_at) && <div className="mt-3">
+                        <h4 className="small fw-semibold mb-0">Activity Sheets / Templates</h4>
+                        <AssignmentFiles files={attachments.filter(file => file.task_id === assignment.id && file.purpose === 'instruction' && file.instruction_attached_at)} online={isOnline} />
+                      </div>}
+                      {canTeach && <AssignmentInstructionFiles key={`${user?.id}:${assignment.id}`} assignment={assignment} files={attachments.filter(file => file.task_id === assignment.id && file.purpose === 'instruction' && file.instruction_attached_at)} online={isOnline} readOnly={isArchived} onSaved={loadWorkspace} />}
 
                       {!canTeach && (
                         <div className="mt-4 rounded-3 p-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>

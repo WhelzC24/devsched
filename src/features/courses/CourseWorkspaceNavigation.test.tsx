@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-const mock = vi.hoisted(() => ({ user: { id: 'student', role: 'student' }, enrollments: [{ id: 'enrollment', student_id: 'student' }], refresh: null as null | (() => Promise<void>), create: vi.fn() }))
+const mock = vi.hoisted(() => ({ user: { id: 'student', role: 'student' }, enrollments: [{ id: 'enrollment', student_id: 'student' }], instructionFiles: [] as Array<Record<string, unknown>>, archived: false, refresh: null as null | (() => Promise<void>), create: vi.fn() }))
 vi.mock('../chat/ChatWorkspace', () => ({ ChatWorkspace: ({ scope }: { scope: { kind: string; id: string } }) => <div><h2>{scope.kind === 'course' ? 'Course chat' : 'Group chat'}</h2><textarea aria-label="Chat draft" /></div> }))
 vi.mock('../../hooks/useAuth', () => ({ default: () => ({ user: mock.user }) }))
 vi.mock('../../hooks/useOnlineStatus', () => ({ default: () => true }))
@@ -12,9 +12,9 @@ vi.mock('../../lib/profilePii', () => ({ getProfiles: async () => new Map([['stu
 vi.mock('../../lib/supabase', () => ({ supabase: {
   from: (table: string) => {
     const data = table === 'tasks' ? [{ id: 'assignment-a', title: 'Assignment A', description: 'Instructions', status: 'todo', priority: 'medium', due_date: null, created_by: 'teacher', updated_at: '2026-10-25T00:00:00Z', max_points: 100 }]
-      : table === 'enrollments' ? mock.enrollments : []
-    const query = { select: () => query, eq: () => query, in: () => query, not: () => query, order: () => query, range: () => query,
-      maybeSingle: async () => ({ data: { id: 'section', name: 'Course', code: 'QA', instructor_id: 'teacher' }, error: null }),
+      : table === 'enrollments' ? mock.enrollments : table === 'assignment_uploads' ? mock.instructionFiles : []
+    const query = { select: () => query, eq: () => query, in: () => query, not: () => query, or: () => query, order: () => query, range: () => query,
+      maybeSingle: async () => ({ data: { id: 'section', name: 'Course', code: 'QA', instructor_id: 'teacher', archived_at: mock.archived ? '2026-10-26' : null }, error: null }),
       then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data, error: null }).then(resolve) }
     return query
   },
@@ -33,10 +33,22 @@ function show(url = '/courses/section') {
 beforeEach(() => {
   mock.user = { id: 'student', role: 'student' }
   mock.enrollments = [{ id: 'enrollment', student_id: 'student' }]
+  mock.instructionFiles = []; mock.archived = false
   mock.create.mockReset().mockResolvedValue({ data: null, error: { message: 'Failed to fetch' } })
   HTMLElement.prototype.scrollIntoView = vi.fn()
 })
 afterEach(cleanup)
+
+it.each(['student', 'instructor', 'admin'])('keeps published activity sheets readable in archives for %s', async role => {
+  mock.user = { id: role === 'instructor' ? 'teacher' : role, role }
+  mock.archived = true
+  mock.instructionFiles = [{ id: 'guide', task_id: 'assignment-a', student_id: 'teacher', submission_id: null, purpose: 'instruction', instruction_attached_at: '2026-10-26', original_name: 'guide.pdf', size_bytes: 8 }]
+  show('/courses/section?section=assignments')
+  expect(await screen.findByRole('button', { name: /Download guide\.pdf/ })).toBeTruthy()
+  if (role === 'student') expect(screen.queryByRole('button', { name: 'Manage Activity Sheets' })).toBeNull()
+  else expect((screen.getByRole('button', { name: 'Manage Activity Sheets' }) as HTMLButtonElement).disabled).toBe(true)
+  expect(screen.queryByRole('button', { name: 'Submit work' })).toBeNull()
+})
 
 it('reuses a group creation operation after an unrelated enrollment refresh', async () => {
   mock.user = { id: 'teacher', role: 'instructor' }
@@ -112,6 +124,10 @@ it('retains authorized instructor creation controls inside Assignments', async (
   mock.user = { id: 'teacher', role: 'instructor' }
   show('/courses/section?section=assignments')
   expect(await screen.findByRole('button', { name: 'Create Assignment' })).toBeTruthy()
+  expect(within(screen.getByRole('region', { name: 'Course assignments' })).getByText(/Create the assignment first, then add activity sheets/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('link', { name: /^Overview/ }))
+  await screen.findByRole('heading', { name: 'Course Stream' })
+  expect(within(screen.getByRole('region', { name: 'Course overview' })).queryByText(/Create the assignment first, then add activity sheets/)).toBeNull()
 })
 
 it('opens course chat as its own focused category and preserves its draft across sections', async () => {

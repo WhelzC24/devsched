@@ -11,7 +11,7 @@ vi.mock('../../lib/profilePii',()=>({getProfiles:async()=>new Map([['student',{f
 vi.mock('../../lib/supabase',()=>({supabase:{
   from:(table:string)=>{
     const data=()=>table==='tasks'?['a','b'].map(id=>({id,title:`Assignment ${id}`,description:'Instructions',status:'todo',priority:'medium',due_date:null,created_by:'teacher',assigned_to:null,updated_at:'2026-10-25T00:00:00Z',max_points:100})):table==='assignment_submissions'?mock.rows:table==='enrollments'?[{id:'enrollment',student_id:'student'}]:[]
-    const query={select:()=>query,eq:()=>query,in:()=>query,not:()=>query,order:()=>query,range:()=>query,
+    const query={select:()=>query,eq:()=>query,in:()=>query,not:()=>query,or:()=>query,order:()=>query,range:()=>query,
       maybeSingle:async()=>{if(mock.rows.length)await new Promise(resolve=>setTimeout(resolve,20));return{data:{id:'section',name:'Course',code:'QA',instructor_id:'teacher'},error:null}},
       then:(resolve:(value:unknown)=>unknown)=>Promise.resolve({data:data(),error:null}).then(resolve)}
     return query
