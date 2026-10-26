@@ -65,6 +65,15 @@ export function loadChatReports(roomId: string, cursor: { beforeCreatedAt?: stri
     p_before_id: cursor.beforeId ?? null, p_status: cursor.status ?? null,
   })
 }
+export async function loadOwnChatReports(roomId: string, accountId: string, cursor?: { beforeCreatedAt: string; beforeId: string }): Promise<ChatReport[]> {
+  // RLS independently enforces current room access and reporter ownership.
+  let query = supabase.from('chat_reports').select('id,room_id,message_id,reporter_id,reason,status,revision,created_at,resolved_at,resolved_by')
+    .eq('room_id', roomId).eq('reporter_id', accountId).order('created_at', { ascending: false }).order('id', { ascending: false })
+  if (cursor) query = query.or(`created_at.lt.${cursor.beforeCreatedAt},and(created_at.eq.${cursor.beforeCreatedAt},id.lt.${cursor.beforeId})`)
+  const { data, error } = await query.limit(50)
+  if (error) throw error
+  return (data ?? []) as ChatReport[]
+}
 export function resolveChatReport(input: { roomId: string; reportId: string; expectedRevision: number; resolution: ChatResolution; operationId: string }) {
   return call<ChatReport>('resolve_chat_report', {
     p_room_id: input.roomId, p_report_id: input.reportId, p_expected_revision: input.expectedRevision,

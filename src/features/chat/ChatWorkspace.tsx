@@ -3,6 +3,7 @@ import { Modal } from '../../components/base/modal/modal'
 import { ChatComposer } from './ChatComposer'
 import { ChatMessage } from './ChatMessage'
 import { ChatModerationPanel } from './ChatModerationPanel'
+import { ChatOwnReports } from './ChatOwnReports'
 import { useChatRoom } from './useChatRoom'
 import type { ChatMessageRecord, ChatScope } from './chatTypes'
 import './chat.css'
@@ -26,14 +27,16 @@ function ChatWorkspaceContent({ accountId, scope, active, onUnreadChange }: Chat
   const [replyId, setReplyId] = useState<string | null>(null)
   const [action, setAction] = useState<Action | null>(null)
   const [moderation, setModeration] = useState(false)
+  const [ownReports, setOwnReports] = useState(false)
   const titleId = useId()
   const moderationTitle = useId()
+  const reportsTitle = useId()
   useLayoutEffect(() => { latest.current = { chat, active, scopeKey } })
   useEffect(() => {
     if (!chat.accessLost) return
     void Promise.resolve().then(() => {
       end.current = true; previousLast.current = 0; previousSent.current = null
-      setAction(null); setReplyId(null); setModeration(false); setNewMessages(false); setLive(true)
+      setAction(null); setReplyId(null); setModeration(false); setOwnReports(false); setNewMessages(false); setLive(true)
     })
   }, [chat.accessLost])
   useEffect(() => { onUnreadChange?.(chat.roomState?.badge_count ?? 0) }, [onUnreadChange, chat.roomState?.badge_count])
@@ -82,6 +85,7 @@ function ChatWorkspaceContent({ accountId, scope, active, onUnreadChange }: Chat
     const result = action.kind === 'edit' ? await chat.edit(action.message, action.text)
       : action.kind === 'delete' ? await chat.remove(action.message) : await chat.report(action.message.id, action.text)
     if (latest.current.scopeKey !== key) return
+    if (context.kind === 'report' && result) setOwnReports(true)
     setAction(current => current !== context ? current : result ? null : { ...current, failed: true })
   }
   async function older() {
@@ -103,10 +107,11 @@ function ChatWorkspaceContent({ accountId, scope, active, onUnreadChange }: Chat
       <div className="d-flex flex-wrap gap-2"><button className="btn btn-outline-secondary btn-sm" aria-pressed={chat.roomState?.muted ?? false} disabled={!chat.online || chat.busy || !chat.room} onClick={() => void chat.setMuted(!chat.roomState?.muted)}>{chat.roomState?.muted ? 'Unmute chat' : 'Mute chat'}</button>{chat.roomState?.can_moderate && <button className="btn btn-outline-secondary btn-sm" disabled={!chat.online} onClick={() => setModeration(true)}>Moderation</button>}</div>
     </header>
     {chat.error && <div role="alert" className="alert alert-warning small">{chat.error} <button className="btn btn-link btn-sm" disabled={!chat.online} onClick={() => void chat.refresh()}>Refresh chat</button></div>}
+    <button className="btn btn-outline-secondary btn-sm mb-3" disabled={!chat.online || !chat.room} onClick={() => setOwnReports(true)}>My reports</button>
     {chat.hasOlder && <button className="btn btn-outline-secondary btn-sm mb-2" disabled={!chat.online || chat.loadingOlder} onClick={() => void older()}>{chat.loadingOlder ? 'Loading history...' : 'Older messages'}</button>}
     <div ref={log} role="log" aria-label="Chat messages" aria-live={live && active ? 'polite' : 'off'} aria-relevant="additions text" className="chat-history" onScroll={() => { const box = log.current!; const reachedEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40; end.current = reachedEnd; setLive(reachedEnd); if (reachedEnd) setNewMessages(false); acknowledgeReached() }}>
       {chat.loading && <p role="status" className="small text-body-secondary">Loading chat...</p>}
-      {!chat.loading && !chat.messages.length && <p className="chat-empty text-body-secondary">No messages yet. Start the discussion.</p>}
+      {!chat.loading && !chat.messages.length && <p className="chat-empty text-body-secondary">{chat.historyLoaded ? 'No messages yet. Start the discussion.' : !chat.online ? 'Reconnect to load chat history.' : 'Chat history is unavailable. Please refresh.'}</p>}
       {chat.messages.map(message => <ChatMessage key={message.id} message={message} author={message.author_id ? chat.authors.get(message.author_id)?.full_name || 'Participant' : 'Former participant'} own={message.author_id === accountId} moderator={chat.roomState?.can_moderate ?? false} writable={writable} online={chat.online && !chat.busy} reply={chat.messages.find(item => item.id === message.reply_to_id)} onReply={() => setReplyId(message.id)} onEdit={() => setAction({ kind: 'edit', message, text: message.body, failed: false })} onDelete={() => setAction({ kind: 'delete', message, text: '', failed: false })} onReport={() => setAction({ kind: 'report', message, text: '', failed: false })} />)}
     </div>
     {newMessages && <button className="btn btn-outline-primary btn-sm my-2" onClick={jump}>New messages - Jump to latest</button>}
@@ -121,6 +126,11 @@ function ChatWorkspaceContent({ accountId, scope, active, onUnreadChange }: Chat
       <h2 id={moderationTitle} className="fs-5 fw-bold mb-3">Moderation</h2>
       {active && moderation && chat.room && <ChatModerationPanel roomId={chat.room.id} liveMessages={chat.messages} online={chat.online} busy={chat.busy} writable={writable} remove={chat.remove} resolve={chat.resolveReport} onAccessCheck={chat.refresh} />}
       <button className="btn btn-outline-secondary btn-sm mt-3" onClick={() => setModeration(false)}>Close moderation</button>
+    </Modal>
+    <Modal isOpen={active && ownReports} onClose={() => setOwnReports(false)} ariaLabelledBy={reportsTitle} focusFallbackRef={heading}>
+      <h2 id={reportsTitle} className="fs-5 fw-bold mb-3">My reports</h2>
+      {active && ownReports && chat.room && <ChatOwnReports roomId={chat.room.id} accountId={accountId} online={chat.online} onAccessCheck={chat.refresh} />}
+      <button className="btn btn-outline-secondary btn-sm mt-3" onClick={() => setOwnReports(false)}>Close reports</button>
     </Modal>
   </div>
 }

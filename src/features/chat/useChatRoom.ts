@@ -8,10 +8,10 @@ import type { ChatMessageRecord, ChatResolution, ChatRoom, ChatRoomState, ChatSc
 type Snapshot = {
   key: string; room: ChatRoom | null; roomState: ChatRoomState | null
   messages: ChatMessageRecord[]; authors: Map<string, { full_name: string | null }>
-  draft: string; error: string | null; accessLost: boolean; loading: boolean
+  draft: string; error: string | null; accessLost: boolean; loading: boolean; historyLoaded: boolean
   busy: boolean; hasOlder: boolean; loadingOlder: boolean; sentMessageId: string | null
 }
-const empty = (key: string): Snapshot => ({ key, room: null, roomState: null, messages: [], authors: new Map(), draft: '', error: null, accessLost: false, loading: true, busy: false, hasOlder: false, loadingOlder: false, sentMessageId: null })
+const empty = (key: string): Snapshot => ({ key, room: null, roomState: null, messages: [], authors: new Map(), draft: '', error: null, accessLost: false, loading: true, historyLoaded: false, busy: false, hasOlder: false, loadingOlder: false, sentMessageId: null })
 function mergeMessages(current: ChatMessageRecord[], incoming: ChatMessageRecord[]) {
   const rows = new Map(current.map(message => [message.id, message]))
   for (const message of incoming) {
@@ -86,7 +86,7 @@ export function useChatRoom({ accountId, scope, active }: { accountId: string; s
         const s = previous.key === key ? previous : empty(key)
         return { ...s, room, roomState, loading: false, accessLost: false, error: null,
           messages: messages ? mergeMessages(s.messages, messages) : s.messages,
-          authors: authors ?? s.authors, hasOlder: hasOlder ?? s.hasOlder }
+          authors: authors ?? s.authors, hasOlder: hasOlder ?? s.hasOlder, historyLoaded: messages !== null || s.historyLoaded }
       })
     } catch (error) { if (valid()) fail(c, error) }
   }, [current, fail, key, scope.kind, scope.id])
@@ -125,7 +125,18 @@ export function useChatRoom({ accountId, scope, active }: { accountId: string; s
       c.version++; c.operations.delete(fingerprint); accept(value)
       if (reload) await refresh()
       return valid() ? value : null
-    } catch (error) { if (valid()) fail(c, error); return null }
+    } catch (error) {
+      if (valid() && error && typeof error === 'object' && 'code' in error && error.code === '42501') {
+        // Archived/read-only rooms reject writes without revoking read access.
+        // Only a failed read-authority check may clear private state and drafts.
+        const version = ++c.version
+        try {
+          const roomState = await service.getChatRoomState(c.room!.id)
+          if (valid() && c.version === version) setSnapshot(s => s.key === key ? { ...s, roomState, error: failureText(error) } : s)
+        } catch (readError) { if (valid() && c.version === version) fail(c, readError) }
+      } else if (valid()) fail(c, error)
+      return null
+    }
     finally { if (valid()) { c.busy = false; setSnapshot(s => s.key === key ? { ...s, busy: false } : s) } }
   }
   const acceptMessage = (message: ChatMessageRecord) => setSnapshot(s => s.key === key ? { ...s, messages: mergeMessages(s.messages, [message]) } : s)

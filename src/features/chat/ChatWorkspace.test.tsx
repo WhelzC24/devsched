@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 const mock = vi.hoisted(() => ({ chat: {} as Record<string, unknown>, reports: vi.fn(), message: vi.fn() }))
 vi.mock('./useChatRoom', () => ({ useChatRoom: () => mock.chat }))
-vi.mock('./chatService', () => ({ loadChatReports: mock.reports, loadChatMessage: mock.message }))
+vi.mock('./chatService', () => ({ loadChatReports: mock.reports, loadOwnChatReports: mock.reports, loadChatMessage: mock.message }))
 import { ChatWorkspace } from './ChatWorkspace'
 HTMLDialogElement.prototype.showModal = function () { this.open = true }
 HTMLDialogElement.prototype.close = function () { this.open = false }
@@ -16,6 +16,21 @@ beforeEach(() => {
   mock.message.mockReset().mockResolvedValue(message)
 })
 afterEach(cleanup)
+it('lets ordinary reporters read their own case status without exposing moderation', async () => {
+  mock.reports.mockResolvedValue([{ id: 'case', status: 'reviewed', reason: 'My private report', created_at: '2026-10-25T08:00:00Z' }])
+  render(<ChatWorkspace {...props} />)
+  fireEvent.click(screen.getByRole('button', { name: 'My reports' }))
+  expect(await screen.findByText('Reviewed')).toBeTruthy()
+  expect(screen.getByText('My private report')).toBeTruthy()
+  expect(mock.reports).toHaveBeenCalledWith('room', 'student', undefined)
+  expect(screen.queryByRole('button', { name: 'Moderation' })).toBeNull()
+})
+it('distinguishes unavailable offline history from a successfully loaded empty room', () => {
+  mock.chat = { ...mock.chat, messages: [], online: false, historyLoaded: false }
+  render(<ChatWorkspace {...props} />)
+  expect(screen.getByText('Reconnect to load chat history.')).toBeTruthy()
+  expect(screen.queryByText('No messages yet. Start the discussion.')).toBeNull()
+})
 it('keeps course/group discussion separate from comments and exposes own actions', () => {
   render(<ChatWorkspace {...props} />)
   expect(screen.getByRole('heading', { name: 'Course chat' })).toBeTruthy()
