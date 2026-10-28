@@ -5,8 +5,8 @@
 The user approved the Forest + Cream palette and the interactive dashboard and
 calendar/task-node icon concept on 2026-10-28. This specification records that
 visual approval and defines the remaining migration scope. A fresh builder check
-reported "nothing important left". Written specification approval is pending;
-production migration has not started.
+reported "nothing important left". The user approved the written specification
+on 2026-10-28; production migration has not started.
 
 Replace the existing maroon/Bootstrap presentation with locally owned shadcn/ui
 components and a coherent desktop/mobile academic workspace. Preserve the

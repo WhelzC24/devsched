@@ -13,8 +13,10 @@ separate from local implementation.
 - [x] Retire the old DESIGN.md and its validator without breaking the build; commit `25032db` is local and unpublished.
 - [x] User selected shadcn/ui and approved the Forest + Cream palette, dashboard direction and calendar/task-node icon concept. Keep existing dependencies until migrated replacements are working.
 - [x] Write the [redesign specification](docs/superpowers/specs/2026-10-28-forest-cream-redesign.md) and retain the approved vector icon concept; fresh builder check: "nothing important left".
-- [ ] Approve the written migration specification before implementation planning and production-code changes.
-- [ ] Produce the detailed implementation plan, then migrate and verify coherent desktop/mobile phases across Student, Instructor and Admin roles. No production UI migration has started.
+- [x] User approved the written migration specification on 2026-10-28.
+- [x] Write and self-review the 12-task implementation plan with file targets, interface contracts, source isolation, role/mobile coverage and final acceptance gates.
+- [ ] Review the [detailed implementation plan](docs/superpowers/plans/2026-10-28-forest-cream-redesign.md); Native execution remains the user's selected method.
+- [ ] Migrate and verify coherent desktop/mobile phases across Student, Instructor and Admin roles. No production UI migration has started.
 
 ### Sign-in loading visibility
 
