@@ -1,5 +1,5 @@
 import { useId, type InputHTMLAttributes, type ReactNode } from "react";
-import { cx } from "@/utils/cx";
+import { cn } from "@/lib/utils";
 
 export interface ToggleBaseProps {
     size?: "sm" | "md";
@@ -17,7 +17,7 @@ export const ToggleBase = ({ className, checked, disabled, size = "sm" }: Toggle
             readOnly
             checked={!!checked}
             disabled={disabled}
-            className={cx("form-check-input", className)}
+            className={cn("ds-native-switch", className)}
             style={size === "md" ? { width: "3rem", height: "1.5rem" } : undefined}
             tabIndex={-1}
             aria-hidden="true"
@@ -37,19 +37,19 @@ export const Toggle = ({ label, hint, size = "sm", className, id, ...props }: To
     const generatedId = useId();
     const fieldId = id ?? generatedId;
     return (
-        <div className={cx("form-check form-switch d-flex align-items-start gap-2", className)}>
+        <div data-ds-ui="" className={cn("tw:flex tw:min-h-11 tw:items-center tw:gap-3", className)}>
             <input
                 {...props}
                 id={fieldId}
                 type="checkbox"
                 role="switch"
-                className="form-check-input flex-shrink-0"
+                className="ds-native-switch tw:shrink-0"
                 style={size === "md" ? { width: "3rem", height: "1.5rem" } : undefined}
             />
             {(label || hint) && (
-                <label htmlFor={fieldId} className="d-flex flex-column">
-                    {label && <span className="form-check-label fw-medium">{label}</span>}
-                    {hint && <span className="form-text mt-0">{hint}</span>}
+                <label htmlFor={fieldId} className="tw:flex tw:min-h-11 tw:flex-col tw:justify-center tw:py-1">
+                    {label && <span className="tw:text-sm tw:font-medium">{label}</span>}
+                    {hint && <span className="tw:text-xs tw:text-muted-foreground">{hint}</span>}
                 </label>
             )}
         </div>

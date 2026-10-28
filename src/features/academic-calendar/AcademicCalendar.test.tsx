@@ -170,7 +170,7 @@ it('lets a keyboard user reschedule their own task from the day agenda', async (
   fireEvent.change(screen.getByLabelText('New due date'), { target: { value: '2026-10-17' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save date' }))
   await waitFor(() => expect(mock.update).toHaveBeenCalledWith('new', { due_date: '2026-10-17' }))
-  await waitFor(() => expect(document.querySelectorAll('dialog[open]')).toHaveLength(0))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(moveButton.isConnected).toBe(false)
   expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Friday, October 16, 2026' }))
 })
@@ -233,12 +233,12 @@ it('confirms deletion inside one details dialog and restores focus to the calend
   const agenda = screen.getByRole('heading', { name: /Selected day/i }).closest('section')!
   fireEvent.click(within(agenda).getByRole('button', { name: 'Campus lecture' }))
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete Event' }))
-  expect(document.querySelectorAll('dialog[open]')).toHaveLength(1)
+  expect(screen.getAllByRole('dialog')).toHaveLength(1)
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirm Delete' }))
   await waitFor(() => expect(mock.deletedEvent).toEqual({ table: 'institutional_events', id: 'campus-1' }))
-  await waitFor(() => expect(document.querySelectorAll('dialog[open]')).toHaveLength(0))
-  expect(document.activeElement?.closest('dialog')).toBeNull()
-  expect(document.activeElement).not.toBe(document.body)
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await waitFor(() => expect(document.activeElement).not.toBe(document.body))
+  expect(document.activeElement?.closest('[role="dialog"]')).toBeNull()
 })
 
 it('keeps a class deletion unconfirmed when access changes and no row is deleted', async () => {
@@ -304,7 +304,7 @@ it('requires an instructor section and creates a class only for that section', a
   render(<MemoryRouter><AcademicCalendar /></MemoryRouter>)
 
   fireEvent.click(screen.getByRole('button', { name: 'Add Class' }))
-  expect(document.querySelector('dialog[open]')?.textContent).toContain('Course section')
+  expect(screen.getByRole('dialog').textContent).toContain('Course section')
   const section = await screen.findByRole('combobox', { name: /Course section/ })
   fireEvent.change(section, { target: { value: 'section-a' } })
   fireEvent.change(screen.getByRole('textbox', { name: /Title/ }), { target: { value: 'Studio session' } })
@@ -360,7 +360,7 @@ it('counts a quick-created task once after the shared task list refreshes', asyn
   fireEvent.click(screen.getAllByRole('button', { name: /Add personal task on/ })[0])
   fireEvent.change(screen.getByPlaceholderText('e.g. Review Chapter 4'), { target: { value: 'Calendar QA' } })
   fireEvent.click(screen.getByRole('button', { name: 'Add Task' }))
-  await waitFor(() => expect(document.querySelector('dialog[open]')).toBe(null))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   mock.tasks = [newTask()]
   rerender(<MemoryRouter><AcademicCalendar /></MemoryRouter>)
   const label = screen.getByText('Tasks This Month')

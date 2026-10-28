@@ -1,5 +1,6 @@
 import { createContext, useContext, type ComponentPropsWithRef, type ReactElement, type ReactNode, type TdHTMLAttributes, type ThHTMLAttributes } from "react";
-import { cx } from "@/utils/cx";
+import { cn } from "@/lib/utils";
+import { Table as UiTable, TableHeader as UiTableHeader, TableHead as UiTableHead, TableRow as UiTableRow, TableCell as UiTableCell, TableBody as UiTableBody } from "@/components/ui/table";
 
 const TableContext = createContext<{ size: "sm" | "md" }>({ size: "md" });
 
@@ -11,19 +12,13 @@ interface TableRootProps extends Omit<ComponentPropsWithRef<"table">, "className
 /** Bootstrap `.table` — sorting/selection state lives on the consuming page (e.g. via @tanstack/react-table); this component only renders the markup it's given. */
 const TableRoot = ({ className, size = "md", children, ...props }: TableRootProps) => (
     <TableContext.Provider value={{ size }}>
-        <div className="table-responsive">
-            <table {...props} className={cx("table table-hover align-middle mb-0", size === "sm" && "table-sm", className)}>
-                {children}
-            </table>
-        </div>
+        <UiTable {...props} className={cn("tw:border-collapse", size === "sm" && "tw:[&_td]:py-2", className)}>{children}</UiTable>
     </TableContext.Provider>
 );
 TableRoot.displayName = "Table";
 
 const TableHeader = ({ children, className, ...props }: Omit<ComponentPropsWithRef<"thead">, "className"> & { className?: string }) => (
-    <thead {...props} className={className}>
-        <tr>{children}</tr>
-    </thead>
+    <UiTableHeader {...props} className={cn("tw:bg-muted", className)}><UiTableRow>{children}</UiTableRow></UiTableHeader>
 );
 TableHeader.displayName = "TableHeader";
 
@@ -39,14 +34,14 @@ interface TableHeadProps extends Omit<ThHTMLAttributes<HTMLTableCellElement>, "c
  * a plain one are visually identical, and the three portals cannot drift apart.
  */
 const TableHead = ({ className, label, children, style, ...props }: TableHeadProps) => (
-    <th
+    <UiTableHead
         {...props}
         scope="col"
-        className={cx("text-secondary text-uppercase fw-semibold", className)}
-        style={{ fontSize: "var(--text-2xs)", letterSpacing: "var(--tracking-label)", ...style }}
+        className={cn("tw:px-4 tw:text-xs tw:font-semibold tw:text-muted-foreground", className)}
+        style={{  ...style }}
     >
         {label ?? children}
-    </th>
+    </UiTableHead>
 );
 TableHead.displayName = "TableHead";
 
@@ -58,9 +53,9 @@ interface TableRowProps extends Omit<ComponentPropsWithRef<"tr">, "className"> {
 const TableRow = ({ children, className, isSelected, ...props }: TableRowProps) => {
     const { size } = useContext(TableContext);
     return (
-        <tr {...props} className={cx(isSelected && "table-active", size === "sm" && "small", className)}>
+        <UiTableRow {...props} data-state={isSelected ? "selected" : undefined} className={cn(size === "sm" && "tw:text-xs", className)}>
             {children}
-        </tr>
+        </UiTableRow>
     );
 };
 TableRow.displayName = "TableRow";
@@ -70,9 +65,9 @@ interface TableCellProps extends Omit<TdHTMLAttributes<HTMLTableCellElement>, "c
 }
 
 const TableCell = ({ className, children, ...props }: TableCellProps) => (
-    <td {...props} className={className}>
+    <UiTableCell {...props} className={cn("tw:px-4 tw:py-3 tw:whitespace-normal", className)}>
         {children}
-    </td>
+    </UiTableCell>
 );
 TableCell.displayName = "TableCell";
 
@@ -88,6 +83,6 @@ Table.Head = TableHead;
 Table.Row = TableRow;
 Table.Cell = TableCell;
 
-Table.Body = (props) => <tbody {...props} />;
+Table.Body = (props) => <UiTableBody {...props} />;
 
 export { Table };

@@ -1,47 +1,13 @@
-import { useState, type HTMLAttributes, type ReactNode } from "react";
-import { cx } from "@/utils/cx";
-
-export interface AccordionProps extends HTMLAttributes<HTMLDivElement> {
-    className?: string;
-}
-
-/** Rounded container grouping `Accordion.Item` rows, hairline-divided (FAQ/help lists). Bootstrap `.accordion`, open state managed per-item via React state (not Bootstrap's JS collapse plugin — simpler to reason about with a handful of independent rows). */
-const AccordionRoot = ({ className, ...props }: AccordionProps) => (
-    <div {...props} className={cx("accordion", className)} />
-);
-AccordionRoot.displayName = "Accordion";
-
-export interface AccordionItemProps {
-    /** The always-visible trigger row content. */
-    title: ReactNode;
-    /** The expandable content, revealed below the title. */
-    children: ReactNode;
-    className?: string;
-    /** Starts expanded. */
-    defaultOpen?: boolean;
-}
-
+import { useId, type HTMLAttributes, type ReactNode } from "react";
+import { cn } from "@/lib/utils";
+import { Accordion as UiAccordion, AccordionContent, AccordionItem as UiAccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+export interface AccordionProps extends HTMLAttributes<HTMLDivElement> { className?: string }
+const AccordionRoot = ({ className, ...props }: AccordionProps) => <div {...props} data-ds-ui="" className={cn("tw:divide-y tw:divide-border tw:overflow-hidden tw:rounded-xl tw:border tw:border-border tw:bg-card", className)} />;
+export interface AccordionItemProps { title: ReactNode; children: ReactNode; className?: string; defaultOpen?: boolean }
 const AccordionItem = ({ title, children, className, defaultOpen }: AccordionItemProps) => {
-    const [open, setOpen] = useState(!!defaultOpen);
-    return (
-        <div className={cx("accordion-item", className)}>
-            <h2 className="accordion-header">
-                <button
-                    type="button"
-                    className={cx("accordion-button", !open && "collapsed")}
-                    onClick={() => setOpen(o => !o)}
-                    aria-expanded={open}
-                >
-                    <span className="flex-grow-1">{title}</span>
-                </button>
-            </h2>
-            <div className={cx("accordion-collapse collapse", open && "show")}>
-                <div className="accordion-body">{children}</div>
-            </div>
-        </div>
-    );
+    const id = useId();
+    return <UiAccordion type="single" collapsible defaultValue={defaultOpen ? id : undefined} className={cn("tw:px-4", className)}><UiAccordionItem value={id}>
+        <AccordionTrigger className="tw:min-h-12 tw:items-center">{title}</AccordionTrigger><AccordionContent>{children}</AccordionContent>
+    </UiAccordionItem></UiAccordion>;
 };
-AccordionItem.displayName = "Accordion.Item";
-
-export const Accordion = AccordionRoot as typeof AccordionRoot & { Item: typeof AccordionItem };
-Accordion.Item = AccordionItem;
+export const Accordion = Object.assign(AccordionRoot, { Item: AccordionItem });

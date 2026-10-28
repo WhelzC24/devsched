@@ -1,5 +1,6 @@
 import type { ComponentPropsWithRef, CSSProperties } from "react";
-import { cx } from "@/utils/cx";
+import { cn } from "@/lib/utils";
+import { Card as UiCard } from "@/components/ui/card";
 
 /** Background/border color per variant — driven by inline style since none of these have a
  *  matching Bootstrap class (the deep-N, surface, and border tokens are CSS custom properties
@@ -11,21 +12,21 @@ import { cx } from "@/utils/cx";
  *  hover rule and kill the lift, so this component supplies neither. */
 const variantStyles: Record<string, CSSProperties> = {
     /** Neutral panel — the default surface. */
-    default: { backgroundColor: "var(--color-surface)", borderColor: "var(--color-border-cream)" },
+    default: { backgroundColor: "var(--card)", borderColor: "var(--border)" },
     /** Brand-tinted surface, for a highlighted or active entry point. */
     coral: {
-        backgroundColor: "color-mix(in srgb, var(--color-accent) 7%, var(--color-surface))",
-        borderColor: "color-mix(in srgb, var(--color-accent) 28%, transparent)",
+        backgroundColor: "color-mix(in srgb, var(--primary) 7%, var(--card))",
+        borderColor: "color-mix(in srgb, var(--primary) 28%, transparent)",
     },
     /** Plum-tinted surface for category tagging. */
     purple: {
-        backgroundColor: "color-mix(in srgb, var(--color-purple) 9%, var(--color-surface))",
-        borderColor: "color-mix(in srgb, var(--color-purple) 28%, transparent)",
+        backgroundColor: "color-mix(in srgb, var(--chart-4) 9%, var(--card))",
+        borderColor: "color-mix(in srgb, var(--chart-4) 28%, transparent)",
     },
     /** Ochre-tinted surface for category tagging. */
     gold: {
-        backgroundColor: "color-mix(in srgb, var(--color-gold) 10%, var(--color-surface))",
-        borderColor: "color-mix(in srgb, var(--color-gold) 30%, transparent)",
+        backgroundColor: "color-mix(in srgb, var(--chart-3) 10%, var(--card))",
+        borderColor: "color-mix(in srgb, var(--chart-3) 30%, transparent)",
     },
 };
 
@@ -55,7 +56,7 @@ export const Card = ({ variant = "default", interactive, noPadding, className, s
     const isKeyboardActivatable = interactive && Boolean(onClick);
 
     return (
-        <div
+        <UiCard
             ref={ref}
             {...props}
             role={isKeyboardActivatable ? "button" : props.role}
@@ -68,17 +69,17 @@ export const Card = ({ variant = "default", interactive, noPadding, className, s
                     event.currentTarget.click();
                 }
             }}
-            className={cx(
-                "card-surface rounded-3",
-                !noPadding && "p-3 p-md-4",
-                interactive && "card-interactive",
-                interactive && Boolean(onClick) && "cursor-pointer",
+            className={cn(
+                "tw:block tw:gap-0 tw:p-0",
+                !noPadding && "tw:p-4 tw:md:p-6",
+                interactive && "tw:transition-shadow tw:hover:shadow-md",
+                interactive && Boolean(onClick) && "tw:cursor-pointer",
                 className,
             )}
             style={{ ...variantStyles[variant], ...style }}
         >
             {children}
-        </div>
+        </UiCard>
     );
 };
 Card.displayName = "Card";

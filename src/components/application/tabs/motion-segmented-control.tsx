@@ -1,6 +1,6 @@
 import { Fragment, useId, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { cx } from "@/utils/cx";
+import { cn } from "@/lib/utils";
 import type { SegmentedControlProps } from "./segmented-control";
 
 export function MotionSegmentedControl({ options, value, onChange, className, isDisabled, "aria-label": ariaLabel }: SegmentedControlProps) {
@@ -10,7 +10,7 @@ export function MotionSegmentedControl({ options, value, onChange, className, is
 
     return (
         <div
-            className={cx("motion-segmented-control", className)}
+            data-ds-ui="" className={cn("ds-motion-segmented-control", className)}
             role="radiogroup"
             aria-label={ariaLabel}
             onPointerDownCapture={() => setPointerInteraction(true)}
@@ -29,7 +29,7 @@ export function MotionSegmentedControl({ options, value, onChange, className, is
                 <Fragment key={id}>
                     <input
                         type="radio"
-                        className="btn-check"
+                        className="ds-segmented-radio"
                         name={groupName}
                         id={`${groupName}-${id}`}
                         autoComplete="off"
@@ -37,10 +37,10 @@ export function MotionSegmentedControl({ options, value, onChange, className, is
                         checked={value === id}
                         onChange={() => onChange(id)}
                     />
-                    <label className="motion-segmented-option" htmlFor={`${groupName}-${id}`}>
+                    <label className="ds-motion-segmented-option" htmlFor={`${groupName}-${id}`}>
                         {value === id && (
                             <motion.span
-                                className="motion-segmented-indicator"
+                                className="ds-motion-segmented-indicator"
                                 aria-hidden="true"
                                 layoutId={`${groupName}-selection`}
                                 initial={false}
@@ -49,7 +49,7 @@ export function MotionSegmentedControl({ options, value, onChange, className, is
                                     : { type: "spring", stiffness: 500, damping: 38, mass: 0.6 }}
                             />
                         )}
-                        <span className="motion-segmented-label">
+                        <span className="ds-motion-segmented-label">
                             {Icon && <Icon aria-hidden="true" size={16} />}
                             {label}
                         </span>

@@ -73,3 +73,31 @@ does not establish installed-PWA or authenticated-role coverage. No production
 or physical-phone acceptance is claimed.
 All further results must identify source revision, theme/viewport/role, actual
 tool/device and any unavailable or redirected checks.
+
+## Shared-control checkpoint (2026-10-29)
+
+- Temporary base adapters now use local Button/Card/Input/Textarea/Label/Badge,
+  Radix Dialog/Dropdown/Tooltip/Accordion/Progress/Avatar and table primitives.
+  Existing route links, native input refs/events, zero/empty selections, field
+  hints, controlled busy guards, fallback focus and independent accordion state
+  are retained. Native checkbox/switch/select events remain deliberately native.
+- Full suite: 778 tests / 130 files passed. Build, typecheck, lint and the legacy
+  plus Forest contrast audit passed. Mobile Lighthouse MCP on local /auth scored
+  accessibility 100 and best practices 100; authenticated workspaces require
+  their own route acceptance later in the migration.
+- Instructor task dialog at 390/900/1440 px, both themes: repeated Tab/Shift+Tab
+  stays inside; Escape restores its trigger; no page-wide overflow. Course edit
+  and archive dialogs fit those widths. Typed deletion at 390/1440 rejects the
+  wrong name and enables only for the exact course name. Deletion was cancelled
+  and the isolated local course was restored to active.
+- Mobile MCP on Android 15 DevSched_QA / Chrome: signed in with a fictional local
+  instructor and opened/cancelled the task form. A real keyboard overlap was
+  reproduced and fixed using the visual viewport. At a 426 px visible height,
+  the dialog fits from 16 to 410 px, scrolls internally, and the Create Task
+  control becomes reachable above the keyboard (bottom 387 px). The regression
+  also preserves the focused draft during viewport changes.
+- Only the local 127.0.0.1:4177 service-worker registration was reset to inspect
+  freshly rebuilt assets. This is not evidence of a production installed-client
+  upgrade. Physical-phone and installed-PWA update coverage remain pending.
+- Individual routes, native date inputs and persistent prompts still contain
+  legacy styling until their owning tasks migrate. No hosted changes were made.

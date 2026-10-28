@@ -1,16 +1,17 @@
-import type { ComponentPropsWithRef, CSSProperties } from "react";
-import { cx } from "@/utils/cx";
+import type { ComponentPropsWithRef } from "react";
+import { cn } from "@/lib/utils";
+import { Progress } from "@/components/ui/progress";
 
 export type ProgressBarColor = "coral" | "purple" | "gold" | "success" | "warning" | "error" | "info";
 
 const fillColors: Record<ProgressBarColor, string> = {
-    coral: "bg-primary",
-    purple: "bg-purple",
-    gold: "bg-gold",
-    success: "bg-success",
-    warning: "bg-warning",
-    error: "bg-danger",
-    info: "bg-info",
+    coral: "tw:bg-primary",
+    purple: "tw:bg-chart-4",
+    gold: "tw:bg-warning-foreground",
+    success: "tw:bg-success-foreground",
+    warning: "tw:bg-warning-foreground",
+    error: "tw:bg-destructive",
+    info: "tw:bg-info-foreground",
 };
 
 const trackHeights: Record<"sm" | "md", string> = {
@@ -55,27 +56,16 @@ export const ProgressBar = ({
     const percentage = maxValue > minValue ? Math.min(100, Math.max(0, ((value - minValue) / (maxValue - minValue)) * 100)) : 0;
 
     return (
-        <div className={cx("d-flex w-100 flex-column gap-1", className)} {...props}>
+        <div data-ds-ui="" className={cn("tw:flex tw:w-full tw:flex-col tw:gap-1.5", className)} {...props}>
             {(label || showValue) && (
-                <div className="d-flex align-items-center justify-content-between small fw-medium" style={{ color: "var(--color-deep-300)" }}>
+                <div className="tw:flex tw:items-center tw:justify-between tw:text-xs tw:font-medium tw:text-muted-foreground">
                     {label && <span>{label}</span>}
                     {showValue && <span>{Math.round(percentage)}%</span>}
                 </div>
             )}
-            <div
-                role="progressbar"
-                aria-label={ariaLabel ?? label}
-                aria-valuenow={value}
-                aria-valuemin={minValue}
-                aria-valuemax={maxValue}
-                className={cx("progress rounded-pill", trackClassName)}
-                style={{ "--bs-progress-height": trackHeights[size], backgroundColor: "var(--color-surface-warm)" } as CSSProperties}
-            >
-                <div
-                    className={cx("progress-bar progress-anim-fill rounded-pill", fillColors[color], fillClassName)}
-                    style={{ width: `${percentage}%` }}
-                />
-            </div>
+            <Progress value={percentage} aria-label={ariaLabel ?? label} aria-valuenow={value} aria-valuemin={minValue} aria-valuemax={maxValue}
+                getValueLabel={() => `${Math.round(percentage)}%`} className={trackClassName}
+                indicatorClassName={cn(fillColors[color], fillClassName)} style={{ height: trackHeights[size] }} />
         </div>
     );
 };
