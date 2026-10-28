@@ -281,7 +281,7 @@ Codex tooling. This tooling is separate from the DevSched application runtime.
 ## Useful Documentation
 
 - `SPEC.md`: what the product must do, module map, scope boundaries, and product invariants.
-- `DESIGN.md`: the visual contract in [google-labs-code/design.md](https://github.com/google-labs-code/design.md) format — machine-readable tokens in front matter, rationale in prose.
+- The previous visual contract has been removed for the planned UI redesign; its replacement will accompany the new UI library.
 - `AGENTS.md`: how to work in this repo — conventions, tooling, verification expectations.
 - `docs/context/CONTEXT.md`: domain glossary.
 - `docs/testing/data-gathering-readiness-checklist.md`: acceptance checklist and role scripts.

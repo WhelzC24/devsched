@@ -76,7 +76,7 @@ DevSched is the native academic workload and collaborative project PWA for BISU 
 
 React, TypeScript, Vite, Supabase, and IndexedDB are the current implementation stack. The application implements its course/project workflows natively; external learning-management synchronization and predictive workload models are outside the current scope. Google Classroom teacher verification and automatic instructor approval are outside the current scope; Google sign-in authenticates identity without granting an instructor role.
 
-README.md describes setup and deployment. ROADMAP.md orders product outcomes. TASKS.md records current execution status. DESIGN.md defines visual conventions. Existing feature designs and implementation plans under docs/superpowers provide focused requirements.
+README.md describes setup and deployment. ROADMAP.md orders product outcomes. TASKS.md records current execution status. The previous visual contract has been retired pending the new UI library and redesign. Existing feature designs and implementation plans under docs/superpowers provide focused requirements.
 
 Passing local tests does not prove that a particular frontend or migration is deployed. Record local and production evidence separately. This specification describes required behavior; individual acceptance claims belong in QA evidence.
 
