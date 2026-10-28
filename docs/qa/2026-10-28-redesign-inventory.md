@@ -1,0 +1,75 @@
+# Forest + Cream migration inventory
+
+Implementation base: `85520d2`. No production publication is authorized. This
+inventory tracks preservation and verification; an implemented page is not
+automatically accepted on every device or role.
+
+## Route and workflow owners
+
+| Surface | Existing source | Scope / required states | Plan task | Migration |
+| --- | --- | --- | --- | --- |
+| Shared application shell | `src/features/app-shell/AppShell.tsx`, `src/components/BottomNav.tsx`, `PageLayout.tsx`, `PageSidebar.tsx` | Permitted roles, hover/focus drawer, touch menu, page categories, resize, loading | 4 | Pending |
+| Auth/introduction/setup/recovery | `src/features/auth/`, `src/pages/ForgotPassword.tsx`, `src/components/AuthLoading.tsx` | Signed out, first sign-in, Google boundary, invalid/expired recovery, manual admission | 5 | Pending |
+| Welcome and Help tour | `src/features/guidance/`, `src/pages/Help.tsx` | Account/device frequency, replay, reduced motion, targets and focus | 5 / 11 | Pending |
+| Student dashboard `/dashboard` | `src/pages/Dashboard.tsx`, `src/features/dashboard/` | Real counts, cached/pending/failed/realtime data, relevant actions | 6 | Pending |
+| Instructor dashboard | `src/pages/InstructorDashboard.tsx`, `src/pages/instructor/` | Handled-course data, own personal tasks, schedules, students, oversight | 6 / 8 / 11 | Pending |
+| Admin dashboard | `src/pages/AdminDashboard.tsx`, `src/pages/admin/` | Admission, users, course/staff/enrollment management, notices, schedules, audits | 6 / 8 / 11 | Pending |
+| Tasks `/tasks` | `src/pages/Tasks.tsx`, `src/features/tasks/`, `src/components/ProjectBoard.tsx` | Personal/project separation, assignee, view-only, priority, editor/draft/drag | 7 | Pending |
+| Priority matrix `/priority-matrix` | `src/pages/PriorityMatrix.tsx` | Task destination, clear click affordance, all quadrants, mobile filters | 7 | Pending |
+| Project list `/projects` | `src/pages/Projects.tsx` | Personal/course scope, creation reveal, archived/empty/error states | 7 | Pending |
+| Calendar `/calendar` | `src/features/academic-calendar/`, staff schedule/calendar tabs | Month/week/day, URL/history, date keys, overflow, failed loads, reschedule | 8 | Pending |
+| Courses `/courses` | `src/pages/Courses.tsx`, `src/features/courses/CourseManagement.tsx` | Join/code copy, assigned-course management, archives, typed delete | 9 | Pending |
+| Course workspace `/courses/:courseId` | `src/features/courses/`, `src/components/WorkspaceNavigation.tsx` | Addressable sections, draft retention, assignments/files/submissions/review/grades/rosters | 9 | Pending |
+| Project workspace `/projects/:projectId` | `src/features/projects/` | Member/leader authority, tasks, activity, submit/unsubmit, comments/announcements | 10 | Pending |
+| Course/group chat | `src/features/chat/` | Group-only project room, paging/replies/edit/report/moderation, keyboard/draft/revocation | 10 | Pending |
+| Profile/preferences | `src/pages/Profile.tsx`, `Preferences.tsx`, `preferencesStorage.ts`, profile fields | Private identity, upload feedback, theme/notifications, account switch | 11 | Pending |
+| Notices/email unsubscribe | `src/pages/Notifications.tsx`, `src/features/notifications/` | Unread vs backlog, read actions, opt-in, errors/capability/expired links | 11 | Pending |
+| Resources/progress/help/about | Corresponding files in `src/pages/` | Existing role-scoped controls, file actions, empty/error states, tour replay | 11 | Pending |
+| Offline and persistent surfaces | `src/components/StatusSurfaceStack.tsx`, `OfflineSyncPanel.tsx`, `OfflineIndicator.tsx`, `UpdateToast.tsx`, `InstallPrompt.tsx`, `NotificationPermissionPrompt.tsx`, `src/pages/Offline.tsx` | Local vs server states, retry/conflict/discard, stacked prompts, update/reload/install | 12 | Pending |
+
+## Shared contracts and styling dependencies
+
+- `src/main.tsx` imports the global `index.scss` and Bootstrap JS bundle. Production
+  Bootstrap stylesheet imports occur in `index.scss`; `main.test.tsx` also names
+  the bundle as test setup. There are no additional source Bootstrap imports in
+  the initial `rg -l bootstrap src` inventory.
+- The global SCSS imports `_bootstrap-overrides.scss`, Bootstrap and the existing
+  `--color-*` tokens. Bootstrap utility/form/table/card classes and inline color
+  references remain throughout source until their owning workflow is migrated.
+- Existing root theme authority is `data-bs-theme` from `preferencesStorage.ts`.
+  New utilities and portalled overlays must consume that same preference.
+- Shared `base/` controls cover buttons, inputs/labels/hints, textarea, native
+  select/options, badges, modal, checkbox/toggle, accordion, dropdown/tooltip,
+  progress and avatars. Preserve their current event/ref/ARIA and routing contracts
+  when replacing internals; map their actual callers using Serena at each task.
+- `application/` owns tables, pagination and segmented/motion tabs. Keep existing
+  sorting, table state, URL/category selection and motion accessibility.
+- Radix/shadcn/Tailwind/Inter will be added without uninstalling active packages.
+  Bootstrap/Popper become retirement candidates after zero consumers; Sass and
+  old fonts require the same proof. Lucide, Sonner, Framer Motion, TanStack Table
+  and dnd-kit remain functional dependencies until their actual usages end.
+- `proof-sheet.cjs` initially selects the first compiled CSS file. The contrast
+  audit already aggregates multiple CSS files but must use stable application
+  load order and new/legacy probes during coexistence. Neither tool may declare
+  the redesigned app verified using old-only fixture markup.
+
+## Evidence
+
+Baseline at 85520d2: 759 tests passed; production build passed. Instructor
+Tasks and Course plus signed-out Auth screenshots were captured before migration.
+Some Task screenshots captured loading placeholders, so they are not pixel-exact
+loaded-state baselines. Foundation checks: 767 tests passed, typecheck/build
+passed, legacy and Forest light/dark contrast checks passed. Generated Button/Card
+proofs resolve Inter, 40 px controls, 8 px control radii and the approved palette.
+Tasks and Course were checked at 390/900/1440 px in both themes without page-wide
+overflow; Auth was checked in both themes at 1440 px. Existing body typography
+remains Plex Sans on unmigrated routes. Desktop Lighthouse MCP on local /auth
+reported accessibility 100 and best practices 100 (2026-10-28); this is not
+authenticated-role or whole-app acceptance. Android 15 DevSched_QA connects through
+Mobile MCP, but System UI initially stopped responding; device acceptance remains
+pending broader recovery checks. The emulator subsequently opened /auth in Chrome
+and exposed the email/password/Google sign-in controls through Mobile MCP; this
+does not establish installed-PWA or authenticated-role coverage. No production
+or physical-phone acceptance is claimed.
+All further results must identify source revision, theme/viewport/role, actual
+tool/device and any unavailable or redirected checks.

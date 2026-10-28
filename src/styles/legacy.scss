@@ -1,0 +1,4 @@
+// Keep existing selectors in their current order while new utilities coexist.
+@layer legacy {
+  @import '../index';
+}

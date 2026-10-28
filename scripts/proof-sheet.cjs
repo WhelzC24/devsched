@@ -1,16 +1,19 @@
 const { chromium } = require('playwright')
 const fs = require('fs')
 const path = require('path')
+const { readBuildStyles } = require('./build-styles.cjs')
+const { resolveBrowserExecutable } = require('./contrast-browser.cjs')
 
 // Renders the real compiled stylesheet against representative app markup, so the
 // redesign can be inspected without a Supabase session. The class names and
 // component shapes below are lifted from the actual app (Layout chrome, Card,
 // Pill, Table head, board columns).
-const cssFile = fs.readdirSync('dist/assets').find((f) => f.endsWith('.css'))
-const cssHref = '/assets/' + cssFile
+const dist = path.resolve(__dirname, '../dist')
+const styleLinks = readBuildStyles(dist).hrefs.map(href => `<link rel="stylesheet" href="${href}">`).join('')
+let forestControls = ''
 
 const page = (theme) => `<!doctype html>
-<html data-bs-theme="${theme}"><head><meta charset="utf-8"><link rel="stylesheet" href="${cssHref}">
+<html data-bs-theme="${theme}"><head><meta charset="utf-8">${styleLinks}
 <style>
   body { margin:0; }
   .sheet { display:grid; grid-template-columns: 236px 1fr; min-height:100vh; }
@@ -42,6 +45,7 @@ const page = (theme) => `<!doctype html>
       <p class="mb-0 mt-1" style="font-size:var(--text-xs);color:var(--color-deep-400)">12 tasks across all courses</p>
     </header>
     <main class="px-4 pt-4 pb-4">
+      ${forestControls}
 
       <div class="label-eyebrow mb-2">Status edge — the signature</div>
       <div class="d-flex flex-column gap-2 mb-4" style="max-width:560px">
@@ -137,30 +141,67 @@ const page = (theme) => `<!doctype html>
 </div>
 </body></html>`
 
-;(async () => {
-  const http = require('http')
-  const PORT = 8199
-  const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2', '.woff': 'font/woff', '.png': 'image/png' }
+async function main() {
+  // Render the actual local React components, not a second imitation of them.
+  const vite = await import('vite')
+  const loader = await vite.createServer({ server: { middlewareMode: true }, appType: 'custom' })
+  try {
+    const { Button } = await loader.ssrLoadModule('/src/components/ui/button.tsx')
+    const { Card, CardHeader, CardTitle, CardDescription, CardContent } = await loader.ssrLoadModule('/src/components/ui/card.tsx')
+    const React = require('react')
+    const { renderToStaticMarkup } = require('react-dom/server')
+    const e = React.createElement
+    forestControls = renderToStaticMarkup(e('section', { className: 'ds-ui', style: { background: 'var(--background)', color: 'var(--foreground)', padding: 24, marginBottom: 24 } },
+      e(Card, null,
+        e(CardHeader, null, e(CardTitle, null, 'Forest + Cream'), e(CardDescription, null, 'Actual shared components - light and dark theme')),
+        e(CardContent, { style: { display: 'flex', flexWrap: 'wrap', gap: 12 } },
+          ...['default', 'secondary', 'outline', 'ghost', 'destructive', 'link'].map(variant => e(Button, { key: variant, variant }, variant)),
+          e(Button, { disabled: true }, 'Disabled')))))
+  } finally {
+    await loader.close()
+  }
+  const http = require('node:http')
+  const output = path.resolve(__dirname, '../tmp/design-proof')
+  fs.mkdirSync(output, { recursive: true })
   const server = http.createServer((req, res) => {
-    const file = path.join('dist', decodeURIComponent(req.url.split('?')[0]))
-    if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end() }
+    const url = new URL(req.url, 'http://localhost')
+    const theme = url.pathname.match(/^\/__proof-(light|dark)\.html$/)?.[1]
+    if (theme) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+      return res.end(page(theme))
+    }
+    const file = path.resolve(dist, '.' + decodeURIComponent(url.pathname))
+    if (!file.startsWith(dist + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+      res.writeHead(404)
+      return res.end()
+    }
+    const types = { '.css': 'text/css', '.woff2': 'font/woff2', '.woff': 'font/woff', '.png': 'image/png' }
     res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' })
     fs.createReadStream(file).pipe(res)
-  }).listen(PORT)
-
-  const browser = await chromium.launch()
-  for (const theme of ['light', 'dark']) {
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 1100 }, deviceScaleFactor: 2 })
-    const p = await ctx.newPage()
-    fs.writeFileSync(`dist/__proof-${theme}.html`, page(theme))
-    await p.goto(`http://127.0.0.1:${PORT}/__proof-${theme}.html`, { waitUntil: 'networkidle' })
-    await p.evaluate(() => document.fonts.ready)
-    await p.waitForTimeout(400)
-    await p.screenshot({ path: `/tmp/proof-${theme}.png`, fullPage: true })
-    await ctx.close()
-    console.log('rendered', theme)
+  })
+  let browser
+  try {
+    await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve) })
+    browser = await chromium.launch({ executablePath: resolveBrowserExecutable() })
+    for (const theme of ['light', 'dark']) {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 1100 }, deviceScaleFactor: 2, serviceWorkers: 'block' })
+      try {
+        const p = await ctx.newPage()
+        await p.goto(`http://127.0.0.1:${server.address().port}/__proof-${theme}.html`, { waitUntil: 'networkidle' })
+        await p.evaluate(() => document.fonts.ready)
+        const controls = await p.locator('[data-slot="button"]').evaluateAll(buttons => buttons.map(button => {
+          const s = getComputedStyle(button)
+          return { variant: button.dataset.variant, background: s.backgroundColor, color: s.color, height: s.height, radius: s.borderRadius, font: s.fontFamily }
+        }))
+        if (controls.length !== 7 || controls[0].height !== '40px' || !controls[0].font.includes('Inter')) throw new Error('Shared component styles did not compile correctly')
+        const screenshot = path.join(output, `proof-${theme}.png`)
+        await p.screenshot({ path: screenshot, fullPage: true })
+        console.log(JSON.stringify({ theme, screenshot, controls }))
+      } finally { await ctx.close() }
+    }
+  } finally {
+    await browser?.close()
+    if (server.listening) await new Promise(resolve => server.close(resolve))
   }
-  await browser.close()
-  server.close()
-  for (const t of ['light', 'dark']) fs.unlinkSync(`dist/__proof-${t}.html`)
-})()
+}
+main().catch(error => { console.error(error); process.exitCode = 1 })

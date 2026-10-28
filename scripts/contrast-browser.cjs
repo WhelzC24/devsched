@@ -96,7 +96,7 @@ async function collectContrast(css, probes) {
             const cs = getComputedStyle(el);
             return { n: el.dataset.n, fg: cs.color, bg: cs.backgroundColor, bd: cs.borderTopColor };
           });
-          return { text: read('#probes .p'), nontext: read('#nontext .p'), btns: read('#btns .b') };
+          return { text: read('#probes .p'), nontext: read('#nontext .p'), btns: read('#btns .b'), forestText: read('#forest-text .p'), forestUi: read('#forest-ui .p') };
         }`,
       }))
       results.push({ theme, data })

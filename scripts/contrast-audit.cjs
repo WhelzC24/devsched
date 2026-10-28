@@ -1,6 +1,6 @@
 const { collectContrast, parseEvaluation } = require('./contrast-browser.cjs')
-const fs = require('fs')
 const path = require('path')
+const { readBuildStyles } = require('./build-styles.cjs')
 
 
 const PROBES = `
@@ -45,6 +45,28 @@ const PROBES = `
     <input type="radio" class="btn-check" id="auth-inactive"><label for="auth-inactive" class="b btn btn-outline-primary" data-n="auth inactive tab" style="background:var(--color-surface)">Register</label>
     <input type="radio" class="btn-check" id="auth-active" checked><label for="auth-active" class="b btn btn-outline-primary" data-n="auth active tab">Sign In</label>
   </div>
+</div>
+<div id="forest-text" data-ds-ui>
+  <span class="p" data-n="Forest text on canvas" style="color:var(--foreground);background:var(--background)">x</span>
+  <span class="p" data-n="Forest text on card" style="color:var(--card-foreground);background:var(--card)">x</span>
+  <span class="p" data-n="Forest secondary on card" style="color:var(--muted-foreground);background:var(--card)">x</span>
+  <span class="p" data-n="Forest secondary on canvas" style="color:var(--muted-foreground);background:var(--background)">x</span>
+  <span class="p" data-n="Forest primary action" style="color:var(--primary-foreground);background:var(--primary)">x</span>
+  <span class="p" data-n="Forest secondary action" style="color:var(--secondary-foreground);background:var(--secondary)">x</span>
+  <span class="p" data-n="Forest popover" style="color:var(--popover-foreground);background:var(--popover)">x</span>
+  <span class="p" data-n="Forest danger" style="color:var(--destructive-foreground);background:var(--destructive)">x</span>
+  <span class="p" data-n="Forest success" style="color:var(--success-foreground);background:var(--success)">x</span>
+  <span class="p" data-n="Forest warning" style="color:var(--warning-foreground);background:var(--warning)">x</span>
+  <span class="p" data-n="Forest information" style="color:var(--info-foreground);background:var(--info)">x</span>
+  <span class="p" data-n="Forest selection" style="color:var(--accent-foreground);background:var(--accent)">x</span>
+  <span class="p" data-n="Forest link on card" style="color:var(--link);background:var(--card)">x</span>
+  <span class="p" data-n="Forest link on canvas" style="color:var(--link);background:var(--background)">x</span>
+</div>
+<div id="forest-ui" data-ds-ui>
+  <span class="p" data-n="Forest focus on card" style="color:var(--ring);background:var(--card)">x</span>
+  <span class="p" data-n="Forest focus on canvas" style="color:var(--ring);background:var(--background)">x</span>
+  <span class="p" data-n="Forest input on card" style="color:var(--input);background:var(--card)">x</span>
+  <span class="p" data-n="Forest input on canvas" style="color:var(--input);background:var(--background)">x</span>
 </div>`
 
 const lum = (c) => {
@@ -66,7 +88,7 @@ const ratio = (a, b) => {
 }
 
 function auditData(data, theme, log = console.log) {
-  for (const [group, count] of Object.entries({ text: 19, nontext: 7, btns: 8 })) {
+  for (const [group, count] of Object.entries({ text: 19, nontext: 7, btns: 8, forestText: 14, forestUi: 4 })) {
     if (!Array.isArray(data?.[group]) || data[group].length !== count) {
       throw new Error(`Incomplete ${theme} ${group} probes; expected ${count}`)
     }
@@ -97,14 +119,19 @@ function auditData(data, theme, log = console.log) {
     if (!ok) fails++
     log(`    ${ok ? 'PASS' : 'FAIL'}  ${v.toFixed(2).padStart(5)}:1  ${r.n.padEnd(23)} fg=${r.fg} bg=${r.bg}`)
   }
+  for (const [group, threshold] of [['forestText', 4.5], ['forestUi', 3]]) {
+    for (const r of data[group]) {
+      const v = ratio(r.fg, r.bg)
+      const ok = v >= threshold
+      if (!ok) fails++
+      log(`    ${ok ? 'PASS' : 'FAIL'}  ${v.toFixed(2).padStart(5)}:1  ${r.n}`)
+    }
+  }
   return fails
 }
 
 async function main() {
-  const assets = path.resolve(__dirname, '../dist/assets')
-  const cssFiles = fs.readdirSync(assets).filter(file => file.endsWith('.css')).sort()
-  if (!cssFiles.length) throw new Error('No built stylesheet found; run npm run build first')
-  const css = cssFiles.map(file => fs.readFileSync(path.join(assets, file), 'utf8')).join('\n')
+  const { css } = readBuildStyles(path.resolve(__dirname, '../dist'))
   const results = await collectContrast(css, PROBES)
   let fails = 0
   for (const { theme, data } of results) fails += auditData(data, theme)

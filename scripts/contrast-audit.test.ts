@@ -5,7 +5,19 @@ const require = createRequire(import.meta.url)
 const { auditData, parseEvaluation } = require('./contrast-audit.cjs')
 const { resolveBrowserExecutable } = require('./contrast-browser.cjs')
 const pair = { n: 'sample', fg: 'rgb(0, 0, 0)', bg: 'rgb(255, 255, 255)', bd: 'rgb(0, 0, 0)' }
-const passing = () => ({ text: Array(19).fill(pair), nontext: Array(7).fill(pair), btns: Array(8).fill(pair) })
+const passing = () => ({ text: Array(19).fill(pair), nontext: Array(7).fill(pair), btns: Array(8).fill(pair), forestText: Array(14).fill(pair), forestUi: Array(4).fill(pair) })
+
+it('includes Forest theme text and functional boundary contrast failures', () => {
+  const data = passing()
+  data.forestText[0] = { ...pair, fg: pair.bg }
+  data.forestUi[0] = { ...pair, fg: pair.bg }
+  expect(auditData(data, 'light', () => {})).toBe(2)
+})
+
+it('rejects an incomplete Forest audit rather than passing legacy probes alone', () => {
+  const data = { ...passing(), forestText: [] }
+  expect(() => auditData(data, 'light', () => {})).toThrow(/forestText/)
+})
 
 it('passes high contrast and counts text, non-text and button failures', () => {
   expect(auditData(passing(), 'light', () => {})).toBe(0)
