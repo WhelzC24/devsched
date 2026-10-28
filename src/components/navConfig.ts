@@ -23,6 +23,14 @@ export function getCurrentTab(pathname: string, search: string) {
   return null
 }
 
+/** Query-driven workspaces must expose one current section, not every same-path link. */
+export function isNavigationDestinationActive(to: string, pathname: string, search: string) {
+  const [path, query] = to.split('?')
+  const tab = query ? new URLSearchParams(query).get('tab') : null
+  if (tab) return pathname === path && getCurrentTab(pathname, search) === tab
+  return pathname === path || pathname.startsWith(path + '/')
+}
+
 /**
  * Role-scoped accent used for active-route highlighting in the bottom nav.
  *

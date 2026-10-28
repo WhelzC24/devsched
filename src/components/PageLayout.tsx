@@ -10,9 +10,9 @@ export function PageLayout({ children, sidebar }: PageLayoutProps) {
   if (!sidebar) return <>{children}</>
 
   return (
-    <div className="page-context-layout">
+    <div className="ds-page-layout">
       {sidebar}
-      <div className="page-context-main">{children}</div>
+      <div className="ds-page-main">{children}</div>
     </div>
   )
 }

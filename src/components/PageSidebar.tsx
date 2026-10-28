@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button'
 import { useEffect, useId, useState, type ReactNode } from 'react'
 
 type PageSidebarProps = {
@@ -25,14 +26,14 @@ export function PageSidebar({ children, title, mobileToolbar, mobileContent, mob
   }, [])
   const compact = mobile && Boolean(mobileToolbar)
   return (
-    <aside className="page-context-sidebar" aria-label={`${title} page tools`}>
-      {compact ? <div className="page-sidebar-mobile-toolbar">
+    <aside className="ds-page-sidebar" aria-label={`${title} page tools`}>
+      {compact ? <div className="ds-page-toolbar">
         {mobileToolbar}
-        <button type="button" className="btn btn-outline-secondary btn-sm" aria-expanded={expanded} aria-controls={contentId} onClick={() => setExpanded(value => !value)}>{mobileLabel}</button>
-      </div> : <div className="page-sidebar-header">
-        <span className="label-eyebrow">{title}</span>
+        <Button type="button" variant="outline" size="sm" aria-expanded={expanded} aria-controls={contentId} onClick={() => setExpanded(value => !value)}>{mobileLabel}</Button>
+      </div> : <div className="ds-page-sidebar-header">
+        <span>{title}</span>
       </div>}
-      <div id={contentId} className="page-sidebar-content" hidden={compact && !expanded}>{compact ? mobileContent ?? children : children}</div>
+      <div id={contentId} className="ds-page-sidebar-content" hidden={compact && !expanded}>{compact ? mobileContent ?? children : children}</div>
     </aside>
   )
 }

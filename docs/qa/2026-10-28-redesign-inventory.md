@@ -8,7 +8,7 @@ automatically accepted on every device or role.
 
 | Surface | Existing source | Scope / required states | Plan task | Migration |
 | --- | --- | --- | --- | --- |
-| Shared application shell | `src/features/app-shell/AppShell.tsx`, `src/components/BottomNav.tsx`, `PageLayout.tsx`, `PageSidebar.tsx` | Permitted roles, hover/focus drawer, touch menu, page categories, resize, loading | 4 | Pending |
+| Shared application shell | `src/features/app-shell/AppShell.tsx`, `src/components/BottomNav.tsx`, `PageLayout.tsx`, `PageSidebar.tsx` | Permitted roles, hover/focus drawer, touch menu, page categories, resize, loading | 4 | Implemented; integrated install checks pending |
 | Auth/introduction/setup/recovery | `src/features/auth/`, `src/pages/ForgotPassword.tsx`, `src/components/AuthLoading.tsx` | Signed out, first sign-in, Google boundary, invalid/expired recovery, manual admission | 5 | Pending |
 | Welcome and Help tour | `src/features/guidance/`, `src/pages/Help.tsx` | Account/device frequency, replay, reduced motion, targets and focus | 5 / 11 | Pending |
 | Student dashboard `/dashboard` | `src/pages/Dashboard.tsx`, `src/features/dashboard/` | Real counts, cached/pending/failed/realtime data, relevant actions | 6 | Pending |
@@ -124,3 +124,35 @@ integrated release test (Task 12); they are not claimed complete here.
 
 PhotoCraft rejected the worktree SVG as outside its automation root. No root
 permissions were changed; browser SVG export was used after reporting this limit.
+
+## Navigation checkpoint (2026-10-29)
+
+- Shared header/rail/drawer, role-filtered links, profile menu, bottom navigation
+  and in-flow page tools now use Forest/Cream. The desktop rail is 66 px and the
+  expanded drawer is 202 px; content stays at the same x position during opening.
+  Narrow desktop page tools move above content instead of squeezing the workspace.
+- Student, instructor and admin browser checks covered 320/390/430/768/900/1100/
+  1440 px in both themes. No header overlap or clipped bottom-nav labels. An
+  upcoming calendar event button overflowed at 1100 px; bounding it to its own
+  parent fixed the content overflow in both themes. Calendar styling remains
+  owned by Task 8.
+- Actual pointer route clicks in every role kept the drawer open without a
+  transient close. Keyboard expansion/Escape returned to the matching rail link.
+  Mobile route changes close the Sheet, repeated Tab/Shift+Tab stays inside, and
+  focus returns to the actual Menu or More opener. Desktop crossover restores
+  visible navigation and pointer access; rapid hover re-entry stays open.
+- Reduced-motion duration resolves to 0.01 ms for the mobile Sheet. Mobile MCP
+  on Android 15 Chrome exercised all three fictional roles: Menu/More, role
+  destinations, About navigation, focus return and admin dark chrome. Current
+  build checks bypassed the local QA service worker/cache; installed upgrades
+  are still a separate Task 12 check.
+- Query-driven staff links now expose one aria-current page, verified on both
+  desktop and bottom nav. A rendered proof caught card direction and radio-peer
+  selection leaks missed by jsdom; both regressions now fail the proof command
+  if reintroduced. The obsolete custom mobile presence hook was retired after
+  its controlled Sheet replacement passed these checks.
+- Full suite: 785 tests / 129 files passed. Build/typecheck/lint, contrast and
+  rendered proof passed. Lighthouse MCP mobile /auth: accessibility 100 and
+  best practices 100. That MCP has no auth-session input, so these scores cover
+  the public entry surface; protected navigation was verified through the
+  signed-in browser and Android checks above, not claimed as a Lighthouse audit.

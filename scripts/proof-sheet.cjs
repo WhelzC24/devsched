@@ -148,6 +148,8 @@ async function main() {
   try {
     const { Button } = await loader.ssrLoadModule('/src/components/ui/button.tsx')
     const { Card, CardHeader, CardTitle, CardDescription, CardContent } = await loader.ssrLoadModule('/src/components/ui/card.tsx')
+    const { Card: CompatibleCard } = await loader.ssrLoadModule('/src/components/base/card/card.tsx')
+    const { SegmentedControl } = await loader.ssrLoadModule('/src/components/application/tabs/segmented-control.tsx')
     const React = require('react')
     const { renderToStaticMarkup } = require('react-dom/server')
     const e = React.createElement
@@ -156,7 +158,11 @@ async function main() {
         e(CardHeader, null, e(CardTitle, null, 'Forest + Cream'), e(CardDescription, null, 'Actual shared components - light and dark theme')),
         e(CardContent, { style: { display: 'flex', flexWrap: 'wrap', gap: 12 } },
           ...['default', 'secondary', 'outline', 'ghost', 'destructive', 'link'].map(variant => e(Button, { key: variant, variant }, variant)),
-          e(Button, { disabled: true }, 'Disabled')))))
+          e(Button, { disabled: true }, 'Disabled'))),
+      e(CompatibleCard, { className: 'd-flex gap-3', 'data-proof': 'compatible-row', style: { marginTop: 16 } },
+        e('span', null, 'Notification icon'), e('span', null, 'Notification message')),
+      e('div', { 'data-proof': 'segmented-options', style: { marginTop: 16 } },
+        e(SegmentedControl, { options: [{ id: 'all', label: 'All tasks' }, { id: 'personal', label: 'Personal tasks' }], value: 'all', onChange: () => {} }))))
   } finally {
     await loader.close()
   }
@@ -194,6 +200,14 @@ async function main() {
           return { variant: button.dataset.variant, background: s.backgroundColor, color: s.color, height: s.height, radius: s.borderRadius, font: s.fontFamily }
         }))
         if (controls.length !== 7 || controls[0].height !== '40px' || !controls[0].font.includes('Inter')) throw new Error('Shared component styles did not compile correctly')
+        const compatibility = await p.evaluate(() => {
+          const row = document.querySelector('[data-proof="compatible-row"]')
+          const [first, second] = [...row.children].map(child => child.getBoundingClientRect())
+          const labels = [...document.querySelectorAll('[data-proof="segmented-options"] label')]
+          const backgrounds = labels.map(label => getComputedStyle(label).backgroundColor)
+          return { rowIsHorizontal: second.x > first.x && Math.abs(second.y - first.y) < 1, selectionIsDistinct: backgrounds[0] !== backgrounds[1] }
+        })
+        if (!compatibility.rowIsHorizontal || !compatibility.selectionIsDistinct) throw new Error(`Compatibility layout regression: ${JSON.stringify(compatibility)}`)
         const screenshot = path.join(output, `proof-${theme}.png`)
         await p.screenshot({ path: screenshot, fullPage: true })
         console.log(JSON.stringify({ theme, screenshot, controls }))

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
@@ -22,6 +22,7 @@ beforeEach(() => {
   mock.tasks = ['one', 'two', 'three'].map(id => ({ id, created_by: 'instructor', assigned_to: null, project_id: null, section_id: null }))
   mock.loading = false
   mock.error = null
+  mock.user.role = 'instructor'
 })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
@@ -51,4 +52,58 @@ it('counts instructor personal tasks without counting visible course or project 
   mock.tasks[2].project_id = 'project'
   render(<MemoryRouter initialEntries={['/tasks']}><Layout /></MemoryRouter>)
   expect(screen.getByText('1 task in your workload')).toBeTruthy()
+})
+
+it('keeps the desktop drawer open across route clicks while the pointer stays inside', async () => {
+  render(<MemoryRouter initialEntries={['/tasks']}><Layout /></MemoryRouter>)
+  fireEvent.pointerEnter(screen.getByRole('complementary', { name: 'Compact primary navigation' }))
+  const drawer = await screen.findByRole('complementary', { name: 'Primary navigation' })
+  fireEvent.click(within(drawer).getByRole('link', { name: 'Calendar' }), { detail: 1 })
+  await screen.findByRole('heading', { name: 'Academic Calendar' })
+  expect(drawer).toBe(screen.getByRole('complementary', { name: 'Primary navigation' }))
+  expect(drawer.getAttribute('aria-hidden')).toBe('false')
+})
+
+it('closes the mobile drawer and restores focus after a route change', async () => {
+  render(<MemoryRouter initialEntries={['/tasks']}><Layout /></MemoryRouter>)
+  const trigger = await screen.findByRole('button', { name: 'Open navigation menu' })
+  trigger.focus()
+  fireEvent.click(trigger)
+  const drawer = await screen.findByRole('dialog', { name: 'Primary navigation' })
+  fireEvent.click(within(drawer).getByRole('link', { name: 'Calendar' }))
+  await screen.findByRole('heading', { name: 'Academic Calendar' })
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Primary navigation' })).toBeNull())
+  await waitFor(() => expect(document.activeElement).toBe(trigger))
+})
+
+it('returns focus to More when that button opened the mobile drawer', async () => {
+  render(<MemoryRouter initialEntries={['/tasks']}><Layout /></MemoryRouter>)
+  const trigger = await screen.findByRole('button', { name: 'More navigation options' })
+  trigger.focus()
+  fireEvent.click(trigger)
+  const drawer = await screen.findByRole('dialog', { name: 'Primary navigation' })
+  fireEvent.click(within(drawer).getByRole('button', { name: 'Close navigation menu' }))
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Primary navigation' })).toBeNull())
+  await waitFor(() => expect(document.activeElement).toBe(trigger))
+})
+
+it.each(['student', 'instructor', 'admin'])('keeps navigation scoped to the %s role', role => {
+  mock.user.role = role
+  render(<MemoryRouter initialEntries={['/tasks']}><Layout /></MemoryRouter>)
+  const rail = screen.getByRole('complementary', { name: 'Compact primary navigation' })
+  if (role === 'admin') {
+    expect(within(rail).getByRole('link', { name: /Course Oversight/ })).toBeTruthy()
+    expect(within(rail).queryByRole('link', { name: 'My Tasks' })).toBeNull()
+  } else {
+    expect(within(rail).getByRole('link', { name: /My Tasks/ })).toBeTruthy()
+    expect(within(rail).queryByRole('link', { name: /Course Oversight/ })).toBeNull()
+  }
+})
+
+it('marks only the selected instructor workspace section as the current page', () => {
+  render(<MemoryRouter initialEntries={['/instructor-dashboard?tab=students']}><Layout /></MemoryRouter>)
+  const rail = screen.getByRole('complementary', { name: 'Compact primary navigation' })
+  const active = within(rail).getAllByRole('link', { current: 'page' })
+  expect(active).toHaveLength(1)
+  expect(active[0].textContent).toContain('My Students')
 })

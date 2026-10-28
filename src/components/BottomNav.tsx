@@ -1,6 +1,6 @@
 import { NavLink, useLocation } from 'react-router-dom'
 import { BookOpen, Calendar, CalendarDays, CheckSquare, LayoutDashboard, Megaphone, MoreHorizontal, Users } from 'lucide-react'
-import { getCurrentTab, resolveNavTo, ROLE_ACCENT, type Role } from './navConfig'
+import { isNavigationDestinationActive, resolveNavTo, type Role } from './navConfig'
 
 interface PrimaryLink {
   to: string
@@ -39,7 +39,7 @@ interface BottomNavProps {
   taskCount: number
   /** Whether the offcanvas the "More" tab opens is currently on screen. */
   moreOpen: boolean
-  onOpenMore: () => void
+  onOpenMore: (trigger?: HTMLButtonElement) => void
 }
 
 /**
@@ -51,62 +51,20 @@ interface BottomNavProps {
 export default function BottomNav({ role, taskCount, moreOpen, onOpenMore }: BottomNavProps) {
   const location = useLocation()
   const search = location.search
-  const currentTab = getCurrentTab(location.pathname, location.search)
-  const accent = ROLE_ACCENT[role]
 
-  return (
-    <nav
-      aria-label="Primary"
-      aria-hidden={moreOpen}
-      inert={moreOpen}
-      className="d-md-none fixed-bottom d-flex bg-body border-top px-1 pt-1"
-      style={{ paddingBottom: 'max(0.375rem, env(safe-area-inset-bottom))', zIndex: 1040 }}
-    >
-      {PRIMARY_LINKS[role].map((item) => {
-        const finalTo = resolveNavTo(item.to, location.pathname, search)
-        const linkTab = item.to.includes('?') ? new URLSearchParams(item.to.split('?')[1]).get('tab') : null
-        const badge = item.badgeKey === 'tasks' ? taskCount : undefined
-        const Icon = item.icon
-
-        return (
-          <NavLink
-            key={item.to}
-            to={finalTo}
-            aria-label={item.label}
-            className="flex-fill d-flex flex-column align-items-center justify-content-center gap-1 py-1 text-decoration-none"
-          >
-            {({ isActive }) => {
-              const displayActive = linkTab ? linkTab === currentTab : isActive
-              return (
-                <>
-                  <span className={`position-relative d-flex align-items-center justify-content-center rounded-2 ${displayActive ? accent.softBg : ''}`} style={{ width: 32, height: 32 }}>
-                    <Icon size={18} className={displayActive ? accent.softFg : 'text-secondary'} />
-                    {badge !== undefined && badge > 0 && (
-                      <span className="badge-pulse position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style={{ fontSize: '0.55rem' }}>
-                        {badge > 99 ? '99+' : badge}
-                      </span>
-                    )}
-                  </span>
-                  <span className={`fw-semibold ${displayActive ? '' : 'text-secondary'}`} style={{ fontSize: 'var(--text-2xs)' }}>{item.label}</span>
-                </>
-              )
-            }}
-          </NavLink>
-        )
-      })}
-
-      <button
-        type="button"
-        onClick={onOpenMore}
-        aria-label="More navigation options"
-        aria-expanded={moreOpen}
-        className="border-0 bg-transparent cursor-pointer flex-fill d-flex flex-column align-items-center justify-content-center gap-1 py-1 text-secondary"
-      >
-        <span className="d-flex align-items-center justify-content-center rounded-2" style={{ width: 32, height: 32 }}>
-          <MoreHorizontal size={18} />
-        </span>
-        <span className="fw-semibold" style={{ fontSize: 'var(--text-2xs)' }}>More</span>
-      </button>
-    </nav>
-  )
+  return <nav data-ds-ui="" aria-label="Primary" aria-hidden={moreOpen} inert={moreOpen} className="ds-bottom-nav">
+    {PRIMARY_LINKS[role].map(item => {
+      const finalTo = resolveNavTo(item.to, location.pathname, search)
+      const active = isNavigationDestinationActive(item.to, location.pathname, search)
+      const badge = item.badgeKey === 'tasks' ? taskCount : 0
+      const Icon = item.icon
+      return <NavLink key={item.to} to={finalTo} aria-label={item.label} aria-current={active ? 'page' : false} className={active ? 'is-active' : ''}>
+        <span className="ds-bottom-icon"><Icon size={19} aria-hidden="true" />{badge > 0 && <span className="ds-notification-count" aria-hidden="true">{badge > 99 ? '99+' : badge}</span>}</span>
+        <span className="ds-bottom-label">{item.label}</span>
+      </NavLink>
+    })}
+    <button type="button" onClick={event => onOpenMore(event.currentTarget)} aria-label="More navigation options" aria-expanded={moreOpen}>
+      <span className="ds-bottom-icon"><MoreHorizontal size={19} aria-hidden="true" /></span><span className="ds-bottom-label">More</span>
+    </button>
+  </nav>
 }

@@ -986,7 +986,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                         {ev.link ? (
                           <a href={ev.link} className="small fw-medium d-block text-truncate" onClick={event => { event.preventDefault(); navigate(ev.link!) }}>{ev.title}</a>
                         ) : (
-                          <button type="button" className="btn btn-link p-0 small fw-medium text-start text-truncate" onClick={() => setEventDetails(ev)}>{ev.title}</button>
+                          <button type="button" className="btn btn-link p-0 small fw-medium text-start text-truncate w-100" onClick={() => setEventDetails(ev)} title={ev.title}>{ev.title}</button>
                         )}
                         <div className="d-flex align-items-center gap-2 mt-1">
                           <span className="rounded-circle flex-shrink-0" style={{ height: 6, width: 6, backgroundColor: c.dot }} />

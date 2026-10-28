@@ -70,7 +70,7 @@ export const Card = ({ variant = "default", interactive, noPadding, className, s
                 }
             }}
             className={cn(
-                "tw:block tw:gap-0 tw:p-0",
+                "tw:block tw:flex-row tw:gap-0 tw:p-0",
                 !noPadding && "tw:p-4 tw:md:p-6",
                 interactive && "tw:transition-shadow tw:hover:shadow-md",
                 interactive && Boolean(onClick) && "tw:cursor-pointer",

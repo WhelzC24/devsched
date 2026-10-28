@@ -1,4 +1,4 @@
-import { Fragment, useId, type FC, type ReactNode } from "react";
+import { useId, type FC, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { MotionSegmentedControl } from "./motion-segmented-control";
 
@@ -36,7 +36,7 @@ export const SegmentedControl = ({ options, value, onChange, className, isDisabl
             {options.map(({ id, label, icon: Icon }) => {
                 const inputId = `${groupName}-${id}`;
                 return (
-                    <Fragment key={id}>
+                    <span key={id} className="tw:relative tw:flex tw:min-w-0">
                         <input
                             type="radio"
                             className="tw:peer tw:sr-only"
@@ -51,7 +51,7 @@ export const SegmentedControl = ({ options, value, onChange, className, isDisabl
                             {Icon && <Icon aria-hidden="true" size={16} />}
                             {label}
                         </label>
-                    </Fragment>
+                    </span>
                 );
             })}
         </div>
