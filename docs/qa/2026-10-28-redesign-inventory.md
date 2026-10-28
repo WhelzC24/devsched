@@ -156,3 +156,14 @@ permissions were changed; browser SVG export was used after reporting this limit
   best practices 100. That MCP has no auth-session input, so these scores cover
   the public entry surface; protected navigation was verified through the
   signed-in browser and Android checks above, not claimed as a Lighthouse audit.
+# Task 5 authentication and guidance evidence (2026-10-29)
+
+- Introduction, flip form, recovery, account setup, welcome and tour use Forest semantic surfaces, Inter and shared controls. Auth/admission/OAuth services and guidance storage identity are unchanged.
+- Introduction copy now matches existing instructor self-registration with manual approval. Regression failed before the correction and passed afterward.
+- Playwright introduction/sign-in/register: 320, 390, 768, 900, 1100 and 1440 px, both themes, no horizontal overflow. One active credential form; flip heading focus and password concealment retained. Reduced motion removes rotation/entry animation. Stubbed Google boundary records one authorization request without contacting Google.
+- Isolated Docker signup auto-confirmed as configured; disposable student completed setup and reached welcome. Welcome did not recur after reload or subsequent sign-in. Help tour replay fits and traps keyboard focus for student/instructor/admin at 390 and 1440 px.
+- Captured Mailpit recovery email: actual single-use PKCE link, password mismatch feedback, password update, sign-out and first-attempt Enter sign-in passed, with one password-token request. Local redirect allowlist uses port 4192; QA forwarded the returned local callback query to the same requesting browser at 4177.
+- Confirmation resend from a separate unconfirmed local fixture produced captured email and cooldown feedback. This admin-created fixture has no original signup PKCE challenge; automatic sign-in from that artificial confirmation link is not claimed. Confirmation UI and original signup state handling remain covered by tests. Both owned users and three owned captures were removed.
+- Mobile MCP Android 15 emulator: native password and signup-name taps opened the keyboard; focused fields stayed inside the visual viewport with no horizontal overflow. Installed-client upgrade remains the final Task 12 gate.
+- Full suite: 786 tests / 129 files passed; focused auth/guidance/App: 101 passed; build/typecheck, lint and contrast passed. Lighthouse MCP public sign-in mobile and introduction desktop: accessibility 100, best practices 100. These scores do not cover protected routes or delivery by Google.
+

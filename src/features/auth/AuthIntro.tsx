@@ -11,7 +11,7 @@ type AuthIntroProps = {
 
 export default function AuthIntro({ onSignIn, onRegister, titleRef }: AuthIntroProps) {
   return (
-    <main id="auth-main-content" tabIndex={-1} className="auth-intro auth-bg">
+    <main data-ds-ui="" id="auth-main-content" tabIndex={-1} className="auth-intro auth-page">
       <header className="auth-intro-header">
         <div className="auth-intro-brand">
           <DevSchedIcon size={36} variant="primary" />
@@ -36,10 +36,10 @@ export default function AuthIntro({ onSignIn, onRegister, titleRef }: AuthIntroP
                 Sign in to DevSched
               </Button>
               <Button type="button" color="secondary" size="lg" onClick={onRegister}>
-                Create student account
+                Create an account
               </Button>
             </div>
-            <p className="auth-intro-access">Instructor and admin accounts are provided by the school.</p>
+            <p className="auth-intro-access">Students can register. Instructors can request access for school approval.</p>
           </div>
 
           <div className="auth-intro-preview" aria-label="Illustration of a DevSched course workspace">

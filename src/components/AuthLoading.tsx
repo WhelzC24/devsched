@@ -24,71 +24,28 @@ export default function AuthLoading({ messages = DEFAULT_MESSAGES }: AuthLoading
   }, [messages])
 
   return (
-    <div
-      className="auth-loading-overlay position-fixed top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center"
-      role="status"
-      aria-live="polite"
-      aria-label="Loading"
-      style={{
-        zIndex: 1090,
-        background: 'var(--color-canvas)',
-        opacity: 1,
-        backdropFilter: 'blur(24px)',
-      }}
-    >
-      <div className="position-relative mb-4 d-flex align-items-center justify-content-center" style={{ width: 96, height: 96 }}>
-        <div className="auth-motion position-absolute rounded-circle border border-primary border-opacity-25" style={{ width: 96, height: 96, animation: 'spin 8s linear infinite' }} />
-        <div className="auth-motion position-absolute rounded-circle border border-primary border-opacity-10" style={{ width: 72, height: 72, animation: 'spin 6s linear infinite reverse' }} />
-        <div
-          className="auth-motion position-relative rounded-4 bg-primary shadow d-flex align-items-center justify-content-center"
-          style={{ width: 64, height: 64, zIndex: 1, animation: 'logoPulse 2s ease-in-out infinite' }}
-        >
-          <DevSchedIcon size={40} variant="white" />
-        </div>
+    <div data-ds-ui="" className="auth-loading-overlay tw:fixed tw:inset-0 tw:z-[1090] tw:flex tw:flex-col tw:items-center tw:justify-center tw:gap-4 tw:bg-background tw:p-6"
+      role="status" aria-live="polite" aria-label="Loading" style={{ opacity: 1 }}>
+      <div className="auth-loading-mark tw:grid tw:size-20 tw:place-items-center tw:rounded-2xl tw:border tw:border-border tw:bg-secondary">
+        <DevSchedIcon size={52} />
       </div>
-
-      <h2 className="fw-bold text-center mb-2" style={{ fontFamily: 'var(--font-display)', letterSpacing: 'var(--tracking-display)' }}>
-        DevSched
-      </h2>
-
-      <div className="mb-4" style={{ height: 24 }}>
-        <span key={msgIdx} className="small text-secondary auth-loading-msg">
-          {messages[msgIdx]}
-        </span>
-      </div>
-
-      <div className="d-flex align-items-center gap-2">
-        {[0, 1, 2, 3, 4].map(i => (
-          <div
-            key={i}
-            className="auth-motion rounded-circle bg-primary bg-opacity-50"
-            style={{ width: 8, height: 8, animation: 'dotBounce 1.2s ease-in-out infinite', animationDelay: `${i * 0.15}s` }}
-          />
+      <h2 className="tw:text-2xl tw:font-semibold tw:tracking-tight">DevSched</h2>
+      <span key={msgIdx} className="auth-loading-msg tw:text-sm tw:text-muted-foreground">{messages[msgIdx]}</span>
+      <div aria-hidden="true" className="tw:mt-2 tw:flex tw:gap-2">
+        {[0, 1, 2].map(i => (
+          <span key={i} className="auth-loading-dot tw:size-1.5 tw:rounded-full tw:bg-primary"
+            style={{ animationDelay: `${i * 0.15}s` }} />
         ))}
       </div>
-
       <style>{`
-        @keyframes spin {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
-        @keyframes logoPulse {
-          0%, 100% { transform: scale(1); }
-          50% { transform: scale(1.05); }
-        }
-        @keyframes dotBounce {
-          0%, 100% { transform: translateY(0); opacity: 0.4; }
-          50% { transform: translateY(-8px); opacity: 1; }
-        }
-        @keyframes authMsgFade {
-          from { opacity: 0; transform: translateY(3px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        .auth-loading-msg {
-          animation: authMsgFade 0.35s ease both;
-        }
+        @keyframes authLogoPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
+        @keyframes authDotPulse { 0%, 100% { opacity: .4; } 50% { opacity: 1; } }
+        @keyframes authMsgFade { from { opacity: 0; } to { opacity: 1; } }
+        .auth-loading-mark { animation: authLogoPulse 2s ease-in-out infinite; }
+        .auth-loading-dot { animation: authDotPulse 1.2s ease-in-out infinite; }
+        .auth-loading-msg { animation: authMsgFade .2s ease both; }
         @media (prefers-reduced-motion: reduce) {
-          .auth-motion, .auth-loading-msg { animation: none !important; }
+          .auth-loading-mark, .auth-loading-dot, .auth-loading-msg { animation: none !important; }
         }
       `}</style>
     </div>
