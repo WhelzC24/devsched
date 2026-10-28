@@ -85,3 +85,11 @@ coverage in `docs/qa/2026-10-28-redesign-inventory.md`.
 Remove legacy dependencies only after zero active consumers and passing workflow
 checks. Do not regenerate the application, add demo dashboard data to production,
 or apply hosted backend changes as part of styling.
+
+Platform graphics derive from `src/assets/devsched-mark.svg`. Run `npm run icons`
+to regenerate icons, the favicon and the existing iOS launch sizes. The shared
+Python helper reads that geometry; Playwright renders it with bundled Inter.
+Use installed Helium, set `CHROME_PATH`, or install Playwright Chromium when no
+browser is available. Pillow packages the favicon and validates PNG/alpha/safe
+areas. `npm run verify:pwa` includes the invalid-asset regression fixtures before
+checking the built files. Install identity (`id` and `start_url`) stays `/`.

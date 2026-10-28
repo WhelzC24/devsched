@@ -101,3 +101,26 @@ tool/device and any unavailable or redirected checks.
   upgrade. Physical-phone and installed-PWA update coverage remain pending.
 - Individual routes, native date inputs and persistent prompts still contain
   legacy styling until their owning tasks migrate. No hosted changes were made.
+
+## Brand asset checkpoint (2026-10-29)
+
+The source `src/assets/devsched-mark.svg` owns the approved calendar/four-node
+geometry. The UI references its external glyph and derives theme/variant ink;
+platform generators read the same glyph and apply their explicit backgrounds.
+An inherited root color initially prevented variant tinting in the rendered
+proof; the canonical geometry now leaves color to its consumer, and the corrected
+16/32/48 px light, dark and Forest proofs were inspected. Square, rounded and
+circular mask previews retain the artwork.
+
+All existing icon and six iOS launch dimensions plus 16/32/48 favicons export
+successfully. Opaque ordinary icons, the maskable center safe circle, alpha-only
+monochrome ink, valid dimensions and referenced files pass. Six invalid/valid
+asset fixture tests pass and run inside verify:pwa. Build, lint, repository
+validation and 21 affected app tests pass. The SVG is included in precache.
+Lighthouse MCP desktop /auth: accessibility 100, best practices 100. Manifest
+id, start_url, scope, names and icon URLs retain the existing install identity.
+Actual installed-client upgrade and launcher cache checks belong to the final
+integrated release test (Task 12); they are not claimed complete here.
+
+PhotoCraft rejected the worktree SVG as outside its automation root. No root
+permissions were changed; browser SVG export was used after reporting this limit.

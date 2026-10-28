@@ -11,6 +11,9 @@
       })();
     </script>
     <meta charset="UTF-8" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/icons/devsched-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/devsched-32.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/devsched-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="/icons/devsched-512.png" />
     <!-- iOS asks for 180x180 here. This used to point at the 2048x2048, 105 KB
@@ -23,12 +26,9 @@
     <link rel="apple-touch-startup-image" href="/splash/ipad-11-1668x2388.png" media="(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
     <link rel="apple-touch-startup-image" href="/splash/ipad-pro-12-2048x2732.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- The browser UI tint. Both themes get the ink chrome value because the
-         app's top bar is always dark in both — matching the canvas instead
-         left a pale strip above a near-black header on light mode. Keep in
-         sync with `theme_color` in vite.config.ts and --color-ink. -->
-    <meta name="theme-color" content="#171216" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#171216" media="(prefers-color-scheme: dark)" />
+    <!-- Keep the native browser tint aligned with the manifest Forest color. -->
+    <meta name="theme-color" content="#166534" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#166534" media="(prefers-color-scheme: dark)" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

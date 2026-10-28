@@ -51,12 +51,9 @@ export default defineConfig({
         name: 'DevSched',
         short_name: 'DevSched',
         description: 'Centralized Academic Workload Optimization and Collaborative Project Tracking',
-        // Chrome's UI tint and the splash ground. These have to agree with the
-        // `theme-color` meta tags in index.html and with --color-ink /
-        // --color-canvas in src/index.scss, or the installed app flashes a
-        // different colour on launch than the shell it opens into.
-        theme_color: '#171216',
-        background_color: '#f1f2f4',
+        // Forest browser chrome and the cream launch canvas share the brand palette.
+        theme_color: '#166534',
+        background_color: '#FAF9F5',
         display: 'standalone',
         start_url: '/',
         id: '/',

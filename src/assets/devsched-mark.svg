@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 120 120">
+  <title>DevSched</title>
+  <desc>A calendar with four connected task nodes; colors are provided by its consumer.</desc>
+  <g id="devsched-glyph">
+  <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="22" y="30" width="76" height="67" rx="11" stroke-width="4"/>
+    <path d="M22 49H98M42 23V37M78 23V37" stroke-width="4"/>
+    <path d="M60 50V95M24 76H96" stroke-width="1.5" opacity=".2"/>
+    <path d="M40 63L60 77L80 63M40 63L60 89L80 63" stroke-width="2.5" opacity=".78"/>
+  </g>
+  <g fill="currentColor"><circle cx="40" cy="63" r="4.5"/><circle cx="60" cy="77" r="4.5"/><circle cx="80" cy="63" r="4.5"/><circle cx="60" cy="89" r="4.5"/></g>
+  </g>
+</svg>
