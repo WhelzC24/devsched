@@ -65,7 +65,7 @@ DevSched is the native academic workload and collaborative project PWA for BISU 
 
 ## Experience requirements
 
-- Preserve the current maroon visual identity, light/dark themes, reduced motion, and safe-area spacing.
+- Adopt the approved Forest + Cream visual identity with a shadcn/ui foundation; preserve light/dark themes, reduced motion, and safe-area spacing. Follow docs/superpowers/specs/2026-10-28-forest-cream-redesign.md during the staged migration.
 - Keep the global navigation drawer and non-drawer page sidebars.
 - On mobile, compact task actions and expandable inline filters put work ahead of tools. Permission invitations must not obscure routine task interaction.
 - Welcome/tour behavior is account/device-aware, and the tour can be restarted from Help.

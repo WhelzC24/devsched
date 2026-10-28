@@ -8,6 +8,14 @@ separate from local implementation.
 
 ## Current work
 
+### Forest + Cream redesign
+
+- [x] Retire the old DESIGN.md and its validator without breaking the build; commit `25032db` is local and unpublished.
+- [x] User selected shadcn/ui and approved the Forest + Cream palette, dashboard direction and calendar/task-node icon concept. Keep existing dependencies until migrated replacements are working.
+- [x] Write the [redesign specification](docs/superpowers/specs/2026-10-28-forest-cream-redesign.md) and retain the approved vector icon concept; fresh builder check: "nothing important left".
+- [ ] Approve the written migration specification before implementation planning and production-code changes.
+- [ ] Produce the detailed implementation plan, then migrate and verify coherent desktop/mobile phases across Student, Instructor and Admin roles. No production UI migration has started.
+
 ### Sign-in loading visibility
 
 - [x] Show the authentication overlay immediately instead of fading from invisible. Keep the existing auth-state handoff without an artificial delay. Focused 35 tests, lint, build and Codex review pass; desktop/mobile browser checks and Android emulator authentication pass. See [loading QA](docs/qa/2026-10-26-signin-loading.md).
