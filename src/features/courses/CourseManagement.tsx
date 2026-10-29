@@ -1,3 +1,4 @@
+import './course-presentation.css'
 import { useId, useRef, useState } from 'react'
 import { Archive, Copy, Pencil, RotateCcw, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -28,7 +29,7 @@ export function ClassCodeCopy({ code }: { code: string | null }) {
       toast.error('Class code was not copied.', { description: 'Select the displayed code and copy it manually, or allow clipboard access.' })
     } finally { setCopying(false) }
   }
-  return <Button size="sm" color="secondary" iconLeading={Copy} onClick={() => void copy()} isDisabled={!code || copying} aria-label={code ? `Copy class code ${code}` : 'Class code unavailable'} className="font-monospace text-break">Class Code: {code || 'Unavailable'}</Button>
+  return <Button size="sm" color="secondary" iconLeading={Copy} onClick={() => void copy()} isDisabled={!code || copying} aria-label={code ? `Copy class code ${code}` : 'Class code unavailable'} className="tw:font-mono tw:[overflow-wrap:anywhere]">Class Code: {code || 'Unavailable'}</Button>
 }
 
 /** Render only for the current assigned instructor/admin; the RPC repeats authority checks. */
@@ -79,32 +80,32 @@ export function CourseManagement({ course, online, onChanged }: {
     finally { setBusy(false) }
   }
   const title = action === 'edit' ? 'Edit Course' : action === 'archive' ? 'Archive Course' : action === 'restore' ? 'Restore Course' : 'Permanently Delete Course'
-  return <>
-    <div className="d-flex flex-wrap gap-2">
+  return <div data-ds-ui="" className="ds-course-controls">
+    <div className="tw:flex tw:flex-wrap tw:gap-2">
       <Button size="sm" color="secondary" iconLeading={Pencil} onClick={() => void open('edit')} isDisabled={!online || busy}>Edit Course</Button>
       <Button size="sm" color="secondary" iconLeading={course.archived_at ? RotateCcw : Archive} onClick={() => void open(course.archived_at ? 'restore' : 'archive')} isDisabled={!online || busy}>{course.archived_at ? 'Restore Course' : 'Archive Course'}</Button>
       {course.archived_at && <Button size="sm" color="tertiary-destructive" iconLeading={Trash2} onClick={() => void open('delete')} isDisabled={!online || busy}>Permanently Delete</Button>}
     </div>
-    {!online && <p className="small text-secondary mb-0">Reconnect to manage this course.</p>}
+    {!online && <p className="tw:text-sm tw:text-muted-foreground tw:mb-0">Reconnect to manage this course.</p>}
     {action && <Modal isOpen onClose={close} ariaLabel={title} maxWidth={520}>
-      <form onSubmit={event => void save(event)} className="d-flex flex-column gap-3">
-        <h2 className="h5 mb-0">{title}</h2>
+      <form onSubmit={event => void save(event)} className="tw:flex tw:flex-col tw:gap-4">
+        <h2 className="h5 tw:mb-0">{title}</h2>
         {action === 'edit' ? <>
           <Input id={`${id}-name`} label="Course name" value={draft.name} maxLength={200} onChange={e => setDraft({ ...draft, name: e.target.value })} />
           <Input id={`${id}-year`} label="Year level" value={draft.year_level ?? ''} maxLength={80} onChange={e => setDraft({ ...draft, year_level: e.target.value })} />
           <Input id={`${id}-section`} label="Section / Block" value={draft.section ?? ''} maxLength={80} onChange={e => setDraft({ ...draft, section: e.target.value })} />
-        </> : action === 'archive' ? <p className="mb-0">Archive {course.name}? Existing work stays available to read. New enrollments, academic changes and chat messages stop until you restore it.</p>
-          : action === 'restore' ? <p className="mb-0">Restore {course.name} to Active Courses? Separately submitted or archived projects keep their current state.</p>
+        </> : action === 'archive' ? <p className="tw:mb-0">Archive {course.name}? Existing work stays available to read. New enrollments, academic changes and chat messages stop until you restore it.</p>
+          : action === 'restore' ? <p className="tw:mb-0">Restore {course.name} to Active Courses? Separately submitted or archived projects keep their current state.</p>
             : <>
-              <p className="mb-0">This permanently removes this course, enrollments, assignments, grades, course projects, discussions and chats. It cannot be undone. Personal work and shared Resources originals stay intact. Private file cleanup is queued after deletion.</p>
+              <p className="tw:mb-0">This permanently removes this course, enrollments, assignments, grades, course projects, discussions and chats. It cannot be undone. Personal work and shared Resources originals stay intact. Private file cleanup is queued after deletion.</p>
               {previewLoading && <p role="status">Counting course-owned work...</p>}
-              {preview && <><dl className="row mb-0">{Object.entries(preview.counts).map(([label, count]) => <div className="col-6" key={label}><dt className="small text-capitalize">{label.replaceAll('_', ' ')}</dt><dd>{count}</dd></div>)}</dl>
-                <p className="mb-0">Type <strong>{preview.name}</strong> to confirm.</p>
+              {preview && <><dl className="ds-course-grid tw:mb-0">{Object.entries(preview.counts).map(([label, count]) => <div className="ds-course-half" key={label}><dt className="tw:text-sm tw:capitalize">{label.replaceAll('_', ' ')}</dt><dd>{count}</dd></div>)}</dl>
+                <p className="tw:mb-0">Type <strong>{preview.name}</strong> to confirm.</p>
                 <Input id={`${id}-confirm`} label="Type the course name" value={typed} onChange={e => setTyped(e.target.value)} autoComplete="off" />
               </>}
             </>}
-        {error && <p role="alert" className="text-danger mb-0">{error}</p>}
-        <div className="d-flex flex-wrap justify-content-end gap-2">
+        {error && <p role="alert" className="tw:text-destructive tw:mb-0">{error}</p>}
+        <div className="tw:flex tw:flex-wrap tw:justify-end tw:gap-2">
           <Button color="secondary" onClick={close} isDisabled={busy}>Cancel</Button>
           <Button type="submit" color={action === 'delete' ? 'tertiary-destructive' : 'primary'} isLoading={busy} isDisabled={!online || busy || (action === 'edit' && !draft.name.trim()) || (action === 'delete' && (!preview || typed !== preview.name))}>
             {action === 'edit' ? 'Save Course' : action === 'delete' ? 'Delete Course Permanently' : title}
@@ -112,5 +113,5 @@ export function CourseManagement({ course, online, onChanged }: {
         </div>
       </form>
     </Modal>}
-  </>
+  </div>
 }

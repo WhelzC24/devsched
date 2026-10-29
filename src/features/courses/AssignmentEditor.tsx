@@ -1,3 +1,7 @@
+import { Select as UiSelect } from '@/components/base/select/select'
+import { Textarea as UiTextarea } from '@/components/ui/textarea'
+import { Input as UiInput } from '@/components/ui/input'
+import './course-presentation.css'
 import { useState } from 'react'
 import type { CourseTask } from './courseWorkspaceTypes'
 import type { AssignmentUpdate } from './courseworkService'
@@ -23,7 +27,7 @@ export default function AssignmentEditor({ assignment, online, onSave, onCancel,
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const prefix = `assignment-edit-${assignment.id}`
-  return <form className="mt-3 d-flex flex-column gap-2" aria-label="Edit assignment" onSubmit={async event => {
+  return <form data-ds-ui="" className="tw:mt-4 tw:flex tw:flex-col tw:gap-2" aria-label="Edit assignment" onSubmit={async event => {
     event.preventDefault()
     if (!online || saving || !title.trim() || !base.updated_at) return
     setSaving(true)
@@ -34,18 +38,18 @@ export default function AssignmentEditor({ assignment, online, onSave, onCancel,
     finally { setSaving(false) }
   }}>
     <label htmlFor={`${prefix}-title`}>Assignment title</label>
-    <input id={`${prefix}-title`} className="form-control" value={title} onChange={e => setTitle(e.target.value)} disabled={saving} />
+    <UiInput id={`${prefix}-title`} className="" value={title} onChange={e => setTitle(e.target.value)} disabled={saving} />
     <label htmlFor={`${prefix}-instructions`}>Assignment instructions</label>
-    <textarea id={`${prefix}-instructions`} className="form-control" rows={4} value={description} onChange={e => setDescription(e.target.value)} disabled={saving} />
+    <UiTextarea id={`${prefix}-instructions`} className="" rows={4} value={description} onChange={e => setDescription(e.target.value)} disabled={saving} />
     <label htmlFor={`${prefix}-due`}>Assignment deadline</label>
-    <input id={`${prefix}-due`} className="form-control" type="datetime-local" value={due} onChange={e => setDue(e.target.value)} disabled={saving} />
+    <UiInput id={`${prefix}-due`} className="" type="datetime-local" value={due} onChange={e => setDue(e.target.value)} disabled={saving} />
     <label htmlFor={`${prefix}-priority`}>Assignment priority</label>
-    <select id={`${prefix}-priority`} className="form-select" value={priority} onChange={e => setPriority(e.target.value)} disabled={saving}>
+    <UiSelect id={`${prefix}-priority`} className="" value={priority} onChange={e => setPriority(e.target.value)} disabled={saving}>
       {['low', 'medium', 'high', 'critical'].map(value => <option key={value} value={value}>{value}</option>)}
-    </select>
+    </UiSelect>
     {!online && <p role="status">Connect to the internet to save instructions.</p>}
     {error && <div role="alert">{error}{onReload && <Button color="secondary" size="sm" onClick={onReload}>Reload latest</Button>}</div>}
-    <div className="d-flex flex-wrap gap-2">
+    <div className="tw:flex tw:flex-wrap tw:gap-2">
       <Button type="submit" size="sm" isLoading={saving} isDisabled={!online || saving || !title.trim() || !assignment.updated_at}>Save instructions</Button>
       <Button color="secondary" size="sm" onClick={onCancel} isDisabled={saving}>Cancel</Button>
     </div>

@@ -1,3 +1,4 @@
+import './course-presentation.css'
 import { useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { Button } from '@/components/base/buttons/button'
@@ -7,7 +8,7 @@ export default function AssignmentReviewHistory({ submissionId, online }: { subm
   const [rows, setRows] = useState<Review[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  return <div className="mt-2">
+  return <div data-ds-ui="" className="tw:mt-2">
     <Button color="secondary" size="sm" isDisabled={!online || busy} isLoading={busy} onClick={async () => {
       setBusy(true); setError('')
       try {
@@ -18,9 +19,9 @@ export default function AssignmentReviewHistory({ submissionId, online }: { subm
       finally { setBusy(false) }
     }}>View review history</Button>
     {error && <p role="alert">{error}</p>}
-    {rows && <div aria-live="polite">{!rows.length ? <p>No previous reviews.</p> : rows.map(row => <div key={row.id} className="border-top mt-2 pt-2 small">
-      <p className="mb-1">{formatAcademicDateTime(row.reviewed_at)} · {row.status}{row.grade !== null ? ` · Score ${row.grade} / ${row.max_points ?? 'maximum not recorded'}` : ''}</p>
-      <p className="mb-0 text-break" style={{ whiteSpace: 'pre-wrap' }}>{row.feedback || 'No written feedback.'}</p>
+    {rows && <div aria-live="polite">{!rows.length ? <p>No previous reviews.</p> : rows.map(row => <div key={row.id} className="tw:border-t tw:mt-2 tw:pt-2 tw:text-sm">
+      <p className="tw:mb-1">{formatAcademicDateTime(row.reviewed_at)} · {row.status}{row.grade !== null ? ` · Score ${row.grade} / ${row.max_points ?? 'maximum not recorded'}` : ''}</p>
+      <p className="tw:mb-0 tw:[overflow-wrap:anywhere]" style={{ whiteSpace: 'pre-wrap' }}>{row.feedback || 'No written feedback.'}</p>
     </div>)}</div>}
   </div>
 }

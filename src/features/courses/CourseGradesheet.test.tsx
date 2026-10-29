@@ -18,3 +18,8 @@ it('keeps student mode read-only with no class CSV control',()=>{
   expect(screen.queryByLabelText('Find a student')).toBeNull()
   expect(screen.getAllByRole('link',{name:'Not submitted'})[0].getAttribute('href')).toBe('#assignment-task')
 })
+
+it('lets keyboard users focus the score table scroll region',()=>{
+  render(<CourseGradesheet assignments={assignments} students={students} submissions={[]} canExport />)
+  expect(screen.getByRole('region',{name:'Scrollable assignment scores'}).tabIndex).toBe(0)
+})

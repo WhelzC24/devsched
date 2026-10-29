@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import SubmissionReviewEditor from './SubmissionReviewEditor'
 afterEach(cleanup)
@@ -14,4 +14,13 @@ it('blocks a stale review after realtime resubmission until the reviewer explici
   expect(save).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button',{name:'Reload review and discard draft'}))
   expect((screen.getByLabelText('Grade') as HTMLInputElement).value).toBe('')
+})
+
+it('preserves and saves a zero grade as a deliberate score',async()=>{
+  const graded={...submission,status:'graded' as const,grade:0}
+  const save=vi.fn().mockResolvedValue(graded)
+  render(<SubmissionReviewEditor submission={graded} online onSave={save}/>)
+  expect((screen.getByLabelText('Grade') as HTMLInputElement).value).toBe('0')
+  fireEvent.click(screen.getByRole('button',{name:'Save review'}))
+  await waitFor(()=>expect(save).toHaveBeenCalledWith(graded,'0',''))
 })

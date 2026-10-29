@@ -1,3 +1,6 @@
+import { Button as UiButton } from '@/components/ui/button'
+import { Select as UiSelect } from '@/components/base/select/select'
+import './course-presentation.css'
 import { useState } from 'react'
 import type { CourseProject, Enrollment, ProjectMemberSummary } from './courseWorkspaceTypes'
 
@@ -61,23 +64,23 @@ export function CourseProjectAdministration({ project, roster, members, isOnline
     } finally { setBusy(false) }
   }
 
-  return <div className="mt-3 border-top pt-3">
-    {!isOnline && <p className="mb-2 small text-body-secondary">Reconnect to manage project members or lifecycle.</p>}
-    <div className="d-flex flex-wrap gap-2">
-      {project.project_type === 'group' && <button type="button" className="btn btn-sm btn-outline-primary" disabled={!isOnline || busy} title={!isOnline ? 'Requires an internet connection.' : undefined} onClick={toggleEditor}>Manage Group</button>}
-      <button type="button" className="btn btn-sm btn-outline-secondary" disabled={!isOnline || busy} title={!isOnline ? 'Requires an internet connection.' : undefined} onClick={() => void runLifecycleAction(() => onArchive(project.id, !project.archived_at))}>{project.archived_at ? 'Restore Project' : 'Archive Project'}</button>
-      <button type="button" className="btn btn-sm btn-outline-danger" disabled={!isOnline || busy} title={!isOnline ? 'Requires an internet connection.' : undefined} onClick={() => void runLifecycleAction(() => onDelete(project.id))}>Delete Project</button>
+  return <div data-ds-ui="" className="tw:mt-4 tw:border-t tw:pt-4">
+    {!isOnline && <p className="tw:mb-2 tw:text-sm tw:text-muted-foreground">Reconnect to manage project members or lifecycle.</p>}
+    <div className="tw:flex tw:flex-wrap tw:gap-2">
+      {project.project_type === 'group' && <UiButton variant="outline" type="button" className="tw:text-sm" disabled={!isOnline || busy} title={!isOnline ? 'Requires an internet connection.' : undefined} onClick={toggleEditor}>Manage Group</UiButton>}
+      <UiButton variant="outline" type="button" className="tw:text-sm tw:border tw:rounded-md tw:px-3 tw:py-2" disabled={!isOnline || busy} title={!isOnline ? 'Requires an internet connection.' : undefined} onClick={() => void runLifecycleAction(() => onArchive(project.id, !project.archived_at))}>{project.archived_at ? 'Restore Project' : 'Archive Project'}</UiButton>
+      <UiButton variant="outline" type="button" className="tw:text-sm tw:text-destructive" disabled={!isOnline || busy} title={!isOnline ? 'Requires an internet connection.' : undefined} onClick={() => void runLifecycleAction(() => onDelete(project.id))}>Delete Project</UiButton>
     </div>
-    {!open && error && <p role="alert" className="text-danger small mt-2 mb-0">{error}</p>}
-    {open && <div className="mt-3 rounded-3 border p-3">
-      <p className="small fw-semibold">Enrolled students</p>
-      {roster.map(enrollment => <label key={enrollment.student_id} className="d-flex gap-2"><input type="checkbox" disabled={!isOnline} checked={memberIds.includes(enrollment.student_id)} onChange={() => toggle(enrollment.student_id)} />{enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'}</label>)}
-      <label className="mt-3 d-block">Group Leader<select className="form-select" aria-label="Group Leader" disabled={!isOnline} value={leaderId} onChange={event => { setLeaderId(event.target.value); setError(null) }}>
+    {!open && error && <p role="alert" className="tw:text-destructive tw:text-sm tw:mt-2 tw:mb-0">{error}</p>}
+    {open && <div className="tw:mt-4 tw:rounded-lg tw:border tw:p-4">
+      <p className="tw:text-sm tw:font-semibold">Enrolled students</p>
+      {roster.map(enrollment => <label key={enrollment.student_id} className="tw:flex tw:min-h-11 tw:items-center tw:gap-2"><input className="ds-native-check tw:shrink-0" type="checkbox" disabled={!isOnline} checked={memberIds.includes(enrollment.student_id)} onChange={() => toggle(enrollment.student_id)} />{enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'}</label>)}
+      <label className="tw:mt-4 tw:block">Group Leader<UiSelect className="" aria-label="Group Leader" disabled={!isOnline} value={leaderId} onChange={event => { setLeaderId(event.target.value); setError(null) }}>
         <option value="">Select Group Leader</option>
         {roster.filter(enrollment => memberIds.includes(enrollment.student_id)).map(enrollment => <option key={enrollment.student_id} value={enrollment.student_id}>{enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'}</option>)}
-      </select></label>
-      {error && <p role="alert" className="text-danger small mt-2 mb-0">{error}</p>}
-      <button type="button" className="btn btn-sm btn-primary mt-3" disabled={!isOnline || busy} title={!isOnline ? 'Requires an internet connection.' : undefined} onClick={() => void save()}>Save Group</button>
+      </UiSelect></label>
+      {error && <p role="alert" className="tw:text-destructive tw:text-sm tw:mt-2 tw:mb-0">{error}</p>}
+      <UiButton variant="outline" type="button" className="tw:text-sm tw:mt-4" disabled={!isOnline || busy} title={!isOnline ? 'Requires an internet connection.' : undefined} onClick={() => void save()}>Save Group</UiButton>
     </div>}
   </div>
 }
