@@ -44,3 +44,17 @@ it('requires confirmation and only closes after successful deletion', async () =
   await waitFor(() => expect(close).toHaveBeenCalledOnce())
   expect(remove).toHaveBeenCalledWith('t')
 })
+
+it('preserves a focused draft through a realtime rerender and offers status changes without dragging', async () => {
+  const save = vi.fn().mockResolvedValue(undefined), close = vi.fn(), remove = vi.fn()
+  const view = render(<PersonalTaskEditor task={task} onSave={save} onDelete={remove} onClose={close} />)
+  const title = screen.getByLabelText('Title') as HTMLInputElement
+  title.focus()
+  fireEvent.change(title, { target: { value: 'Unsaved local draft' } })
+  view.rerender(<PersonalTaskEditor task={{ ...task, title: 'Realtime server title' }} onSave={save} onDelete={remove} onClose={close} />)
+  expect(title.value).toBe('Unsaved local draft')
+  expect(document.activeElement).toBe(title)
+  fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'in_progress' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+  await waitFor(() => expect(save).toHaveBeenCalledWith('t', expect.objectContaining({ title: 'Unsaved local draft', status: 'in_progress' })))
+})

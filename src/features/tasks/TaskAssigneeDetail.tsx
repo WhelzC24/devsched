@@ -19,12 +19,13 @@ export function TaskAssigneeDetail({ projectId, projectSectionId, taskSectionId,
 
   return (
     <span
+      data-ds-ui=""
       className={`d-flex align-items-center gap-1 text-truncate ${className}`.trim()}
-      style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}
+      style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}
       title={label}
     >
-      <UserRound size={12} className="flex-shrink-0" aria-hidden="true" />
-      <span className="text-truncate">{label}</span>
+      <UserRound size={12} className="tw:shrink-0" aria-hidden="true" />
+      <span className="tw:truncate">{label}</span>
     </span>
   )
 }
