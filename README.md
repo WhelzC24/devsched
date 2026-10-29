@@ -110,7 +110,7 @@ The calendar and four connected task nodes retain the app icon's meaning.
 - Existing role permissions, realtime workflows and offline queue policies remain in force.
 
 See [DESIGN.md](DESIGN.md) for the maintained component and interaction contract.
-The redesign is local and unpublished pending final acceptance; see the
+The redesign is locally verified and unpublished; see the
 [QA report](docs/qa/2026-10-28-forest-cream-redesign.md) for exact verification status.
 
 ## Getting Started

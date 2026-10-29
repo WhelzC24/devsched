@@ -9,7 +9,11 @@ export const institutionEventSubscriptions = [{ table: 'institutional_events' }]
 
 export async function loadDashboardEvents(today: string) {
   const { data, error } = await supabase.from('institutional_events').select('*')
-    .gte('event_date', today).order('event_date', { ascending: true }).limit(10)
+    .gte('event_date', today)
+    .order('event_date', { ascending: true })
+    .order('start_time', { ascending: true })
+    .order('id', { ascending: true })
+    .limit(10)
   if (error) throw error
   return (data ?? []) as InstitutionEvent[]
 }

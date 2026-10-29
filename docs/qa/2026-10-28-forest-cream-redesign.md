@@ -1,8 +1,9 @@
 # Forest + Cream redesign acceptance
 
-Status: final acceptance in progress on 2026-10-29. Local branch
+Status: local implementation and final review verified on 2026-10-29. Local branch
 `feat/forest-cream-redesign`; no redesign publication/deployment authorized.
-Tasks1-11 committed through `e291d1a`; final recovery/retirement changes pending.
+Tasks1-11 committed through `e291d1a`; recovery/retirement committed as
+`98cef3f`, followed by the reviewed schedule-order/short-viewport correction.
 
 ## Scope and evidence
 
@@ -19,7 +20,7 @@ The retained root `data-bs-theme` selector is application state, not Bootstrap.
 
 ## Automated gates
 
-- Full `npm run gate`:804 tests/131 files, TypeScript, ESLint, all16 database
+- Final `npm run gate`:805 tests/132 files, TypeScript, ESLint, all16 database
   scripts, production build, PWA asset regressions/verification and contrast pass.
 - `scripts/validate.sh`: passes,18 reusable skills and installer integration.
 - `verify:design`: actual shared React controls in light/dark and desktop/mobile
@@ -40,7 +41,7 @@ The retained root `data-bs-theme` selector is application state, not Bootstrap.
 - Actual Help install invitation: app viewport bottom681px, prompt top697.75px,
  measured clearance219px. Persistent prompts no longer cover page actions.
 - Real student offline create saved locally with1 pending change, then drained
- on reconnect. Fixture task deletion issued through the normal confirmation.
+ on reconnect. Fixture task deletion completed through the normal confirmation.
 - Android15/API35 Pixel6 emulator `DevSched_QA`, using Mobile MCP and ADB/CDP.
  No physical device connected. Browser service worker activated and controls
  the fresh QA tab after bypass was disabled. Manifest id/start_url remain `/`;
@@ -63,11 +64,43 @@ throttled runs during verification load, not production or authenticated-role
 performance claims. Authenticated workflows are checked through actual sessions.
 Load-time performance remains an improvement opportunity.
 
-## Remaining acceptance
+## Final integration and review
 
-Fresh whole-branch review, final account-isolation/conflict/keyboard checks,
-fixture cleanup and preserving local checkout sync remain. Android launcher
-icon shows the canonical forest calendar/nodes mark. OS icon-cache refresh on
-previous production installations and physical-device/iOS coverage are not
-proven by the local emulator run.
-No hosted database or production behavior was changed by this redesign.
+The fresh whole-branch reviewer resumed the same review after a quota pause.
+One Important finding: same-day dashboard events were limited before time
+ordering. A12-event reversed-time fixture failed the earliest-five assertion;
+the loader now orders by date, start time and stable id before limiting. The
+regression and final805-test suite pass. No other actionable findings; no
+second whole-branch reviewer commissioned.
+
+A real conflict at390x420 exposed an oversized prompt stack (app47px vs64px
+topbar). Capping the scrollable stack at35dvh leaves181px of app viewport,
+147px status panel, no horizontal overflow. Conflict actions fit320/390/900px.
+The390x420 task dialog is358px wide, scrolls internally, retains focus through
+14 Tabs and cancels without creating a task. This is short-viewport coverage,
+not an exhaustive native-keyboard/translated-text claim.
+
+Real account switching: student offline edit conflicted with an isolated second
+session's remote edit; its pending panel disappeared on sign-out. Signing in
+as Instructor in the same browser showed neither old draft nor old conflict
+controls. All3 fictional accounts, course/project/task records and credential
+fixture were removed after checking zero owned Storage objects. Private browser
+context closed; local email delivery remained disabled.
+
+One fresh student login initially landed on account status; navigating to the
+portal then completed welcome and loaded the workspace. Later instructor login
+completed normally. Admission/auth routing was unchanged by this redesign; this
+intermittent preexisting routing observation needs separate investigation.
+
+## Delivery and coverage limits
+
+Local source synchronization follows the verified branch. No redesign push,
+PR, merge or hosted deployment is authorized or performed. User-owned master
+skill changes remain separate and uncommitted.
+
+Android launcher icon shows the canonical forest calendar/nodes mark. Physical
+device/iOS coverage and OS icon refresh on previous production installations
+remain unproven. The emulator was available for installed update/offline proof;
+it was disconnected at the final resumption, so that unchanged evidence was
+reused. Lighthouse is a local public-page check, not proof of authenticated
+production performance. No hosted backend behavior changed.

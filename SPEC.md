@@ -81,3 +81,10 @@ README.md describes setup and deployment. ROADMAP.md orders product outcomes. TA
 Passing local tests does not prove that a particular frontend or migration is deployed. Record local and production evidence separately. This specification describes required behavior; individual acceptance claims belong in QA evidence.
 
 Machine-local thesis references belong in the ignored LOCAL_REFERENCES.md.
+
+### Forest + Cream implementation status (2026-10-29)
+
+The approved role-wide shadcn/Radix redesign is implemented locally, including
+theme/icon exports, responsive shell, domain pages and recovery controls.
+See docs/qa/2026-10-28-forest-cream-redesign.md for final evidence and limits.
+Publication and production acceptance remain separate from local verification.
