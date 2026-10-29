@@ -3,14 +3,14 @@ import { Card } from '@/components/base/card/card'
 import { Pill } from '@/components/base/badges/pill'
 import type { DashboardScheduleItem } from './dashboardModel'
 
-type DashboardScheduleProps = { items: DashboardScheduleItem[]; loading: boolean }
+type DashboardScheduleProps = { unavailable?: boolean; items: DashboardScheduleItem[]; loading: boolean }
 
-export function DashboardSchedule({ items, loading }: DashboardScheduleProps) {
-  return <Card className="h-100">
-    <h3 className="fw-bold mb-4 small" style={{ color: 'var(--color-deep-50)' }}>Today's Schedule</h3>
-    <div className="d-flex flex-column gap-4">
-      {items.map((item, index) => <div key={`${item.time}-${item.title}`} className="d-flex gap-3"><div className="d-flex flex-column align-items-center"><div className="rounded-circle mt-1 flex-shrink-0" style={{ width: 8, height: 8, backgroundColor: item.color === 'rose' ? 'var(--color-rose)' : item.color === 'amber' ? 'var(--color-amber)' : 'var(--color-emerald)' }} />{index < items.length - 1 && <div className="flex-grow-1 mt-1" style={{ width: 1, backgroundColor: 'var(--color-border-warm)' }} />}</div><div className="flex-grow-1 pb-4"><div className="mb-1" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-400)' }}>{item.time}</div><div className="small fw-medium" style={{ color: 'var(--color-deep-100)' }}>{item.title}</div><div className="mt-1" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>{item.location}</div><Pill size="sm" className="mt-2" color={item.color === 'emerald' ? 'success' : item.color === 'rose' ? 'error' : 'warning'}>{item.type}</Pill></div></div>)}
-      {loading ? <>{[0, 1].map(index => <Skeleton key={index} style={{ height: 44 }} />)}</> : items.length === 0 && <div className="rounded-3 border border-dashed px-4 py-5 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}><p className="mb-0 small fw-medium" style={{ color: 'var(--color-deep-100)' }}>Nothing scheduled today</p><p className="mt-1 mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>Institutional events for today will appear here.</p></div>}
+export function DashboardSchedule({ unavailable = false, items, loading }: DashboardScheduleProps) {
+  return <Card className="tw:h-full">
+    <h3 className="tw:font-semibold tw:mb-6 tw:text-sm" style={{ color: 'var(--foreground)' }}>Today's Schedule</h3>
+    <div className="tw:flex tw:flex-col tw:gap-6">
+      {items.map((item, index) => <div key={`${item.time}-${item.title}`} className="tw:flex tw:gap-4"><div className="tw:flex tw:flex-col tw:items-center"><div className="tw:rounded-full tw:mt-1 tw:shrink-0" style={{ width: 8, height: 8, backgroundColor: item.color === 'rose' ? 'var(--destructive)' : item.color === 'amber' ? 'var(--warning-foreground)' : 'var(--success-foreground)' }} />{index < items.length - 1 && <div className="tw:grow tw:mt-1" style={{ width: 1, backgroundColor: 'var(--border)' }} />}</div><div className="tw:grow tw:pb-6"><div className="tw:mb-1" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{item.time}</div><div className="tw:text-sm tw:font-medium" style={{ color: 'var(--foreground)' }}>{item.title}</div><div className="tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{item.location}</div><Pill size="sm" className="tw:mt-2" color={item.color === 'emerald' ? 'success' : item.color === 'rose' ? 'error' : 'warning'}>{item.type}</Pill></div></div>)}
+      {loading ? <>{[0, 1].map(index => <Skeleton key={index} style={{ height: 44 }} />)}</> : unavailable ? <p role="status" className="tw:text-sm tw:text-muted-foreground">Data unavailable. Retry above to refresh this panel.</p> : items.length === 0 && <div className="tw:rounded-lg tw:border tw:border-dashed tw:px-6 tw:py-8 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}><p className="tw:mb-0 tw:text-sm tw:font-medium" style={{ color: 'var(--foreground)' }}>Nothing scheduled today</p><p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Institutional events for today will appear here.</p></div>}
     </div>
   </Card>
 }

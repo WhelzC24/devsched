@@ -83,5 +83,5 @@ it('creates a personal project without requesting an RLS-protected return repres
     project_type: 'individual',
   }))
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New Project' })).toBeNull())
-  expect(screen.getByLabelText('Project URL').textContent).toBe('/projects/00000000-0000-4000-8000-000000000002')
+  await waitFor(() => expect(screen.getByLabelText('Project URL').textContent).toBe('/projects/00000000-0000-4000-8000-000000000002'))
 })

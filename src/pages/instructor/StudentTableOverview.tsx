@@ -1,4 +1,6 @@
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useDashboardMetric } from '../../features/dashboard/useDashboardMetric'
+import { DashboardResourceStatus } from '../../features/dashboard/DashboardResourceStatus'
+import { useState, useMemo } from 'react'
 import { Users } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
@@ -44,13 +46,17 @@ type OverviewRow = {
 
 type SortColumn = 'name' | 'section' | 'tasksDue7' | 'workload' | 'completion' | 'status'
 
+const workloadSubscriptions = ['course_sections', 'enrollments', 'tasks'].map(table => ({ table }))
+const emptyRows: OverviewRow[] = []
+
 export default function StudentTableOverview() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const [rows, setRows] = useState<OverviewRow[]>([])
-  const [loading, setLoading] = useState(true)
 
   const userId = user?.id
+  const metric = useDashboardMetric<OverviewRow[]>(userId, 'instructor-student-workload', loadData, workloadSubscriptions)
+  const rows = metric.data ?? emptyRows
+  const loading = metric.loading && !metric.data
 
   function handleExportCSV() {
     if (rows.length === 0) {
@@ -72,29 +78,28 @@ export default function StudentTableOverview() {
     toast.success('CSV exported', { description: 'student_workload.csv' })
   }
 
-  const loadData = useCallback(async () => {
-    try {
-      if (!userId) return
-
+  async function loadData() {
       // Handled sections only
-      const { data: sections } = await supabase
+      const { data: sections, error: sectionError } = await supabase
         .from('course_sections')
         .select('id, name')
         .eq('instructor_id', userId)
+      if (sectionError) throw sectionError
       const handledSections = (sections ?? []) as SectionRow[]
-      if (handledSections.length === 0) { setRows([]); return }
+      if (handledSections.length === 0) return []
 
       const sectionIds = handledSections.map(s => s.id)
       const sectionNameById: Record<string, string> = {}
       for (const s of handledSections) sectionNameById[s.id] = s.name || '—'
 
-      const { data: enrollments } = await supabase
+      const { data: enrollments, error: enrollmentError } = await supabase
         .from('enrollments')
         .select('student_id, section_id')
         .in('section_id', sectionIds)
+      if (enrollmentError) throw enrollmentError
       const enrollmentRows = (enrollments ?? []) as EnrollmentRow[]
       const studentIds = Array.from(new Set(enrollmentRows.map(r => r.student_id)))
-      if (studentIds.length === 0) { setRows([]); return }
+      if (studentIds.length === 0) return []
 
       const sectionByStudent: Record<string, string> = {}
       for (const e of enrollmentRows) {
@@ -104,11 +109,12 @@ export default function StudentTableOverview() {
       }
 
       // Tasks assigned to handled students
-      const { data: tasks } = await supabase
+      const { data: tasks, error: taskError } = await supabase
         .from('tasks')
         .select('due_date, status, assigned_to')
         .in('assigned_to', studentIds)
 
+      if (taskError) throw taskError
       const now = new Date()
       const sevenDaysLater = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
       const tasksByStudent: Record<string, { due7: number; total: number; completed: number }> = {}
@@ -161,21 +167,8 @@ export default function StudentTableOverview() {
         }
       })
 
-      setRows(computed)
-    } catch (err) {
-      console.error('Failed to load student overview:', err)
-      toast.error('Failed to load student workload overview')
-    } finally {
-      setLoading(false)
-    }
-  }, [userId])
-
-  useEffect(() => {
-    queueMicrotask(() => {
-      setLoading(true)
-      if (userId) void loadData()
-    })
-  }, [loadData, userId])
+    return computed
+  }
 
   const [sort, setSort] = useState<SortState<SortColumn>>({ column: 'name', direction: 'asc' })
 
@@ -207,22 +200,23 @@ export default function StudentTableOverview() {
 
   return (
     <Card id="student-workload-overview">
-      <div className="d-flex align-items-center justify-content-between mb-4">
-        <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Student Workload Overview</h3>
-        <button onClick={handleExportCSV} className="btn btn-link p-0 fw-semibold text-decoration-none" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-accent)' }}>Export CSV</button>
+      <div className="ds-dashboard-panel-heading tw:mb-6">
+        <h3 className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>Student Workload Overview</h3>
+        <button onClick={handleExportCSV} className="tw:inline-flex tw:min-h-10 tw:items-center tw:rounded-md tw:bg-transparent tw:text-link tw:underline-offset-4 tw:hover:underline tw:p-0 tw:font-semibold tw:no-underline" style={{ fontSize: '.8125rem', color: 'var(--primary)' }}>Export CSV</button>
       </div>
+      <DashboardResourceStatus label="Student workload overview" resource={metric} />
       {loading ? (
-        <div className="d-flex flex-column gap-2">
+        <div className="tw:flex tw:flex-col tw:gap-2">
           <Skeleton style={{ height: 40, width: '100%' }} />
           <Skeleton style={{ height: 40, width: '100%' }} />
           <Skeleton style={{ height: 40, width: '100%' }} />
           <Skeleton style={{ height: 40, width: '100%' }} />
         </div>
-      ) : rows.length === 0 ? (
-        <div className="rounded-3 border border-dashed p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
-          <Users className="mb-3" size={32} style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
-          <p className="small fw-semibold mb-0" style={{ color: 'var(--color-deep-100)' }}>No students in your handled sections</p>
-          <p className="mt-1 mb-3" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>
+      ) : metric.data === undefined ? null : rows.length === 0 ? (
+        <div className="tw:rounded-lg tw:border tw:border-dashed tw:p-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+          <Users className="tw:mb-4" size={32} style={{ color: 'var(--muted-foreground)', opacity: 0.5 }} aria-hidden="true" />
+          <p className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>No students in your handled sections</p>
+          <p className="tw:mt-1 tw:mb-4" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>
             Workload and completion appear here once an admin enrols students in a section you handle.
           </p>
           <Button size="sm" color="secondary" onClick={() => navigate('/courses')}>
@@ -230,12 +224,12 @@ export default function StudentTableOverview() {
           </Button>
         </div>
       ) : (
-        <div className="overflow-y-auto rounded-3 border" style={{ maxHeight: 420, borderColor: 'var(--color-border-cream)' }}>
+        <div className="tw:overflow-auto tw:rounded-lg tw:border" style={{ maxHeight: 420, borderColor: 'var(--border)' }}>
           <Table aria-label="Student workload overview">
             <Table.Header>
               <SortableHead column="name" label="Student" sort={sort} onToggle={toggleSort} />
               <SortableHead column="section" label="Section" sort={sort} onToggle={toggleSort} />
-              <SortableHead column="tasksDue7" label="Tasks Due (7D)" sort={sort} onToggle={toggleSort} className="text-center" />
+              <SortableHead column="tasksDue7" label="Tasks Due (7D)" sort={sort} onToggle={toggleSort} className="tw:text-center" />
               <SortableHead column="workload" label="Workload" sort={sort} onToggle={toggleSort} />
               <SortableHead column="completion" label="Completion" sort={sort} onToggle={toggleSort} />
               <SortableHead column="status" label="Status" sort={sort} onToggle={toggleSort} />
@@ -244,26 +238,26 @@ export default function StudentTableOverview() {
               {sortedRows.map(row => (
                 <Table.Row key={row.id}>
                   <Table.Cell>
-                    <span className="fw-medium" style={{ color: 'var(--color-deep-100)' }}>{row.name}</span>
+                    <span className="tw:font-medium" style={{ color: 'var(--foreground)' }}>{row.name}</span>
                   </Table.Cell>
                   <Table.Cell>
-                    <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>{row.section}</span>
+                    <span style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{row.section}</span>
                   </Table.Cell>
-                  <Table.Cell className="text-center">{row.tasksDue7}</Table.Cell>
+                  <Table.Cell className="tw:text-center">{row.tasksDue7}</Table.Cell>
                   <Table.Cell>
-                    <div className="d-flex align-items-center gap-2">
+                    <div className="tw:flex tw:items-center tw:gap-2">
                       <div style={{ width: 64 }}>
                         <ProgressBar value={row.workload} size="sm" color={row.workloadColor} />
                       </div>
-                      <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-300)' }}>{row.workload}%</span>
+                      <span style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{row.workload}%</span>
                     </div>
                   </Table.Cell>
                   <Table.Cell>
-                    <div className="d-flex align-items-center gap-2">
+                    <div className="tw:flex tw:items-center tw:gap-2">
                       <div style={{ width: 48 }}>
                         <ProgressBar value={row.completion} size="sm" color="success" />
                       </div>
-                      <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-300)' }}>{row.completion}%</span>
+                      <span style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{row.completion}%</span>
                     </div>
                   </Table.Cell>
                   <Table.Cell>
