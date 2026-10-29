@@ -1,3 +1,5 @@
+import './project-presentation.css'
+import { Button as UiButton } from '@/components/ui/button'
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import useOnlineStatus from '../../hooks/useOnlineStatus'
 import { Card } from '../../components/base/card/card'
@@ -97,33 +99,33 @@ export function ProjectSubmissionControls({ accountId, project, canSubmit, canUn
   const counts = dialog?.counts
   const cannotSubmit = !localState || localState.blocked || Boolean(localState.error)
   return <Card>
-    <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-4">
       <div style={{ minWidth: 0 }}>
-        <h3 ref={statusRef} tabIndex={-1} className="small fw-bold mb-1">Project submission</h3>
-        <p className="small mb-0" aria-live="polite">{submitted
+        <h3 ref={statusRef} tabIndex={-1} className="tw:text-sm tw:font-semibold tw:mb-1">Project submission</h3>
+        <p className="tw:text-sm tw:mb-0" aria-live="polite">{submitted
           ? `Submitted${project.submitted_by_name ? ` by ${project.submitted_by_name}` : project.submitted_by === accountId ? ' by you' : ''}${project.submitted_at ? ` on ${formatAcademicDateTime(project.submitted_at)}` : ''}.`
           : 'In progress. Student submission is separate from task completion.'}</p>
       </div>
-      {canSubmit && <button className="btn btn-primary btn-sm" disabled={!online || cannotSubmit || Boolean(dialog?.busy)} onClick={() => open('submit')}>Submit Project</button>}
-      {canUnsubmit && <button className="btn btn-outline-secondary btn-sm" disabled={!online || Boolean(dialog?.busy)} onClick={() => open('unsubmit')}>Unsubmit Project</button>}
+      {canSubmit && <UiButton variant="default" className="tw:text-sm" disabled={!online || cannotSubmit || Boolean(dialog?.busy)} onClick={() => open('submit')}>Submit Project</UiButton>}
+      {canUnsubmit && <UiButton variant="outline" className="tw:border tw:rounded-md tw:px-3 tw:py-2 tw:text-sm" disabled={!online || Boolean(dialog?.busy)} onClick={() => open('unsubmit')}>Unsubmit Project</UiButton>}
     </div>
-    {submitted && <p className="small text-body-secondary mt-2 mb-0">Task editing is locked. The current student leader or owner can unsubmit to reopen work.</p>}
-    {!online && (canSubmit || canUnsubmit) && <p className="small text-body-secondary mt-2 mb-0">Reconnect to submit or unsubmit this project.</p>}
-    {canSubmit && localState?.blocked && !localState.error && <p className="small text-body-secondary mt-2 mb-0">Resolve saved task changes in Sync before submitting.</p>}
-    {canSubmit && localState?.error && <div className="small mt-2" role="alert">{localState.error} <button className="btn btn-link btn-sm p-0" onClick={() => void checkLocal()}>Retry check</button></div>}
-    {historyUnavailable && <p className="small text-body-secondary mt-2 mb-0">Submission history is unavailable right now. {onRefreshHistory && <button className="btn btn-link btn-sm p-0" disabled={!online} onClick={() => void onRefreshHistory()}>Retry history</button>}</p>}
-    {Boolean(history?.length) && <details className="small mt-3"><summary>Submission history</summary><ol className="mb-0 mt-2 ps-3">{history!.map(event => <li key={event.id} className="mb-1">{event.action === 'submit' ? 'Submitted' : 'Unsubmitted'} by {event.actor_name || 'a former student'} on {formatAcademicDateTime(event.created_at)}.</li>)}</ol></details>}
+    {submitted && <p className="tw:text-sm tw:text-muted-foreground tw:mt-2 tw:mb-0">Task editing is locked. The current student leader or owner can unsubmit to reopen work.</p>}
+    {!online && (canSubmit || canUnsubmit) && <p className="tw:text-sm tw:text-muted-foreground tw:mt-2 tw:mb-0">Reconnect to submit or unsubmit this project.</p>}
+    {canSubmit && localState?.blocked && !localState.error && <p className="tw:text-sm tw:text-muted-foreground tw:mt-2 tw:mb-0">Resolve saved task changes in Sync before submitting.</p>}
+    {canSubmit && localState?.error && <div className="tw:text-sm tw:mt-2" role="alert">{localState.error} <UiButton variant="ghost" className="tw:inline-flex tw:min-h-10 tw:items-center tw:rounded-md tw:bg-transparent tw:text-link tw:underline-offset-4 tw:hover:underline tw:text-sm tw:p-0" onClick={() => void checkLocal()}>Retry check</UiButton></div>}
+    {historyUnavailable && <p className="tw:text-sm tw:text-muted-foreground tw:mt-2 tw:mb-0">Submission history is unavailable right now. {onRefreshHistory && <UiButton variant="ghost" className="tw:inline-flex tw:min-h-10 tw:items-center tw:rounded-md tw:bg-transparent tw:text-link tw:underline-offset-4 tw:hover:underline tw:text-sm tw:p-0" disabled={!online} onClick={() => void onRefreshHistory()}>Retry history</UiButton>}</p>}
+    {Boolean(history?.length) && <details className="tw:text-sm tw:mt-4"><summary>Submission history</summary><ol className="tw:mb-0 tw:mt-2 tw:pl-4">{history!.map(event => <li key={event.id} className="tw:mb-1">{event.action === 'submit' ? 'Submitted' : 'Unsubmitted'} by {event.actor_name || 'a former student'} on {formatAcademicDateTime(event.created_at)}.</li>)}</ol></details>}
     <Modal isOpen={Boolean(dialog)} onClose={close} ariaLabelledBy={titleId} focusFallbackRef={statusRef}>
       <div>
-        <h2 id={titleId} className="fs-5 fw-bold">{dialog?.action === 'unsubmit' ? 'Unsubmit this project?' : 'Submit this project?'}</h2>
-        <p className="small">{dialog?.action === 'unsubmit' ? 'Reopens task editing. Saved changes needing attention still require an explicit retry or discard.' : 'Declares that your project work is finished. Task editing stays locked until you unsubmit.'}</p>
-        {counts ? <ul className="small ps-3"><li>{counts.completed} completed {counts.completed === 1 ? 'task' : 'tasks'}</li><li>{counts.cancelled} cancelled {counts.cancelled === 1 ? 'task' : 'tasks'}</li><li>{counts.open} open {counts.open === 1 ? 'task' : 'tasks'}</li></ul> : !dialog?.error && <p className="small">Checking current task counts...</p>}
-        {dialog?.action === 'submit' && counts && (counts.open > 0 || counts.completed === 0) && <p className="small text-body-secondary">Complete at least one task and close all open tasks before submitting. Cancelled tasks do not count as completed.</p>}
-        {dialog?.error && <p className="small text-danger" role="alert">{dialog.error}</p>}
-        {dialog && !counts && dialog.error && <button className="btn btn-link btn-sm" onClick={() => void loadCounts(dialog)}>Retry counts</button>}
-        <div className="d-flex flex-wrap justify-content-end gap-2 mt-3">
-          <button className="btn btn-outline-secondary btn-sm" disabled={dialog?.busy} onClick={close}>Cancel</button>
-          <button className="btn btn-primary btn-sm" onClick={() => void confirm()} disabled={!online || !counts || dialog?.busy || (dialog?.action === 'submit' && (counts.open > 0 || counts.completed === 0))}>{dialog?.busy ? 'Saving...' : dialog?.action === 'unsubmit' ? 'Confirm Unsubmit' : 'Confirm Submit'}</button>
+        <h2 id={titleId} className="tw:text-xl tw:font-semibold">{dialog?.action === 'unsubmit' ? 'Unsubmit this project?' : 'Submit this project?'}</h2>
+        <p className="tw:text-sm">{dialog?.action === 'unsubmit' ? 'Reopens task editing. Saved changes needing attention still require an explicit retry or discard.' : 'Declares that your project work is finished. Task editing stays locked until you unsubmit.'}</p>
+        {counts ? <ul className="tw:text-sm tw:pl-4"><li>{counts.completed} completed {counts.completed === 1 ? 'task' : 'tasks'}</li><li>{counts.cancelled} cancelled {counts.cancelled === 1 ? 'task' : 'tasks'}</li><li>{counts.open} open {counts.open === 1 ? 'task' : 'tasks'}</li></ul> : !dialog?.error && <p className="tw:text-sm">Checking current task counts...</p>}
+        {dialog?.action === 'submit' && counts && (counts.open > 0 || counts.completed === 0) && <p className="tw:text-sm tw:text-muted-foreground">Complete at least one task and close all open tasks before submitting. Cancelled tasks do not count as completed.</p>}
+        {dialog?.error && <p className="tw:text-sm tw:text-destructive" role="alert">{dialog.error}</p>}
+        {dialog && !counts && dialog.error && <UiButton variant="ghost" className="tw:inline-flex tw:min-h-10 tw:items-center tw:rounded-md tw:bg-transparent tw:text-link tw:underline-offset-4 tw:hover:underline tw:text-sm" onClick={() => void loadCounts(dialog)}>Retry counts</UiButton>}
+        <div className="tw:flex tw:flex-wrap tw:justify-end tw:gap-2 tw:mt-4">
+          <UiButton variant="outline" className="tw:border tw:rounded-md tw:px-3 tw:py-2 tw:text-sm" disabled={dialog?.busy} onClick={close}>Cancel</UiButton>
+          <UiButton variant="default" className="tw:text-sm" onClick={() => void confirm()} disabled={!online || !counts || dialog?.busy || (dialog?.action === 'submit' && (counts.open > 0 || counts.completed === 0))}>{dialog?.busy ? 'Saving...' : dialog?.action === 'unsubmit' ? 'Confirm Unsubmit' : 'Confirm Submit'}</UiButton>
         </div>
       </div>
     </Modal>

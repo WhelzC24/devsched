@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useRef, useState } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { ProjectTaskEditor, type ProjectTaskUpdate } from './ProjectTaskEditor'
@@ -47,4 +48,15 @@ it('keeps project task mutations available while offline', () => {
   expect(screen.getByText('Changes save locally while offline and sync when you reconnect.')).toBeTruthy()
   expect((screen.getByRole('button', { name: 'Save task' }) as HTMLButtonElement).disabled).toBe(false)
   expect((screen.getByRole('button', { name: 'Delete task' }) as HTMLButtonElement).disabled).toBe(false)
+})
+
+function DeleteFocusHarness(){
+ const heading=useRef<HTMLHeadingElement>(null)
+ const [exists,setExists]=useState(true),[open,setOpen]=useState(false)
+ return <><h2 ref={heading} tabIndex={-1}>Project Board</h2>{exists&&<button onClick={()=>setOpen(true)}>Open task editor</button>}{open&&<ProjectTaskEditor task={task} members={members} focusFallbackRef={heading} onSave={async()=>{}} onDelete={async()=>{setExists(false)}} onClose={()=>setOpen(false)}/>}</>
+}
+it('returns focus to the board after deleting the task and its opener',async()=>{
+ render(<DeleteFocusHarness/>);const opener=screen.getByRole('button',{name:'Open task editor'});opener.focus();fireEvent.click(opener)
+ fireEvent.click(screen.getByRole('button',{name:'Delete task'}));fireEvent.click(screen.getByRole('button',{name:'Confirm delete'}))
+ await waitFor(()=>expect(document.activeElement).toBe(screen.getByRole('heading',{name:'Project Board'})))
 })

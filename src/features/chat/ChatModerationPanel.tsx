@@ -1,3 +1,5 @@
+import { Select as UiSelect } from '@/components/base/select/select'
+import { Button as UiButton } from '@/components/ui/button'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { loadChatMessage, loadChatReports } from './chatService'
 import type { ChatMessageRecord, ChatReport, ChatResolution } from './chatTypes'
@@ -83,24 +85,24 @@ export function ChatModerationPanel({ roomId, liveMessages, online, busy, remove
     else { setError('The decision was not confirmed. Refresh and retry; removed content stays removed.'); await load() }
   }
   return <div className="chat-moderation">
-    <label className="form-label small" htmlFor={`chat-report-status-${roomId}`}>Cases</label>
-    <select id={`chat-report-status-${roomId}`} className="form-select form-select-sm mb-3" value={status} onChange={event => setStatus(event.target.value as 'open' | 'all')}><option value="open">Unresolved</option><option value="all">All cases</option></select>
-    {error && <p role="alert" className="text-danger small">{error}</p>}
-    {!reports.length && !loading && !error && <p className="small text-body-secondary">No reports in this view.</p>}
+    <label className="tw:block tw:mb-1 tw:text-sm" htmlFor={`chat-report-status-${roomId}`}>Cases</label>
+    <UiSelect id={`chat-report-status-${roomId}`} className="tw:mb-4" value={status} onChange={event => setStatus(event.target.value as 'open' | 'all')}><option value="open">Unresolved</option><option value="all">All cases</option></UiSelect>
+    {error && <p role="alert" className="tw:text-destructive tw:text-sm">{error}</p>}
+    {!reports.length && !loading && !error && <p className="tw:text-sm tw:text-muted-foreground">No reports in this view.</p>}
     {reports.map(report => {
       const message = currentMessage(report.message_id)
-      return <article key={report.id} className="border rounded-3 p-3 mb-3">
-        <p className="small text-body-secondary mb-1">{report.status.replace('_', ' ')}</p>
-        <p className="chat-message-body fw-semibold">{report.reason}</p>
+      return <article key={report.id} className="tw:border tw:rounded-lg tw:p-4 tw:mb-4">
+        <p className="tw:text-sm tw:text-muted-foreground tw:mb-1">{report.status.replace('_', ' ')}</p>
+        <p className="chat-message-body tw:font-semibold">{report.reason}</p>
         <blockquote className="chat-quoted-message">{message === undefined ? 'Loading reported message...' : !message ? 'Message unavailable' : message.deleted_at ? 'Message removed' : message.body}</blockquote>
-        <div className="d-flex flex-wrap gap-2">
-          <button className="btn btn-outline-secondary btn-sm" disabled={!online || busy || loading} onClick={() => void decide(report, 'reviewed')}>Mark reviewed</button>
-          <button className="btn btn-outline-secondary btn-sm" disabled={!online || busy || loading} onClick={() => void decide(report, 'dismissed')}>Dismiss report</button>
-          <button className="btn btn-outline-danger btn-sm" disabled={!online || busy || loading || !message} onClick={() => void decide(report, 'content_removed', true)}>{message?.deleted_at ? 'Resolve: Content removed' : 'Remove and resolve'}</button>
+        <div className="tw:flex tw:flex-wrap tw:gap-2">
+          <UiButton variant="outline" className="tw:border tw:rounded-md tw:px-3 tw:py-2 tw:text-sm" disabled={!online || busy || loading} onClick={() => void decide(report, 'reviewed')}>Mark reviewed</UiButton>
+          <UiButton variant="outline" className="tw:border tw:rounded-md tw:px-3 tw:py-2 tw:text-sm" disabled={!online || busy || loading} onClick={() => void decide(report, 'dismissed')}>Dismiss report</UiButton>
+          <UiButton variant="outline" className="tw:text-destructive tw:text-sm" disabled={!online || busy || loading || !message} onClick={() => void decide(report, 'content_removed', true)}>{message?.deleted_at ? 'Resolve: Content removed' : 'Remove and resolve'}</UiButton>
         </div>
       </article>
     })}
-    <div className="d-flex gap-2"><button className="btn btn-outline-secondary btn-sm" disabled={!online || loading} onClick={() => void load()}>Refresh reports</button>{hasOlder && <button className="btn btn-outline-secondary btn-sm" disabled={!online || loading} onClick={() => void load(true)}>Older reports</button>}</div>
-    {loading && <p role="status" className="small mt-2">Loading moderation...</p>}
+    <div className="tw:flex tw:gap-2"><UiButton variant="outline" className="tw:border tw:rounded-md tw:px-3 tw:py-2 tw:text-sm" disabled={!online || loading} onClick={() => void load()}>Refresh reports</UiButton>{hasOlder && <UiButton variant="outline" className="tw:border tw:rounded-md tw:px-3 tw:py-2 tw:text-sm" disabled={!online || loading} onClick={() => void load(true)}>Older reports</UiButton>}</div>
+    {loading && <p role="status" className="tw:text-sm tw:mt-2">Loading moderation...</p>}
   </div>
 }

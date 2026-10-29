@@ -1,3 +1,4 @@
+import { Button as UiButton } from '@/components/ui/button'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { loadOwnChatReports } from './chatService'
 import type { ChatReport } from './chatTypes'
@@ -48,19 +49,19 @@ export function ChatOwnReports({ roomId, accountId, online, onAccessCheck }: { r
   }, [load])
   const last = reports.at(-1)
   return <div>
-    <p className="small text-body-secondary">Only your reports in this chat are shown. Moderators review them privately.</p>
-    <button className="btn btn-outline-secondary btn-sm mb-3" disabled={!online || loading} onClick={() => void load()}>Refresh reports</button>
+    <p className="tw:text-sm tw:text-muted-foreground">Only your reports in this chat are shown. Moderators review them privately.</p>
+    <UiButton variant="outline" className="tw:border tw:rounded-md tw:px-3 tw:py-2 tw:text-sm tw:mb-4" disabled={!online || loading} onClick={() => void load()}>Refresh reports</UiButton>
     {!online && <p role="status">Reconnect to check report status.</p>}
     {loading && <p role="status">Loading reports...</p>}
     {error && <p role="alert">{error}</p>}
     {!loading && !error && online && !reports.length && <p>No reports submitted.</p>}
-    <ul className="list-unstyled">
-      {reports.map(report => <li key={report.id} className="border rounded p-3 mb-2">
+    <ul className="tw:list-none tw:p-0">
+      {reports.map(report => <li key={report.id} className="tw:border tw:rounded-md tw:p-4 tw:mb-2">
         <strong>{statusLabel[report.status]}</strong>
-        <p className="chat-message-body my-2">{report.reason}</p>
-        <small className="text-body-secondary">Submitted <time dateTime={report.created_at}>{new Date(report.created_at).toLocaleString()}</time>{report.resolved_at && <> · Resolved <time dateTime={report.resolved_at}>{new Date(report.resolved_at).toLocaleString()}</time></>}</small>
+        <p className="chat-message-body tw:my-2">{report.reason}</p>
+        <small className="tw:text-muted-foreground">Submitted <time dateTime={report.created_at}>{new Date(report.created_at).toLocaleString()}</time>{report.resolved_at && <> · Resolved <time dateTime={report.resolved_at}>{new Date(report.resolved_at).toLocaleString()}</time></>}</small>
       </li>)}
     </ul>
-    {hasOlder && last && <button className="btn btn-outline-secondary btn-sm" disabled={!online || loading} onClick={() => void load({ beforeCreatedAt: last.created_at, beforeId: last.id })}>Older reports</button>}
+    {hasOlder && last && <UiButton variant="outline" className="tw:border tw:rounded-md tw:px-3 tw:py-2 tw:text-sm" disabled={!online || loading} onClick={() => void load({ beforeCreatedAt: last.created_at, beforeId: last.id })}>Older reports</UiButton>}
   </div>
 }
