@@ -498,104 +498,6 @@ td {
 // viewport. At 92px a phone shows five rows of mostly-empty boxes and the
 // grid runs past the fold; below lg the cells only need to fit a date
 // roundel and a row of dots.
-.calendar-month-cell {
-  min-height: 92px;
-}
-.calendar-date-button {
-  appearance: none;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  line-height: 1;
-}
-.calendar-date-button:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-}
-.calendar-date-number {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: 24px;
-  max-inline-size: 100%;
-  aspect-ratio: 1;
-  flex-shrink: 0;
-  border-radius: 50%;
-}
-.calendar-selected-agenda {
-  animation: calendar-agenda-in 180ms ease-out;
-}
-@keyframes calendar-agenda-in {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .calendar-selected-agenda { animation: none; }
-}
-@media (max-width: 991.98px) {
-  .calendar-month-cell {
-    min-height: 58px;
-  }
-}
-
-// Week view. Seven columns on a phone gives each day ~50px — too narrow to
-// read an event title or to grab one for drag-to-reschedule. Below lg the
-// grid becomes a single column, so each day is a full-width row.
-.calendar-week-grid {
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-}
-.calendar-week-cell {
-  min-height: 200px;
-}
-.calendar-week-grid > .calendar-week-cell:not(:last-child) {
-  border-right: 1px solid var(--color-border-cream);
-}
-@media (max-width: 991.98px) {
-  .calendar-week-grid {
-    grid-template-columns: 1fr;
-  }
-  .calendar-week-cell {
-    min-height: 0;
-  }
-  .calendar-week-grid > .calendar-week-cell:not(:last-child) {
-    border-right: 0;
-    border-bottom: 1px solid var(--color-border-cream);
-  }
-}
-
-// A 22px strip is a poor finger target for the press-and-hold that starts
-// a reschedule. 40px clears touch-target guidance without making the
-// desktop 7-column layout taller.
-@media (max-width: 991.98px) {
-  .calendar-week-chip {
-    display: flex;
-    align-items: center;
-    min-height: 40px;
-  }
-}
-
-.calendar-add-btn {
-  opacity: 0;
-  transition: opacity var(--motion-feedback) var(--ease-devsched);
-}
-.calendar-add-btn:focus-visible {
-  opacity: 1;
-}
-@media (hover: hover) and (pointer: fine) {
-  .calendar-day-cell:hover {
-    background-color: var(--color-surface-warm);
-  }
-  .calendar-day-cell:hover .calendar-add-btn {
-    opacity: 1;
-  }
-}
-// Touch devices have no hover, so the button must stay visible there.
-@media (hover: none) {
-  .calendar-add-btn {
-    opacity: 1;
-  }
-}
-
 // ── Table treatment ──────────────────────────────────────────────────
 // The registrar's table: small-caps heads on a ruled baseline, hairline
 // row rules, no vertical grid lines. Column heads sit in the display face
@@ -931,17 +833,6 @@ body {
   transform: translateY(0);
 }
 
-@media (max-width: 991.98px) {
-  .calendar-date-button {
-    width: 100% !important;
-    height: 40px !important;
-    border-radius: .5rem !important;
-  }
-  // Keep the weekday column aligned; percentage widths depend on label length.
-  .calendar-week-cell .calendar-date-button {
-    width: 40px !important;
-  }
-}
 
 .page-sidebar-content > .d-flex {
   gap: .75rem !important;

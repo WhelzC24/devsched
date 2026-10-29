@@ -1,3 +1,5 @@
+import './academic-calendar.css'
+import { Input as DateInput } from '@/components/ui/input'
 import { insertCreatedRecord } from '../../lib/createRecord'
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
@@ -53,7 +55,7 @@ function TaskSyncMarker({ state }: { state?: Task['offlineMutationState'] }) {
     return (
       <span
         aria-label="Saved locally; syncs when online."
-        className="d-inline-flex flex-shrink-0 align-items-center"
+        className="tw:inline-flex tw:shrink-0 tw:items-center"
         title="Saved locally; syncs when online."
       >
         <CloudUpload size={11} aria-hidden="true" />
@@ -65,7 +67,7 @@ function TaskSyncMarker({ state }: { state?: Task['offlineMutationState'] }) {
     return (
       <span
         aria-label="Sync needs attention. Review this task on the task board."
-        className="d-inline-flex flex-shrink-0 align-items-center"
+        className="tw:inline-flex tw:shrink-0 tw:items-center"
         title="Sync needs attention. Review this task on the task board."
       >
         <AlertTriangle size={11} aria-hidden="true" />
@@ -505,21 +507,21 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
   }
 
   return (
-    <div>
+    <div data-ds-ui="" className="ds-calendar">
       <TaskLoadError error={taskError} onRetry={refreshTasks} />
       {calendarError && (
-        <div role="alert" className="rounded-3 border p-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2" style={{ borderColor: 'var(--color-rose)', backgroundColor: 'var(--color-surface)' }}>
-          <span className="small">Some calendar data is unavailable: {calendarError}. {liveEvents.length > 0 ? 'Available events remain visible.' : 'Retry to load it.'}</span>
+        <div role="alert" className="tw:rounded-lg tw:border tw:p-4 tw:mb-4 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2" style={{ borderColor: 'var(--destructive)', backgroundColor: 'var(--card)' }}>
+          <span className="tw:text-sm">Some calendar data is unavailable: {calendarError}. {liveEvents.length > 0 ? 'Available events remain visible.' : 'Retry to load it.'}</span>
           <Button size="sm" color="secondary" aria-label="Retry calendar events" onClick={() => { void fetchCalendarData() }}>Retry</Button>
         </div>
       )}
       {calendarLoading && liveEvents.length === 0 && !calendarError && (
-        <p role="status" className="small text-secondary">Loading calendar events...</p>
+        <p role="status" className="tw:text-sm tw:text-muted-foreground">Loading calendar events...</p>
       )}
       {/* Header — only shown when not embedded */}
       {!embedded && (
-        <header className="d-flex align-items-start justify-content-end gap-3 flex-wrap">
-          <div className="d-flex align-items-center justify-content-end gap-2 flex-wrap">
+        <header className="tw:flex tw:items-start tw:justify-end tw:gap-4 tw:flex-wrap">
+          <div className="tw:flex tw:items-center tw:justify-end tw:gap-2 tw:flex-wrap">
             <SegmentedControl
               appearance="animated"
               aria-label="Calendar view"
@@ -540,14 +542,14 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
         </header>
       )}
 
-      <div className={`row g-4 ${embedded ? '' : 'mt-1'}`}>
+      <div className={`ds-calendar-grid ds-calendar-gap-4 ${embedded ? '' : 'mt-1'}`}>
         {/* ===== CALENDAR GRID ===== */}
-        <div className="col-12 col-lg-9">
+        <div className="ds-calendar-full ds-calendar-main">
           {/* Date navigation — steps by month, week, or day to match the active view. */}
-          <div className="d-flex align-items-center justify-content-between mb-3">
+          <div className="tw:flex tw:items-center tw:justify-between tw:mb-4">
             <Button size="sm" color="secondary" iconLeading={ChevronLeft} aria-label={`Previous ${view}`} onClick={() => step(-1)} />
-            <div className="d-flex align-items-center gap-3">
-              <h2 ref={navHeadingRef} tabIndex={-1} className="small fw-semibold mb-0 text-center" style={{ color: 'var(--color-deep-50)' }}>{navLabel}</h2>
+            <div className="tw:flex tw:items-center tw:gap-4">
+              <h2 ref={navHeadingRef} tabIndex={-1} className="tw:text-sm tw:font-semibold tw:mb-0 tw:text-center" style={{ color: 'var(--foreground)' }}>{navLabel}</h2>
               <Button size="sm" color="secondary" onClick={goToday}>Today</Button>
             </div>
             <Button size="sm" color="secondary" iconLeading={ChevronRight} aria-label={`Next ${view}`} onClick={() => step(1)} />
@@ -556,11 +558,11 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
           <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
           {/* ========== MONTH VIEW ========== */}
           {view === 'month' && (
-            <section className="rounded-3 border shadow-sm overflow-hidden" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+            <section className="tw:rounded-lg tw:border shadow-sm tw:overflow-hidden" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
               {/* Day headers */}
-              <div className="d-grid text-center border-bottom" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', borderColor: 'var(--color-border-cream)' }}>
+              <div className="tw:grid tw:text-center tw:border-b" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', borderColor: 'var(--border)' }}>
                 {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(h => (
-                  <div key={h} className="py-2 fw-semibold text-uppercase" style={{ fontSize: '0.65rem', letterSpacing: '0.06em', color: 'var(--color-deep-400)' }}>{h}</div>
+                  <div key={h} className="tw:py-2 tw:font-semibold tw:uppercase" style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>{h}</div>
                 ))}
               </div>
 
@@ -568,7 +570,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
               {/* `minmax(0, 1fr)`, not `1fr`: a bare `1fr` is `minmax(auto, 1fr)`, and that `auto`
                   floor is the track's max-content width — so a long event title stretched its column
                   and pushed the last days of the week off-screen on narrow viewports. */}
-              <div className="d-grid" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' }}>
+              <div className="tw:grid" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' }}>
                 {grid.map((cell, idx) => {
                   const sel = isSameDay(cell.date, selectedDate)
                   const tod = isToday(cell.date)
@@ -577,21 +579,20 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                     <DroppableDay
                       key={idx}
                       id={dateKey}
-                      className="calendar-day-cell calendar-month-cell p-2 border-bottom border-end"
+                      className="calendar-day-cell calendar-month-cell tw:p-1 tw:lg:p-2 tw:border-b tw:border-r"
                       style={{
-                        borderColor: 'var(--color-border-cream)',
+                        borderColor: 'var(--border)',
                         cursor: 'pointer',
-                        opacity: cell.inMonth ? 1 : 0.35,
-                        backgroundColor: sel ? 'color-mix(in srgb, var(--color-accent) 7%, transparent)' : undefined,
-                        boxShadow: sel ? 'inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 40%, transparent)' : undefined,
+                        backgroundColor: sel ? 'color-mix(in srgb, var(--primary) 7%, transparent)' : undefined,
+                        boxShadow: sel ? 'inset 0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent)' : undefined,
                       }}
                     >
-                      <div className="d-flex align-items-start justify-content-between">
+                      <div className="tw:flex tw:items-start tw:justify-between">
                         <button
                           type="button"
                           data-calendar-date={dateKey}
                           onClick={() => {
-                            if (window.matchMedia('(max-width: 991.98px)').matches) {
+                            if (window.matchMedia('(max-width: 1023.98px)').matches) {
                               focusDayAfterNavigation.current = true
                               setCalendarState({ date: cell.date, view: 'day' })
                             } else setSelectedDate(cell.date)
@@ -599,26 +600,23 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                           tabIndex={sel ? 0 : -1}
                           aria-label={`${format(cell.date, 'EEEE, MMMM d, yyyy')}, ${cell.events.length} event${cell.events.length === 1 ? '' : 's'}`}
                           aria-current={tod ? 'date' : undefined}
+                          aria-pressed={sel}
                           onKeyDown={event => handleGridDayKeyDown(event, cell.date)}
-                          className="calendar-date-button d-inline-flex align-items-center justify-content-center rounded-circle fw-medium mb-1"
+                          className="calendar-date-button tw:inline-flex tw:items-center tw:justify-center tw:rounded-full tw:font-medium tw:mb-1"
                           style={{
                             height: 24, width: 24, fontSize: '0.7rem',
-                            // `--color-canvas` rather than a hard-coded #fff: the accent fill
-                            // inverts between themes (dark maroon on light, lifted red on
-                            // dark), so a fixed white foreground measured 3.57:1 on the dark
-                            // "today" roundel. Canvas inverts with it — 8.94:1 light, 5.34:1 dark.
-                            color: tod ? 'var(--color-canvas)' : sel ? 'var(--color-accent-dark)' : cell.inMonth ? 'var(--color-deep-100)' : 'var(--color-deep-400)',
+                            color: tod ? 'var(--primary-foreground)' : sel ? 'var(--primary)' : cell.inMonth ? 'var(--foreground)' : 'var(--muted-foreground)',
                             fontWeight: tod ? 700 : undefined,
                           }}
                         >
-                          <span className="calendar-date-number" style={{ backgroundColor: tod ? 'var(--color-accent)' : undefined }}>
+                          <span className="calendar-date-number" style={{ backgroundColor: tod ? 'var(--primary)' : undefined }}>
                             {cell.day}
                           </span>
                         </button>
                         {user?.role === 'student' && cell.inMonth && (
                           <button
                             onClick={(e) => { e.stopPropagation(); setQuickTitle(''); setQuickCreateDate(dateKey) }}
-                            className="calendar-add-btn btn btn-link p-0 text-secondary"
+                            className="calendar-add-btn ds-calendar-action tw:p-0 tw:text-muted-foreground"
                             aria-label={`Add personal task on ${format(cell.date, 'MMMM d, yyyy')}`}
                             title="Add personal task"
                           >
@@ -631,26 +629,26 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                           gives each day ~50px, where a titled chip truncates to a single letter
                           ("B…"), so narrow screens get colour-coded dots instead and the tap
                           above opens the day's agenda. */}
-                      <div className="d-none d-lg-flex flex-column gap-1">
+                      <div className="tw:hidden tw:lg:flex tw:flex-col tw:gap-1">
                         {cell.events.slice(0, 3).map((ev: CalendarEvent, i: number) => {
                           const c = MOCKUP_COLORS[ev.type] || MOCKUP_COLORS.class
                           const chipStyle: React.CSSProperties = {
                             backgroundColor: c.bg,
                             borderColor: c.border,
                             color: c.text,
-                            fontSize: '0.625rem',
+                            fontSize: '.75rem',
                             lineHeight: 1.2,
                           }
                           const task = ev.kind === 'task' ? tasksById.get(String(ev.id)) : undefined
                           const body = (
                             <>
-                              <span className="rounded-circle flex-shrink-0 mt-1" style={{ height: 6, width: 6, backgroundColor: c.dot }} />
-                              <span className="flex-grow-1 text-truncate">{compactEventTitle(ev.title)}</span>
+                              <span className="tw:rounded-full tw:shrink-0 tw:mt-1" style={{ height: 6, width: 6, backgroundColor: c.dot }} />
+                              <span className="tw:grow tw:truncate">{compactEventTitle(ev.title)}</span>
                               <TaskSyncMarker state={task?.offlineMutationState} />
                               {canDeleteCalendarEvent(ev) && (
                                 <button
                                   onClick={(e) => { e.stopPropagation(); setEventPendingDelete({ id: String(ev.id), title: ev.title, kind: ev.kind as 'event' | 'course-class' }) }}
-                                  className="btn btn-link p-0 ms-1 flex-shrink-0 text-danger position-relative d-inline-flex align-items-center justify-content-center"
+                                  className="ds-calendar-action tw:p-0 tw:ml-1 tw:shrink-0 tw:text-destructive tw:relative tw:inline-flex tw:items-center tw:justify-center"
                                   style={{ width: 14, height: 14 }}
                                   aria-label={`Delete ${ev.title}`}
                                   disabled={!isOnline}
@@ -661,7 +659,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                                       giving the button a 32x32 pointer target (absolute, so zero layout cost). */}
                                   <span
                                     aria-hidden="true"
-                                    className="position-absolute top-50 start-50"
+                                    className="tw:absolute tw:top-1/2 tw:left-1/2"
                                     style={{ width: 32, height: 32, transform: 'translate(-50%, -50%)' }}
                                   />
                                 </button>
@@ -669,13 +667,13 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                             </>
                           )
                           return ev.kind === 'task' && ev.createdBy === user?.id ? (
-                            <DraggableChip key={`${ev.id}-${i}`} id={String(ev.id)} disabled={!canDragTask(ev)} className="border rounded-1 px-1 py-1 d-flex align-items-start gap-1" style={chipStyle} title={taskChipTitle(ev)} onClick={handleChipClick(ev)}>
+                            <DraggableChip key={`${ev.id}-${i}`} id={String(ev.id)} disabled={!canDragTask(ev)} className="tw:border tw:rounded-sm tw:px-1 tw:py-1 tw:flex tw:items-start tw:gap-1" style={chipStyle} title={taskChipTitle(ev)} onClick={handleChipClick(ev)}>
                               {body}
                             </DraggableChip>
                           ) : (
                             <div
                               key={`${ev.id}-${i}`}
-                              className="border rounded-1 px-1 py-1 d-flex align-items-start gap-1"
+                              className="tw:border tw:rounded-sm tw:px-1 tw:py-1 tw:flex tw:items-start tw:gap-1"
                               style={{ ...chipStyle, cursor: ev.link || ev.kind === 'event' || ev.kind === 'course-class' ? 'pointer' : undefined }}
                               title={ev.title}
                               onClick={handleChipClick(ev)}
@@ -688,25 +686,25 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                           )
                         })}
                         {cell.events.length > 3 && (
-                          <button type="button" className="btn btn-link p-0 ps-1 text-start" style={{ fontSize: '0.65rem' }} onClick={event => { event.stopPropagation(); focusDayAfterNavigation.current = true; setCalendarState({ date: cell.date, view: 'day' }) }}>+{cell.events.length - 3} more</button>
+                          <button type="button" className="ds-calendar-action tw:p-0 tw:pl-1 tw:text-left" style={{ fontSize: '.75rem' }} onClick={event => { event.stopPropagation(); focusDayAfterNavigation.current = true; setCalendarState({ date: cell.date, view: 'day' }) }}>+{cell.events.length - 3} more</button>
                         )}
                       </div>
 
-                      <div className="d-flex d-lg-none flex-wrap align-items-center gap-1 mt-1">
+                      <div className="tw:flex tw:lg:hidden tw:flex-wrap tw:items-center tw:gap-1 tw:mt-1">
                         {cell.events.slice(0, 4).map((ev: CalendarEvent, i: number) => (
                           <span
                             key={`${ev.id}-dot-${i}`}
-                            className="rounded-circle flex-shrink-0"
+                            className="tw:rounded-full tw:shrink-0"
                             style={{ height: 5, width: 5, backgroundColor: (MOCKUP_COLORS[ev.type] || MOCKUP_COLORS.class).dot }}
                           />
                         ))}
                         {cell.events.length > 4 && (
-                          <span style={{ fontSize: '0.5rem', color: 'var(--color-deep-400)' }}>+{cell.events.length - 4}</span>
+                          <span style={{ fontSize: '0.5rem', color: 'var(--muted-foreground)' }}>+{cell.events.length - 4}</span>
                         )}
                         {/* Dots alone encode meaning in colour and position, which a screen reader
                             cannot convey — this restores the count in text. */}
                         {cell.events.length > 0 && (
-                          <span className="visually-hidden">{cell.events.length} event{cell.events.length === 1 ? '' : 's'}</span>
+                          <span className="tw:sr-only">{cell.events.length} event{cell.events.length === 1 ? '' : 's'}</span>
                         )}
                       </div>
                     </DroppableDay>
@@ -718,19 +716,19 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
 
           {/* ========== WEEK VIEW ========== */}
           {view === 'week' && (
-            <section className="rounded-3 border shadow-sm overflow-hidden" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+            <section className="tw:rounded-lg tw:border shadow-sm tw:overflow-hidden" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
               {/* Header hidden below lg: the grid stacks into one column there, so each row
                   carries its own weekday label instead of a shared 7-column header. */}
-              <div className="d-none d-lg-grid text-center border-bottom" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', borderColor: 'var(--color-border-warm)' }}>
+              <div className="tw:hidden tw:lg:grid tw:text-center tw:border-b" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', borderColor: 'var(--border)' }}>
                 {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((h, i) => (
                   <div
                     key={h}
-                    className="py-2 fw-semibold text-uppercase"
-                    style={{ fontSize: '0.65rem', letterSpacing: '0.06em', color: isSameDay(weekDays[i], today) ? 'var(--color-accent)' : 'var(--color-deep-400)' }}
+                    className="tw:py-2 tw:font-semibold tw:uppercase"
+                    style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: isSameDay(weekDays[i], today) ? 'var(--primary)' : 'var(--muted-foreground)' }}
                   >{h}</div>
                 ))}
               </div>
-              <div className="d-grid calendar-week-grid">
+              <div className="tw:grid calendar-week-grid">
                 {weekDays.map((d, idx) => {
                   const key = format(d, 'yyyy-MM-dd')
                   const dayEvents = (eventsByDate[key] || []).slice().sort(compareEntries)
@@ -740,15 +738,15 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                     <DroppableDay
                       key={idx}
                       id={key}
-                      className="calendar-day-cell calendar-week-cell p-2"
+                      className="calendar-day-cell calendar-week-cell tw:p-2"
                       style={{
                         cursor: 'pointer',
-                        backgroundColor: sel ? 'color-mix(in srgb, var(--color-accent) 6%, transparent)' : undefined,
-                        boxShadow: sel ? 'inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 28%, transparent)' : undefined,
+                        backgroundColor: sel ? 'color-mix(in srgb, var(--primary) 6%, transparent)' : undefined,
+                        boxShadow: sel ? 'inset 0 0 0 1px color-mix(in srgb, var(--primary) 28%, transparent)' : undefined,
                       }}
                     >
-                      <div className="d-flex align-items-center justify-content-between mb-1">
-                        <div className="d-flex align-items-center gap-2">
+                      <div className="tw:flex tw:items-center tw:justify-between tw:mb-1">
+                        <div className="tw:flex tw:items-center tw:gap-2">
                           <button
                             type="button"
                             data-calendar-date={key}
@@ -756,23 +754,24 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                             tabIndex={sel ? 0 : -1}
                             aria-label={`${format(d, 'EEEE, MMMM d, yyyy')}, ${dayEvents.length} event${dayEvents.length === 1 ? '' : 's'}`}
                             aria-current={tod ? 'date' : undefined}
+                          aria-pressed={sel}
                             onKeyDown={event => handleGridDayKeyDown(event, d)}
-                            className="calendar-date-button d-inline-flex align-items-center justify-content-center rounded-circle fw-medium flex-shrink-0"
+                            className="calendar-date-button tw:inline-flex tw:items-center tw:justify-center tw:rounded-full tw:font-medium tw:shrink-0"
                             style={{
                               height: 24, width: 24, fontSize: '0.7rem',
                               // Same theme-inverting foreground as the month-view roundel above.
-                              color: tod ? 'var(--color-canvas)' : sel ? 'var(--color-accent-dark)' : 'var(--color-deep-100)',
+                              color: tod ? 'var(--primary-foreground)' : sel ? 'var(--primary)' : 'var(--foreground)',
                               fontWeight: tod ? 700 : undefined,
                             }}
                           >
-                            <span className="calendar-date-number" style={{ backgroundColor: tod ? 'var(--color-accent)' : undefined }}>
+                            <span className="calendar-date-number" style={{ backgroundColor: tod ? 'var(--primary)' : undefined }}>
                               {d.getDate()}
                             </span>
                           </button>
                           {/* Replaces the 7-column header, which is hidden once the grid stacks. */}
                           <span
-                            className="d-lg-none fw-semibold text-uppercase"
-                            style={{ fontSize: 'var(--text-2xs)', letterSpacing: 'var(--tracking-label)', color: tod ? 'var(--color-accent)' : 'var(--color-deep-400)' }}
+                            className="tw:lg:hidden tw:font-semibold tw:uppercase"
+                            style={{ fontSize: '.75rem', letterSpacing: '.04em', color: tod ? 'var(--primary)' : 'var(--muted-foreground)' }}
                           >
                             {format(d, 'EEEE')}
                           </span>
@@ -780,7 +779,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                         {user?.role === 'student' && (
                           <button
                             onClick={(e) => { e.stopPropagation(); setQuickTitle(''); setQuickCreateDate(key) }}
-                            className="calendar-add-btn btn btn-link p-0 text-secondary"
+                            className="calendar-add-btn ds-calendar-action tw:p-0 tw:text-muted-foreground"
                             aria-label={`Add personal task on ${format(d, 'MMMM d, yyyy')}`}
                             title="Add personal task"
                           >
@@ -788,26 +787,26 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                           </button>
                         )}
                       </div>
-                      <div className="d-flex flex-column gap-1">
+                      <div className="tw:flex tw:flex-col tw:gap-1">
                         {dayEvents.slice(0, 6).map((ev: CalendarEvent, i: number) => {
                           const c = MOCKUP_COLORS[ev.type] || MOCKUP_COLORS.class
-                          const chipStyle: React.CSSProperties = { backgroundColor: c.bg, borderColor: c.border, color: c.text, fontSize: '0.625rem', lineHeight: 1.2 }
+                          const chipStyle: React.CSSProperties = { backgroundColor: c.bg, borderColor: c.border, color: c.text, fontSize: '.75rem', lineHeight: 1.2 }
                           const task = ev.kind === 'task' ? tasksById.get(String(ev.id)) : undefined
                           const body = (
                             <>
-                              {ev.time && <span className="fw-semibold">{ev.time} </span>}
+                              {ev.time && <span className="tw:font-semibold">{ev.time} </span>}
                               <span>{ev.title}</span>
                               <TaskSyncMarker state={task?.offlineMutationState} />
                             </>
                           )
                           return ev.kind === 'task' && ev.createdBy === user?.id ? (
-                            <DraggableChip key={`${ev.id}-${i}`} id={String(ev.id)} disabled={!canDragTask(ev)} className="calendar-week-chip border rounded-1 px-1 py-1 text-truncate" style={chipStyle} title={taskChipTitle(ev)} onClick={handleChipClick(ev)}>
+                            <DraggableChip key={`${ev.id}-${i}`} id={String(ev.id)} disabled={!canDragTask(ev)} className="calendar-week-chip tw:border tw:rounded-sm tw:px-1 tw:py-1 tw:truncate" style={chipStyle} title={taskChipTitle(ev)} onClick={handleChipClick(ev)}>
                               {body}
                             </DraggableChip>
                           ) : (
                             <div
                               key={`${ev.id}-${i}`}
-                              className="calendar-week-chip border rounded-1 px-1 py-1 text-truncate"
+                              className="calendar-week-chip tw:border tw:rounded-sm tw:px-1 tw:py-1 tw:truncate"
                               style={{ ...chipStyle, cursor: ev.link || ev.kind === 'event' || ev.kind === 'course-class' ? 'pointer' : undefined }}
                               title={ev.title}
                               onClick={handleChipClick(ev)}
@@ -820,7 +819,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                           )
                         })}
                         {dayEvents.length > 6 && (
-                          <button type="button" className="btn btn-link p-0 text-start small" onClick={event => { event.stopPropagation(); focusDayAfterNavigation.current = true; setCalendarState({ date: d, view: 'day' }) }}>+{dayEvents.length - 6} more</button>
+                          <button type="button" className="ds-calendar-action tw:p-0 tw:text-left tw:text-sm" onClick={event => { event.stopPropagation(); focusDayAfterNavigation.current = true; setCalendarState({ date: d, view: 'day' }) }}>+{dayEvents.length - 6} more</button>
                         )}
                       </div>
                     </DroppableDay>
@@ -831,54 +830,54 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
           )}
           <DragOverlay>
             {activeDragTitle ? (
-              <div className="rounded-2 border px-2 py-1 shadow-lg" style={{ borderColor: 'color-mix(in srgb, var(--color-accent) 45%, transparent)', backgroundColor: 'var(--color-surface)', fontSize: '0.625rem' }}>{activeDragTitle}</div>
+              <div className="tw:rounded-md tw:border tw:px-2 tw:py-1 shadow-lg" style={{ borderColor: 'color-mix(in srgb, var(--primary) 45%, transparent)', backgroundColor: 'var(--card)', fontSize: '.75rem' }}>{activeDragTitle}</div>
             ) : null}
           </DragOverlay>
           </DndContext>
 
           {/* ========== DAY VIEW ========== */}
           {view === 'day' && (
-            <section className="rounded-3 border p-4 shadow-sm" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
-              <h3 ref={dayHeadingRef} tabIndex={-1} className="small fw-semibold mb-4" style={{ color: 'var(--color-deep-50)' }}>
+            <section className="tw:rounded-lg tw:border tw:p-6 shadow-sm" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+              <h3 ref={dayHeadingRef} tabIndex={-1} className="tw:text-sm tw:font-semibold tw:mb-6" style={{ color: 'var(--foreground)' }}>
                 {format(selectedDate, 'EEEE, MMMM d, yyyy')}
               </h3>
               {(() => {
                 const key = format(selectedDate, 'yyyy-MM-dd')
                 const dayEvents = eventsByDate[key] || []
-                if (dayEvents.length === 0) return <div><p className="small text-secondary">{calendarError ? 'Calendar data is incomplete. Retry above.' : calendarLoading ? 'Loading events for this day...' : 'No events scheduled for this day.'}</p>{user?.role === 'student' && <Button size="sm" color="primary" iconLeading={Plus} onClick={() => { setQuickTitle(''); setQuickCreateDate(key) }}>Add Personal Task</Button>}</div>
+                if (dayEvents.length === 0) return <div><p className="tw:text-sm tw:text-muted-foreground">{calendarError ? 'Calendar data is incomplete. Retry above.' : calendarLoading ? 'Loading events for this day...' : 'No events scheduled for this day.'}</p>{user?.role === 'student' && <Button size="sm" color="primary" iconLeading={Plus} onClick={() => { setQuickTitle(''); setQuickCreateDate(key) }}>Add Personal Task</Button>}</div>
                 return (
-                  <div className="d-flex flex-column gap-3">
+                  <div className="tw:flex tw:flex-col tw:gap-4">
                     {(['class', 'exam', 'deadline', 'thesis', 'institutional'] as const).map(type => {
                       const typeEvents = dayEvents.filter((e: CalendarEvent) => e.type === type)
                       if (typeEvents.length === 0) return null
                       const c = MOCKUP_COLORS[type]
                       return (
                         <div key={type}>
-                          <h4 className="d-flex align-items-center gap-2 fw-semibold text-uppercase mb-2" style={{ fontSize: '0.65rem', letterSpacing: '0.06em', color: 'var(--color-deep-400)' }}>
-                            <span className="rounded-circle" style={{ height: 8, width: 8, backgroundColor: c.dot }} />
+                          <h4 className="tw:flex tw:items-center tw:gap-2 tw:font-semibold tw:uppercase tw:mb-2" style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>
+                            <span className="tw:rounded-full" style={{ height: 8, width: 8, backgroundColor: c.dot }} />
                             {LEGEND_LABELS[type]}
                           </h4>
-                          <div className="d-flex flex-column gap-2">
+                          <div className="tw:flex tw:flex-col tw:gap-2">
                             {typeEvents.map((ev: CalendarEvent) => (
                               <div
                                 key={ev.id}
                                 id={`calendar-${ev.kind}-${ev.id}`}
                                 tabIndex={-1}
-                                className="border rounded-3 px-3 py-2"
+                                className="tw:border tw:rounded-lg tw:px-4 tw:py-2"
                                 style={{ backgroundColor: c.bg, borderColor: c.border }}
                               >
-                                <div className="d-flex align-items-start justify-content-between gap-2">
+                                <div className="tw:flex tw:items-start tw:justify-between tw:gap-2">
                                   {ev.link ? (
-                                    <a href={ev.link} className="small fw-semibold text-break" onClick={event => { event.preventDefault(); navigate(ev.link!) }}>{ev.title}</a>
+                                    <a href={ev.link} className="tw:text-sm tw:font-semibold tw:break-words" onClick={event => { event.preventDefault(); navigate(ev.link!) }}>{ev.title}</a>
                                   ) : (
-                                    <button type="button" className="btn btn-link p-0 small fw-semibold text-start text-break" onClick={() => setEventDetails(ev)}>{ev.title}</button>
+                                    <button type="button" className="ds-calendar-action tw:p-0 tw:text-sm tw:font-semibold tw:text-left tw:break-words" onClick={() => setEventDetails(ev)}>{ev.title}</button>
                                   )}
-                                  <div className="d-flex align-items-center gap-2">
-                                    <span className="rounded-circle flex-shrink-0" style={{ height: 6, width: 6, backgroundColor: c.dot }} />
+                                  <div className="tw:flex tw:items-center tw:gap-2">
+                                    <span className="tw:rounded-full tw:shrink-0" style={{ height: 6, width: 6, backgroundColor: c.dot }} />
                                     {canDeleteCalendarEvent(ev) && (
                                       <button
                                         onClick={(e) => { e.stopPropagation(); setEventPendingDelete({ id: String(ev.id), title: ev.title, kind: ev.kind as 'event' | 'course-class' }) }}
-                                        className="btn btn-link p-0 text-danger d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                                        className="ds-calendar-action tw:p-0 tw:text-destructive tw:inline-flex tw:items-center tw:justify-center tw:shrink-0"
                                         style={{ width: 32, height: 32 }}
                                         aria-label={`Delete ${ev.title}`}
                                         disabled={!isOnline}
@@ -889,8 +888,8 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                                     )}
                                   </div>
                                 </div>
-                                {ev.time && <div className="mt-1 text-secondary" style={{ fontSize: '0.625rem' }}>{ev.time}</div>}
-                                {ev.kind === 'task' && canDragTask(ev) && <button type="button" className="btn btn-link p-0 mt-1 small" aria-label={`Move ${ev.title} to another date`} onClick={() => setMoveTask({ id: String(ev.id), title: ev.title, date: ev.date })}>Move date</button>}
+                                {ev.time && <div className="tw:mt-1 tw:text-muted-foreground" style={{ fontSize: '.75rem' }}>{ev.time}</div>}
+                                {ev.kind === 'task' && canDragTask(ev) && <button type="button" className="ds-calendar-action tw:p-0 tw:mt-1 tw:text-sm" aria-label={`Move ${ev.title} to another date`} onClick={() => setMoveTask({ id: String(ev.id), title: ev.title, date: ev.date })}>Move date</button>}
                               </div>
                             ))}
                           </div>
@@ -905,22 +904,22 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
         </div>
 
         {/* ===== RIGHT PANEL ===== */}
-        <div className="col-12 col-lg-3 d-flex flex-column gap-3">
+        <div className="ds-calendar-full ds-calendar-aside tw:flex tw:flex-col tw:gap-4">
           {view === 'month' && (
-            <section key={format(selectedDate, 'yyyy-MM-dd')} className="calendar-selected-agenda rounded-3 border p-3 shadow-sm order-0" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
-              <h3 className="fw-semibold mb-2" style={{ fontSize: '0.8rem', color: 'var(--color-deep-50)' }}>Selected day: {format(selectedDate, 'EEEE, MMMM d')}</h3>
+            <section key={format(selectedDate, 'yyyy-MM-dd')} className="calendar-selected-agenda tw:rounded-lg tw:border tw:p-4 shadow-sm tw:order-0" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+              <h3 className="tw:font-semibold tw:mb-2" style={{ fontSize: '0.8rem', color: 'var(--foreground)' }}>Selected day: {format(selectedDate, 'EEEE, MMMM d')}</h3>
               {selectedDayEvents.length === 0 ? (
-                <p className="small text-secondary mb-0">{calendarError ? 'Calendar data is incomplete. Retry above.' : calendarLoading ? 'Loading events for this day...' : 'Nothing scheduled for this day.'}</p>
+                <p className="tw:text-sm tw:text-muted-foreground tw:mb-0">{calendarError ? 'Calendar data is incomplete. Retry above.' : calendarLoading ? 'Loading events for this day...' : 'Nothing scheduled for this day.'}</p>
               ) : (
-                <div className="d-flex flex-column gap-2">
+                <div className="tw:flex tw:flex-col tw:gap-2">
                   {selectedDayEvents.map(ev => (
-                    <div key={`${ev.kind}:${ev.id}`} className="border-start ps-2" style={{ borderColor: (MOCKUP_COLORS[ev.type] || MOCKUP_COLORS.class).dot }}>
+                    <div key={`${ev.kind}:${ev.id}`} className="tw:border-l tw:pl-2" style={{ borderColor: (MOCKUP_COLORS[ev.type] || MOCKUP_COLORS.class).dot }}>
                       {ev.link ? (
-                        <a href={ev.link} className="small fw-semibold d-block text-break" onClick={event => { event.preventDefault(); navigate(ev.link!) }}>{ev.title}</a>
+                        <a href={ev.link} className="tw:text-sm tw:font-semibold tw:block tw:break-words" onClick={event => { event.preventDefault(); navigate(ev.link!) }}>{ev.title}</a>
                       ) : (
-                        <button type="button" className="btn btn-link p-0 small fw-semibold text-start text-break" onClick={() => setEventDetails(ev)}>{ev.title}</button>
+                        <button type="button" className="ds-calendar-action tw:p-0 tw:text-sm tw:font-semibold tw:text-left tw:break-words" onClick={() => setEventDetails(ev)}>{ev.title}</button>
                       )}
-                      <div className="small text-secondary">{LEGEND_LABELS[ev.type]}{ev.time ? ` · ${ev.time}` : ''}{ev.sectionLabel ? ` · ${ev.sectionLabel}` : ''}</div>
+                      <div className="tw:text-sm tw:text-muted-foreground">{LEGEND_LABELS[ev.type]}{ev.time ? ` · ${ev.time}` : ''}{ev.sectionLabel ? ` · ${ev.sectionLabel}` : ''}</div>
                     </div>
                   ))}
                 </div>
@@ -928,19 +927,19 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
             </section>
           )}
           {/* Legend */}
-          <Card noPadding className="p-3 order-2 order-lg-1">
-            <h3 className="fw-semibold text-uppercase mb-3" style={{ fontSize: '0.65rem', letterSpacing: '0.06em', color: 'var(--color-deep-400)' }}>Event Legend</h3>
-            <div className="d-flex flex-column gap-2">
-              <div className="d-flex align-items-center gap-2 small">
-                <span className="rounded-circle flex-shrink-0" style={{ height: 10, width: 10, backgroundColor: 'var(--color-accent)' }} />
-                <span className="text-secondary">Today</span>
+          <Card noPadding className="tw:p-4 tw:order-2 tw:xl:order-1">
+            <h3 className="tw:font-semibold tw:uppercase tw:mb-4" style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>Event Legend</h3>
+            <div className="tw:flex tw:flex-col tw:gap-2">
+              <div className="tw:flex tw:items-center tw:gap-2 tw:text-sm">
+                <span className="tw:rounded-full tw:shrink-0" style={{ height: 10, width: 10, backgroundColor: 'var(--primary)' }} />
+                <span className="tw:text-muted-foreground">Today</span>
               </div>
               {EVENT_TYPES.map(type => {
                 const c = MOCKUP_COLORS[type]
                 return (
-                  <div key={type} className="d-flex align-items-center gap-2 small">
-                    <span className="rounded-circle flex-shrink-0" style={{ height: 10, width: 10, backgroundColor: c.dot }} />
-                    <span className="text-secondary">{LEGEND_LABELS[type]}</span>
+                  <div key={type} className="tw:flex tw:items-center tw:gap-2 tw:text-sm">
+                    <span className="tw:rounded-full tw:shrink-0" style={{ height: 10, width: 10, backgroundColor: c.dot }} />
+                    <span className="tw:text-muted-foreground">{LEGEND_LABELS[type]}</span>
                   </div>
                 )
               })}
@@ -948,50 +947,50 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
           </Card>
 
           {/* Stats cards */}
-          <section className="d-flex flex-column gap-3 order-3 order-lg-2">
-            <div className="rounded-3 border p-3 shadow-sm" style={{ borderColor: 'color-mix(in srgb, var(--color-accent) 28%, transparent)', backgroundColor: 'color-mix(in srgb, var(--color-accent) 9%, transparent)' }}>
-              <div className="fs-4 fw-bold" style={{ color: 'var(--color-accent-dark)' }}>{tasksThisMonth}</div>
-              <div className="fw-medium text-uppercase" style={{ fontSize: '0.65rem', letterSpacing: '0.06em', color: 'var(--color-deep-400)' }}>Tasks This Month</div>
+          <section className="tw:flex tw:flex-col tw:gap-4 tw:order-3 tw:xl:order-2">
+            <div className="tw:rounded-lg tw:border tw:p-4 shadow-sm" style={{ borderColor: 'color-mix(in srgb, var(--primary) 28%, transparent)', backgroundColor: 'color-mix(in srgb, var(--primary) 9%, transparent)' }}>
+              <div className="tw:text-2xl tw:font-semibold" style={{ color: 'var(--primary)' }}>{tasksThisMonth}</div>
+              <div className="tw:font-medium tw:uppercase" style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>Tasks This Month</div>
             </div>
-            <div className="rounded-3 border p-3 shadow-sm" style={{ borderColor: 'rgba(229, 72, 77, 0.25)', backgroundColor: 'rgba(229, 72, 77, 0.08)' }}>
-              <div className="fs-4 fw-bold" style={{ color: '#c22a3e' }}>{examsThisMonth}</div>
-              <div className="fw-medium text-uppercase" style={{ fontSize: '0.65rem', letterSpacing: '0.06em', color: 'var(--color-deep-400)' }}>Exams This Month</div>
+            <div className="tw:rounded-lg tw:border tw:p-4 shadow-sm" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+              <div className="tw:text-2xl tw:font-semibold" style={{ color: 'var(--destructive)' }}>{examsThisMonth}</div>
+              <div className="tw:font-medium tw:uppercase" style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>Exams This Month</div>
             </div>
-            <div className="rounded-3 border p-3 shadow-sm" style={{ borderColor: 'color-mix(in srgb, var(--color-purple) 28%, transparent)', backgroundColor: 'color-mix(in srgb, var(--color-purple) 11%, transparent)' }}>
-              <div className="fs-4 fw-bold" style={{ color: 'var(--color-purple-dark)' }}>{totalEventsThisMonth}</div>
-              <div className="fw-medium text-uppercase" style={{ fontSize: '0.65rem', letterSpacing: '0.06em', color: 'var(--color-deep-400)' }}>Events This Month</div>
+            <div className="tw:rounded-lg tw:border tw:p-4 shadow-sm" style={{ borderColor: 'color-mix(in srgb, var(--info-foreground) 28%, transparent)', backgroundColor: 'color-mix(in srgb, var(--info-foreground) 11%, transparent)' }}>
+              <div className="tw:text-2xl tw:font-semibold" style={{ color: 'var(--info-foreground)' }}>{totalEventsThisMonth}</div>
+              <div className="tw:font-medium tw:uppercase" style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>Events This Month</div>
             </div>
           </section>
 
           {/* Upcoming events */}
-          <section className="rounded-3 border p-3 shadow-sm order-1 order-lg-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
-            <h3 className="fw-semibold text-uppercase mb-3" style={{ fontSize: '0.65rem', letterSpacing: '0.06em', color: 'var(--color-deep-400)' }}>Upcoming</h3>
+          <section className="tw:rounded-lg tw:border tw:p-4 shadow-sm tw:order-1 tw:xl:order-3" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+            <h3 className="tw:font-semibold tw:uppercase tw:mb-4" style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>Upcoming</h3>
             {upcomingEvents.length === 0 ? (
-              <div className="rounded-4 border border-dashed px-3 py-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
-                <p className="small fw-medium mb-0" style={{ color: 'var(--color-deep-200)' }}>{calendarError ? 'Upcoming events unavailable' : calendarLoading ? 'Loading upcoming events...' : 'No upcoming events'}</p>
-                {!calendarError && !calendarLoading && <p className="mt-1 mb-0" style={{ fontSize: '0.65rem', color: 'var(--color-deep-300)' }}>Deadlines and campus events will appear here.</p>}
+              <div className="tw:rounded-xl tw:border tw:border-dashed tw:px-4 tw:py-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+                <p className="tw:text-sm tw:font-medium tw:mb-0" style={{ color: 'var(--foreground)' }}>{calendarError ? 'Upcoming events unavailable' : calendarLoading ? 'Loading upcoming events...' : 'No upcoming events'}</p>
+                {!calendarError && !calendarLoading && <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>Deadlines and campus events will appear here.</p>}
               </div>
             ) : (
-              <div className="d-flex flex-column gap-3">
+              <div className="tw:flex tw:flex-col tw:gap-4">
                 {upcomingEvents.map((ev, i) => {
                   const c = MOCKUP_COLORS[ev.type] || MOCKUP_COLORS.class
                   const d = parseISO(ev.date)
                   return (
-                    <div key={`${ev.kind}:${ev.id}:${i}`} className="d-flex gap-2">
-                      <div className="d-flex flex-column align-items-center flex-shrink-0" style={{ width: 32 }}>
-                        <span className="fw-semibold" style={{ fontSize: '0.6rem', lineHeight: 1.2, color: 'var(--color-deep-50)' }}>{format(d, 'MMM')}</span>
-                        <span className="small fw-bold" style={{ lineHeight: 1.2, color: 'var(--color-deep-50)' }}>{format(d, 'd')}</span>
+                    <div key={`${ev.kind}:${ev.id}:${i}`} className="tw:flex tw:gap-2">
+                      <div className="tw:flex tw:flex-col tw:items-center tw:shrink-0" style={{ width: 32 }}>
+                        <span className="tw:font-semibold" style={{ fontSize: '.75rem', lineHeight: 1.2, color: 'var(--foreground)' }}>{format(d, 'MMM')}</span>
+                        <span className="tw:text-sm tw:font-semibold" style={{ lineHeight: 1.2, color: 'var(--foreground)' }}>{format(d, 'd')}</span>
                       </div>
-                      <div className="flex-grow-1" style={{ minWidth: 0 }}>
+                      <div className="tw:grow" style={{ minWidth: 0 }}>
                         {ev.link ? (
-                          <a href={ev.link} className="small fw-medium d-block text-truncate" onClick={event => { event.preventDefault(); navigate(ev.link!) }}>{ev.title}</a>
+                          <a href={ev.link} className="tw:text-sm tw:font-medium tw:block tw:truncate" onClick={event => { event.preventDefault(); navigate(ev.link!) }}>{ev.title}</a>
                         ) : (
-                          <button type="button" className="btn btn-link p-0 small fw-medium text-start text-truncate w-100" onClick={() => setEventDetails(ev)} title={ev.title}>{ev.title}</button>
+                          <button type="button" className="ds-calendar-action tw:p-0 tw:text-sm tw:font-medium tw:text-left tw:truncate tw:w-full" onClick={() => setEventDetails(ev)} title={ev.title}>{ev.title}</button>
                         )}
-                        <div className="d-flex align-items-center gap-2 mt-1">
-                          <span className="rounded-circle flex-shrink-0" style={{ height: 6, width: 6, backgroundColor: c.dot }} />
-                          <span className="text-secondary text-truncate" style={{ fontSize: '0.6rem' }}>{LEGEND_LABELS[ev.type]}</span>
-                          {ev.time && <span className="text-secondary" style={{ fontSize: '0.6rem' }}>· {ev.time}</span>}
+                        <div className="tw:flex tw:items-center tw:gap-2 tw:mt-1">
+                          <span className="tw:rounded-full tw:shrink-0" style={{ height: 6, width: 6, backgroundColor: c.dot }} />
+                          <span className="tw:text-muted-foreground tw:truncate" style={{ fontSize: '.75rem' }}>{LEGEND_LABELS[ev.type]}</span>
+                          {ev.time && <span className="tw:text-muted-foreground" style={{ fontSize: '.75rem' }}>· {ev.time}</span>}
                         </div>
                       </div>
                     </div>
@@ -1004,24 +1003,24 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
       </div>
 
       <Modal isOpen={!!eventDetails} onClose={() => { setEventDetails(null); setConfirmDetailsDelete(false) }} ariaLabelledBy="academic-calendar-details-title" focusFallbackRef={navHeadingRef}>
-        <div className="d-flex align-items-start justify-content-between gap-2 mb-3">
-          <div>
-            <p className="small text-secondary mb-1">{eventDetails ? LEGEND_LABELS[eventDetails.type] : ''}</p>
-            <h2 id="academic-calendar-details-title" className="h5 mb-0">{eventDetails?.title}</h2>
+        <div className="tw:flex tw:items-start tw:justify-between tw:gap-2 tw:mb-4">
+          <div className="tw:min-w-0 tw:flex-1">
+            <p className="tw:text-sm tw:text-muted-foreground tw:mb-1">{eventDetails ? LEGEND_LABELS[eventDetails.type] : ''}</p>
+            <h2 id="academic-calendar-details-title" className="tw:text-lg tw:font-semibold tw:mb-0">{eventDetails?.title}</h2>
           </div>
-          <button type="button" onClick={() => { setEventDetails(null); setConfirmDetailsDelete(false) }} className="btn btn-link p-1 text-secondary" aria-label="Close event details"><X size={20} /></button>
+          <button type="button" onClick={() => { setEventDetails(null); setConfirmDetailsDelete(false) }} className="ds-calendar-action tw:p-1 tw:text-muted-foreground" aria-label="Close event details"><X size={20} /></button>
         </div>
         {eventDetails && (
-          <div className="d-flex flex-column gap-2 small">
+          <div className="tw:min-w-0 tw:flex tw:flex-col tw:gap-2 tw:text-sm tw:[overflow-wrap:anywhere]">
             <div><strong>Date:</strong> {format(parseISO(eventDetails.date), 'EEEE, MMMM d, yyyy')}</div>
             {eventDetails.time && <div><strong>Time:</strong> {eventDetails.time}</div>}
             <div><strong>Audience:</strong> {eventDetails.sectionLabel ?? (eventDetails.kind === 'event' ? 'Campus-wide' : 'Course section')}</div>
             {eventDetails.location && <div><strong>Location:</strong> {eventDetails.location}</div>}
-            {eventDetails.description && <p className="mb-0 text-break">{eventDetails.description}</p>}
+            {eventDetails.description && <p className="tw:mb-0 tw:break-words">{eventDetails.description}</p>}
             {canDeleteCalendarEvent(eventDetails) && (confirmDetailsDelete ? (
-              <div className="rounded-3 border p-3 d-flex flex-column gap-2">
-                <p className="mb-0">Delete this {eventDetails.kind === 'course-class' ? 'class from its course section' : 'campus event for everyone'}? This cannot be undone.</p>
-                <div className="d-flex gap-2">
+              <div className="tw:rounded-lg tw:border tw:p-4 tw:flex tw:flex-col tw:gap-2">
+                <p className="tw:mb-0">Delete this {eventDetails.kind === 'course-class' ? 'class from its course section' : 'campus event for everyone'}? This cannot be undone.</p>
+                <div className="tw:flex tw:gap-2">
                   <Button size="sm" color="secondary" onClick={() => setConfirmDetailsDelete(false)}>Cancel</Button>
                   <Button size="sm" color="primary-destructive" isDisabled={deletingEvent || !isOnline} onClick={() => { void deleteCalendarEvent({ id: String(eventDetails.id), title: eventDetails.title, kind: eventDetails.kind as 'event' | 'course-class' }) }}>{deletingEvent ? 'Deleting...' : 'Confirm Delete'}</Button>
                 </div>
@@ -1032,11 +1031,11 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
       </Modal>
 
       <Modal isOpen={!!moveTask} onClose={() => setMoveTask(null)} maxWidth={360} ariaLabelledBy="academic-calendar-move-task-title" focusFallbackRef={dayHeadingRef}>
-        <h2 id="academic-calendar-move-task-title" className="h6 mb-3">Move {moveTask?.title}</h2>
-        <form onSubmit={handleMoveTask} className="d-flex flex-column gap-3">
-          <label className="small" htmlFor="academic-calendar-new-due-date">New due date</label>
-          <input id="academic-calendar-new-due-date" type="date" className="form-control" required value={moveTask?.date ?? ''} onChange={event => setMoveTask(current => current ? { ...current, date: event.target.value } : null)} />
-          <div className="d-flex gap-2">
+        <h2 id="academic-calendar-move-task-title" className="tw:text-base tw:font-semibold tw:mb-4">Move {moveTask?.title}</h2>
+        <form onSubmit={handleMoveTask} className="tw:flex tw:flex-col tw:gap-4">
+          <label className="tw:text-sm" htmlFor="academic-calendar-new-due-date">New due date</label>
+          <DateInput id="academic-calendar-new-due-date" type="date" required value={moveTask?.date ?? ''} onChange={event => setMoveTask(current => current ? { ...current, date: event.target.value } : null)} />
+          <div className="tw:flex tw:gap-2">
             <Button type="button" color="secondary" size="sm" onClick={() => setMoveTask(null)}>Cancel</Button>
             <Button type="submit" color="primary" size="sm">Save date</Button>
           </div>
@@ -1045,13 +1044,13 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
 
       {/* Add Event Modal */}
       <Modal isOpen={showEventModal} onClose={() => setShowEventModal(false)} ariaLabelledBy="academic-calendar-event-modal-title">
-        <div className="d-flex align-items-center justify-content-between mb-3">
-          <h2 id="academic-calendar-event-modal-title" className="h6 mb-0" style={{ color: 'var(--color-deep-50)' }}>{user?.role === 'instructor' ? 'New Class' : 'New Event'}</h2>
-          <button onClick={() => setShowEventModal(false)} className="btn btn-link p-1 text-secondary" aria-label="Close">
+        <div className="tw:flex tw:items-center tw:justify-between tw:mb-4">
+          <h2 id="academic-calendar-event-modal-title" className="tw:text-base tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>{user?.role === 'instructor' ? 'New Class' : 'New Event'}</h2>
+          <button onClick={() => setShowEventModal(false)} className="ds-calendar-action tw:p-1 tw:text-muted-foreground" aria-label="Close">
             <X size={20} />
           </button>
         </div>
-        <form onSubmit={handleAddEvent} className="d-flex flex-column gap-3">
+        <form onSubmit={handleAddEvent} className="tw:flex tw:flex-col tw:gap-4">
           {user?.role === 'instructor' && (
             <>
               <Select label="Course section" isRequired value={selectedSectionId} onChange={event => setSelectedSectionId(event.target.value)}>
@@ -1060,10 +1059,10 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                   <SelectItem key={section.id} id={section.id} label={`${section.code} - ${section.name}${section.section ? ` (${section.section})` : ''}`} />
                 ))}
               </Select>
-              {sectionsError && <div className="d-flex align-items-center justify-content-between gap-2"><p role="alert" className="small text-danger mb-0">{sectionsError}</p><Button type="button" size="sm" color="secondary" aria-label="Retry course sections" onClick={() => { setSectionsLoading(true); setSectionsError(''); setSectionLoadAttempt(attempt => attempt + 1) }}>Retry</Button></div>}
-              {sectionsLoading && <p role="status" className="small text-secondary mb-0">Loading your course sections...</p>}
+              {sectionsError && <div className="tw:flex tw:items-center tw:justify-between tw:gap-2"><p role="alert" className="tw:text-sm tw:text-destructive tw:mb-0">{sectionsError}</p><Button type="button" size="sm" color="secondary" aria-label="Retry course sections" onClick={() => { setSectionsLoading(true); setSectionsError(''); setSectionLoadAttempt(attempt => attempt + 1) }}>Retry</Button></div>}
+              {sectionsLoading && <p role="status" className="tw:text-sm tw:text-muted-foreground tw:mb-0">Loading your course sections...</p>}
               {!sectionsError && !sectionsLoading && instructorSections.length === 0 && (
-                <p className="small text-secondary mb-0">No assigned course sections. Create or join a course workspace before adding a class.</p>
+                <p className="tw:text-sm tw:text-muted-foreground tw:mb-0">No assigned course sections. Create or join a course workspace before adding a class.</p>
               )}
             </>
           )}
@@ -1081,12 +1080,12 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
             placeholder="Optional description"
             rows={3}
           />
-          <div className="row g-3">
-            <div className="col-6">
-              <label htmlFor="academic-calendar-event-date" className="form-label small">Date</label>
-              <input id="academic-calendar-event-date" className="form-control" type="date" required value={eventForm.event_date} onChange={e => setEventForm(f => ({ ...f, event_date: e.target.value }))} />
+          <div className="ds-calendar-grid ds-calendar-gap-3">
+            <div className="ds-calendar-half">
+              <label htmlFor="academic-calendar-event-date" className="form-label tw:text-sm">Date</label>
+              <DateInput id="academic-calendar-event-date" type="date" required value={eventForm.event_date} onChange={e => setEventForm(f => ({ ...f, event_date: e.target.value }))} />
             </div>
-            <div className="col-6">
+            <div className="ds-calendar-half">
               <Select
                 label="Type"
                 value={eventForm.event_type}
@@ -1106,14 +1105,14 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
               </Select>
             </div>
           </div>
-          <div className="row g-3">
-            <div className="col-6">
-              <label htmlFor="academic-calendar-event-start-time" className="form-label small">Start Time</label>
-              <input id="academic-calendar-event-start-time" className="form-control" type="time" value={eventForm.start_time} onChange={e => setEventForm(f => ({ ...f, start_time: e.target.value }))} />
+          <div className="ds-calendar-grid ds-calendar-gap-3">
+            <div className="ds-calendar-half">
+              <label htmlFor="academic-calendar-event-start-time" className="form-label tw:text-sm">Start Time</label>
+              <DateInput id="academic-calendar-event-start-time" type="time" value={eventForm.start_time} onChange={e => setEventForm(f => ({ ...f, start_time: e.target.value }))} />
             </div>
-            <div className="col-6">
-              <label htmlFor="academic-calendar-event-end-time" className="form-label small">End Time</label>
-              <input id="academic-calendar-event-end-time" className="form-control" type="time" value={eventForm.end_time} onChange={e => setEventForm(f => ({ ...f, end_time: e.target.value }))} />
+            <div className="ds-calendar-half">
+              <label htmlFor="academic-calendar-event-end-time" className="form-label tw:text-sm">End Time</label>
+              <DateInput id="academic-calendar-event-end-time" type="time" value={eventForm.end_time} onChange={e => setEventForm(f => ({ ...f, end_time: e.target.value }))} />
             </div>
           </div>
           <Input
@@ -1123,11 +1122,11 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
             placeholder="Room / building"
           />
           {eventError && (
-            <div className="rounded-3 px-3 py-2 small" style={{ backgroundColor: 'rgba(229, 72, 77, 0.08)', border: '1px solid rgba(229, 72, 77, 0.2)', color: '#e5484d' }}>{eventError}</div>
+            <div className="tw:rounded-lg tw:px-4 tw:py-2 tw:text-sm" style={{ backgroundColor: 'var(--card)', border: '1px solid var(--destructive)', color: 'var(--destructive)' }}>{eventError}</div>
           )}
-          <div className="d-flex gap-2 pt-1">
-            <Button type="button" color="secondary" size="sm" className="flex-grow-1" onClick={() => setShowEventModal(false)}>Cancel</Button>
-            <Button type="submit" color="primary" size="sm" className="flex-grow-1" isDisabled={saving || !isOnline} title={!isOnline ? 'Requires an internet connection to create calendar events.' : undefined}>
+          <div className="tw:flex tw:gap-2 tw:pt-1">
+            <Button type="button" color="secondary" size="sm" className="tw:grow" onClick={() => setShowEventModal(false)}>Cancel</Button>
+            <Button type="submit" color="primary" size="sm" className="tw:grow" isDisabled={saving || !isOnline} title={!isOnline ? 'Requires an internet connection to create calendar events.' : undefined}>
               {saving ? 'Saving...' : user?.role === 'instructor' ? 'Create Class' : 'Create Event'}
             </Button>
           </div>
@@ -1136,13 +1135,13 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
 
       {/* Quick-create personal task modal (students only) */}
       <Modal isOpen={!!quickCreateDate && user?.role === 'student'} onClose={() => setQuickCreateDate(null)} maxWidth={360} ariaLabelledBy="academic-calendar-quick-create-title">
-        <div className="d-flex align-items-center justify-content-between mb-3">
-          <h2 id="academic-calendar-quick-create-title" className="h6 mb-0" style={{ color: 'var(--color-deep-50)' }}>New Personal Task</h2>
-          <button onClick={() => setQuickCreateDate(null)} className="btn btn-link p-1 text-secondary" aria-label="Close">
+        <div className="tw:flex tw:items-center tw:justify-between tw:mb-4">
+          <h2 id="academic-calendar-quick-create-title" className="tw:text-base tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>New Personal Task</h2>
+          <button onClick={() => setQuickCreateDate(null)} className="ds-calendar-action tw:p-1 tw:text-muted-foreground" aria-label="Close">
             <X size={20} />
           </button>
         </div>
-        <form onSubmit={handleQuickCreate} className="d-flex flex-column gap-3">
+        <form onSubmit={handleQuickCreate} className="tw:flex tw:flex-col tw:gap-4">
           <Input
             label="Title"
             isRequired
@@ -1152,12 +1151,12 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
             placeholder="e.g. Review Chapter 4"
           />
           <div>
-            <label htmlFor="academic-calendar-quick-date" className="form-label small">Date</label>
-            <input id="academic-calendar-quick-date" className="form-control" type="date" readOnly value={quickCreateDate ?? ''} />
+            <label htmlFor="academic-calendar-quick-date" className="form-label tw:text-sm">Date</label>
+            <DateInput id="academic-calendar-quick-date" type="date" readOnly value={quickCreateDate ?? ''} />
           </div>
-          <div className="d-flex gap-2 pt-1">
-            <Button type="button" color="secondary" size="sm" className="flex-grow-1" onClick={() => setQuickCreateDate(null)}>Cancel</Button>
-            <Button type="submit" color="primary" size="sm" className="flex-grow-1" isDisabled={quickSaving}>
+          <div className="tw:flex tw:gap-2 tw:pt-1">
+            <Button type="button" color="secondary" size="sm" className="tw:grow" onClick={() => setQuickCreateDate(null)}>Cancel</Button>
+            <Button type="submit" color="primary" size="sm" className="tw:grow" isDisabled={quickSaving}>
               {quickSaving ? 'Adding...' : 'Add Task'}
             </Button>
           </div>
@@ -1172,20 +1171,20 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
         ariaLabelledBy="academic-calendar-delete-event-title"
         focusFallbackRef={navHeadingRef}
       >
-        <div className="d-flex align-items-start gap-3 mb-4">
-          <div className="d-flex align-items-center justify-content-center rounded-3 flex-shrink-0 bg-danger-subtle" style={{ width: 36, height: 36 }}>
-            <Trash2 size={18} className="text-danger" />
+        <div className="tw:flex tw:items-start tw:gap-4 tw:mb-6">
+          <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg tw:shrink-0 bg-danger-subtle" style={{ width: 36, height: 36 }}>
+            <Trash2 size={18} className="tw:text-destructive" />
           </div>
           <div>
-            <h2 id="academic-calendar-delete-event-title" className="h6 mb-1" style={{ color: 'var(--color-deep-50)' }}>Delete &ldquo;{eventPendingDelete?.title}&rdquo;?</h2>
-            <p className="small mb-0" style={{ color: 'var(--color-deep-300)' }}>
+            <h2 id="academic-calendar-delete-event-title" className="tw:text-base tw:font-semibold tw:mb-1" style={{ color: 'var(--foreground)' }}>Delete &ldquo;{eventPendingDelete?.title}&rdquo;?</h2>
+            <p className="tw:text-sm tw:mb-0" style={{ color: 'var(--muted-foreground)' }}>
               {eventPendingDelete?.kind === 'course-class' ? 'This class will be removed from its course section calendar.' : 'This campus event will be removed from the academic calendar for every student and instructor.'} This cannot be undone.
             </p>
           </div>
         </div>
-        <div className="d-flex gap-2">
-          <Button type="button" color="secondary" size="sm" className="flex-grow-1" onClick={() => setEventPendingDelete(null)}>Cancel</Button>
-          <Button type="button" color="primary-destructive" size="sm" className="flex-grow-1" isDisabled={deletingEvent || !isOnline} title={!isOnline ? 'Requires an internet connection to delete calendar events.' : undefined} onClick={handleDeleteEvent}>
+        <div className="tw:flex tw:gap-2">
+          <Button type="button" color="secondary" size="sm" className="tw:grow" onClick={() => setEventPendingDelete(null)}>Cancel</Button>
+          <Button type="button" color="primary-destructive" size="sm" className="tw:grow" isDisabled={deletingEvent || !isOnline} title={!isOnline ? 'Requires an internet connection to delete calendar events.' : undefined} onClick={handleDeleteEvent}>
             {deletingEvent ? 'Deleting...' : 'Delete Event'}
           </Button>
         </div>

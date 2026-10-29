@@ -4,11 +4,11 @@ export const EVENT_TYPES = ['class', 'exam', 'deadline', 'thesis', 'institutiona
 const TYPE_ORDER: Record<string, number> = { class: 0, exam: 1, deadline: 2, thesis: 3, institutional: 4 }
 
 export const MOCKUP_COLORS: Record<string, { dot: string; bg: string; text: string; border: string }> = {
-  class: { dot: 'var(--color-cyan)', bg: 'color-mix(in srgb, var(--color-cyan) 8%, transparent)', text: 'var(--color-cyan)', border: 'color-mix(in srgb, var(--color-cyan) 28%, transparent)' },
-  exam: { dot: 'var(--color-rose)', bg: 'color-mix(in srgb, var(--color-rose) 8%, transparent)', text: 'var(--color-rose-dark)', border: 'color-mix(in srgb, var(--color-rose) 28%, transparent)' },
-  deadline: { dot: 'var(--color-amber)', bg: 'color-mix(in srgb, var(--color-amber) 8%, transparent)', text: 'var(--color-amber-dark)', border: 'color-mix(in srgb, var(--color-amber) 28%, transparent)' },
-  thesis: { dot: 'var(--color-purple)', bg: 'color-mix(in srgb, var(--color-purple) 10%, transparent)', text: 'var(--color-purple-dark)', border: 'color-mix(in srgb, var(--color-purple) 28%, transparent)' },
-  institutional: { dot: 'var(--color-gold)', bg: 'color-mix(in srgb, var(--color-gold) 10%, transparent)', text: 'var(--color-gold-dark)', border: 'color-mix(in srgb, var(--color-gold) 28%, transparent)' },
+  class: { dot: 'var(--info-foreground)', bg: 'var(--info)', text: 'var(--info-foreground)', border: 'var(--border)' },
+  exam: { dot: 'var(--destructive)', bg: 'color-mix(in srgb, var(--destructive) 8%, var(--card))', text: 'var(--destructive)', border: 'var(--border)' },
+  deadline: { dot: 'var(--warning-foreground)', bg: 'var(--warning)', text: 'var(--warning-foreground)', border: 'var(--border)' },
+  thesis: { dot: 'var(--chart-4)', bg: 'color-mix(in srgb, var(--chart-4) 10%, var(--card))', text: 'var(--chart-4)', border: 'var(--border)' },
+  institutional: { dot: 'var(--primary)', bg: 'var(--secondary)', text: 'var(--secondary-foreground)', border: 'var(--border)' },
 }
 
 export const LEGEND_LABELS: Record<string, string> = { class: 'Class Schedule', exam: 'Exams', deadline: 'Deadlines / Tasks', thesis: 'Thesis Milestones', institutional: 'Institutional Events' }

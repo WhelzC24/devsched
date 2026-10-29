@@ -2,7 +2,7 @@ import AcademicCalendar from '../../features/academic-calendar/AcademicCalendar'
 
 export default function CalendarTab() {
   return (
-    <div className="d-flex flex-column gap-5">
+    <div className="tw:flex tw:flex-col tw:gap-8">
       <AcademicCalendar embedded={false} showDelete />
     </div>
   )

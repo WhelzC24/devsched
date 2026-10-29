@@ -79,6 +79,22 @@ function HistoryProbe() {
   return <><output data-testid="calendar-location">{location.search}</output><button onClick={() => navigate(-1)}>History back</button></>
 }
 
+it.each(['month', 'week'])('exposes one selected date in %s and keeps it through a failed resource retry', async viewName => {
+  mock.tasks = []
+  mock.calendarError = 'Service unavailable'
+  const path = `/calendar?tab=calendar&date=2026-10-16&view=${viewName}`
+  const tree = <MemoryRouter initialEntries={[path]}><AcademicCalendar /><HistoryProbe /></MemoryRouter>
+  const view = render(tree)
+  const selected = document.querySelector<HTMLButtonElement>('[data-calendar-date="2026-10-16"]')!
+  expect(selected.getAttribute('aria-pressed')).toBe('true')
+  expect(document.querySelectorAll('[data-calendar-date][aria-pressed="true"]')).toHaveLength(1)
+  fireEvent.click(screen.getByRole('button', { name: 'Retry calendar events' }))
+  await waitFor(() => expect(mock.refreshCalendar).toHaveBeenCalledOnce())
+  view.rerender(<MemoryRouter initialEntries={[path]}><AcademicCalendar /><HistoryProbe /></MemoryRouter>)
+  expect(screen.getByTestId('calendar-location').textContent).toBe(`?tab=calendar&date=2026-10-16&view=${viewName}`)
+  expect(document.querySelector('[data-calendar-date="2026-10-16"]')?.getAttribute('aria-pressed')).toBe('true')
+})
+
 it('changes the calendar view while preserving the selected date, route query and browser history', () => {
   render(<MemoryRouter initialEntries={['/calendar?tab=calendar&date=2026-10-16&view=month']}><AcademicCalendar /><HistoryProbe /></MemoryRouter>)
   const selector = within(screen.getByRole('radiogroup', { name: 'Calendar view' }))
