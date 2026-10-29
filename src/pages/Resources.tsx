@@ -1,3 +1,6 @@
+import '@/styles/role-pages.css'
+import { Input as UiInput } from '@/components/ui/input'
+import { Button as UiButton } from '@/components/ui/button'
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import useAuth from '../hooks/useAuth'
@@ -194,18 +197,18 @@ export default function Resources() {
     <PageLayout
       sidebar={
         <PageSidebar title="Resource tools">
-          <div className="d-flex flex-column gap-3">
-            <Card className="border-2 border-dashed text-center" style={{ borderColor: 'var(--color-border-warm)' }}>
-              <input ref={fileInputRef} type="file" accept=".pdf,.doc,.docx,.txt,.zip,.csv,.json,.png,.jpg,.svg" className="d-none" onChange={handleUpload} />
-              <button onClick={() => fileInputRef.current?.click()} disabled={uploading} aria-label="Upload a resource file" className="d-flex flex-column align-items-center gap-2 mx-auto btn btn-link text-decoration-none" style={{ color: 'var(--color-deep-400)' }}>
-                {uploading ? <Loader2 size={32} className="text-primary" style={{ animation: 'spinner-border 0.75s linear infinite' }} /> : <div className="d-flex align-items-center justify-content-center rounded-circle bg-primary-subtle" style={{ width: 56, height: 56 }}><Upload size={24} className="text-primary" /></div>}
-                <span className="fw-semibold" style={{ fontSize: '14px', color: 'var(--color-deep-100)' }}>{uploading ? 'Uploading...' : 'Upload a file'}</span>
-                <span style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>PDF, Docs, ZIP, CSV, JSON, or images</span>
-              </button>
+          <div className="tw:flex tw:flex-col tw:gap-4">
+            <Card className="border-2 tw:border-dashed tw:text-center" style={{ borderColor: 'var(--border)' }}>
+              <UiInput ref={fileInputRef} type="file" accept=".pdf,.doc,.docx,.txt,.zip,.csv,.json,.png,.jpg,.svg" className="tw:hidden" onChange={handleUpload} />
+              <UiButton variant="outline" onClick={() => fileInputRef.current?.click()} disabled={uploading} aria-label="Upload a resource file" className="tw:h-auto tw:py-4 tw:flex tw:flex-col tw:items-center tw:gap-2 tw:mx-auto tw:inline-flex tw:min-h-10 tw:items-center tw:rounded-md tw:bg-transparent tw:text-link tw:underline-offset-4 tw:hover:underline tw:no-underline" style={{ color: 'var(--muted-foreground)' }}>
+                {uploading ? <Loader2 size={32} className="tw:text-primary tw:animate-spin" /> : <div className="tw:flex tw:items-center tw:justify-center tw:rounded-full tw:bg-secondary" style={{ width: 56, height: 56 }}><Upload size={24} className="tw:text-primary" /></div>}
+                <span className="tw:font-semibold" style={{ fontSize: '14px', color: 'var(--foreground)' }}>{uploading ? 'Uploading...' : 'Upload a file'}</span>
+                <span style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>PDF, Docs, ZIP, CSV, JSON, or images</span>
+              </UiButton>
             </Card>
             <Card>
-              <p className="label-eyebrow mb-2">Private library</p>
-              <p className="mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-300)' }}>{files.length} uploaded file{files.length === 1 ? '' : 's'}</p>
+              <p className="ds-role-eyebrow tw:mb-2">Private library</p>
+              <p className="tw:mb-0" style={{ fontSize: '12px', color: 'var(--muted-foreground)' }}>{files.length} uploaded file{files.length === 1 ? '' : 's'}</p>
             </Card>
           </div>
         </PageSidebar>
@@ -215,8 +218,8 @@ export default function Resources() {
 
       {/* Uploaded files */}
       <div>
-        <div className="d-flex align-items-center gap-2 mb-3">
-          <h3 className="d-flex align-items-center gap-2 fw-bold text-uppercase mb-0" style={{ fontSize: '11px', letterSpacing: '0.06em', color: 'var(--color-deep-400)' }}>
+        <div className="tw:flex tw:items-center tw:gap-2 tw:mb-4">
+          <h3 className="tw:flex tw:items-center tw:gap-2 tw:font-semibold tw:uppercase tw:mb-0" style={{ fontSize: '.8125rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>
             <FileText size={14} />
             Uploaded Files
           </h3>
@@ -225,45 +228,45 @@ export default function Resources() {
         {loading ? (
           <ListSkeleton items={3} />
         ) : files.length === 0 ? (
-          <Card className="border-2 border-dashed text-center py-4" style={{ borderColor: 'var(--color-border-warm)' }}>
-            <p className="fw-semibold mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>No files uploaded yet</p>
-            <p className="mt-1 mb-0" style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>Upload PDFs, documents, and other academic resources above.</p>
+          <Card className="border-2 tw:border-dashed tw:text-center tw:py-6" style={{ borderColor: 'var(--border)' }}>
+            <p className="tw:font-semibold tw:mb-0" style={{ fontSize: '12px', color: 'var(--foreground)' }}>No files uploaded yet</p>
+            <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Upload PDFs, documents, and other academic resources above.</p>
           </Card>
         ) : (
-          <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3">
+          <div className="ds-role-grid ds-role-cols-1 ds-role-sm-2 ds-role-lg-3 ds-role-gap-3">
             {files.map((f) => {
               const category = categorize(f.type)
               const CategoryIcon = category.icon
               return (
-                <div className="col" key={f.id}>
-                  <Card noPadding interactive className="p-3">
-                    <div className="d-flex align-items-start justify-content-between gap-2">
-                      <div className="d-flex align-items-center gap-2 text-truncate" style={{ minWidth: 0 }}>
-                        <CategoryIcon size={16} className="flex-shrink-0 text-primary" />
-                        <span className="fw-medium text-truncate" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>{f.name}</span>
+                <div data-ds-ui="" className="ds-role-cell" key={f.id}>
+                  <Card noPadding interactive className="tw:p-4">
+                    <div className="tw:flex tw:items-start tw:justify-between tw:gap-2">
+                      <div className="tw:flex tw:items-center tw:gap-2 tw:truncate" style={{ minWidth: 0 }}>
+                        <CategoryIcon size={16} className="tw:shrink-0 tw:text-primary" />
+                        <span className="tw:font-medium tw:truncate" style={{ fontSize: '12px', color: 'var(--foreground)' }}>{f.name}</span>
                       </div>
-                      <div className="d-flex align-items-center gap-1 flex-shrink-0">
-                        <button
+                      <div className="tw:flex tw:items-center tw:gap-1 tw:shrink-0">
+                        <UiButton variant="outline"
                           onClick={() => handleOpen(f.name)}
-                          className="btn btn-link p-0 rounded-2 d-inline-flex align-items-center justify-content-center"
-                          style={{ width: 32, height: 32, color: 'var(--color-deep-400)' }}
+                          className="tw:inline-flex tw:min-h-10 tw:items-center tw:rounded-md tw:bg-transparent tw:text-link tw:underline-offset-4 tw:hover:underline tw:p-0 tw:rounded-md tw:inline-flex tw:items-center tw:justify-center"
+                          style={{ width: 32, height: 32, color: 'var(--muted-foreground)' }}
                           aria-label={`Open ${f.name}`}
                         >
                           <ExternalLink size={14} />
-                        </button>
-                        <button
+                        </UiButton>
+                        <UiButton variant="outline"
                           onClick={() => setFileToDelete(f.name)}
-                          className="btn btn-link p-0 rounded-2 text-danger d-inline-flex align-items-center justify-content-center"
+                          className="tw:inline-flex tw:min-h-10 tw:items-center tw:rounded-md tw:bg-transparent tw:text-link tw:underline-offset-4 tw:hover:underline tw:p-0 tw:rounded-md tw:text-destructive tw:inline-flex tw:items-center tw:justify-center"
                           style={{ width: 32, height: 32 }}
                           aria-label={`Delete ${f.name}`}
                         >
                           <Trash2 size={14} />
-                        </button>
+                        </UiButton>
                       </div>
                     </div>
-                    <div className="mt-2 d-flex align-items-center gap-2">
+                    <div className="tw:mt-2 tw:flex tw:items-center tw:gap-2">
                       <Pill size="sm" color={category.color}>{category.label}</Pill>
-                      <span style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{formatSize(f.size)}</span>
+                      <span style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{formatSize(f.size)}</span>
                     </div>
                   </Card>
                 </div>
@@ -280,20 +283,20 @@ export default function Resources() {
         maxWidth={400}
         ariaLabelledBy="resources-delete-file-title"
       >
-        <div className="d-flex align-items-start gap-3 mb-4">
-          <div className="d-flex align-items-center justify-content-center rounded-3 flex-shrink-0 bg-danger-subtle" style={{ width: 36, height: 36 }}>
-            <Trash2 size={18} className="text-danger" />
+        <div className="tw:flex tw:items-start tw:gap-4 tw:mb-6">
+          <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg tw:shrink-0 tw:bg-destructive/10" style={{ width: 36, height: 36 }}>
+            <Trash2 size={18} className="tw:text-destructive" />
           </div>
           <div>
-            <h2 id="resources-delete-file-title" className="h6 mb-1" style={{ color: 'var(--color-deep-50)' }}>Delete &ldquo;{fileToDelete}&rdquo;?</h2>
-            <p className="small mb-0" style={{ color: 'var(--color-deep-300)' }}>
+            <h2 id="resources-delete-file-title" className="tw:text-base tw:font-semibold tw:mb-1" style={{ color: 'var(--foreground)' }}>Delete &ldquo;{fileToDelete}&rdquo;?</h2>
+            <p className="tw:text-sm tw:mb-0" style={{ color: 'var(--muted-foreground)' }}>
               This file will be permanently removed from your private storage. This cannot be undone.
             </p>
           </div>
         </div>
-        <div className="d-flex gap-2">
-          <Button type="button" color="secondary" size="sm" className="flex-grow-1" onClick={() => setFileToDelete(null)}>Cancel</Button>
-          <Button type="button" color="primary-destructive" size="sm" className="flex-grow-1" isDisabled={deleting} onClick={handleDelete}>
+        <div className="tw:flex tw:gap-2">
+          <Button type="button" color="secondary" size="sm" className="tw:grow" onClick={() => setFileToDelete(null)}>Cancel</Button>
+          <Button type="button" color="primary-destructive" size="sm" className="tw:grow" isDisabled={deleting} onClick={handleDelete}>
             {deleting ? 'Deleting...' : 'Delete File'}
           </Button>
         </div>

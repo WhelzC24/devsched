@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import { Camera, Trash2 } from 'lucide-react'
+import { Camera, Trash2, LoaderCircle } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 import { Avatar } from '@/components/base/avatar/avatar'
 import { ACCEPT_ATTRIBUTE, removeAvatar, uploadAvatar, validateAvatarFile } from '../lib/avatars'
@@ -93,45 +94,35 @@ export function ProfilePictureField({
   const hasPicture = Boolean(shownUrl)
 
   return (
-    <div className="d-flex align-items-end gap-3">
-      <div className="position-relative">
+    <div data-ds-ui="" className="tw:flex tw:items-end tw:gap-4">
+      <div className="tw:relative">
         <Avatar
           size="2xl"
           src={shownUrl}
           alt={hasPicture ? 'Your profile picture' : undefined}
           initials={initials}
-          className="shadow"
-          style={{ boxShadow: '0 0 0 4px var(--color-surface)' }}
+          className="tw:shadow-sm"
+          style={{ boxShadow: '0 0 0 4px var(--card)' }}
           contentClassName={hasPicture ? undefined : contentClassName}
         />
 
-        <button
+        <Button variant="ghost" size="icon-lg"
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={busy !== null}
           aria-label={hasPicture ? 'Change profile picture' : 'Add a profile picture'}
-          className="position-absolute bottom-0 end-0 d-flex align-items-center justify-content-center rounded-circle border-0 text-white"
-          style={{
-            width: 26,
-            height: 26,
-            // `bottom-0 end-0` is the corner of the avatar's *bounding box*, which for a
-            // circle sits outside the visible disc. Nudging the button outward from there
-            // makes it straddle the edge instead of covering the initials — at 64px, a
-            // button parked flush inside the box hid most of the lower-right quadrant.
-            transform: 'translate(22%, 22%)',
-            background: 'var(--bs-primary)',
-            boxShadow: '0 0 0 3px var(--color-surface)',
-            cursor: busy ? 'wait' : 'pointer',
-          }}
+          className="tw:absolute tw:-bottom-2 tw:-right-2 tw:rounded-full tw:p-0"
         >
-          <Camera size={13} aria-hidden="true" />
-        </button>
+          <span className="tw:flex tw:size-7 tw:items-center tw:justify-center tw:rounded-full tw:bg-primary tw:text-primary-foreground tw:ring-3 tw:ring-card"><Camera size={13} aria-hidden="true" /></span>
+        </Button>
 
         <input
           ref={inputRef}
           type="file"
           accept={ACCEPT_ATTRIBUTE}
-          className="visually-hidden"
+          className="tw:sr-only"
+          tabIndex={-1}
+          aria-label="Profile picture file"
           // Reset between selections so re-picking the same file still fires `change`.
           onChange={event => {
             const file = event.target.files?.[0]
@@ -149,19 +140,18 @@ export function ProfilePictureField({
         keeps the avatar and name adjacent while staying a real, labelled control.
       */}
       {hasPicture && (
-        <button
+        <Button variant="outline" size="icon-lg"
           type="button"
           onClick={handleRemove}
           disabled={busy !== null}
           aria-label="Remove profile picture"
           title="Remove profile picture"
-          className="btn btn-sm d-flex align-items-center justify-content-center rounded-circle p-0 border"
-          style={{ width: 30, height: 30, color: 'var(--bs-danger)' }}
+          className="tw:rounded-full tw:text-destructive"
         >
           {busy === 'remove'
-            ? <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" style={{ width: 13, height: 13 }} />
+            ? <LoaderCircle className="tw:animate-spin" aria-hidden="true" />
             : <Trash2 size={14} aria-hidden="true" />}
-        </button>
+        </Button>
       )}
     </div>
   )

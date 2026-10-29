@@ -1,3 +1,4 @@
+import '@/styles/role-pages.css'
 import useNotifications from '../hooks/useNotifications'
 import NotificationPermissionPrompt from '../components/NotificationPermissionPrompt'
 import { Bell, ExternalLink, CheckCheck } from 'lucide-react'
@@ -51,14 +52,14 @@ export default function Notifications() {
     <PageLayout
       sidebar={
         <PageSidebar title="Notification tools">
-          <div className="d-flex flex-column gap-3">
+          <div className="tw:flex tw:flex-col tw:gap-4">
             <Card>
-              <p className="label-eyebrow mb-2">Inbox</p>
-              <p className="mb-3" style={{ fontSize: '12px', color: 'var(--color-deep-300)' }}>{unread.length} unread notification{unread.length === 1 ? '' : 's'}</p>
-              {unread.length > 0 && <Button size="sm" color="tertiary" iconLeading={CheckCheck} onClick={markAllRead} className="w-100 justify-content-center">Mark All Read</Button>}
+              <p className="ds-role-eyebrow tw:mb-2">Inbox</p>
+              <p className="tw:mb-4" style={{ fontSize: '12px', color: 'var(--muted-foreground)' }}>{unread.length} unread notification{unread.length === 1 ? '' : 's'}</p>
+              {unread.length > 0 && <Button size="sm" color="tertiary" iconLeading={CheckCheck} onClick={markAllRead} className="tw:w-full tw:justify-center">Mark All Read</Button>}
             </Card>
             <Card>
-              <p className="label-eyebrow mb-2">Category</p>
+              <p className="ds-role-eyebrow tw:mb-2">Category</p>
               <SegmentedControl options={TABS.map(t => ({ id: t, label: t }))} value={tab} onChange={(id) => setTab(id as Tab)} aria-label="Filter notifications" />
             </Card>
           </div>
@@ -66,19 +67,19 @@ export default function Notifications() {
       }
     >
       <div>
-      <div className="d-md-none mb-3"><NotificationPermissionPrompt inline /></div>
+      <div className="tw:md:hidden tw:mb-4"><NotificationPermissionPrompt inline /></div>
       {/* Notification list */}
       <TabTransition tabKey={tab}>
       {loading ? (
         <ListSkeleton items={5} />
       ) : filtered.length === 0 ? (
-        <Card className="border-2 border-dashed text-center py-5" style={{ borderColor: 'var(--color-border-warm)' }}>
-          <Bell size={40} className="mx-auto mb-3" style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} />
-          <p className="small fw-semibold mb-0" style={{ color: 'var(--color-deep-100)' }}>No notifications{tab !== 'All' ? ` in ${tab}` : ''}</p>
-          <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-300)' }}>New ones will appear here in real-time.</p>
+        <Card className="border-2 tw:border-dashed tw:text-center tw:py-8" style={{ borderColor: 'var(--border)' }}>
+          <Bell size={40} className="tw:mx-auto tw:mb-4" style={{ color: 'var(--muted-foreground)', opacity: 0.5 }} />
+          <p className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>No notifications{tab !== 'All' ? ` in ${tab}` : ''}</p>
+          <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>New ones will appear here in real-time.</p>
         </Card>
       ) : (
-        <div className="d-flex flex-column gap-2 stagger-in">
+        <div className="tw:flex tw:flex-col tw:gap-2 stagger-in">
           {filtered.map((n) => {
             const meta = NOTIFICATION_TYPE_META[n.type] || DEFAULT_NOTIFICATION_TYPE_META
             const Icon = meta.icon
@@ -88,29 +89,29 @@ export default function Notifications() {
                 noPadding
                 interactive={!n.read}
                 onClick={!n.read ? () => markRead(n.id) : undefined}
-                className="p-4"
-                style={!n.read ? { boxShadow: 'inset 0 0 0 1px rgba(var(--bs-primary-rgb), 0.2)' } : undefined}
+                className="tw:p-6"
+                style={!n.read ? { boxShadow: 'inset 0 0 0 1px var(--primary)' } : undefined}
               >
-                <div className="d-flex align-items-start gap-3">
-                  <div className={cx('d-flex flex-shrink-0 align-items-center justify-content-center rounded-3', meta.iconBg)} style={{ width: '2.25rem', height: '2.25rem' }}>
+                <div className="tw:flex tw:items-start tw:gap-4">
+                  <div className={cx('tw:flex tw:shrink-0 tw:items-center tw:justify-center tw:rounded-lg', meta.iconBg)} style={{ width: '2.25rem', height: '2.25rem' }}>
                     <Icon className={meta.iconColor} size={18} />
                   </div>
                   <div style={{ flex: '1 1 0%', minWidth: 0 }}>
-                    <div className="d-flex align-items-start justify-content-between gap-2">
-                      <h4 className="small fw-semibold mb-0" style={{ color: !n.read ? 'var(--color-deep-50)' : 'var(--color-deep-200)' }}>
+                    <div className="tw:flex tw:items-start tw:justify-between tw:gap-2">
+                      <h4 className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: !n.read ? 'var(--foreground)' : 'var(--foreground)' }}>
                         {n.title}
                       </h4>
-                      <span className="flex-shrink-0" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-300)' }}>{formatTime(n.created_at)}</span>
+                      <span className="tw:shrink-0" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{formatTime(n.created_at)}</span>
                     </div>
                     {n.message && (
                       <p
-                        className="mt-1 mb-0"
-                        style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
+                        className="tw:mt-1 tw:mb-0"
+                        style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
                       >
                         {n.message}
                       </p>
                     )}
-                    <div className="d-flex align-items-center gap-2 mt-2">
+                    <div className="tw:flex tw:items-center tw:gap-2 tw:mt-2">
                       <Pill size="sm" color={meta.pillColor} uppercase>{meta.label}</Pill>
                       {!n.read && (
                         <Pill size="sm" color="coral" dot>Unread</Pill>
@@ -118,8 +119,8 @@ export default function Notifications() {
                       {n.link && (
                         <Link
                           to={n.link}
-                          className="ms-auto link-primary text-decoration-none d-flex align-items-center gap-1 fw-medium"
-                          style={{ fontSize: 'var(--text-2xs)' }}
+                          className="tw:ml-auto tw:text-link tw:no-underline tw:flex tw:items-center tw:gap-1 tw:font-medium"
+                          style={{ fontSize: '.75rem' }}
                         >
                           <ExternalLink size={12} />
                           Open

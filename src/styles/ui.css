@@ -129,7 +129,7 @@
     outline-offset: 3px;
   }
   @media (pointer: coarse) {
-    :where(.ds-ui, [data-ds-ui]) :where(button, [role="button"], input, select),
+    :where(.ds-ui, [data-ds-ui]) :where(button, [role="button"], input:not([type="checkbox"], [type="radio"]), select),
     :where([data-ds-ui][data-slot="button"]) {
       min-height: 44px;
     }

@@ -38,6 +38,7 @@ export const Toggle = ({ label, hint, size = "sm", className, id, ...props }: To
     const fieldId = id ?? generatedId;
     return (
         <div data-ds-ui="" className={cn("tw:flex tw:min-h-11 tw:items-center tw:gap-3", className)}>
+            <label htmlFor={fieldId} className="tw:inline-flex tw:min-h-11 tw:min-w-11 tw:shrink-0 tw:items-center tw:justify-center">
             <input
                 {...props}
                 id={fieldId}
@@ -46,6 +47,7 @@ export const Toggle = ({ label, hint, size = "sm", className, id, ...props }: To
                 className="ds-native-switch tw:shrink-0"
                 style={size === "md" ? { width: "3rem", height: "1.5rem" } : undefined}
             />
+            </label>
             {(label || hint) && (
                 <label htmlFor={fieldId} className="tw:flex tw:min-h-11 tw:flex-col tw:justify-center tw:py-1">
                     {label && <span className="tw:text-sm tw:font-medium">{label}</span>}
