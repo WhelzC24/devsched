@@ -1,6 +1,6 @@
 # Forest + Cream redesign acceptance
 
-Status: local implementation and final review verified on 2026-10-29. Local branch
+Status: local implementation and final review verified; closed on 2026-10-30. Local branch
 `feat/forest-cream-redesign`; no redesign publication/deployment authorized.
 Tasks1-11 committed through `e291d1a`; recovery/retirement committed as
 `98cef3f`, followed by the reviewed schedule-order/short-viewport correction.
@@ -94,7 +94,14 @@ intermittent preexisting routing observation needs separate investigation.
 
 ## Delivery and coverage limits
 
-Local source synchronization follows the verified branch. No redesign push,
+Local project folder is synced on `feat/forest-cream-local`, preserving the
+master ref and uncommitted skill/index/logo edits. `npm ci`, production build,
+lint and PWA verification pass there. A final serial 2-worker run passes all
+805 tests/132 files; the previously timed-out suites pass all57 tests in7.58s
+without changing assertions/timeouts after concurrent dependency installation
+ended. Repository validation passes11 current skills and installer integration.
+
+No redesign push,
 PR, merge or hosted deployment is authorized or performed. User-owned master
 skill changes remain separate and uncommitted.
 
@@ -104,3 +111,13 @@ remain unproven. The emulator was available for installed update/offline proof;
 it was disconnected at the final resumption, so that unchanged evidence was
 reused. Lighthouse is a local public-page check, not proof of authenticated
 production performance. No hosted backend behavior changed.
+
+Dependency installation reports15 advisories (7 low,4 moderate,4 high). No
+forced dependency updates were included in this visual migration; these need
+separate dependency triage. No deferred redesign minor findings were reported
+by the final reviewer.
+
+Implementation decisions are retained in
+[the decision record](2026-10-28-forest-cream-decisions.md). The ignored QA ledger
+and sync backups are retained because they include recovery copies of user
+files; no broad scratch deletion was performed.

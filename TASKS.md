@@ -17,8 +17,9 @@ separate from local implementation.
 - [x] Write and self-review the 12-task implementation plan with file targets, interface contracts, source isolation, role/mobile coverage and final acceptance gates.
 - [x] Approve the [detailed implementation plan](docs/superpowers/plans/2026-10-28-forest-cream-redesign.md); Native execution remains the user's selected method.
 - [x] Implement and locally commit redesign Tasks 1-11 across Student, Instructor and Admin roles.
-- [ ] Complete Task 12 final recovery/legacy-removal acceptance, installed-PWA checks, reviews, fixture cleanup and local source sync. Full application gate currently passes; final verification remains in progress.
-- [ ] Publish/deploy the redesign after separate authorization.
+- [x] Complete Task 12 recovery/legacy removal, bounded desktop/mobile and installed-PWA acceptance, Codex and fresh whole-branch review, owned-fixture cleanup and local source sync. Final 805 tests/132 files pass; main local build, lint and PWA verification pass. See [final QA evidence and limits](docs/qa/2026-10-28-forest-cream-redesign.md).
+- [ ] Publish/deploy the redesign after separate authorization. The main local folder uses `feat/forest-cream-local`; master history and user skill/logo changes are preserved.
+- [ ] Separately investigate the intermittent preexisting sign-in handoff to account status observed during QA.
 
 ### Sign-in loading visibility
 
