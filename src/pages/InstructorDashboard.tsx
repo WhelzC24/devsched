@@ -61,11 +61,11 @@ export default function InstructorDashboard() {
         <PageSidebar title="Instructor dashboard tools">
           <div className="tw:grid tw:gap-4 tw:md:grid-cols-2 tw:min-[1100px]:grid-cols-1">
             <Card>
-              <p className="label-eyebrow tw:mb-2">Teaching scope</p>
+              <p className="ds-eyebrow tw:mb-2">Teaching scope</p>
               <p className="tw:mb-0" style={{ fontSize: '12px', color: 'var(--muted-foreground)' }}>{stats.sections} handled course section{stats.sections === 1 ? '' : 's'}</p>
             </Card>
             <Card>
-              <p className="label-eyebrow tw:mb-4">Current totals</p>
+              <p className="ds-eyebrow tw:mb-4">Current totals</p>
               <div className="tw:flex tw:flex-col tw:gap-2">
                 {statCards.map((stat) => <div key={stat.label} className="tw:flex tw:justify-between tw:gap-4" style={{ fontSize: '12px', color: 'var(--muted-foreground)' }}><span>{stat.label}</span><span className="tw:font-semibold" style={{ color: 'var(--foreground)' }}>{stat.value}</span></div>)}
               </div>

@@ -11,7 +11,6 @@ vi.mock('react-dom/client', () => ({
 vi.mock('./App', () => ({ default: () => null }))
 vi.mock('./pages/preferencesStorage', () => ({ initDarkMode: vi.fn() }))
 vi.mock('./lib/oauthRedirectError', () => ({ captureOAuthRedirectError: vi.fn() }))
-vi.mock('bootstrap/dist/js/bootstrap.bundle.min.js', () => ({}))
 
 beforeEach(() => {
   vi.resetModules()

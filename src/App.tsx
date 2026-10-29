@@ -1,8 +1,8 @@
+import { LoaderCircle } from 'lucide-react'
 import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import Layout from './features/app-shell/AppShell'
-import AmbientBackground from './components/AmbientBackground'
 import ProtectedRoute from './components/ProtectedRoute'
 import PageTransition from './components/PageTransition'
 import StatusSurfaceStack from './components/StatusSurfaceStack'
@@ -114,10 +114,10 @@ function LazyPage({
 
 /** Shared Suspense fallback for the two unauthenticated (`/auth*`) routes. */
 const AuthRouteFallback = (
-  <div className="d-flex vh-100 align-items-center justify-content-center" style={{ backgroundColor: 'var(--color-canvas)' }}>
-    <div className="d-flex align-items-center gap-3">
-      <div className="spinner-border spinner-border-sm text-primary" role="status" aria-hidden="true" />
-      <span className="small" style={{ color: 'var(--color-deep-300)' }}>Loading…</span>
+  <div className="tw:flex tw:min-h-dvh tw:items-center tw:justify-center" style={{ backgroundColor: 'var(--background)' }}>
+    <div className="tw:flex tw:items-center tw:gap-4">
+      <LoaderCircle className="tw:size-5 tw:animate-spin tw:text-primary" aria-hidden="true" />
+      <span className="tw:text-sm" style={{ color: 'var(--muted-foreground)' }}>Loading…</span>
     </div>
   </div>
 )
@@ -132,7 +132,6 @@ export function AppContent() {
 
   return (
     <GuidanceProvider role={role} accountId={user?.id ?? null}>
-      <AmbientBackground />
       <ChromeOverlays />
       <Routes>
         <Route path="/account-status" element={<RouteErrorBoundary surface="account status"><Suspense fallback={AuthRouteFallback}><AccountSetupScreen /></Suspense></RouteErrorBoundary>} />
@@ -217,10 +216,10 @@ export function AppContent() {
         mobileOffset={{ ...toastOffset, left: '1rem' }}
         toastOptions={{
           style: {
-            background: 'var(--color-surface)',
-            color: 'var(--color-deep-100)',
-            border: '1px solid var(--color-border-warm)',
-            fontSize: 'var(--text-sm)',
+            background: 'var(--card)',
+            color: 'var(--foreground)',
+            border: '1px solid var(--border)',
+            fontSize: '.875rem',
           },
         }}
       />

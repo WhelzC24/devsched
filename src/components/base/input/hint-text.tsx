@@ -8,7 +8,7 @@ interface HintTextProps extends HTMLAttributes<HTMLParagraphElement> {
     children: ReactNode;
 }
 
-/** Helper/error text below a field — Bootstrap `.form-text` / `.invalid-feedback`. */
+/** Helper or validation text below a field. */
 export const HintText = ({ isInvalid, className, size = "md", ...props }: HintTextProps) => {
     return (
         <p

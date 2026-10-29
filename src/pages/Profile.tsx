@@ -194,7 +194,7 @@ export default function Profile() {
             <p className="tw:text-sm tw:font-semibold tw:mb-0 tw:text-warning-foreground">
               Complete your profile
             </p>
-            <p className="tw:mb-0 tw:leading-relaxed" style={{ fontSize: '0.75rem', color: 'var(--bs-warning-text-emphasis)', opacity: 0.9 }}>
+            <p className="tw:mb-0 tw:leading-relaxed" style={{ fontSize: '0.75rem', color: 'var(--warning-foreground)', opacity: 0.9 }}>
               Please fill in the following:{' '}
               {emptyFields.map((f, i) => (
                 <span key={f}>
@@ -223,7 +223,7 @@ export default function Profile() {
       {/* Profile Card */}
       <Card noPadding className="overflow-hidden">
         {/* Banner */}
-        <div style={{ height: '6rem', background: 'linear-gradient(to right, rgba(var(--bs-primary-rgb), 0.08), rgba(var(--bs-primary-rgb), 0.04), transparent)' }} />
+        <div style={{ height: '6rem', background: 'linear-gradient(to right, var(--secondary), var(--card))' }} />
 
         <div className="tw:px-6 tw:pb-6">
           {/* Avatar + Name */}

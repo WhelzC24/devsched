@@ -1,5 +1,5 @@
 // Maps a task's deadline and status onto the leading status rule defined by
-// `.status-edge` in src/index.scss. Pure presentation — no data access — and
+// `.status-edge` in features/tasks/task-overviews.css. Pure presentation — no data access — and
 // shared so the rule means the same thing on every surface that shows it,
 // rather than each screen inventing its own thresholds.
 //

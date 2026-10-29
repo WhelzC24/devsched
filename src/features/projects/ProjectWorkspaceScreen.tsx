@@ -810,7 +810,7 @@ export default function ProjectWorkspace() {
   if (loading) {
     return (
       <div className="tw:flex tw:items-center tw:justify-center" style={{ minHeight: '40vh', fontSize: '0.875rem', color: 'var(--muted-foreground)' }}>
-        <Loader2 size={16} className="tw:mr-2" style={{ animation: 'spinner-border 0.75s linear infinite' }} />
+        <Loader2 size={16} className="tw:mr-2 tw:animate-spin"  />
         Loading project workspace...
       </div>
     )

@@ -38,7 +38,7 @@ export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement
 }
 
 /**
- * Single-select dropdown — a native `<select>` with Bootstrap's `.form-select`.
+ * Single-select dropdown preserving native select interaction.
  * Compose with `SelectItem` (renders an `<option>`) or plain `<option>` children.
  *
  * @example

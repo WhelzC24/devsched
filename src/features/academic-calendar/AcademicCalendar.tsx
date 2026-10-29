@@ -558,7 +558,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
           <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
           {/* ========== MONTH VIEW ========== */}
           {view === 'month' && (
-            <section className="tw:rounded-lg tw:border shadow-sm tw:overflow-hidden" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+            <section className="tw:rounded-lg tw:border tw:shadow-sm tw:overflow-hidden" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
               {/* Day headers */}
               <div className="tw:grid tw:text-center tw:border-b" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', borderColor: 'var(--border)' }}>
                 {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(h => (
@@ -716,7 +716,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
 
           {/* ========== WEEK VIEW ========== */}
           {view === 'week' && (
-            <section className="tw:rounded-lg tw:border shadow-sm tw:overflow-hidden" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+            <section className="tw:rounded-lg tw:border tw:shadow-sm tw:overflow-hidden" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
               {/* Header hidden below lg: the grid stacks into one column there, so each row
                   carries its own weekday label instead of a shared 7-column header. */}
               <div className="tw:hidden tw:lg:grid tw:text-center tw:border-b" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', borderColor: 'var(--border)' }}>
@@ -837,7 +837,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
 
           {/* ========== DAY VIEW ========== */}
           {view === 'day' && (
-            <section className="tw:rounded-lg tw:border tw:p-6 shadow-sm" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+            <section className="tw:rounded-lg tw:border tw:p-6 tw:shadow-sm" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
               <h3 ref={dayHeadingRef} tabIndex={-1} className="tw:text-sm tw:font-semibold tw:mb-6" style={{ color: 'var(--foreground)' }}>
                 {format(selectedDate, 'EEEE, MMMM d, yyyy')}
               </h3>
@@ -906,7 +906,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
         {/* ===== RIGHT PANEL ===== */}
         <div className="ds-calendar-full ds-calendar-aside tw:flex tw:flex-col tw:gap-4">
           {view === 'month' && (
-            <section key={format(selectedDate, 'yyyy-MM-dd')} className="calendar-selected-agenda tw:rounded-lg tw:border tw:p-4 shadow-sm tw:order-0" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+            <section key={format(selectedDate, 'yyyy-MM-dd')} className="calendar-selected-agenda tw:rounded-lg tw:border tw:p-4 tw:shadow-sm tw:order-0" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
               <h3 className="tw:font-semibold tw:mb-2" style={{ fontSize: '0.8rem', color: 'var(--foreground)' }}>Selected day: {format(selectedDate, 'EEEE, MMMM d')}</h3>
               {selectedDayEvents.length === 0 ? (
                 <p className="tw:text-sm tw:text-muted-foreground tw:mb-0">{calendarError ? 'Calendar data is incomplete. Retry above.' : calendarLoading ? 'Loading events for this day...' : 'Nothing scheduled for this day.'}</p>
@@ -948,22 +948,22 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
 
           {/* Stats cards */}
           <section className="tw:flex tw:flex-col tw:gap-4 tw:order-3 tw:xl:order-2">
-            <div className="tw:rounded-lg tw:border tw:p-4 shadow-sm" style={{ borderColor: 'color-mix(in srgb, var(--primary) 28%, transparent)', backgroundColor: 'color-mix(in srgb, var(--primary) 9%, transparent)' }}>
+            <div className="tw:rounded-lg tw:border tw:p-4 tw:shadow-sm" style={{ borderColor: 'color-mix(in srgb, var(--primary) 28%, transparent)', backgroundColor: 'color-mix(in srgb, var(--primary) 9%, transparent)' }}>
               <div className="tw:text-2xl tw:font-semibold" style={{ color: 'var(--primary)' }}>{tasksThisMonth}</div>
               <div className="tw:font-medium tw:uppercase" style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>Tasks This Month</div>
             </div>
-            <div className="tw:rounded-lg tw:border tw:p-4 shadow-sm" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+            <div className="tw:rounded-lg tw:border tw:p-4 tw:shadow-sm" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
               <div className="tw:text-2xl tw:font-semibold" style={{ color: 'var(--destructive)' }}>{examsThisMonth}</div>
               <div className="tw:font-medium tw:uppercase" style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>Exams This Month</div>
             </div>
-            <div className="tw:rounded-lg tw:border tw:p-4 shadow-sm" style={{ borderColor: 'color-mix(in srgb, var(--info-foreground) 28%, transparent)', backgroundColor: 'color-mix(in srgb, var(--info-foreground) 11%, transparent)' }}>
+            <div className="tw:rounded-lg tw:border tw:p-4 tw:shadow-sm" style={{ borderColor: 'color-mix(in srgb, var(--info-foreground) 28%, transparent)', backgroundColor: 'color-mix(in srgb, var(--info-foreground) 11%, transparent)' }}>
               <div className="tw:text-2xl tw:font-semibold" style={{ color: 'var(--info-foreground)' }}>{totalEventsThisMonth}</div>
               <div className="tw:font-medium tw:uppercase" style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>Events This Month</div>
             </div>
           </section>
 
           {/* Upcoming events */}
-          <section className="tw:rounded-lg tw:border tw:p-4 shadow-sm tw:order-1 tw:xl:order-3" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+          <section className="tw:rounded-lg tw:border tw:p-4 tw:shadow-sm tw:order-1 tw:xl:order-3" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
             <h3 className="tw:font-semibold tw:uppercase tw:mb-4" style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>Upcoming</h3>
             {upcomingEvents.length === 0 ? (
               <div className="tw:rounded-xl tw:border tw:border-dashed tw:px-4 tw:py-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>

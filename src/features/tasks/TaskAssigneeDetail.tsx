@@ -20,7 +20,7 @@ export function TaskAssigneeDetail({ projectId, projectSectionId, taskSectionId,
   return (
     <span
       data-ds-ui=""
-      className={`d-flex align-items-center gap-1 text-truncate ${className}`.trim()}
+      className={`tw:flex tw:items-center tw:gap-1 tw:min-w-0 ${className}`.trim()}
       style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}
       title={label}
     >

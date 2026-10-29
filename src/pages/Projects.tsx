@@ -277,7 +277,7 @@ function ProjectList({ user }: { user: ReturnType<typeof useAuth>['user'] }) {
       {/* Header */}
       <div className="tw:flex tw:flex-col tw:sm:flex-row tw:items-start tw:sm:items-center tw:justify-between tw:gap-4 tw:mb-6">
         <div className="tw:flex tw:items-center tw:gap-4">
-          <div className={`tw:flex tw:items-center tw:justify-center tw:rounded-lg shadow-sm tw:bg-secondary tw:text-primary`} style={{ width: 40, height: 40 }}>
+          <div className={`tw:flex tw:items-center tw:justify-center tw:rounded-lg tw:shadow-sm tw:bg-secondary tw:text-primary`} style={{ width: 40, height: 40 }}>
             <Briefcase style={{ width: 20, height: 20 }} />
           </div>
           <div>

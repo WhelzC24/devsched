@@ -3,7 +3,8 @@
 Approved direction: Forest + Cream, locally owned shadcn/ui components with a
 Radix foundation. The redesign specification and implementation plan dated
 2026-10-28 describe the complete migration; this file records its shared rules.
-Do not interpret a foundation component as evidence that every page has migrated.
+The role pages and shared recovery surfaces use these components. Acceptance
+evidence and remaining rollout limits live in the final QA report.
 
 ## Theme and typography
 
@@ -41,7 +42,7 @@ focus indicator. Do not rely on color or hover alone to communicate a state.
   test verifies prefixed utility overrides; avoid introducing another merger.
 - `initDarkMode()` and root `data-bs-theme` remain the sole persisted theme
   authority. Portals inherit that root theme; do not add a second theme store.
-- Existing `base/` APIs may temporarily adapt to new controls. Preserve route
+- Purposeful `base/` APIs adapt domain callers to the shared controls. Preserve route
   links, input events, loading guards, focus fallback, and mounted drafts.
   One global Sonner host remains responsible for toasts.
 - Keep the calendar plus four connected task nodes as the brand mark. The
@@ -50,16 +51,16 @@ focus indicator. Do not rely on color or hover alone to communicate a state.
 
 ## Cascade isolation
 
-Entry imports are `layers.css`, `legacy.scss`, then `ui.css`. Cascade order is
-`legacy, theme, base, components, utilities`. Complete legacy SCSS lives in the
-legacy layer. Tailwind theme and utilities are imported separately with no
-global Preflight while legacy pages remain.
+Entry imports are `layers.css` then `ui.css`; the legacy Bootstrap stylesheet
+and JavaScript bundle have been removed. Cascade order is `theme, base,
+components, utilities`. Tailwind theme and utilities are imported separately
+without global Preflight. New roots use `.ds-ui` or `data-ds-ui`; portalled
+overlays must also be marked. Scoped base rules preserve native control sizing,
+typography and reduced motion. Domain CSS belongs to its feature.
 
-New roots use `.ds-ui` or `data-ds-ui`; portalled overlays must also be marked.
-Base sizing, border resets, typography and reduced-motion rules are scoped to
-these boundaries. Do not globally reset old pages or rename their `--color-*`
-tokens before their consumers migrate. Prefixes alone do not isolate cascade
-precedence. Inspect generated registry CSS before accepting CLI changes.
+Inspect generated registry CSS before accepting CLI updates. Keep the `tw:`
+prefix and one theme authority; `data-bs-theme` is a persisted application
+selector and does not require Bootstrap.
 
 ## Responsive interaction
 
@@ -82,8 +83,8 @@ Use Lighthouse MCP, Playwright responsive checks and available Mobile MCP device
 for affected workflows. Record roles, viewport/theme, source revision and missing
 coverage in `docs/qa/2026-10-28-redesign-inventory.md`.
 
-Remove legacy dependencies only after zero active consumers and passing workflow
-checks. Do not regenerate the application, add demo dashboard data to production,
+Bootstrap, Popper, Sass and the old font packages were retired after consumer
+audits. Do not regenerate the application, add demo dashboard data to production,
 or apply hosted backend changes as part of styling.
 
 Platform graphics derive from `src/assets/devsched-mark.svg`. Run `npm run icons`
@@ -93,3 +94,13 @@ Use installed Helium, set `CHROME_PATH`, or install Playwright Chromium when no
 browser is available. Pillow packages the favicon and validates PNG/alpha/safe
 areas. `npm run verify:pwa` includes the invalid-asset regression fixtures before
 checking the built files. Install identity (`id` and `start_url`) stays `/`.
+
+Persistent status surfaces reserve their measured height in the app viewport.
+Sync conflicts take priority over install/push invitations; the stack scrolls
+within the available viewport. Dialog and drawer portals sit above app chrome.
+Keep keyboard, bottom navigation and safe-area reachability in route checks.
+
+The contrast audit renders actual shared button normal/hover/focus states in
+both themes with all compiled CSS. The design proof checks desktop/mobile
+controls, touch targets, layout and selected-state visibility. These checks
+supplement authenticated workflow and native installed-PWA checks.

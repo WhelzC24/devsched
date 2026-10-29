@@ -94,7 +94,7 @@ export default function WelcomeScreen({ storage }: { storage?: Storage }) {
         </div>
 
         <div className="welcome-screen__intro">
-          <p className="label-eyebrow tw:mb-2">A focused academic workspace</p>
+          <p className="ds-eyebrow tw:mb-2">A focused academic workspace</p>
           <h1 id="welcome-title">Welcome to DevSched</h1>
           <p>{content.intro}</p>
         </div>

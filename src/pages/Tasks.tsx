@@ -316,7 +316,7 @@ export default function Tasks() {
         >
           <div className="tw:flex tw:flex-col tw:gap-4">
             <Card>
-              <p className="label-eyebrow tw:mb-2">Find tasks</p>
+              <p className="ds-eyebrow tw:mb-2">Find tasks</p>
               <Input
                 ref={searchRef}
                 icon={Search}
@@ -328,7 +328,7 @@ export default function Tasks() {
               />
             </Card>
             <Card>
-              <p className="label-eyebrow tw:mb-2">Task context</p>
+              <p className="ds-eyebrow tw:mb-2">Task context</p>
               <SegmentedControl
                 aria-label="Filter tasks by context"
                 options={contextFilterOptions}
@@ -337,7 +337,7 @@ export default function Tasks() {
               />
             </Card>
             <Card>
-              <p className="label-eyebrow tw:mb-2">Visible tasks</p>
+              <p className="ds-eyebrow tw:mb-2">Visible tasks</p>
               <p className="tw:mb-4 tw:font-semibold" style={{ fontSize: '14px', color: 'var(--foreground)' }}>{filteredTasks.length}</p>
               <Button color="primary" size="md" iconLeading={Plus} onClick={() => { setShowForm(true); setFormError(null) }} className="tw:w-full tw:justify-center">Add Task</Button>
             </Card>
@@ -484,7 +484,7 @@ export default function Tasks() {
                                   // Leading status rule, from the task's own due date and
                                   // status — the same signal, in the same position, as the
                                   // dashboard attention list and the project board.
-                                  className={`tw:p-4 ${statusEdgeClass(task.due_date, taskDisplayStatus(task))} ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
+                                  className={`tw:p-4 ${statusEdgeClass(task.due_date, taskDisplayStatus(task))} ${isDragging ? 'tw:shadow-lg' : 'tw:shadow-sm'}`}
                                   // `...style` last so the drag state wins: it carries the
                                   // dimmed opacity that marks this card as the placeholder the
                                   // DragOverlay was lifted from. Setting opacity after the spread

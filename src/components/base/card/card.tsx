@@ -2,14 +2,7 @@ import type { ComponentPropsWithRef, CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import { Card as UiCard } from "@/components/ui/card";
 
-/** Background/border color per variant — driven by inline style since none of these have a
- *  matching Bootstrap class (the deep-N, surface, and border tokens are CSS custom properties
- *  only, and the coral/purple/gold tints use fixed rgba mixes, matching the app-wide convention).
- *
- *  Elevation deliberately lives in `.card-surface` (index.scss) rather than here: it composes
- *  `--edge-highlight` with `--card-elevation`, and `.card-interactive:hover` escalates that
- *  custom property. Setting either `boxShadow` or `--card-elevation` inline would win over the
- *  hover rule and kill the lift, so this component supplies neither. */
+/** Semantic surface tints retain the existing domain-facing variant API. */
 const variantStyles: Record<string, CSSProperties> = {
     /** Neutral panel — the default surface. */
     default: { backgroundColor: "var(--card)", borderColor: "var(--border)" },
@@ -43,12 +36,7 @@ export interface CardProps extends ComponentPropsWithRef<"div"> {
     noPadding?: boolean;
 }
 
-/**
- * The shared surface primitive. Under the "Registrar" direction a card is defined by its
- * hairline rule rather than by elevation, so the border and resting shadow both live in
- * `.card-surface` (index.scss) — this component no longer adds Bootstrap's `.border`, which
- * would double the rule against `.card-surface`'s own.
- */
+/** Shared shadcn surface adapter with optional keyboard activation. */
 export const Card = ({ variant = "default", interactive, noPadding, className, style, children, onClick, onKeyDown, ref, ...props }: CardProps) => {
     // A card only becomes a real keyboard/focus target when it's both marked `interactive` and
     // actually wired to a click handler — otherwise it stays a plain, non-focusable container

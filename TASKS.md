@@ -15,8 +15,10 @@ separate from local implementation.
 - [x] Write the [redesign specification](docs/superpowers/specs/2026-10-28-forest-cream-redesign.md) and retain the approved vector icon concept; fresh builder check: "nothing important left".
 - [x] User approved the written migration specification on 2026-10-28.
 - [x] Write and self-review the 12-task implementation plan with file targets, interface contracts, source isolation, role/mobile coverage and final acceptance gates.
-- [ ] Review the [detailed implementation plan](docs/superpowers/plans/2026-10-28-forest-cream-redesign.md); Native execution remains the user's selected method.
-- [ ] Migrate and verify coherent desktop/mobile phases across Student, Instructor and Admin roles. No production UI migration has started.
+- [x] Approve the [detailed implementation plan](docs/superpowers/plans/2026-10-28-forest-cream-redesign.md); Native execution remains the user's selected method.
+- [x] Implement and locally commit redesign Tasks 1-11 across Student, Instructor and Admin roles.
+- [ ] Complete Task 12 final recovery/legacy-removal acceptance, installed-PWA checks, reviews, fixture cleanup and local source sync. Full application gate currently passes; final verification remains in progress.
+- [ ] Publish/deploy the redesign after separate authorization.
 
 ### Sign-in loading visibility
 

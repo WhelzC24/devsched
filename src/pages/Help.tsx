@@ -98,7 +98,7 @@ export default function Help() {
             <div key={shortcut.action} className="ds-role-full ds-role-sm-half">
               <div
                 className="tw:flex tw:items-center tw:justify-between tw:rounded-md tw:border tw:px-4 tw:py-2"
-                style={{ borderColor: 'var(--border)', backgroundColor: 'rgba(var(--bs-body-color-rgb), 0.03)' }}
+                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--muted)' }}
               >
                 <span className="tw:text-sm" style={{ color: 'var(--muted-foreground)' }}>{shortcut.action}</span>
                 <Pill color="neutral" size="sm" className="tw:font-mono">{shortcut.keys}</Pill>

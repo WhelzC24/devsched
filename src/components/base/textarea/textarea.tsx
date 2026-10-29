@@ -29,7 +29,7 @@ export interface TextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaE
 
 /**
  * Multi-line text input with an optional label and hint/error text.
- * Bootstrap `.form-control` — matches `Input`.
+ * Shared semantic textarea styling matching `Input`.
  */
 export const Textarea = ({
     label,

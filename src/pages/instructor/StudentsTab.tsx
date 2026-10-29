@@ -198,8 +198,8 @@ export default function StudentsTab() {
       <div className="ds-role-grid ds-role-cols-1 ds-role-sm-3 ds-role-gap-3">
         <div className="ds-role-cell">
           <Card className="tw:h-full">
-            <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg" style={{ width: 36, height: 36, backgroundColor: 'color-mix(in srgb, var(--color-cyan) 12%, transparent)' }}>
-              <Users size={18} style={{ color: 'var(--color-cyan)' }} aria-hidden="true" />
+            <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg" style={{ width: 36, height: 36, backgroundColor: 'color-mix(in srgb, var(--info-foreground) 12%, transparent)' }}>
+              <Users size={18} style={{ color: 'var(--info-foreground)' }} aria-hidden="true" />
             </div>
             {loading ? (
               <Skeleton className="tw:mt-4 tw:mb-1" style={{ height: 30, width: '40%' }} />

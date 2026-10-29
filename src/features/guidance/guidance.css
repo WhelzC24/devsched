@@ -189,6 +189,6 @@
 .guided-tour { max-height: calc(100dvh - 2rem); overflow-y: auto; color: var(--foreground); }
 .guided-tour-backdrop { background: rgb(10 25 15 / 30%); }
 .welcome-screen { color: var(--foreground); }
-.welcome-screen__intro .label-eyebrow { color: var(--primary); font-size: .75rem; letter-spacing: .06em; }
+.welcome-screen__intro .ds-eyebrow { color: var(--primary); font-size: .75rem; letter-spacing: .06em; }
 
 }

@@ -12,7 +12,7 @@ interface LabelProps extends LabelHTMLAttributes<HTMLLabelElement> {
     tooltipDescription?: string;
 }
 
-/** Field label — Bootstrap `.form-label`, optional required asterisk and help tooltip. */
+/** Field label with an optional required asterisk and help tooltip. */
 export const Label = ({ isInvalid, isRequired, tooltip, tooltipDescription, className, children, ...props }: LabelProps) => {
     return (
         <UiLabel {...props} className={cn("tw:mb-0.5 tw:flex tw:items-center tw:gap-1 tw:leading-normal", isInvalid && "tw:text-destructive", className)}>

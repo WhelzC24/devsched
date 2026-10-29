@@ -66,4 +66,19 @@ describe('StatusSurfaceStack', () => {
     expect(screen.queryByText('Offline connection')).toBeNull()
     expect(screen.getByTestId('status-surface-stack').childElementCount).toBe(0)
   })
+  it('reserves the actual visible status height and releases it when suppressed', () => {
+    let resized: (() => void) | undefined
+    vi.stubGlobal('ResizeObserver', class { constructor(callback: () => void) { resized = callback } observe() {} disconnect() {} })
+    const view = render(<StatusSurfaceStack suppressed={false} />)
+    const stack = screen.getByTestId('status-surface-stack')
+    stack.style.bottom = '16px'
+    stack.getBoundingClientRect = () => ({ height: 120 } as DOMRect)
+    act(() => resized?.())
+    expect(document.documentElement.style.getPropertyValue('--ds-status-clearance')).toBe('152px')
+    view.rerender(<StatusSurfaceStack suppressed />)
+    expect(document.documentElement.style.getPropertyValue('--ds-status-clearance')).toBe('0px')
+    view.unmount()
+    expect(document.documentElement.style.getPropertyValue('--ds-status-clearance')).toBe('')
+  })
+
 })

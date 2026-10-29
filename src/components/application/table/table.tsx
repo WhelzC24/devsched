@@ -9,7 +9,7 @@ interface TableRootProps extends Omit<ComponentPropsWithRef<"table">, "className
     className?: string;
 }
 
-/** Bootstrap `.table` — sorting/selection state lives on the consuming page (e.g. via @tanstack/react-table); this component only renders the markup it's given. */
+/** Shared table adapter: sorting/selection state lives on the consuming page (e.g. via @tanstack/react-table); this component only renders the markup it's given. */
 const TableRoot = ({ className, size = "md", children, ...props }: TableRootProps) => (
     <TableContext.Provider value={{ size }}>
         <UiTable {...props} className={cn("tw:border-collapse", size === "sm" && "tw:[&_td]:py-2", className)}>{children}</UiTable>
@@ -27,12 +27,7 @@ interface TableHeadProps extends Omit<ThHTMLAttributes<HTMLTableCellElement>, "c
     children?: ReactNode;
 }
 
-/**
- * The single source of truth for column-header treatment. Every table in the app
- * (student, instructor, admin) renders headers through here, and `index.scss` makes
- * any `.btn` nested inside a `th` inherit this typography — so a sortable header and
- * a plain one are visually identical, and the three portals cannot drift apart.
- */
+/** Shared semantic column-header typography for every role. */
 const TableHead = ({ className, label, children, style, ...props }: TableHeadProps) => (
     <UiTableHead
         {...props}

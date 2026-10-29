@@ -10,7 +10,7 @@ type PageSidebarProps = {
 }
 
 /**
- * Bootstrap-native port of Supabase's SidebarHeader + SidebarContent anatomy.
+ * In-flow page tools with compact mobile disclosure.
  * Pages provide only useful controls; the shared shell supplies context and rhythm.
  */
 export function PageSidebar({ children, title, mobileToolbar, mobileContent, mobileLabel = 'Filters' }: PageSidebarProps) {

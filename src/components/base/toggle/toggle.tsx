@@ -8,7 +8,7 @@ export interface ToggleBaseProps {
     disabled?: boolean;
 }
 
-/** The bare switch track+thumb — Bootstrap `.form-switch` input, sized to the design scale. */
+/** Native switch track and thumb using shared semantic control tokens. */
 export const ToggleBase = ({ className, checked, disabled, size = "sm" }: ToggleBaseProps) => {
     return (
         <input
@@ -32,7 +32,7 @@ export interface ToggleProps extends Omit<InputHTMLAttributes<HTMLInputElement>,
     hint?: ReactNode;
 }
 
-/** Labeled on/off switch — Bootstrap `.form-switch`. */
+/** Labelled on/off switch with an accessible touch target. */
 export const Toggle = ({ label, hint, size = "sm", className, id, ...props }: ToggleProps) => {
     const generatedId = useId();
     const fieldId = id ?? generatedId;

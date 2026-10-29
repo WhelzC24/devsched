@@ -165,7 +165,7 @@ export default function UsersTab() {
           { icon: UserCheck, value: String(counts.students), label: 'Students', sub: 'Registered', color: 'tw:text-success-foreground', bg: 'tw:bg-success' },
           // `.bg-purple` and `.text-purple` resolve to the same token in dark mode, so the brand
           // purple tile needs a mixed-down surface instead of the solid fill.
-          { icon: BookOpen, value: String(counts.instructors), label: 'Instructors', sub: 'Faculty', color: 'text-purple', bg: '', bgStyle: { backgroundColor: 'color-mix(in srgb, var(--info-foreground) 22%, transparent)' } },
+          { icon: BookOpen, value: String(counts.instructors), label: 'Instructors', sub: 'Faculty', color: 'tw:text-info-foreground', bg: '', bgStyle: { backgroundColor: 'color-mix(in srgb, var(--info-foreground) 22%, transparent)' } },
           { icon: Settings, value: String(counts.admins), label: 'Admins', sub: 'System', color: 'tw:text-info-foreground', bg: 'tw:bg-info' },
         ].map((s, i) => (
           <div key={i} className="ds-role-half ds-role-lg-quarter">

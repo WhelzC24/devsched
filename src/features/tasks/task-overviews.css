@@ -1,4 +1,10 @@
 @layer components {
+.status-edge { border-inline-start:3px solid var(--status-edge-color,var(--border)); }
+.status-edge-late { --status-edge-color:var(--destructive); }
+.status-edge-soon { --status-edge-color:var(--warning-foreground); }
+.status-edge-clear { --status-edge-color:var(--success-foreground); }
+.status-edge-plan { --status-edge-color:var(--info-foreground); }
+
 .priority-task-link:hover .priority-task-title,
 .priority-task-link:focus-visible .priority-task-title {
   text-decoration: underline;

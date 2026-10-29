@@ -66,7 +66,7 @@ export function ProjectTaskEditor({ task, members, onSave, onDelete, onClose, di
         {members.map(member => <option key={member.user_id} value={member.user_id}>{member.profiles?.full_name || member.profiles?.email || 'Student'}</option>)}
       </UiSelect></label>
       {error && <p role="alert" className="tw:text-destructive tw:mb-0">{error}</p>}
-      {confirmDelete ? <div><p>Delete "{task.title}" permanently?</p><UiButton variant="destructive" type="button" className="btn-danger" disabled={busy || Boolean(disabledReason)} onClick={() => void remove()}>Confirm delete</UiButton></div>
+      {confirmDelete ? <div><p>Delete "{task.title}" permanently?</p><UiButton variant="destructive" type="button" className="" disabled={busy || Boolean(disabledReason)} onClick={() => void remove()}>Confirm delete</UiButton></div>
         : <UiButton variant="outline" type="button" className="tw:text-destructive tw:self-start" disabled={busy || Boolean(disabledReason)} onClick={() => setConfirmDelete(true)}>Delete task</UiButton>}
       <div className="tw:flex tw:justify-end tw:gap-2"><UiButton variant="outline" type="button" className="tw:border tw:rounded-md tw:px-3 tw:py-2" onClick={onClose}>Cancel</UiButton><UiButton variant="default" type="submit" className="" disabled={busy || confirmDelete || Boolean(disabledReason)}>Save task</UiButton></div>
     </form>

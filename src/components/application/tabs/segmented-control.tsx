@@ -20,7 +20,7 @@ export interface SegmentedControlProps {
 }
 
 /**
- * Controlled single-select button group — Bootstrap's `.btn-group`/`.btn-check` radio pattern.
+ * Controlled single-select group preserving native radio semantics.
  * Drives page sections from a `?tab=` search param (admin/instructor dashboards) as well as
  * filter-chip rows.
  */

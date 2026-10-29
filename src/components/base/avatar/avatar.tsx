@@ -130,8 +130,8 @@ const AvatarCountBadge = ({ count }: { count: number }) => (
 
 /**
  * Circular (or rounded-square) user avatar: renders the image when it loads, falling back to
- * initials, a custom placeholder, or a generic person icon. No Bootstrap-native avatar
- * component exists, so sizing/shape is driven by inline styles against the `styles` size map.
+ * initials, a custom placeholder, or a generic person icon. Sizing and shape use
+ * the shared `styles` size map.
  */
 export const Avatar = ({
     size = "md",

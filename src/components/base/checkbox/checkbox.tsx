@@ -8,7 +8,7 @@ export interface CheckboxBaseProps {
     disabled?: boolean;
 }
 
-/** The bare checkbox square — Bootstrap `.form-check-input` sized/rounded to match the design scale. */
+/** Native checkbox visual using the shared semantic control tokens. */
 export const CheckboxBase = ({ className, checked, disabled, size = "sm" }: CheckboxBaseProps) => {
     return (
         <input
@@ -32,7 +32,7 @@ export interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement
     hint?: ReactNode;
 }
 
-/** Labeled checkbox — Bootstrap `.form-check`. */
+/** Labelled checkbox with a shared accessible touch target. */
 export const Checkbox = ({ label, hint, size = "sm", className, ref, id, ...props }: CheckboxProps) => {
     const generatedId = useId();
     const fieldId = id ?? generatedId;

@@ -134,7 +134,7 @@ export default function ProjectBoard({ tasks, columns, focusedTaskId, canDragTas
                                 id={`project-task-${task.id}`}
                                 tabIndex={draggable ? 0 : -1}
                                 noPadding
-                                className={`tw:p-4 ${statusEdgeClass(task.due_date, task.status)} ${isDragging ? 'shadow-lg' : 'shadow-sm'} ${focusedTaskId === task.id ? 'task-linked' : ''}`}
+                                className={`tw:p-4 ${statusEdgeClass(task.due_date, task.status)} ${isDragging ? 'tw:shadow-lg' : 'tw:shadow-sm'} ${focusedTaskId === task.id ? 'task-linked' : ''}`}
                                 style={{ ...style, cursor: isDragging ? 'grabbing' : draggable ? 'grab' : 'default', opacity: draggable ? style.opacity : 1 }}
                                 title={!draggable ? 'Only the task creator or assignee can move this task.' : undefined}
                               >

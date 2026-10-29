@@ -141,7 +141,7 @@ export default function GuidedTour({ step, index, total, onBack, onNext, onClose
         className={`guided-tour guided-tour--${placement}`}
         style={placement === 'callout' ? position : undefined}
       >
-        <p className="label-eyebrow tw:mb-2">DevSched tour · {index + 1} of {total}</p>
+        <p className="ds-eyebrow tw:mb-2">DevSched tour · {index + 1} of {total}</p>
         <h2 className="tw:text-lg tw:font-semibold tw:mb-2">{step.title}</h2>
         <p className="tw:mb-4 tw:text-muted-foreground">{step.description}</p>
         {!mobile && !hasTarget && <p className="tw:text-sm tw:mb-4">This part of DevSched is not available on this page yet.</p>}

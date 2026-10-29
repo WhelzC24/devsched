@@ -1,3 +1,4 @@
+import { Button as UiButton } from '@/components/ui/button'
 import { useEffect, useState } from 'react'
 import { Bell, X } from 'lucide-react'
 import { toast } from 'sonner'
@@ -76,27 +77,27 @@ export default function NotificationPermissionPrompt({ suppressed = false, inlin
   return (
     <Card
       role="status"
-      className={`${inline ? 'pwa-notification-invitation d-flex' : 'pwa-notification-prompt shadow-lg d-none d-md-flex'} align-items-center gap-3`}
+      className={`${inline ? 'pwa-notification-invitation tw:flex' : 'pwa-notification-prompt tw:shadow-lg tw:hidden tw:md:flex'} tw:items-center tw:gap-4`}
       style={{ maxWidth: inline ? undefined : 384 }}
     >
-      <div className="d-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary flex-shrink-0" style={{ width: 40, height: 40 }}>
+      <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg tw:bg-primary tw:text-primary-foreground tw:shrink-0" style={{ width: 40, height: 40 }}>
         <Bell size={20} />
       </div>
-      <div className="flex-grow-1" style={{ minWidth: 0 }}>
-        <p className="small fw-semibold mb-0">Enable Notifications</p>
-        <p className="mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>Get notified about due dates, assignments, and announcements.</p>
+      <div className="tw:grow" style={{ minWidth: 0 }}>
+        <p className="tw:text-sm tw:font-semibold tw:mb-0">Enable Notifications</p>
+        <p className="tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Get notified about due dates, assignments, and announcements.</p>
       </div>
       <Button color="primary" size="sm" onClick={enable} isDisabled={enabling}>
         {enabling ? 'Enabling…' : 'Enable'}
       </Button>
-      <button
+      <UiButton variant="ghost"
         type="button"
         onClick={dismiss}
         aria-label="Dismiss notification prompt"
-        className="btn btn-link flex-shrink-0 text-secondary p-1"
+        className="tw:inline-flex tw:min-h-10 tw:items-center tw:rounded-md tw:bg-transparent tw:text-link tw:underline-offset-4 tw:hover:underline tw:shrink-0 tw:text-muted-foreground tw:p-1"
       >
         <X size={16} />
-      </button>
+      </UiButton>
     </Card>
   )
 }

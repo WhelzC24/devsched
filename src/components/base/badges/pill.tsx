@@ -40,8 +40,6 @@ export interface PillProps extends Omit<ComponentPropsWithRef<"span">, "color"> 
 
 /**
  * Compact label for status (enrolled/pending/dropped/priority) and category tagging.
- * Square-cornered rather than fully rounded: under the "Registrar" direction chips read as
- * cells in a ruled table, and a pill shape fought every straight edge around it.
  * Pass `onRemove` for the dismissible chip variant.
  */
 export const Pill = ({ color = "neutral", size = "md", uppercase, dot, onRemove, removeLabel = "Remove", className, children, ref, ...props }: PillProps) => <Badge ref={ref} {...props} variant="secondary" className={cn(

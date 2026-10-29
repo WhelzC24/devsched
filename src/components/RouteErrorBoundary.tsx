@@ -61,22 +61,22 @@ export default class RouteErrorBoundary extends Component<RouteErrorBoundaryProp
     if (!this.state.hasError) return this.props.children
 
     return (
-      <div
+      <div data-ds-ui=""
         role="alert"
         aria-live="assertive"
-        className="border border-dashed rounded-3 p-4 text-center"
-        style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}
+        className="tw:border tw:border-dashed tw:rounded-lg tw:p-6 tw:text-center"
+        style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
       >
-        <AlertTriangle size={24} className="d-block mx-auto mb-2" style={{ color: 'var(--color-deep-400)', opacity: 0.6 }} aria-hidden="true" />
-        <h2 className="fw-semibold mb-1" style={{ fontSize: 'var(--text-sm)', color: 'var(--color-deep-50)' }}>
+        <AlertTriangle size={24} className="tw:block tw:mx-auto tw:mb-2" style={{ color: 'var(--muted-foreground)', opacity: 0.6 }} aria-hidden="true" />
+        <h2 className="tw:font-semibold tw:mb-1" style={{ fontSize: '.875rem', color: 'var(--foreground)' }}>
           {this.state.chunkLoadFailed && !navigator.onLine ? 'This page is unavailable while offline' : `Something went wrong loading ${this.props.surface}`}
         </h2>
-        <p className="mx-auto mb-3" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)', maxWidth: '26rem' }}>
+        <p className="tw:mx-auto tw:mb-4" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)', maxWidth: '26rem' }}>
           {this.state.chunkLoadFailed
             ? 'The page could not finish loading. Reconnect to reload it, or reload now if you are already online.'
             : 'This page could not be displayed. Nothing you saved has been lost - you can try again, or move on to another part of DevSched.'}
         </p>
-        <div className="d-flex flex-wrap align-items-center justify-content-center gap-2">
+        <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-center tw:gap-2">
           <Button color="primary" size="sm" iconLeading={RotateCcw} onClick={this.handleRetry} isDisabled={this.state.chunkLoadFailed && !navigator.onLine}>
             {this.state.chunkLoadFailed ? 'Reload page' : 'Try again'}
           </Button>

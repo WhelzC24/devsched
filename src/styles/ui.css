@@ -96,7 +96,7 @@
   :is(.ds-native-check, .ds-native-switch):disabled { cursor: not-allowed; opacity: 0.5; }
 }
 
-/* No global Preflight: legacy screens retain their current base styles. */
+/* Native element defaults stay scoped; the application owns its document canvas. */
 @layer base {
   :where(.ds-ui, [data-ds-ui]) {
     font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
@@ -199,4 +199,28 @@
 }
 
 .ds-segmented-radio { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+}
+
+@layer base {
+  html, body, #root { min-width:0; min-height:100%; margin:0; }
+  body { background:var(--background); color:var(--foreground); font-family:Inter,ui-sans-serif,system-ui,sans-serif; line-height:1.5; -webkit-font-smoothing:antialiased; }
+  a { color:var(--link); }
+  button, input, select, textarea { font:inherit; }
+  :root { --z-guidance-backdrop:1060; --z-guidance-target:1062; --z-guidance-dialog:1063; }
+}
+@layer components {
+  .ds-eyebrow { font-size:.75rem; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--muted-foreground); }
+  .stagger-in > * { animation:ds-content-in 180ms ease-out both; }
+  .stagger-in > :nth-child(2) { animation-delay:20ms; }
+  .stagger-in > :nth-child(3) { animation-delay:40ms; }
+  .stagger-in > :nth-child(4) { animation-delay:60ms; }
+  @keyframes ds-content-in { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+  @media(prefers-reduced-motion:reduce) { .stagger-in > * { animation:none; } }
+  .pwa-update-toast :is([data-title],[data-description]) { color:var(--foreground); }
+  .pwa-update-toast [data-button] { color:var(--primary-foreground); background:var(--primary); }
+}
+
+@layer components {
+  .skip-link { position:fixed; top:.5rem; left:.5rem; z-index:1200; padding:.75rem 1rem; background:var(--card); color:var(--link); border:2px solid currentColor; border-radius:.5rem; transform:translateY(-200%); }
+  .skip-link:focus { transform:translateY(0); }
 }
