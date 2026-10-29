@@ -5,6 +5,11 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
     <div
       data-ds-ui="" data-slot="table-container"
+      role="region"
+      aria-label={`${props['aria-label'] ?? 'Table'} scroll area`}
+      // Wide tables need a keyboard scroll target, even when cells have no controls.
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      tabIndex={0}
       className="tw:relative tw:w-full tw:overflow-x-auto"
     >
       <table

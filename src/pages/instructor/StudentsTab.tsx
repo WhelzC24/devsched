@@ -1,3 +1,5 @@
+import '@/styles/role-pages.css'
+import { Button as UiButton } from '@/components/ui/button'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { Search, Users, AlertTriangle, BookOpen } from 'lucide-react'
@@ -169,10 +171,10 @@ export default function StudentsTab() {
   }
 
   return (
-    <div className="d-flex flex-column gap-4">
+    <div data-ds-ui="" className="tw:flex tw:flex-col tw:gap-6">
       {/* Header actions */}
-      <div className="d-flex flex-column flex-lg-row gap-3 align-items-lg-center justify-content-lg-between">
-        <div className="d-flex flex-column flex-sm-row flex-wrap gap-2 align-items-sm-center">
+      <div className="tw:flex tw:flex-col tw:xl:flex-row tw:gap-4 tw:xl:items-center tw:xl:justify-between">
+        <div className="tw:flex tw:flex-col tw:sm:flex-row tw:flex-wrap tw:gap-2 tw:sm:items-center">
           <div style={{ width: '100%', maxWidth: 256 }}>
             <Input
               icon={Search}
@@ -189,85 +191,85 @@ export default function StudentsTab() {
             aria-label="Filter by section"
           />
         </div>
-        <p className="mb-0 text-lg-end" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>Admins manage official enrollments</p>
+        <p className="tw:mb-0 tw:xl:text-right" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>Admins manage official enrollments</p>
       </div>
 
       {/* Stats row */}
-      <div className="row row-cols-1 row-cols-sm-3 g-3">
-        <div className="col">
-          <Card className="h-100">
-            <div className="d-flex align-items-center justify-content-center rounded-3" style={{ width: 36, height: 36, backgroundColor: 'color-mix(in srgb, var(--color-cyan) 12%, transparent)' }}>
+      <div className="ds-role-grid ds-role-cols-1 ds-role-sm-3 ds-role-gap-3">
+        <div className="ds-role-cell">
+          <Card className="tw:h-full">
+            <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg" style={{ width: 36, height: 36, backgroundColor: 'color-mix(in srgb, var(--color-cyan) 12%, transparent)' }}>
               <Users size={18} style={{ color: 'var(--color-cyan)' }} aria-hidden="true" />
             </div>
             {loading ? (
-              <Skeleton className="mt-3 mb-1" style={{ height: 30, width: '40%' }} />
+              <Skeleton className="tw:mt-4 tw:mb-1" style={{ height: 30, width: '40%' }} />
             ) : (
-              <div className="mt-3 fs-3 fw-bold mb-1" style={{ color: 'var(--color-deep-50)' }}>{filtered.length}</div>
+              <div className="tw:mt-4 tw:text-3xl tw:font-semibold tw:mb-1" style={{ color: 'var(--foreground)' }}>{filtered.length}</div>
             )}
-            <div className="fw-medium" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-300)' }}>Total Students</div>
+            <div className="tw:font-medium" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>Total Students</div>
           </Card>
         </div>
-        <div className="col">
-          <Card className="h-100">
-            <div className="d-flex align-items-center justify-content-center rounded-3" style={{ width: 36, height: 36, backgroundColor: 'color-mix(in srgb, var(--color-amber) 12%, transparent)' }}>
-              <AlertTriangle size={18} style={{ color: 'var(--color-amber-dark)' }} aria-hidden="true" />
+        <div className="ds-role-cell">
+          <Card className="tw:h-full">
+            <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg" style={{ width: 36, height: 36, backgroundColor: 'color-mix(in srgb, var(--warning-foreground) 12%, transparent)' }}>
+              <AlertTriangle size={18} style={{ color: 'var(--warning-foreground)' }} aria-hidden="true" />
             </div>
             {loading ? (
-              <Skeleton className="mt-3 mb-1" style={{ height: 30, width: '40%' }} />
+              <Skeleton className="tw:mt-4 tw:mb-1" style={{ height: 30, width: '40%' }} />
             ) : (
-              <div className="mt-3 fs-3 fw-bold mb-1" style={{ color: 'var(--color-amber-dark)' }}>{needsAttention}</div>
+              <div className="tw:mt-4 tw:text-3xl tw:font-semibold tw:mb-1" style={{ color: 'var(--warning-foreground)' }}>{needsAttention}</div>
             )}
-            <div className="fw-medium" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-300)' }}>Needs Attention</div>
+            <div className="tw:font-medium" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>Needs Attention</div>
           </Card>
         </div>
-        <div className="col">
-          <Card className="h-100">
-            <div className="d-flex align-items-center justify-content-center rounded-3" style={{ width: 36, height: 36, backgroundColor: 'color-mix(in srgb, var(--color-gold) 12%, transparent)' }}>
-              <BookOpen size={18} className="text-gold" aria-hidden="true" />
+        <div className="ds-role-cell">
+          <Card className="tw:h-full">
+            <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg" style={{ width: 36, height: 36, backgroundColor: 'color-mix(in srgb, var(--primary) 12%, transparent)' }}>
+              <BookOpen size={18} className="tw:text-warning-foreground" aria-hidden="true" />
             </div>
             {loading ? (
-              <Skeleton className="mt-3 mb-1" style={{ height: 30, width: '40%' }} />
+              <Skeleton className="tw:mt-4 tw:mb-1" style={{ height: 30, width: '40%' }} />
             ) : (
-              <div className="mt-3 fs-3 fw-bold mb-1" style={{ color: 'var(--color-deep-50)' }}>{sectionCount}</div>
+              <div className="tw:mt-4 tw:text-3xl tw:font-semibold tw:mb-1" style={{ color: 'var(--foreground)' }}>{sectionCount}</div>
             )}
-            <div className="fw-medium" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-300)' }}>Handled Sections</div>
+            <div className="tw:font-medium" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>Handled Sections</div>
           </Card>
         </div>
       </div>
 
       {/* Student table */}
       <Card>
-        <div className="d-flex align-items-center justify-content-between mb-4">
-          <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Handled Students</h3>
-          <button
+        <div className="tw:flex tw:items-center tw:justify-between tw:mb-6">
+          <h3 className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>Handled Students</h3>
+          <UiButton variant="ghost"
             onClick={handleExportCSV}
-            className="btn btn-link p-0 fw-semibold text-decoration-none"
-            style={{ fontSize: 'var(--text-xs)', color: 'var(--color-accent)' }}
+            className="tw:inline-flex tw:min-h-10 tw:items-center tw:rounded-md tw:bg-transparent tw:text-link tw:underline-offset-4 tw:hover:underline tw:p-0 tw:font-semibold tw:no-underline"
+            style={{ fontSize: '.8125rem', color: 'var(--primary)' }}
           >
             Export CSV
-          </button>
+          </UiButton>
         </div>
         {loading ? (
-          <div className="d-flex flex-column gap-2">
+          <div className="tw:flex tw:flex-col tw:gap-2">
             <Skeleton style={{ height: 40, width: '100%' }} />
             <Skeleton style={{ height: 40, width: '100%' }} />
             <Skeleton style={{ height: 40, width: '100%' }} />
             <Skeleton style={{ height: 40, width: '100%' }} />
           </div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-3 border border-dashed p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
-            <Users className="mb-3" size={32} style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
+          <div className="tw:rounded-lg tw:border tw:border-dashed tw:p-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+            <Users className="tw:mb-4" size={32} style={{ color: 'var(--muted-foreground)', opacity: 0.5 }} aria-hidden="true" />
             {students.length === 0 ? (
               <>
-                <p className="small fw-semibold mb-0" style={{ color: 'var(--color-deep-100)' }}>No students enrolled yet</p>
-                <p className="mt-1 mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>
+                <p className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>No students enrolled yet</p>
+                <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>
                   Students appear here once an admin enrols them in a section you handle.
                 </p>
               </>
             ) : (
               <>
-                <p className="small fw-semibold mb-0" style={{ color: 'var(--color-deep-100)' }}>No students match your filters</p>
-                <p className="mt-1 mb-3" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>
+                <p className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>No students match your filters</p>
+                <p className="tw:mt-1 tw:mb-4" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>
                   Try a different search term or section filter.
                 </p>
                 <Button
@@ -281,7 +283,7 @@ export default function StudentsTab() {
             )}
           </div>
         ) : (
-          <div className="overflow-y-auto rounded-3 border" style={{ maxHeight: 420, borderColor: 'var(--color-border-cream)' }}>
+          <div className="tw:overflow-auto tw:rounded-lg tw:border" style={{ maxHeight: 420, borderColor: 'var(--border)' }}>
             <Table aria-label="Handled students">
               <Table.Header>
                 <SortableHead column="full_name" label="Student" sort={sort} onToggle={toggleSort} />
@@ -293,13 +295,13 @@ export default function StudentsTab() {
                 {sortedStudents.map(student => (
                   <Table.Row key={student.id}>
                     <Table.Cell>
-                      <span className="fw-medium" style={{ color: 'var(--color-deep-100)' }}>{student.full_name || '—'}</span>
+                      <span className="tw:font-medium" style={{ color: 'var(--foreground)' }}>{student.full_name || '—'}</span>
                     </Table.Cell>
                     <Table.Cell>
-                      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>{student.email}</span>
+                      <span style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{student.email}</span>
                     </Table.Cell>
                     <Table.Cell>
-                      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>{student.section}</span>
+                      <span style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{student.section}</span>
                     </Table.Cell>
                     <Table.Cell>
                       {student.overdue > 0 ? (

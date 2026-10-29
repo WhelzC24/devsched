@@ -1,3 +1,5 @@
+import '@/styles/role-pages.css'
+import { Button as UiButton } from '@/components/ui/button'
 import { useEffect, useId, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useCreationNavigation } from '../../hooks/useCreationNavigation'
@@ -28,10 +30,10 @@ interface Announcement {
 }
 
 const TYPE_CONFIG: Record<AnnouncementType, { icon: LucideIcon; color: string; pillColor: PillColor }> = {
-  emergency: { icon: AlertTriangle, color: 'text-danger bg-danger-subtle border-danger-subtle', pillColor: 'error' },
-  schedule_change: { icon: CalendarDays, color: 'text-warning bg-warning-subtle border-warning-subtle', pillColor: 'warning' },
-  announcement: { icon: Megaphone, color: 'text-primary bg-primary-subtle border-primary-subtle', pillColor: 'info' },
-  holiday: { icon: Info, color: 'text-success bg-success-subtle border-success-subtle', pillColor: 'success' },
+  emergency: { icon: AlertTriangle, color: 'tw:text-destructive tw:bg-destructive/10 tw:border-destructive/30', pillColor: 'error' },
+  schedule_change: { icon: CalendarDays, color: 'tw:text-warning-foreground tw:bg-warning tw:border-warning-foreground/30', pillColor: 'warning' },
+  announcement: { icon: Megaphone, color: 'tw:text-primary tw:bg-secondary tw:border-primary/30', pillColor: 'info' },
+  holiday: { icon: Info, color: 'tw:text-success-foreground tw:bg-success tw:border-success-foreground/30', pillColor: 'success' },
 }
 
 const ANNOUNCEMENT_TYPES: Array<{ type: AnnouncementType; label: string; icon: LucideIcon }> = [
@@ -75,11 +77,11 @@ function Modal({ open, onClose, title, children }: { open: boolean; onClose: () 
   return (
     <SharedModal isOpen={open} onClose={onClose} maxWidth={512} ariaLabelledBy={titleId}>
       <div style={{ maxHeight: '80vh', overflowY: 'auto' }}>
-        <div className="d-flex align-items-center justify-content-between border-bottom pb-3 mb-3" style={{ borderColor: 'var(--color-border-cream)' }}>
-          <h3 id={titleId} className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>{title}</h3>
-          <button onClick={onClose} aria-label="Close" className="btn btn-sm p-1 rounded-2" style={{ color: 'var(--color-deep-400)' }}>
+        <div className="tw:flex tw:items-center tw:justify-between tw:border-b tw:pb-4 tw:mb-4" style={{ borderColor: 'var(--border)' }}>
+          <h3 id={titleId} className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>{title}</h3>
+          <UiButton variant="outline" onClick={onClose} aria-label="Close" className="tw:text-sm tw:p-1 tw:rounded-md" style={{ color: 'var(--muted-foreground)' }}>
             <X size={16} />
-          </button>
+          </UiButton>
         </div>
         <div>{children}</div>
       </div>
@@ -170,10 +172,10 @@ export default function AnnouncementsTab({ accountId }: { accountId?: string }) 
   }
 
   return (
-    <div className="d-flex flex-column gap-4">
+    <div data-ds-ui="" className="tw:flex tw:flex-col tw:gap-6">
       {/* Header */}
-      <div className="d-flex align-items-center justify-content-between">
-        <p className="small mb-0" style={{ color: 'var(--color-deep-400)' }}>
+      <div className="tw:flex tw:items-center tw:justify-between">
+        <p className="tw:text-sm tw:mb-0" style={{ color: 'var(--muted-foreground)' }}>
           Push notifications, alerts, and holiday announcements to users
         </p>
         <Button color="primary" size="sm" iconLeading={Megaphone} onClick={() => setShowNewModal(true)}>
@@ -182,16 +184,16 @@ export default function AnnouncementsTab({ accountId }: { accountId?: string }) 
       </div>
 
       {/* Quick compose cards */}
-      <div className="row row-cols-2 row-cols-lg-4 g-3">
+      <div className="ds-role-grid ds-role-cols-2 ds-role-lg-4 ds-role-gap-3">
         {ANNOUNCEMENT_TYPES.map((btn) => (
-          <div key={btn.type} className="col">
+          <div key={btn.type} className="ds-role-cell">
             <Card
               interactive
               onClick={() => { setType(btn.type); setShowNewModal(true) }}
-              className={`d-flex flex-column align-items-center gap-2 py-4 ${TYPE_CONFIG[btn.type].color}`}
+              className={`tw:h-auto tw:flex tw:flex-col tw:items-center tw:gap-2 tw:py-6 ${TYPE_CONFIG[btn.type].color}`}
             >
               <btn.icon size={20} />
-              <span className="small fw-medium">{btn.label}</span>
+              <span className="tw:text-sm tw:font-medium">{btn.label}</span>
             </Card>
           </div>
         ))}
@@ -199,44 +201,44 @@ export default function AnnouncementsTab({ accountId }: { accountId?: string }) 
 
       {/* Announcement history */}
       <Card>
-        <h3 className="small fw-bold mb-4 d-flex align-items-center gap-2" style={{ color: 'var(--color-deep-50)' }}>
-          <Bell size={16} style={{ color: 'var(--color-deep-400)' }} />
+        <h3 className="tw:text-sm tw:font-semibold tw:mb-6 tw:flex tw:items-center tw:gap-2" style={{ color: 'var(--foreground)' }}>
+          <Bell size={16} style={{ color: 'var(--muted-foreground)' }} />
           Broadcast History
         </h3>
 
-        {historyError && <p role="alert" className="small">Broadcast history is unavailable. {isOnline ? 'Check your connection and reopen this page to try again.' : 'Reconnect to load the latest announcements.'}</p>}
+        {historyError && <p role="alert" className="tw:text-sm">Broadcast history is unavailable. {isOnline ? 'Check your connection and reopen this page to try again.' : 'Reconnect to load the latest announcements.'}</p>}
         {loading ? (
           <ListSkeleton items={3} />
         ) : announcements.length === 0 && !historyError ? (
-          <div className="border border-dashed rounded-3 p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
-            <Bell size={24} className="d-block mx-auto mb-2" style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
-            <p className="mb-3" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-400)' }}>No broadcasts sent yet. Announcements you send appear here with their audience.</p>
+          <div className="tw:border tw:border-dashed tw:rounded-lg tw:p-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+            <Bell size={24} className="tw:block tw:mx-auto tw:mb-2" style={{ color: 'var(--muted-foreground)', opacity: 0.5 }} aria-hidden="true" />
+            <p className="tw:mb-4" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>No broadcasts sent yet. Announcements you send appear here with their audience.</p>
             <Button color="tertiary" size="sm" iconLeading={Megaphone} onClick={() => setShowNewModal(true)}>
               New Announcement
             </Button>
           </div>
         ) : (
-          <div className="d-flex flex-column gap-2">
+          <div className="tw:flex tw:flex-col tw:gap-2">
             {announcements.map((a) => {
               const cfg = TYPE_CONFIG[a.type]
               const Icon = cfg.icon
               return (
-                <div id={`broadcast-${a.id}`} tabIndex={-1} key={a.id} className="d-flex align-items-start gap-3 p-3 rounded-3" style={{ backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
-                  <div className={`d-flex flex-shrink-0 align-items-center justify-content-center rounded-3 ${cfg.color}`} style={{ width: 40, height: 40 }}>
+                <div data-ds-ui="" id={`broadcast-${a.id}`} tabIndex={-1} key={a.id} className="tw:flex tw:items-start tw:gap-4 tw:p-4 tw:rounded-lg" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 30%, transparent)' }}>
+                  <div className={`tw:flex tw:shrink-0 tw:items-center tw:justify-center tw:rounded-lg ${cfg.color}`} style={{ width: 40, height: 40 }}>
                     <Icon size={20} />
                   </div>
-                  <div className="flex-grow-1" style={{ minWidth: 0 }}>
-                    <div className="d-flex align-items-center gap-2 mb-1">
-                      <span className="small fw-semibold" style={{ color: 'var(--color-deep-100)' }}>{a.title}</span>
+                  <div className="tw:grow" style={{ minWidth: 0 }}>
+                    <div className="tw:flex tw:items-center tw:gap-2 tw:mb-1">
+                      <span className="tw:text-sm tw:font-semibold" style={{ color: 'var(--foreground)' }}>{a.title}</span>
                       <Pill color={cfg.pillColor} size="sm" uppercase>{typeLabels[a.type]}</Pill>
                     </div>
-                    <p className="mb-0" style={{ fontSize: '11px', color: 'var(--color-deep-300)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{a.message}</p>
-                    <div className="d-flex align-items-center gap-3 mt-1">
-                      <span className="d-flex align-items-center gap-1" style={{ fontSize: '9px', color: 'var(--color-deep-400)' }}>
+                    <p className="tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{a.message}</p>
+                    <div className="tw:flex tw:items-center tw:gap-4 tw:mt-1">
+                      <span className="tw:flex tw:items-center tw:gap-1" style={{ fontSize: '9px', color: 'var(--muted-foreground)' }}>
                         <Users size={12} />
                         {audienceLabels[a.audience]}
                       </span>
-                      <span style={{ fontSize: '9px', color: 'var(--color-deep-400)' }}>{a.sentAt}</span>
+                      <span style={{ fontSize: '9px', color: 'var(--muted-foreground)' }}>{a.sentAt}</span>
                       <Pill color="success" size="sm" uppercase>Sent</Pill>
                     </div>
                   </div>
@@ -249,27 +251,24 @@ export default function AnnouncementsTab({ accountId }: { accountId?: string }) 
 
       {/* New Announcement Modal */}
       <Modal open={showNewModal} onClose={() => setShowNewModal(false)} title="New Announcement">
-        <div className="d-flex flex-column gap-3">
+        <div className="tw:flex tw:flex-col tw:gap-4">
           <div>
-            <span className="fw-semibold text-uppercase" style={{ fontSize: '11px', color: 'var(--color-deep-300)', letterSpacing: '0.05em' }}>Type</span>
-            <div className="row row-cols-2 g-2 mt-1">
+            <span className="tw:font-semibold tw:uppercase" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)', letterSpacing: '0.05em' }}>Type</span>
+            <div className="ds-role-grid ds-role-cols-2 ds-role-gap-2 tw:mt-1">
               {ANNOUNCEMENT_TYPES.map(({ type: key, label }) => {
                 const cfg = TYPE_CONFIG[key]
                 const Ico = cfg.icon
                 return (
-                  <div key={key} className="col">
-                    <button
+                  <div data-ds-ui="" key={key} className="ds-role-cell">
+                    <UiButton variant="outline"
                       onClick={() => setType(key)}
-                      className={`d-flex align-items-center gap-2 rounded-2 px-3 py-2 small fw-medium border w-100 ${
-                        type === key
-                          ? cfg.color
-                          : ''
-                      }`}
-                      style={type === key ? undefined : { backgroundColor: 'color-mix(in srgb, var(--color-deep-400) 15%, transparent)', borderColor: 'color-mix(in srgb, var(--color-deep-500) 40%, transparent)', color: 'var(--color-deep-300)' }}
+                      aria-pressed={type === key}
+                      className={`tw:flex tw:items-center tw:gap-2 tw:rounded-md tw:px-4 tw:py-2 tw:text-sm tw:font-medium tw:border tw:w-full ${ type === key ? cfg.color : '' }`}
+                      style={type === key ? undefined : { backgroundColor: 'color-mix(in srgb, var(--muted-foreground) 15%, transparent)', borderColor: 'color-mix(in srgb, var(--border) 40%, transparent)', color: 'var(--muted-foreground)' }}
                     >
                       <Ico size={16} />
                       {label}
-                    </button>
+                    </UiButton>
                   </div>
                 )
               })}
@@ -301,7 +300,7 @@ export default function AnnouncementsTab({ accountId }: { accountId?: string }) 
             <SelectItem id="instructors" label="Instructors Only" />
           </Select>
 
-          <div className="d-flex justify-content-end gap-2 pt-2">
+          <div className="tw:flex tw:justify-end tw:gap-2 tw:pt-2">
             <Button color="tertiary" size="sm" onClick={() => setShowNewModal(false)}>Cancel</Button>
             <Button color="primary" size="sm" iconLeading={Send} onClick={handleSend} isDisabled={sending}>
               Send Now
@@ -312,15 +311,15 @@ export default function AnnouncementsTab({ accountId }: { accountId?: string }) 
 
       {/* Confirm modal */}
       <Modal open={showConfirm} onClose={() => setShowConfirm(false)} title="Confirm Broadcast">
-        <div className="d-flex flex-column gap-3">
-          <p className="small mb-0" style={{ color: 'var(--color-deep-200)' }}>
-            Send <span className="fw-medium" style={{ color: 'var(--color-deep-100)' }}>"{title}"</span> to{' '}
+        <div className="tw:flex tw:flex-col tw:gap-4">
+          <p className="tw:text-sm tw:mb-0" style={{ color: 'var(--foreground)' }}>
+            Send <span className="tw:font-medium" style={{ color: 'var(--foreground)' }}>"{title}"</span> to{' '}
             {audience === 'all' ? 'all users' : audience}?
             {type === 'emergency' && (
-              <span className="d-block mt-2 fw-medium text-danger">⚠ This is marked as an emergency alert.</span>
+              <span className="tw:block tw:mt-2 tw:font-medium tw:text-destructive">⚠ This is marked as an emergency alert.</span>
             )}
           </p>
-          <div className="d-flex justify-content-end gap-2 pt-2">
+          <div className="tw:flex tw:justify-end tw:gap-2 tw:pt-2">
             <Button color="tertiary" size="sm" onClick={() => setShowConfirm(false)}>Cancel</Button>
             <Button color="primary" size="sm" iconLeading={Send} onClick={confirmSend} isDisabled={sending} isLoading={sending}>
               {sending ? 'Sending...' : 'Send Broadcast'}

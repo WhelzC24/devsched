@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { Button } from '@/components/base/buttons/button'
+import { Table } from '@/components/application/table/table'
 import { Input } from '@/components/base/input/input'
 import { Select, SelectItem } from '@/components/base/select/select'
 
@@ -60,4 +61,10 @@ it('keeps empty and zero-valued native options distinct', () => {
   expect(select.value).toBe('0')
   fireEvent.change(select, { target: { value: '' } })
   expect(select.value).toBe('')
+})
+
+it('gives wide role tables a named keyboard scroll target',()=>{
+ render(<Table aria-label="User directory"><Table.Header><Table.Head>Name</Table.Head></Table.Header><Table.Body><Table.Row><Table.Cell>Student</Table.Cell></Table.Row></Table.Body></Table>);
+ const area=screen.getByRole('region',{name:'User directory scroll area'});
+ expect(area.tabIndex).toBe(0);area.focus();expect(document.activeElement).toBe(area);
 })

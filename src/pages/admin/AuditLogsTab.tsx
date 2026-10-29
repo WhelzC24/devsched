@@ -1,3 +1,5 @@
+import '@/styles/role-pages.css'
+import { Button as UiButton } from '@/components/ui/button'
 import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '../../lib/supabase'
 import { Shield, ShieldAlert, LogIn, LogOut, Search, ChevronUp, ChevronDown } from 'lucide-react'
@@ -106,9 +108,9 @@ export default function AuditLogsTab() {
       accessorKey: 'email',
       header: 'User',
       cell: ({ row }) => (
-        <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-50)', lineHeight: 1.3 }}>
+        <div style={{ fontSize: '.8125rem', color: 'var(--foreground)', lineHeight: 1.3 }}>
           {row.original.email || 'Unknown'}
-          <span className="d-block" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>{row.original.user_id ? `${row.original.user_id.slice(0, 8)}...` : null}</span>
+          <span className="tw:block" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{row.original.user_id ? `${row.original.user_id.slice(0, 8)}...` : null}</span>
         </div>
       ),
     },
@@ -121,14 +123,14 @@ export default function AuditLogsTab() {
           ? `${row.user_agent.slice(0, 60)}${row.user_agent.length > 60 ? '…' : ''}`
           : row.ip_address || '—',
       cell: ({ getValue }) => (
-        <span className="text-truncate d-inline-block" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)', maxWidth: '260px' }}>{getValue<string>()}</span>
+        <span className="tw:truncate tw:inline-block" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)', maxWidth: '260px' }}>{getValue<string>()}</span>
       ),
     },
     {
       accessorKey: 'created_at',
       header: 'Time',
       cell: ({ getValue }) => (
-        <span className="text-nowrap" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>{formatAuditTime(getValue<string>())}</span>
+        <span className="tw:whitespace-nowrap" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{formatAuditTime(getValue<string>())}</span>
       ),
     },
   ], [])
@@ -169,91 +171,91 @@ export default function AuditLogsTab() {
   const pageRangeEnd = Math.min((pageIndex + 1) * pageSize, filtered.length)
 
   return (
-    <div className="d-flex flex-column gap-4">
+    <div data-ds-ui="" className="tw:flex tw:flex-col tw:gap-6">
       {/* Filters */}
-      <div className="d-flex flex-wrap align-items-center gap-2">
+      <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
         <SegmentedControl
           options={filterTypes.map(ft => ({ id: ft, label: ft === 'all' ? 'All Events' : ft.replace(/_/g, ' ') }))}
           value={logFilter}
           onChange={(id) => setLogFilter(String(id))}
         />
-        <div className="ms-auto" style={{ width: '12rem' }}>
+        <div className="tw:ml-auto" style={{ width: '12rem' }}>
           <Input icon={Search} placeholder="Search by email..." value={logSearch} onChange={(e) => setLogSearch(e.target.value)} />
         </div>
       </div>
 
       {/* Stats summary */}
-      <div className="row g-3">
-        <div className="col-6 col-lg-3">
+      <div className="ds-role-grid ds-role-gap-3">
+        <div className="ds-role-half ds-role-lg-quarter">
           <Card>
-            <div className="d-flex align-items-center justify-content-center rounded-3 bg-primary-subtle" style={{ width: '2.25rem', height: '2.25rem' }}>
-              <Shield size={18} className="text-primary" />
+            <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg tw:bg-secondary" style={{ width: '2.25rem', height: '2.25rem' }}>
+              <Shield size={18} className="tw:text-primary" />
             </div>
-            <div className="fs-4 fw-bold mt-3 mb-1" style={{ color: 'var(--color-deep-50)' }}>{totalEvents}</div>
-            <div style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>Total Events</div>
-            <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>All time</div>
+            <div className="tw:text-2xl tw:font-semibold tw:mt-4 tw:mb-1" style={{ color: 'var(--foreground)' }}>{totalEvents}</div>
+            <div style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Total Events</div>
+            <div className="tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>All time</div>
           </Card>
         </div>
-        <div className="col-6 col-lg-3">
+        <div className="ds-role-half ds-role-lg-quarter">
           <Card>
-            <div className="d-flex align-items-center justify-content-center rounded-3 bg-success-subtle" style={{ width: '2.25rem', height: '2.25rem' }}>
-              <LogIn size={18} className="text-success" />
+            <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg tw:bg-success" style={{ width: '2.25rem', height: '2.25rem' }}>
+              <LogIn size={18} className="tw:text-success-foreground" />
             </div>
-            <div className="fs-4 fw-bold mt-3 mb-1" style={{ color: 'var(--color-deep-50)' }}>{logs.filter(l => l.event_type === 'login').length}</div>
-            <div style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>Logins</div>
-            <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>Recent 100</div>
+            <div className="tw:text-2xl tw:font-semibold tw:mt-4 tw:mb-1" style={{ color: 'var(--foreground)' }}>{logs.filter(l => l.event_type === 'login').length}</div>
+            <div style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Logins</div>
+            <div className="tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>Recent 100</div>
           </Card>
         </div>
-        <div className="col-6 col-lg-3">
+        <div className="ds-role-half ds-role-lg-quarter">
           <Card>
-            <div className="d-flex align-items-center justify-content-center rounded-3 bg-secondary-subtle" style={{ width: '2.25rem', height: '2.25rem' }}>
-              <LogOut size={18} className="text-secondary-emphasis" />
+            <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg tw:bg-muted" style={{ width: '2.25rem', height: '2.25rem' }}>
+              <LogOut size={18} className="tw:text-muted-foreground" />
             </div>
-            <div className="fs-4 fw-bold mt-3 mb-1" style={{ color: 'var(--color-deep-50)' }}>{logs.filter(l => l.event_type === 'logout').length}</div>
-            <div style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>Logouts</div>
-            <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>Recent 100</div>
+            <div className="tw:text-2xl tw:font-semibold tw:mt-4 tw:mb-1" style={{ color: 'var(--foreground)' }}>{logs.filter(l => l.event_type === 'logout').length}</div>
+            <div style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Logouts</div>
+            <div className="tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>Recent 100</div>
           </Card>
         </div>
-        <div className="col-6 col-lg-3">
+        <div className="ds-role-half ds-role-lg-quarter">
           <Card>
-            <div className="d-flex align-items-center justify-content-center rounded-3 bg-danger-subtle" style={{ width: '2.25rem', height: '2.25rem' }}>
-              <ShieldAlert size={18} className="text-danger" />
+            <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg tw:bg-destructive/10" style={{ width: '2.25rem', height: '2.25rem' }}>
+              <ShieldAlert size={18} className="tw:text-destructive" />
             </div>
-            <div className="fs-4 fw-bold mt-3 mb-1" style={{ color: 'var(--color-deep-50)' }}>{logs.filter(l => l.event_type === 'failed_login' || l.event_type === 'suspicious_login').length}</div>
-            <div style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>Alerts</div>
-            <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>Recent 100</div>
+            <div className="tw:text-2xl tw:font-semibold tw:mt-4 tw:mb-1" style={{ color: 'var(--foreground)' }}>{logs.filter(l => l.event_type === 'failed_login' || l.event_type === 'suspicious_login').length}</div>
+            <div style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Alerts</div>
+            <div className="tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>Recent 100</div>
           </Card>
         </div>
       </div>
 
       {/* Table */}
       <Card>
-        <h3 className="small fw-bold mb-1" style={{ color: 'var(--color-deep-50)' }}>Most Recent 100 Events</h3>
-        <p className="mb-3" style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>
+        <h3 className="tw:text-sm tw:font-semibold tw:mb-1" style={{ color: 'var(--foreground)' }}>Most Recent 100 Events</h3>
+        <p className="tw:mb-4" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>
           Showing the {Math.min(logs.length, 100)} newest of {totalEvents} recorded events.
         </p>
 
         {logLoading ? (
-          <div className="d-flex flex-column gap-2">
+          <div className="tw:flex tw:flex-col tw:gap-2">
             {[0, 1, 2, 3].map(i => (
               <div key={i} style={{ height: '2.5rem' }}>
-                <Skeleton className="w-100 h-100" />
+                <Skeleton className="tw:w-full tw:h-full" />
               </div>
             ))}
           </div>
         ) : filtered.length === 0 ? (
           <div
-            className="border border-dashed rounded-3 p-4 text-center"
-            style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}
+            className="tw:border tw:border-dashed tw:rounded-lg tw:p-6 tw:text-center"
+            style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
           >
-            <Shield className="d-block mx-auto mb-2" style={{ opacity: 0.4, color: 'var(--color-deep-400)' }} size={24} aria-hidden="true" />
-            <p className="mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-400)' }}>
+            <Shield className="tw:block tw:mx-auto tw:mb-2" style={{ opacity: 0.4, color: 'var(--muted-foreground)' }} size={24} aria-hidden="true" />
+            <p className="tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>
               {logFilter !== 'all' || logSearch
                 ? 'No audit events match the current filters.'
                 : 'Sign-in activity will be recorded here as users authenticate.'}
             </p>
             {(logFilter !== 'all' || logSearch) && (
-              <Button color="tertiary" size="sm" className="mt-3" onClick={() => { setLogFilter('all'); setLogSearch('') }}>
+              <Button color="tertiary" size="sm" className="tw:mt-4" onClick={() => { setLogFilter('all'); setLogSearch('') }}>
                 Clear filters
               </Button>
             )}
@@ -273,18 +275,18 @@ export default function AuditLogsTab() {
                       aria-sort={isSorted ? (sortState!.direction === 'asc' ? 'ascending' : 'descending') : canSort ? 'none' : undefined}
                     >
                       {canSort ? (
-                        <button
+                        <UiButton variant="outline"
                           type="button"
                           onClick={() => toggleSort(columnId)}
                           aria-label={`Sort by ${headerLabel}`}
-                          className="btn btn-link border-0 p-0 text-decoration-none d-inline-flex align-items-center gap-1"
+                          className="tw:inline-flex tw:min-h-10 tw:items-center tw:rounded-md tw:bg-transparent tw:text-link tw:underline-offset-4 tw:hover:underline tw:border-0 tw:p-0 tw:no-underline tw:inline-flex tw:items-center tw:gap-1"
                           style={{ font: 'inherit', letterSpacing: 'inherit', color: 'inherit' }}
                         >
                           {headerLabel}
                           {isSorted && (sortState!.direction === 'asc' ? <ChevronUp size={12} aria-hidden="true" /> : <ChevronDown size={12} aria-hidden="true" />)}
-                        </button>
+                        </UiButton>
                       ) : (
-                        <span className="d-inline-flex align-items-center gap-1">{headerLabel}</span>
+                        <span className="tw:inline-flex tw:items-center tw:gap-1">{headerLabel}</span>
                       )}
                     </Table.Head>
                   )

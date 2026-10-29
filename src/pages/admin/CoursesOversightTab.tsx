@@ -1,3 +1,5 @@
+import '@/styles/role-pages.css'
+import { Button as UiButton } from '@/components/ui/button'
 import { ClassCodeCopy, CourseManagement } from '../../features/courses/CourseManagement'
 import useOnlineStatus from '../../hooks/useOnlineStatus'
 import { useSearchParams } from 'react-router-dom'
@@ -277,78 +279,78 @@ export default function CoursesOversightTab({ accountId }: { accountId?: string 
   }
 
   const statCards = [
-    { icon: BookOpen, value: totals.courses, label: 'Courses', sub: 'Official/workspace sections', tone: 'text-primary bg-primary-subtle' },
-    { icon: Users, value: totals.students, label: 'Enrollments', sub: 'Student seats', tone: 'text-success bg-success-subtle' },
-    { icon: ClipboardList, value: totals.assignments, label: 'Assignments', sub: 'Course tasks', tone: 'text-warning bg-warning-subtle' },
-    { icon: CheckCircle2, value: totals.submissions, label: 'Submissions', sub: 'Student work', tone: 'text-info-emphasis bg-info-subtle' },
+    { icon: BookOpen, value: totals.courses, label: 'Courses', sub: 'Official/workspace sections', tone: 'tw:text-primary tw:bg-secondary' },
+    { icon: Users, value: totals.students, label: 'Enrollments', sub: 'Student seats', tone: 'tw:text-success-foreground tw:bg-success' },
+    { icon: ClipboardList, value: totals.assignments, label: 'Assignments', sub: 'Course tasks', tone: 'tw:text-warning-foreground tw:bg-warning' },
+    { icon: CheckCircle2, value: totals.submissions, label: 'Submissions', sub: 'Student work', tone: 'tw:text-info-foreground tw:bg-info' },
   ]
 
   return (
-    <div className="d-flex flex-column gap-4">
-      <div className="d-flex flex-wrap gap-2" aria-label="Course lists">
+    <div data-ds-ui="" className="tw:flex tw:flex-col tw:gap-6">
+      <div className="tw:flex tw:flex-wrap tw:gap-2" aria-label="Course lists">
         <Button color={archivedView ? 'secondary' : 'primary'} onClick={() => setSearch(current => { const next = new URLSearchParams(current); next.delete('view'); return next })}>Active Courses ({sections.filter(row => !row.archived_at).length})</Button>
         <Button color={archivedView ? 'primary' : 'secondary'} onClick={() => setSearch(current => { const next = new URLSearchParams(current); next.set('view', 'archived'); return next })}>Archived Courses ({sections.filter(row => row.archived_at).length})</Button>
       </div>
-      <div className="row row-cols-2 row-cols-lg-4 g-3">
+      <div className="ds-role-grid ds-role-cols-2 ds-role-lg-4 ds-role-gap-3">
         {statCards.map(stat => (
-          <div key={stat.label} className="col">
+          <div key={stat.label} className="ds-role-cell">
             <Card>
-              <div className={`d-flex align-items-center justify-content-center rounded-3 ${stat.tone}`} style={{ width: 36, height: 36 }}>
+              <div className={`tw:flex tw:items-center tw:justify-center tw:rounded-lg ${stat.tone}`} style={{ width: 36, height: 36 }}>
                 <stat.icon size={18} />
               </div>
-              <div className="mt-3 fs-3 fw-bold" style={{ color: 'var(--color-deep-50)' }}>{stat.value}</div>
-              <div style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>{stat.label}</div>
-              <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{stat.sub}</div>
+              <div className="tw:mt-4 tw:text-3xl tw:font-semibold" style={{ color: 'var(--foreground)' }}>{stat.value}</div>
+              <div style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{stat.label}</div>
+              <div className="tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{stat.sub}</div>
             </Card>
           </div>
         ))}
       </div>
 
       <Card>
-        <form onSubmit={createSection} className="row g-3">
-          <div className="col-lg-12">
-            <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Add Official Course Section</h3>
-            <p className="mt-1 small mb-0" style={{ color: 'var(--color-deep-400)' }}>Admins manage official course records. Instructor-created workspaces also appear below for oversight.</p>
+        <form onSubmit={createSection} className="ds-role-grid ds-role-gap-3">
+          <div className="ds-role-full">
+            <h3 className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>Add Official Course Section</h3>
+            <p className="tw:mt-1 tw:text-sm tw:mb-0" style={{ color: 'var(--muted-foreground)' }}>Admins manage official course records. Instructor-created workspaces also appear below for oversight.</p>
           </div>
-          <div className="col-lg-4">
+          <div className="ds-role-lg-third">
             <Input label="Course name" placeholder="Course name" value={createForm.name} onChange={e => setCreateForm(form => ({ ...form, name: e.target.value }))} />
           </div>
-          <div className="col-lg-2">
+          <div className="ds-role-lg-sixth">
             <Input label="Course code" placeholder="Course code" value={createForm.code} onChange={e => setCreateForm(form => ({ ...form, code: e.target.value }))} />
           </div>
-          <div className="col-lg-2">
+          <div className="ds-role-lg-sixth">
             <Input label="Year level" placeholder="Year level" value={createForm.year_level} onChange={e => setCreateForm(form => ({ ...form, year_level: e.target.value }))} />
           </div>
-          <div className="col-lg-2">
+          <div className="ds-role-lg-sixth">
             <Select label="Section" value={createForm.section} onChange={e => setCreateForm(form => ({ ...form, section: e.target.value }))}>
               <option value="">Select section</option>
               {SECTION_OPTIONS.map(section => <SelectItem key={section} id={section} label={section} />)}
             </Select>
           </div>
-          <div className="col-lg-2">
+          <div className="ds-role-lg-sixth">
             <Select label="Assigned instructor" value={createForm.instructor_id} onChange={e => setCreateForm(form => ({ ...form, instructor_id: e.target.value }))}>
               <option value="">Assign instructor</option>
               {instructors.map(instructor => <SelectItem key={instructor.id} id={instructor.id} label={displayName(instructor)} />)}
             </Select>
           </div>
-          <div className="col-lg-12">
-            <Button type="submit" color="primary" size="sm" iconLeading={BookOpen} isDisabled={saving || !online} className="w-100 justify-content-center">
+          <div className="ds-role-full">
+            <Button type="submit" color="primary" size="sm" iconLeading={BookOpen} isDisabled={saving || !online} className="tw:w-full tw:justify-center">
               Add Course Section
             </Button>
           </div>
         </form>
       </Card>
       <Card>
-        <div className="mb-4">
-          <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Course Oversight</h3>
-          <p className="mt-1 small mb-0" style={{ color: 'var(--color-deep-400)' }}>Official and instructor-created course workspace management plus visibility into resources, rosters, and submission flow.</p>
+        <div className="tw:mb-6">
+          <h3 className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>Course Oversight</h3>
+          <p className="tw:mt-1 tw:text-sm tw:mb-0" style={{ color: 'var(--muted-foreground)' }}>Official and instructor-created course workspace management plus visibility into resources, rosters, and submission flow.</p>
         </div>
-        <div className="row g-3">
+        <div className="ds-role-grid ds-role-gap-3">
           {sections.filter(section => Boolean(section.archived_at) === archivedView).length === 0 ? (
-            <div className="col-12">
-              <div className="border border-dashed rounded-3 p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
-                <BookOpen size={24} className="d-block mx-auto mb-2" style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
-                <p className="mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-400)' }}>{archivedView ? 'No archived courses.' : 'No active courses. Add an official section with the form above.'}</p>
+            <div className="ds-role-full">
+              <div className="tw:border tw:border-dashed tw:rounded-lg tw:p-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+                <BookOpen size={24} className="tw:block tw:mx-auto tw:mb-2" style={{ color: 'var(--muted-foreground)', opacity: 0.5 }} aria-hidden="true" />
+                <p className="tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{archivedView ? 'No archived courses.' : 'No active courses. Add an official section with the form above.'}</p>
               </div>
             </div>
           ) : sections.filter(section => Boolean(section.archived_at) === archivedView).map(section => {
@@ -357,12 +359,12 @@ export default function CoursesOversightTab({ accountId }: { accountId?: string 
             const availableStudents = students.filter(student => !enrolledIds.has(student.id))
 
             return (
-              <div key={section.id} id={`course-${section.id}`} className="col-xl-6">
-              <Card style={{ backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 20%, transparent)' }}>
-                <div className="d-flex flex-wrap align-items-start justify-content-between gap-3">
+              <div data-ds-ui="" key={section.id} id={`course-${section.id}`} className="ds-role-xl-half">
+              <Card style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 20%, transparent)' }}>
+                <div className="tw:flex tw:flex-wrap tw:items-start tw:justify-between tw:gap-4">
                   <div>
-                    <div className="small fw-bold" style={{ color: 'var(--color-deep-50)' }}>{section.name}</div>
-                    <div className="mt-2 d-flex flex-wrap gap-2">
+                    <div className="tw:text-sm tw:font-semibold" style={{ color: 'var(--foreground)' }}>{section.name}</div>
+                    <div className="tw:mt-2 tw:flex tw:flex-wrap tw:gap-2">
                       <Pill color="neutral" size="sm">{section.code || section.name}</Pill>
                       <Pill color="neutral" size="sm">{section.year_level || 'No year'}</Pill>
                       <Pill color="neutral" size="sm">{section.section || 'No section'}</Pill>
@@ -371,7 +373,7 @@ export default function CoursesOversightTab({ accountId }: { accountId?: string 
                       <Pill color="neutral" size="sm">Instructor: {displayName(section.instructor)}</Pill>
                     </div>
                   </div>
-                  <div className="d-flex gap-2">
+                  <div className="tw:flex tw:gap-2">
                     <Button href={`/courses/${section.id}`} color="primary" size="sm">
                       Open Workspace
                     </Button>
@@ -379,52 +381,52 @@ export default function CoursesOversightTab({ accountId }: { accountId?: string 
                   </div>
                 </div>
 
-                <div className="mt-3"><CourseManagement course={section} online={online} onChanged={result => {
+                <div className="tw:mt-4"><CourseManagement course={section} online={online} onChanged={result => {
                   ++loadVersion.current
                   setSections(current => result.deleted ? current.filter(row => row.id !== section.id) : current.map(row => row.id === section.id && result.course && (result.course.management_revision ?? 0) >= (row.management_revision ?? 0) ? { ...row, ...result.course } : row))
                   if (result.course) setSearch(current => { const next = new URLSearchParams(current); if (result.course?.archived_at) next.set('view', 'archived'); else next.delete('view'); return next })
                   requestAnimationFrame(() => document.getElementById(`course-${section.id}`)?.scrollIntoView({ block: 'nearest', behavior: 'auto' }))
                 }} /></div>
-                <div className="mt-4 row g-2">
-                  <div className="col-sm-12">
+                <div className="tw:mt-6 ds-role-grid ds-role-gap-2">
+                  <div className="ds-role-full">
                     <Select label="Handled by instructor" value={form.instructor_id} onChange={e => setEditForms(current => ({ ...current, [section.id]: { ...form, instructor_id: e.target.value } }))}>
                       {instructors.map(instructor => <SelectItem key={instructor.id} id={instructor.id} label={displayName(instructor)} />)}
                     </Select>
                   </div>
-                  <div className="col-sm-12">
-                    <Button color="primary" size="sm" iconLeading={Save} onClick={() => void updateSection(section.id)} isDisabled={saving || !online} className="w-100 justify-content-center">
+                  <div className="ds-role-full">
+                    <Button color="primary" size="sm" iconLeading={Save} onClick={() => void updateSection(section.id)} isDisabled={saving || !online} className="tw:w-full tw:justify-center">
                       Save Instructor Assignment
                     </Button>
                   </div>
                 </div>
 
-                <div className="mt-4 row row-cols-2 row-cols-sm-4 g-2" style={{ fontSize: '11px' }}>
-                  <div className="col">
-                    <div className="rounded-3 px-3 py-2" style={{ backgroundColor: 'var(--color-surface)' }}>
-                      <Users size={14} className="mb-1 text-success" />
+                <div className="tw:mt-6 ds-role-grid ds-role-cols-2 ds-role-sm-4 ds-role-gap-2" style={{ fontSize: '.8125rem' }}>
+                  <div className="ds-role-cell">
+                    <div className="tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'var(--card)' }}>
+                      <Users size={14} className="tw:mb-1 tw:text-success-foreground" />
                       <div>{section.roster.length} students</div>
                     </div>
                   </div>
-                  <div className="col">
-                    <div className="rounded-3 px-3 py-2" style={{ backgroundColor: 'var(--color-surface)' }}>
-                      <ClipboardList size={14} className="mb-1 text-warning" />
+                  <div className="ds-role-cell">
+                    <div className="tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'var(--card)' }}>
+                      <ClipboardList size={14} className="tw:mb-1 tw:text-warning-foreground" />
                       <div>{section.assignments} assignments</div>
                     </div>
                   </div>
-                  <div className="col">
-                    <div className="rounded-3 px-3 py-2" style={{ backgroundColor: 'var(--color-surface)' }}>
-                      <MessageSquare size={14} className="mb-1 text-primary" />
+                  <div className="ds-role-cell">
+                    <div className="tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'var(--card)' }}>
+                      <MessageSquare size={14} className="tw:mb-1 tw:text-primary" />
                       <div>{section.posts} posts</div>
                     </div>
                   </div>
-                  <div className="col">
-                    <div className="rounded-3 px-3 py-2" style={{ backgroundColor: 'var(--color-surface)' }}>
-                      <FileText size={14} className="mb-1 text-danger" />
+                  <div className="ds-role-cell">
+                    <div className="tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'var(--card)' }}>
+                      <FileText size={14} className="tw:mb-1 tw:text-destructive" />
                       <div>{section.materials} materials</div>
                     </div>
                   </div>
                 </div>
-                <div className="mt-3 d-flex flex-wrap align-items-center gap-2" style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>
+                <div className="tw:mt-4 tw:flex tw:flex-wrap tw:items-center tw:gap-2" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>
                   <span>{section.pendingAssignments} open assignments</span>
                   <span>·</span>
                   <span>{section.gradedSubmissions}/{section.submissions} graded</span>
@@ -432,13 +434,13 @@ export default function CoursesOversightTab({ accountId }: { accountId?: string 
                   <span>Next due: {formatDate(section.nextDueDate)}</span>
                 </div>
 
-                <div className="mt-4 rounded-3 border p-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
-                  <div className="mb-2">
-                    <div className="small fw-semibold" style={{ color: 'var(--color-deep-100)' }}>Roster</div>
-                    <div style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>Enroll or remove students from this official section.</div>
+                <div className="tw:mt-6 tw:rounded-lg tw:border tw:p-4" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+                  <div className="tw:mb-2">
+                    <div className="tw:text-sm tw:font-semibold" style={{ color: 'var(--foreground)' }}>Roster</div>
+                    <div style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Enroll or remove students from this official section.</div>
                   </div>
-                  <div className="d-flex gap-2">
-                    <div className="flex-grow-1">
+                  <div className="tw:flex tw:gap-2">
+                    <div className="tw:grow">
                       <Select
                         aria-label={`Enroll student in ${section.name}`}
                         value={studentBySection[section.id] || ''}
@@ -452,13 +454,13 @@ export default function CoursesOversightTab({ accountId }: { accountId?: string 
                       Enroll
                     </Button>
                   </div>
-                  <div className="mt-3 d-flex flex-column gap-2">
+                  <div className="tw:mt-4 tw:flex tw:flex-col tw:gap-2">
                     {section.roster.length === 0 ? (
-                      <div className="border border-dashed rounded-3 p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>No students enrolled yet. Use the picker above to add one.</div>
+                      <div className="tw:border tw:border-dashed tw:rounded-lg tw:p-6 tw:text-center" style={{ borderColor: 'var(--border)', fontSize: '.75rem', color: 'var(--muted-foreground)' }}>No students enrolled yet. Use the picker above to add one.</div>
                     ) : section.roster.map(student => (
-                      <div key={student.id} className="d-flex align-items-center justify-content-between gap-2 rounded-3 px-3 py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 40%, transparent)', fontSize: '11px' }}>
-                        <span className="text-truncate" style={{ color: 'var(--color-deep-200)' }}>{displayName(student)}</span>
-                        <button type="button" onClick={() => void removeEnrollment(section, student)} disabled={saving || !online || Boolean(section.archived_at)} className="btn btn-link btn-sm text-danger fw-medium text-decoration-none p-0">Remove</button>
+                      <div key={student.id} className="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 40%, transparent)', fontSize: '.8125rem' }}>
+                        <span className="tw:truncate" style={{ color: 'var(--foreground)' }}>{displayName(student)}</span>
+                        <UiButton variant="outline" type="button" onClick={() => void removeEnrollment(section, student)} disabled={saving || !online || Boolean(section.archived_at)} className="tw:inline-flex tw:min-h-10 tw:items-center tw:rounded-md tw:bg-transparent tw:text-link tw:underline-offset-4 tw:hover:underline tw:text-sm tw:text-destructive tw:font-medium tw:no-underline tw:p-0">Remove</UiButton>
                       </div>
                     ))}
                   </div>

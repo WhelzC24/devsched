@@ -2,7 +2,11 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 const mock = vi.hoisted(() => ({ list: vi.fn(), decide: vi.fn(), resolve: vi.fn(), auth: { user: { id: 'admin', role: 'admin' }, admission: { state: 'active' } } }))
-vi.mock('../auth/accountAdmission', () => ({ listInstructorRequests: mock.list, decideInstructorRequest: mock.decide, resolveInstructorAccountType: mock.resolve }))
+vi.mock('../../lib/supabase', () => ({ supabase: {} }))
+vi.mock('../auth/accountAdmission', async importOriginal => {
+  const actual = await importOriginal<typeof import('../auth/accountAdmission')>()
+  return { ...actual, listInstructorRequests: mock.list, decideInstructorRequest: mock.decide, resolveInstructorAccountType: mock.resolve }
+})
 vi.mock('../../hooks/useAuth', () => ({ default: () => mock.auth }))
 import InstructorRequestsPanel from './InstructorRequestsPanel'
 afterEach(() => { cleanup(); vi.clearAllMocks() })
@@ -45,4 +49,14 @@ it('closes a stale confirmation when a refreshed decision has won', async () => 
   fireEvent.click(await screen.findByRole('button', { name: 'Approve Faculty Applicant' }))
   fireEvent.click(screen.getByRole('button', { name: 'Refresh requests' }))
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Confirm approval' })).toBeNull())
+})
+
+it('keeps a failed approval confirmation available for explicit retry',async()=>{
+ mock.list.mockResolvedValue([request]);mock.decide.mockRejectedValueOnce(new Error('Server unavailable')).mockResolvedValueOnce({status:'approved'});
+ render(<InstructorRequestsPanel/>);fireEvent.click(await screen.findByRole('button',{name:'Approve Faculty Applicant'}));
+ fireEvent.click(screen.getByRole('button',{name:'Confirm approval'}));
+ expect((await screen.findByRole('alert')).textContent).toContain('Your request could not be saved.');
+ expect(screen.getByRole('form',{name:'Confirm instructor decision'})).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'Confirm approval'}));
+ await waitFor(()=>expect(mock.decide).toHaveBeenCalledTimes(2));
 })

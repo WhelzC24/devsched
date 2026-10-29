@@ -1,3 +1,5 @@
+import '@/styles/role-pages.css'
+import { Button as UiButton } from '@/components/ui/button'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Activity, BarChart3, Briefcase, CheckCircle2, Clock, MessageSquare, Users } from 'lucide-react'
 import { toast } from 'sonner'
@@ -157,53 +159,53 @@ export default function ProjectsOversightTab() {
   }
 
   const statCards = [
-    { icon: Briefcase, value: totals.projects, label: 'Projects', sub: `${totals.archived} archived`, tone: 'text-primary bg-primary-subtle' },
-    { icon: Users, value: totals.members, label: 'Members', sub: 'Team seats', tone: 'text-success bg-success-subtle' },
-    { icon: BarChart3, value: totals.tasks, label: 'Tasks', sub: 'Board cards', tone: 'text-warning bg-warning-subtle' },
-    { icon: CheckCircle2, value: totals.completed, label: 'Done', sub: 'Completed cards', tone: 'text-info-emphasis bg-info-subtle' },
+    { icon: Briefcase, value: totals.projects, label: 'Projects', sub: `${totals.archived} archived`, tone: 'tw:text-primary tw:bg-secondary' },
+    { icon: Users, value: totals.members, label: 'Members', sub: 'Team seats', tone: 'tw:text-success-foreground tw:bg-success' },
+    { icon: BarChart3, value: totals.tasks, label: 'Tasks', sub: 'Board cards', tone: 'tw:text-warning-foreground tw:bg-warning' },
+    { icon: CheckCircle2, value: totals.completed, label: 'Done', sub: 'Completed cards', tone: 'tw:text-info-foreground tw:bg-info' },
   ]
 
   return (
-    <div className="d-flex flex-column gap-4">
-      {loadError && <div role="alert" className="alert alert-warning">{loadError} <button className="btn btn-sm btn-outline-secondary" onClick={() => void loadProjects()}>Retry</button></div>}
-      <div className="row g-3">
+    <div data-ds-ui="" className="tw:flex tw:flex-col tw:gap-6">
+      {loadError && <div role="alert" className="tw:rounded-lg tw:p-4 tw:bg-warning tw:text-warning-foreground">{loadError} <UiButton variant="outline" className="tw:text-sm tw:border tw:rounded-md tw:px-3 tw:py-2" onClick={() => void loadProjects()}>Retry</UiButton></div>}
+      <div className="ds-role-grid ds-role-gap-3">
         {statCards.map(stat => (
-          <div key={stat.label} className="col-6 col-lg-3">
+          <div key={stat.label} className="ds-role-half ds-role-lg-quarter">
             <Card>
-              <div className={`d-flex align-items-center justify-content-center rounded-3 ${stat.tone}`} style={{ width: 36, height: 36 }}>
+              <div className={`tw:flex tw:items-center tw:justify-center tw:rounded-lg ${stat.tone}`} style={{ width: 36, height: 36 }}>
                 <stat.icon size={18} />
               </div>
-              <div className="mt-3 fs-3 fw-bold" style={{ color: 'var(--color-deep-50)' }}>{stat.value}</div>
-              <div style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>{stat.label}</div>
-              <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{stat.sub}</div>
+              <div className="tw:mt-4 tw:text-3xl tw:font-semibold" style={{ color: 'var(--foreground)' }}>{stat.value}</div>
+              <div style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{stat.label}</div>
+              <div className="tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{stat.sub}</div>
             </Card>
           </div>
         ))}
       </div>
 
       <Card>
-        <div className="mb-4">
-          <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Project Oversight</h3>
-          <p className="mt-1 small mb-0" style={{ color: 'var(--color-deep-400)' }}>Administrative visibility into collaborative boards, workload, comments, and activity.</p>
+        <div className="tw:mb-6">
+          <h3 className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>Project Oversight</h3>
+          <p className="tw:mt-1 tw:text-sm tw:mb-0" style={{ color: 'var(--muted-foreground)' }}>Administrative visibility into collaborative boards, workload, comments, and activity.</p>
         </div>
-        <div className="row g-3">
+        <div className="ds-role-grid ds-role-gap-3">
           {projects.length === 0 ? (
-            <div className="col-12">
-              <div className="border border-dashed rounded-3 p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
-                <Briefcase size={24} className="d-block mx-auto mb-2" style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
-                <p className="mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-400)' }}>No project boards have been created yet. Students and instructors create them from their own workspaces.</p>
+            <div className="ds-role-full">
+              <div className="tw:border tw:border-dashed tw:rounded-lg tw:p-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+                <Briefcase size={24} className="tw:block tw:mx-auto tw:mb-2" style={{ color: 'var(--muted-foreground)', opacity: 0.5 }} aria-hidden="true" />
+                <p className="tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>No project boards have been created yet. Students and instructors create them from their own workspaces.</p>
               </div>
             </div>
           ) : projects.map(project => {
             const progress = project.tasks > 0 ? Math.round((project.completedTasks / project.tasks) * 100) : 0
             return (
-              <div key={project.id} className="col-xl-6">
-              <Card style={{ backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 20%, transparent)' }}>
-                <div className="d-flex align-items-start justify-content-between gap-3">
+              <div data-ds-ui="" key={project.id} className="ds-role-xl-half">
+              <Card style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 20%, transparent)' }}>
+                <div className="tw:flex tw:items-start tw:justify-between tw:gap-4">
                   <div>
-                    <div className="small fw-bold" style={{ color: 'var(--color-deep-50)' }}>{project.name}</div>
-                    <div className="mt-1" style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>Owner: {project.owner?.full_name || project.owner?.email || 'Unassigned'} · {project.archived_at ? 'Archived' : project.status || 'active'}</div>
-                    <div className="mt-2 d-flex flex-wrap gap-2">
+                    <div className="tw:text-sm tw:font-semibold" style={{ color: 'var(--foreground)' }}>{project.name}</div>
+                    <div className="tw:mt-1" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Owner: {project.owner?.full_name || project.owner?.email || 'Unassigned'} · {project.archived_at ? 'Archived' : project.status || 'active'}</div>
+                    <div className="tw:mt-2 tw:flex tw:flex-wrap tw:gap-2">
                       <Pill color="neutral" size="sm">{project.courseName || 'Not assigned'}</Pill>
                       <Pill color={project.project_type === 'individual' ? 'purple' : 'coral'} size="sm">{project.project_type === 'individual' ? 'Individual Project' : 'Group Project'}</Pill>
                       <Pill color="neutral" size="sm">{project.yearLevel || 'No year'}</Pill>
@@ -216,37 +218,37 @@ export default function ProjectsOversightTab() {
                 </div>
                 {project.description && (
                   <p
-                    className="mt-3 small mb-0"
-                    style={{ color: 'var(--color-deep-300)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
+                    className="tw:mt-4 tw:text-sm tw:mb-0"
+                    style={{ color: 'var(--muted-foreground)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
                   >
                     {project.description}
                   </p>
                 )}
-                <div className="mt-4">
+                <div className="tw:mt-6">
                   <ProgressBar value={progress} showValue label={project.deadlineLabel} />
                 </div>
-                <div className="mt-4 row row-cols-2 row-cols-sm-4 g-2" style={{ fontSize: '11px' }}>
-                  <div className="col">
-                    <div className="rounded-3 px-3 py-2" style={{ backgroundColor: 'var(--color-surface)' }}>
-                      <Users size={14} className="mb-1 text-success" />
+                <div className="tw:mt-6 ds-role-grid ds-role-cols-2 ds-role-sm-4 ds-role-gap-2" style={{ fontSize: '.8125rem' }}>
+                  <div className="ds-role-cell">
+                    <div className="tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'var(--card)' }}>
+                      <Users size={14} className="tw:mb-1 tw:text-success-foreground" />
                       <div>{project.members} members</div>
                     </div>
                   </div>
-                  <div className="col">
-                    <div className="rounded-3 px-3 py-2" style={{ backgroundColor: 'var(--color-surface)' }}>
-                      <Clock size={14} className="mb-1 text-warning" />
+                  <div className="ds-role-cell">
+                    <div className="tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'var(--card)' }}>
+                      <Clock size={14} className="tw:mb-1 tw:text-warning-foreground" />
                       <div>{project.tasks} tasks</div>
                     </div>
                   </div>
-                  <div className="col">
-                    <div className="rounded-3 px-3 py-2" style={{ backgroundColor: 'var(--color-surface)' }}>
-                      <MessageSquare size={14} className="mb-1 text-primary" />
+                  <div className="ds-role-cell">
+                    <div className="tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'var(--card)' }}>
+                      <MessageSquare size={14} className="tw:mb-1 tw:text-primary" />
                       <div>{project.comments} comments</div>
                     </div>
                   </div>
-                  <div className="col">
-                    <div className="rounded-3 px-3 py-2" style={{ backgroundColor: 'var(--color-surface)' }}>
-                      <Activity size={14} className="mb-1 text-danger" />
+                  <div className="ds-role-cell">
+                    <div className="tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'var(--card)' }}>
+                      <Activity size={14} className="tw:mb-1 tw:text-destructive" />
                       <div>{project.activity} updates</div>
                     </div>
                   </div>
