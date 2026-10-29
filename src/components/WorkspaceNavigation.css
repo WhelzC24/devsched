@@ -1,3 +1,4 @@
+@layer components {
 .workspace-layout {
   display: grid;
   gap: 1.25rem;
@@ -10,9 +11,9 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .5rem;
   padding: .625rem;
-  border: 1px solid var(--color-border-cream);
+  border: 1px solid var(--border);
   border-radius: .75rem;
-  background: var(--color-surface);
+  background: var(--card);
   min-width: 0;
 }
 
@@ -25,7 +26,7 @@
   padding: .625rem .75rem;
   border: 1px solid transparent;
   border-radius: .5rem;
-  color: var(--color-deep-300);
+  color: var(--muted-foreground);
   font-size: .8125rem;
   font-weight: 600;
   text-decoration: none;
@@ -33,18 +34,18 @@
 }
 
 .workspace-navigation-link:hover {
-  color: var(--color-deep-50);
-  background: var(--color-surface-warm);
+  color: var(--foreground);
+  background: var(--muted);
 }
 
 .workspace-navigation-link[aria-current="page"] {
-  color: var(--bs-white);
-  background: var(--color-accent-dark);
-  border-color: var(--color-accent-dark);
+  color: var(--primary-foreground);
+  background: var(--primary);
+  border-color: var(--primary);
 }
 
 .workspace-navigation-link:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
+  outline: 2px solid var(--ring);
   outline-offset: 3px;
 }
 
@@ -55,7 +56,7 @@
   padding: .0625rem .375rem;
   border: 1px solid currentColor;
   border-radius: .375rem;
-  font-size: .6875rem;
+  font-size: .75rem;
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
@@ -64,7 +65,7 @@
 .workspace-panel { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; scroll-margin-top: 5rem; scroll-margin-bottom: 6rem; }
 .workspace-panel[hidden] { display: none !important; }
 .workspace-panel:focus { outline: none; }
-.workspace-panel:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 3px; border-radius: .75rem; }
+.workspace-panel:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: .75rem; }
 
 @media (min-width: 600px) {
   .workspace-navigation { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -82,4 +83,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .workspace-navigation-link { transition: none; }
+}
+
 }

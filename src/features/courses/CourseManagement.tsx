@@ -1,5 +1,5 @@
 import './course-presentation.css'
-import { useId, useRef, useState } from 'react'
+import { useId, useRef, useState, type RefObject } from 'react'
 import { Archive, Copy, Pencil, RotateCcw, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '../../lib/supabase'
@@ -33,8 +33,9 @@ export function ClassCodeCopy({ code }: { code: string | null }) {
 }
 
 /** Render only for the current assigned instructor/admin; the RPC repeats authority checks. */
-export function CourseManagement({ course, online, onChanged }: {
+export function CourseManagement({ course, online, onChanged, focusFallbackRef }: {
   course: ManagedCourse; online: boolean; onChanged: (result: CourseManagementResult) => void
+  focusFallbackRef?: RefObject<HTMLElement | null>
 }) {
   const id = useId()
   const [action, setAction] = useState<Action | null>(null)
@@ -87,7 +88,7 @@ export function CourseManagement({ course, online, onChanged }: {
       {course.archived_at && <Button size="sm" color="tertiary-destructive" iconLeading={Trash2} onClick={() => void open('delete')} isDisabled={!online || busy}>Permanently Delete</Button>}
     </div>
     {!online && <p className="tw:text-sm tw:text-muted-foreground tw:mb-0">Reconnect to manage this course.</p>}
-    {action && <Modal isOpen onClose={close} ariaLabel={title} maxWidth={520}>
+    {action && <Modal isOpen onClose={close} ariaLabel={title} maxWidth={520} focusFallbackRef={focusFallbackRef}>
       <form onSubmit={event => void save(event)} className="tw:flex tw:flex-col tw:gap-4">
         <h2 className="h5 tw:mb-0">{title}</h2>
         {action === 'edit' ? <>

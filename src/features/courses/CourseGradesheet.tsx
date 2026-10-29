@@ -9,7 +9,7 @@ type Props = { assignments: GradeAssignment[]; students: GradeStudent[]; submiss
 export default function CourseGradesheet({ assignments, students, submissions, canExport, onOpenAssignment }: Props) {
   const [search, setSearch] = useState('')
   const rows = useMemo(() => buildGradesheet(assignments, students.filter(student => `${student.name} ${student.email}`.toLowerCase().includes(search.toLowerCase())), submissions), [assignments, students, submissions, search])
-  const cellLink = (assignmentId: string, label: string) => <a href={`#assignment-${assignmentId}`} onClick={event => {
+  const cellLink = (assignmentId: string, label: string) => <a className="tw:text-link tw:underline tw:underline-offset-4" href={`#assignment-${assignmentId}`} onClick={event => {
     if (!onOpenAssignment || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
     event.preventDefault()
     onOpenAssignment(assignmentId)
