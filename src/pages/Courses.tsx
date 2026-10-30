@@ -8,6 +8,8 @@ import { BookOpen, GraduationCap, Plus, UserPlus, Users } from 'lucide-react'
 import useAuth from '../hooks/useAuth'
 import { useCreationNavigation } from '../hooks/useCreationNavigation'
 import useOnlineStatus from '../hooks/useOnlineStatus'
+import { useOfflineResource } from '../hooks/useOfflineResource'
+import { offlineStore } from '../lib/offline/offlineStore'
 import { supabase } from '../lib/supabase'
 import { getProfiles, profileName } from '../lib/profilePii'
 import { toast } from 'sonner'
@@ -68,25 +70,32 @@ const SECTION_OPTIONS = ['Block A', 'Block B'] as const
 const emptyWorkspaceForm: WorkspaceForm = { name: '', yearLevel: '3rd Year', section: '' }
 const courseListSubscriptions = [{ table: 'course_sections' }, { table: 'enrollments' }]
 
+function applyManagement(courses: Course[], changes: Record<string, CourseManagementResult>): Course[] {
+  return courses.filter(course => !changes[course.id]?.deleted).map(course => {
+    const updated = changes[course.id]?.course
+    return updated && (updated.management_revision ?? 0) >= course.revision
+      ? { ...course, name: updated.name, yearLevel: updated.year_level, section: updated.section, archivedAt: updated.archived_at ?? null, revision: updated.management_revision ?? 0 }
+      : course
+  })
+}
 
 export default function Courses() {
   const { user } = useAuth()
   const [search, setSearch] = useSearchParams()
   const archivedView = search.get('view') === 'archived'
-  const loadVersion = useRef(0)
   const listHeading = useRef<HTMLHeadingElement>(null)
   const creationNavigation = useCreationNavigation({ accountId: user?.id, scopeKey: `courses:${user?.role}` })
   const isOnline = useOnlineStatus()
-  const [courses, setCourses] = useState<Course[]>([])
-  const [loading, setLoading] = useState(true)
+  const scope = `${user?.id}:${user?.role}`
+  const resourceKey = `course-overviews:${user?.role}`
+  const [management, setManagement] = useState<{ scope: string; changes: Record<string, CourseManagementResult> }>({ scope, changes: {} })
   const [classCode, setClassCode] = useState('')
   const [joining, setJoining] = useState(false)
   const [workspaceForm, setWorkspaceForm] = useState<WorkspaceForm>(emptyWorkspaceForm)
   const [creatingWorkspace, setCreatingWorkspace] = useState(false)
 
-  const loadCourses = useCallback(async () => {
-    if (!user) return
-    const version = ++loadVersion.current
+  const loadCourses = useCallback(async (): Promise<Course[]> => {
+    if (!user) throw new Error('Sign in to load courses.')
 
     let rows: CourseSectionRow[]
 
@@ -114,9 +123,7 @@ export default function Courses() {
     }
 
     const profilesById = await getProfiles(rows.map(course => course.instructor_id))
-    if (version !== loadVersion.current) return
-
-    setCourses(rows.map((course, index) => ({
+    return rows.map((course, index) => ({
       id: course.id,
       code: course.code,
       name: course.name,
@@ -130,29 +137,32 @@ export default function Courses() {
       instructorId: course.instructor_id,
       archivedAt: course.archived_at ?? null,
       revision: course.management_revision ?? 0,
-    })))
-    setLoading(false)
+    }))
   }, [user])
 
+  const resource = useOfflineResource({
+    accountId: user?.id,
+    resourceKey,
+    load: loadCourses,
+    canLoadFresh: () => isOnline,
+    mergeFresh: fresh => applyManagement(fresh, management.scope === scope ? management.changes : {}),
+  })
+  const courses = applyManagement(resource.data ?? [], management.scope === scope ? management.changes : {})
+  const hasCourses = resource.data !== undefined
+  const loading = resource.loading && !hasCourses
+  const unavailable = !loading && !hasCourses
+  const showingSaved = hasCourses && (!isOnline || Boolean(resource.error) || resource.loading)
+  const { refresh } = resource
   useEffect(() => {
-    let cancelled = false
-
-    queueMicrotask(() => {
-      void loadCourses().then(() => {
-        if (cancelled) return
-      }).catch(() => { if (!cancelled) { setLoading(false); toast.error('Courses could not be refreshed. Reconnect and try again.') } })
-    })
-    return () => { cancelled = true }
-  }, [loadCourses])
-  useRealtimeRefresh({ channelName: user ? `course-list:${user.id}` : null, subscriptions: courseListSubscriptions, enabled: isOnline, onRefresh: loadCourses })
+    const reconnect = () => { void refresh() }
+    window.addEventListener('online', reconnect)
+    return () => window.removeEventListener('online', reconnect)
+  }, [refresh])
+  useRealtimeRefresh({ channelName: user ? `course-list:${user.id}` : null, subscriptions: courseListSubscriptions, enabled: isOnline, onRefresh: async () => { await refresh() } })
 
   function acceptManagement(id: string, result: CourseManagementResult) {
-    ++loadVersion.current
-    setCourses(current => result.deleted ? current.filter(row => row.id !== id) : current.map(row => {
-      const updated = result.course
-      return row.id === id && updated && (updated.management_revision ?? 0) >= row.revision
-        ? { ...row, name: updated.name, yearLevel: updated.year_level, section: updated.section, archivedAt: updated.archived_at ?? null, revision: updated.management_revision ?? 0 } : row
-    }))
+    setManagement(current => ({ scope, changes: { ...(current.scope === scope ? current.changes : {}), [id]: result } }))
+    if (user && hasCourses) void offlineStore.saveResource(user.id, resourceKey, applyManagement(courses, { [id]: result })).catch(() => undefined)
     if (result.course) {
       setSearch(current => { const next = new URLSearchParams(current); if (result.course?.archived_at) next.set('view', 'archived'); else next.delete('view'); return next })
       requestAnimationFrame(() => document.getElementById(`course-${id}`)?.scrollIntoView({ block: 'nearest', behavior: 'auto' }))
@@ -173,7 +183,7 @@ export default function Courses() {
       if (error) throw error
       toast.success('Course joined')
       setClassCode('')
-      await loadCourses()
+      await refresh()
     } catch (error) {
       toast.error('Course was not joined', { description: error instanceof Error ? error.message : 'Check the class code and try again.' })
     } finally {
@@ -213,6 +223,7 @@ export default function Courses() {
           <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>
             {loading
               ? 'Loading course sections...'
+              : unavailable ? 'Course sections unavailable'
               : user?.role === 'student'
                 ? `${activeCourses.length} active enrolled course section${activeCourses.length === 1 ? '' : 's'}`
                 : `${activeCourses.length} active course section${activeCourses.length === 1 ? '' : 's'} · ${totalEnrollments} enrolled student${totalEnrollments === 1 ? '' : 's'}`}
@@ -220,9 +231,14 @@ export default function Courses() {
         </div>
       </header>
       <div className="tw:flex tw:flex-wrap tw:gap-2" aria-label="Course lists">
-        <Button color={archivedView ? 'secondary' : 'primary'} onClick={() => setSearch(current => { const next = new URLSearchParams(current); next.delete('view'); return next })}>Active Courses ({activeCourses.length})</Button>
-        <Button color={archivedView ? 'primary' : 'secondary'} onClick={() => setSearch(current => { const next = new URLSearchParams(current); next.set('view', 'archived'); return next })}>Archived Courses ({courses.length - activeCourses.length})</Button>
+        <Button color={archivedView ? 'secondary' : 'primary'} onClick={() => setSearch(current => { const next = new URLSearchParams(current); next.delete('view'); return next })}>Active Courses{hasCourses ? ` (${activeCourses.length})` : ''}</Button>
+        <Button color={archivedView ? 'primary' : 'secondary'} onClick={() => setSearch(current => { const next = new URLSearchParams(current); next.set('view', 'archived'); return next })}>Archived Courses{hasCourses ? ` (${courses.length - activeCourses.length})` : ''}</Button>
       </div>
+
+      {(unavailable || resource.error || showingSaved) && <div role={unavailable || resource.error ? 'alert' : 'status'} className="tw:flex tw:flex-wrap tw:items-center tw:gap-3 tw:rounded-lg tw:bg-warning tw:p-4 tw:text-warning-foreground">
+        <span className="tw:min-w-0 tw:flex-1">{hasCourses ? 'Showing last saved courses. Counts and course details may be out of date.' : 'Course list unavailable. Reconnect and try again.'}</span>
+        <Button color="secondary" isDisabled={resource.loading} onClick={() => void refresh()}>{resource.loading ? 'Refreshing...' : 'Retry'}</Button>
+      </div>}
 
       {!isOnline && <p className="tw:mb-0 tw:text-sm tw:text-muted-foreground" role="status">Course enrollment and workspace creation require an internet connection.</p>}
 
@@ -335,7 +351,7 @@ export default function Courses() {
             <div className="ds-course-cell" key={i}><CardSkeleton /></div>
           ))}
         </div>
-      ) : visibleCourses.length === 0 ? (
+      ) : unavailable ? null : visibleCourses.length === 0 ? (
         <Card className="tw:border-2 tw:border-dashed tw:text-center tw:py-6" style={{ borderColor: 'var(--border)' }}>
           <p className="tw:font-medium tw:mb-0" style={{ fontSize: '14px', color: 'var(--foreground)' }}>{archivedView ? 'No archived courses' : 'No active courses yet'}</p>
           <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>
