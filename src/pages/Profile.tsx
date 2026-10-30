@@ -235,9 +235,9 @@ export default function Profile() {
               contentClassName={`${avatarBg} text-white`}
               onChange={setAvatarUrl}
             />
-            <div className="tw:pb-1">
+            <div className="tw:min-w-0 tw:flex-1 tw:pb-1 tw:[overflow-wrap:anywhere]">
               <h2 className="tw:text-xl tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)', fontFamily: 'var(--tw-font-sans)' }}>{displayName}</h2>
-              <div className="tw:flex tw:items-center tw:gap-2 tw:mt-1">
+              <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2 tw:mt-1">
                 <Pill color={rolePillColor} size="sm" uppercase>{roleLabel}</Pill>
                 <span style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>{user?.email}</span>
               </div>

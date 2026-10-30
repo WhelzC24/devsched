@@ -201,18 +201,18 @@ export default function ProjectsOversightTab() {
             return (
               <div data-ds-ui="" key={project.id} className="ds-role-xl-half">
               <Card style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 20%, transparent)' }}>
-                <div className="tw:flex tw:items-start tw:justify-between tw:gap-4">
-                  <div>
+                <div className="tw:flex tw:flex-col tw:items-start tw:justify-between tw:gap-4 tw:sm:flex-row">
+                  <div className="tw:min-w-0 tw:flex-1 tw:[overflow-wrap:anywhere]">
                     <div className="tw:text-sm tw:font-semibold" style={{ color: 'var(--foreground)' }}>{project.name}</div>
                     <div className="tw:mt-1" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Owner: {project.owner?.full_name || project.owner?.email || 'Unassigned'} · {project.archived_at ? 'Archived' : project.status || 'active'}</div>
                     <div className="tw:mt-2 tw:flex tw:flex-wrap tw:gap-2">
-                      <Pill color="neutral" size="sm">{project.courseName || 'Not assigned'}</Pill>
+                      <Pill color="neutral" size="sm" className="tw:max-w-full tw:whitespace-normal tw:[overflow-wrap:anywhere]">{project.courseName || 'Not assigned'}</Pill>
                       <Pill color={project.project_type === 'individual' ? 'purple' : 'coral'} size="sm">{project.project_type === 'individual' ? 'Individual Project' : 'Group Project'}</Pill>
                       <Pill color="neutral" size="sm">{project.yearLevel || 'No year'}</Pill>
                       <Pill color="neutral" size="sm">{project.sectionName || 'No section'}</Pill>
                     </div>
                   </div>
-                  <Button href={`/projects/${project.id}`} color="primary" size="sm">
+                  <Button href={`/projects/${project.id}`} color="primary" size="sm" className="tw:shrink-0">
                     Open Workspace
                   </Button>
                 </div>

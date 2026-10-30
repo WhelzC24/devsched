@@ -59,7 +59,7 @@ export default function InstructorDashboard() {
     <PageLayout
       sidebar={
         <PageSidebar title="Instructor dashboard tools">
-          <div className="tw:grid tw:gap-4 tw:md:grid-cols-2 tw:min-[1100px]:grid-cols-1">
+          <div className="tw:grid tw:grid-cols-1 tw:gap-4">
             <Card>
               <p className="ds-eyebrow tw:mb-2">Teaching scope</p>
               <p className="tw:mb-0" style={{ fontSize: '12px', color: 'var(--muted-foreground)' }}>{stats.sections} handled course section{stats.sections === 1 ? '' : 's'}</p>

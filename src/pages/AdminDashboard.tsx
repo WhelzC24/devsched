@@ -168,7 +168,7 @@ export default function AdminDashboard() {
     <PageLayout
       sidebar={
         <PageSidebar title="Administrative tools" mobileLabel="Details" mobileToolbar={<span className="tw:text-sm tw:font-semibold tw:grow">{currentTab?.label ?? 'Administration'}</span>}>
-          <div className="tw:grid tw:gap-4 tw:md:grid-cols-2 tw:min-[1100px]:grid-cols-1">
+          <div className="tw:grid tw:grid-cols-1 tw:gap-4">
             <Card>
               <p className="ds-role-eyebrow tw:mb-2">Active workspace</p>
               <p className="tw:mb-0 tw:font-semibold" style={{ fontSize: '12px', color: 'var(--foreground)' }}>{currentTab?.label ?? 'Administration'}</p>

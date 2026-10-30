@@ -855,7 +855,7 @@ export default function ProjectWorkspace() {
                 <Pill size="sm" color="neutral">Group Leader: {groupLeader.profiles?.full_name || groupLeader.profiles?.email || 'Student'}</Pill>
               )}
               <Link to={project.section_id ? `/courses/${project.section_id}` : '/courses'}>
-                <Pill size="sm" color="gold">Course: {courseName(project.course_sections)}</Pill>
+                <Pill size="sm" color="gold" className="tw:max-w-full tw:whitespace-normal tw:[overflow-wrap:anywhere]">Course: {courseName(project.course_sections)}</Pill>
               </Link>
               <Pill size="sm" color="neutral">Year: {project.course_sections?.year_level || 'No year'}</Pill>
               <Pill size="sm" color="neutral">Section: {project.course_sections?.section || 'No section'}</Pill>

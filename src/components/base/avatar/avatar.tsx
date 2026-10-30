@@ -176,7 +176,7 @@ export const Avatar = ({
 
         if (initials) {
             return (
-                <span className="tw:font-semibold" style={{ fontSize: spec.initials, color: "var(--muted-foreground)" }}>
+                <span className="tw:font-semibold" style={{ fontSize: spec.initials }}>
                     {initials}
                 </span>
             );
@@ -215,7 +215,7 @@ export const Avatar = ({
         >
             <div
                 className={cn(
-                    "tw:relative tw:inline-flex tw:h-full tw:w-full tw:shrink-0 tw:items-center tw:justify-center tw:overflow-hidden tw:bg-muted",
+                    "tw:relative tw:inline-flex tw:h-full tw:w-full tw:shrink-0 tw:items-center tw:justify-center tw:overflow-hidden tw:bg-muted tw:text-muted-foreground",
                     rounded ? "tw:rounded-full" : "tw:rounded-md",
                     contentClassName,
                 )}

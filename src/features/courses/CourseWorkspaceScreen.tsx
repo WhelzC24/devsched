@@ -709,7 +709,7 @@ export default function CourseWorkspace() {
               <Pill size="sm" color="neutral">Instructor: {course.profiles?.full_name || 'Not assigned'}</Pill>
             </div>
           </div>
-          <div className="ds-course-grid ds-course-cols-3 ds-course-gap-2 tw:text-center">
+          <div className="ds-course-grid ds-course-cols-3 ds-course-summary ds-course-gap-2 tw:text-center">
             <div className="ds-course-cell">
               <div className="tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)' }}>
                 <div className="tw:font-semibold" style={{ fontSize: '18px', color: 'var(--foreground)' }}>{assignments.length}</div>

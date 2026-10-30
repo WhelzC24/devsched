@@ -332,7 +332,7 @@ function ProjectList({ user }: { user: ReturnType<typeof useAuth>['user'] }) {
                       <Pill color={project.projectType === 'individual' ? 'purple' : 'coral'} size="sm">
                         {project.projectType === 'individual' ? 'Individual' : 'Group'}
                       </Pill>
-                      {project.courseLabel && <Pill color="gold" size="sm">{project.courseLabel}</Pill>}
+                      {project.courseLabel && <Pill color="gold" size="sm" className="tw:max-w-full tw:whitespace-normal tw:[overflow-wrap:anywhere]">{project.courseLabel}</Pill>}
                       {project.archivedAt && <Pill color="neutral" size="sm">Archived</Pill>}
                     </div>
 
