@@ -40,19 +40,19 @@ export default defineConfig({
         // whatever the launcher sits it on, which put a maroon mark on
         // near-black on dark Android launchers.
         icons: [
-          { src: '/icons/devsched-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: '/icons/devsched-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: '/icons/devsched-1024.png', sizes: '1024x1024', type: 'image/png', purpose: 'any' },
+          { src: '/icons/devsched-192.png?icon-version=20261030', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icons/devsched-512.png?icon-version=20261030', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icons/devsched-1024.png?icon-version=20261030', sizes: '1024x1024', type: 'image/png', purpose: 'any' },
           // Full-bleed ground with the mark scaled into the 80% safe zone. The
           // old maskable drew its glyph across 42% of the canvas, so launchers
           // cropped it to a small mark floating in a white square.
-          { src: '/icons/devsched-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-          { src: '/icons/devsched-mono-512.png', sizes: '512x512', type: 'image/png', purpose: 'monochrome' },
+          { src: '/icons/devsched-maskable-512.png?icon-version=20261030', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: '/icons/devsched-mono-512.png?icon-version=20261030', sizes: '512x512', type: 'image/png', purpose: 'monochrome' },
         ],
         shortcuts: [
-          { name: 'My Tasks', short_name: 'Tasks', url: '/tasks', icons: [{ src: '/icons/devsched-192.png', sizes: '192x192', type: 'image/png' }] },
-          { name: 'Calendar', short_name: 'Calendar', url: '/calendar', icons: [{ src: '/icons/devsched-192.png', sizes: '192x192', type: 'image/png' }] },
-          { name: 'Notifications', short_name: 'Alerts', url: '/notifications', icons: [{ src: '/icons/devsched-192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'My Tasks', short_name: 'Tasks', url: '/tasks', icons: [{ src: '/icons/devsched-192.png?icon-version=20261030', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Calendar', short_name: 'Calendar', url: '/calendar', icons: [{ src: '/icons/devsched-192.png?icon-version=20261030', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Notifications', short_name: 'Alerts', url: '/notifications', icons: [{ src: '/icons/devsched-192.png?icon-version=20261030', sizes: '192x192', type: 'image/png' }] },
         ],
       },
       workbox: {
@@ -63,6 +63,9 @@ export default defineConfig({
         // controlling the OAuth page until a later manual reload.
         clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2}'],
+        // Versioned icon URLs bypass old immutable HTTP entries while still
+        // matching the current revision in the offline precache.
+        ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^icon-version$/],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api/],
         importScripts: ['push-sw.js'],

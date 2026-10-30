@@ -6,6 +6,7 @@ is a declaration the browser trusts without verifying, so three entries can
 name three different sizes while pointing at one file, and nothing errors.
 """
 import json, os, struct, sys
+from urllib.parse import urlsplit
 from pwa_assets import validate_icon
 
 DIST = 'dist'
@@ -29,7 +30,7 @@ print('icons')
 seen_srcs = {}
 for icon in man['icons']:
     source = icon.get('src', '')
-    path = os.path.join(DIST, source.lstrip('/'))
+    path = os.path.join(DIST, urlsplit(source).path.lstrip('/'))
     try:
         declared = tuple(int(value) for value in icon.get('sizes', '').split('x'))
         if len(declared) != 2 or min(declared) <= 0:
@@ -70,7 +71,7 @@ if not metas or any(m.lower() != man['theme_color'].lower() for m in metas):
 print('\napple-touch-icon')
 m = re.search(r'<link rel="apple-touch-icon"[^>]*href="([^"]+)"', html)
 if m:
-    p = os.path.join(DIST, m.group(1).lstrip('/'))
+    p = os.path.join(DIST, urlsplit(m.group(1)).path.lstrip('/'))
     if os.path.exists(p):
         s = png_size(p)
         kb = os.path.getsize(p) // 1024
@@ -91,11 +92,11 @@ for tag in re.findall(r'<link\b[^>]*>', html):
     if not relation or relation.group(1) not in ('icon', 'apple-touch-icon', 'apple-touch-startup-image') or not href:
         continue
     reference = href.group(1)
-    asset = os.path.join(DIST, reference.lstrip('/'))
+    asset = os.path.join(DIST, urlsplit(reference).path.lstrip('/'))
     try:
         with Image.open(asset) as image:
             image.verify()
-        expected = re.search(r'-(\d+)x(\d+)\.png$', reference)
+        expected = re.search(r'-(\d+)x(\d+)\.png$', urlsplit(reference).path)
         size = re.search(r'sizes="(\d+)x(\d+)"', tag)
         dimensions = expected or size
         if dimensions and png_size(asset) != (int(dimensions.group(1)), int(dimensions.group(2))):

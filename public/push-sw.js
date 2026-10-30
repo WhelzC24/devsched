@@ -14,8 +14,8 @@ self.addEventListener('push', (event) => {
   const title = data.title || 'DevSched'
   const options = {
     body: data.body || '',
-    icon: '/DevSchedIcon.png',
-    badge: '/DevSchedIcon.png',
+    icon: '/icons/devsched-192.png?icon-version=20261030',
+    badge: '/icons/devsched-192.png?icon-version=20261030',
     data: { url: data.url || '/' },
   }
   event.waitUntil(self.registration.showNotification(title, options))
@@ -23,14 +23,35 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  const url = (event.notification.data && event.notification.data.url) || '/'
-  event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-      for (const client of clientList) {
-        const clientUrl = new URL(client.url)
-        if (clientUrl.pathname === url && 'focus' in client) return client.focus()
-      }
-      if (self.clients.openWindow) return self.clients.openWindow(url)
+  let target = new URL('/', self.location.origin)
+  try {
+    const requested = new URL(event.notification.data?.url || '/', self.location.origin)
+    if (requested.origin === self.location.origin && !requested.username && !requested.password) target = requested
+  } catch {
+    // Malformed or external payloads fall back to the app root.
+  }
+  event.waitUntil((async () => {
+    let clientList = []
+    try {
+      clientList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    } catch {
+      // A closed/unavailable client list must not discard the notification target.
+    }
+    const appWindows = clientList.filter((client) => {
+      try { return new URL(client.url).origin === target.origin } catch { return false }
     })
-  )
+    // Prefer an already open exact destination, including its query and fragment.
+    for (const client of appWindows.filter((client) => client.url === target.href)) {
+      try { return await client.focus() } catch { /* The window may have closed. */ }
+    }
+    for (const client of appWindows.filter((client) => client.url !== target.href)) {
+      try {
+        const navigated = await client.navigate(target.href)
+        if (navigated) return await navigated.focus()
+      } catch {
+        // Try another app window, then open one if none can be reused.
+      }
+    }
+    if (self.clients.openWindow) return self.clients.openWindow(target.href)
+  })())
 })
