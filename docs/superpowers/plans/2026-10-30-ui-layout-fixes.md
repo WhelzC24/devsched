@@ -8,26 +8,26 @@ Execution: native implementation in the existing redesign worktree. Pre-flight:
 no shared data interfaces; tasks 1 and 5 share project-card markup and must retain
 the same wrapping treatment. Preserve unrelated skill/configuration changes.
 
-- [ ] Reproduce all five findings using `scripts/verify-ui-layout.mjs` against
+- [x] Reproduce all five findings using `scripts/verify-ui-layout.mjs` against
   disposable local Supabase fixtures. Record expected failures before source edits.
-- [ ] Fix admin action placement in ProjectsOversightTab: shrinkable metadata,
+- [x] Fix admin action placement in ProjectsOversightTab: shrinkable metadata,
   wrapped course badge and stacked action on small cards.
-- [ ] Stack admin/instructor sidebar summary cards, avoiding mixed breakpoint
+- [x] Stack admin/instructor sidebar summary cards, avoiding mixed breakpoint
   units and guaranteeing readable labels/totals inside the actual narrow sidebar.
-- [ ] Inherit intended avatar foreground; retain a readable default for neutral
+- [x] Inherit intended avatar foreground; retain a readable default for neutral
   avatars. Check both primary and neutral appearances.
-- [ ] Give course summary statistics a narrow-screen layout with readable labels.
-- [ ] Wrap course chips in Projects and ProjectWorkspace; wrap Profile identity
+- [x] Give course summary statistics a narrow-screen layout with readable labels.
+- [x] Wrap course chips in Projects and ProjectWorkspace; wrap Profile identity
   text/email while retaining compact status pills and fixed avatar sizing.
-- [ ] Browser regression checks at 320, 390, 768, 1024 and 1440 in both themes,
+- [x] Browser regression checks at 320, 390, 768, 1024 and 1440 in both themes,
   all roles. Button center hit-test, text containment, labels and avatar contrast
   >=4.5:1. Include keyboard focus, drawer expansion and 200% zoom spot checks.
-- [ ] Android emulator touch/keyboard verification if no physical device connects;
+- [x] Android emulator touch/keyboard verification if no physical device connects;
   Lighthouse MCP desktop/mobile public checks plus authenticated visual inspection.
-- [ ] Run unit suite, lint, build, PWA/contrast verification. Database source is
+- [x] Run unit suite, lint, build, PWA/contrast verification. Database source is
   unchanged; reuse prior passing database gate. Run repository-required final
   Codex review on the task-owned change range and address actionable findings.
-- [ ] Commit task files only, sync committed fixes into original local DevSched
+- [x] Commit task files only, sync committed fixes into original local DevSched
   checkout without touching unrelated changes, remove owned fixtures, stop QA
   server/emulator. No push, PR, merge or deployment is authorized by this task.
 
@@ -76,3 +76,7 @@ The fixture is private, ignored, must never be committed, and must target
 browser-rendered text for stress checks; it does not create academic records.
 `LAYOUT_WIDTHS` optionally restricts widths; output goes to ignored
 `tmp/ui-layout-fixes`. Fixture provisioning and cleanup remain the caller's duty.
+
+Final review: Codex review of task commit 5ccaa4a returned no actionable findings. Its syntax/lint checks passed; browser/device checks were not independently rerun after owned fixtures had been cleaned up. No deferred findings.
+
+Cleanup: owned course/project/accounts removed and emulator origin storage cleared; emulator stopped. Local Supabase left running. Source and verification documentation synced by fast-forward to the original local checkout; unrelated skill edits and public icon preserved.
