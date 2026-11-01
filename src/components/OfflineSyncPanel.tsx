@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useOfflineSync } from '../hooks/useOfflineSync'
 import { isStalePersonalTaskMutation } from '../features/tasks/offlineTaskCommands'
 import { isStaleProjectMutation } from '../features/projects/offlineProjectCommands'
+import OfflineStorageProtection from './OfflineStorageProtection'
 
 export default function OfflineSyncPanel({ suppressed = false }: { suppressed?: boolean }) {
   const {
@@ -43,6 +44,7 @@ export default function OfflineSyncPanel({ suppressed = false }: { suppressed?: 
       {isOnline && pending > 0 && !needsAttention && <UiButton variant="outline" type="button" className="tw:text-sm" disabled={syncing} onClick={() => void sync()}>
         <RefreshCw size={14} className="tw:mr-1" />{syncing ? 'Syncing...' : 'Sync now'}
       </UiButton>}
+      <OfflineStorageProtection />
       {needsAttentionMutations.length > 0 && (
         <div className="tw:grid tw:gap-2">
           {needsAttentionMutations.map(mutation => (

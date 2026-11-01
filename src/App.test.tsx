@@ -38,7 +38,7 @@ import { toastOffset } from './components/toastOffset'
 
 const { ChromeOverlays } = AppModule
 
-describe('ChromeOverlays', () => {
+describe('ChromeOverlays', async () => {
   afterEach(() => {
     auth.user = null
     auth.recoveryAccountId = null
@@ -46,14 +46,14 @@ describe('ChromeOverlays', () => {
     welcome.completedInSession = false
   })
 
-  it('reserves header clearance for desktop toasts', () => {
+  it('reserves header clearance for desktop toasts', async () => {
     expect(toastOffset).toEqual({
       top: 'calc(3.5rem + env(safe-area-inset-top))',
       right: '1rem',
     })
   })
 
-  it('keeps the service-worker registrar mounted while auth feedback is suppressed', () => {
+  it('keeps the service-worker registrar mounted while auth feedback is suppressed', async () => {
     auth.user = null
     render(<MemoryRouter initialEntries={['/auth']}><ChromeOverlays /></MemoryRouter>)
 
@@ -61,29 +61,29 @@ describe('ChromeOverlays', () => {
     expect(screen.queryByTestId('status-stack')).toBeNull()
   })
 
-  it('suppresses PWA prompts on a protected route until authentication resolves', () => {
+  it('suppresses PWA prompts on a protected route until authentication resolves', async () => {
     auth.user = null
     render(<MemoryRouter initialEntries={['/tasks']}><ChromeOverlays /></MemoryRouter>)
 
     expect(screen.getByTestId('update-registrar').textContent).toBe('true')
-    expect(screen.getByTestId('status-stack').textContent).toBe('true')
+    expect((await screen.findByTestId('status-stack')).textContent).toBe('true')
   })
 
-  it('suppresses PWA prompts while a first-time account is redirected to Welcome', () => {
+  it('suppresses PWA prompts while a first-time account is redirected to Welcome', async () => {
     auth.user = { id: 'student-1', role: 'student' }
     welcome.seen = false
     render(<MemoryRouter initialEntries={['/tasks']}><ChromeOverlays /></MemoryRouter>)
 
     expect(screen.getByTestId('update-registrar').textContent).toBe('true')
-    expect(screen.getByTestId('status-stack').textContent).toBe('true')
+    expect((await screen.findByTestId('status-stack')).textContent).toBe('true')
   })
 
-  it('shows PWA prompts after authentication', () => {
+  it('shows PWA prompts after authentication', async () => {
     auth.user = { id: 'student-1', role: 'student' }
     render(<MemoryRouter initialEntries={['/tasks']}><ChromeOverlays /></MemoryRouter>)
 
     expect(screen.getByTestId('update-registrar').textContent).toBe('false')
-    expect(screen.getByTestId('status-stack').textContent).toBe('false')
+    expect((await screen.findByTestId('status-stack')).textContent).toBe('false')
   })
 })
 

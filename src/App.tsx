@@ -2,10 +2,8 @@ import { LoaderCircle } from 'lucide-react'
 import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Toaster } from 'sonner'
-import Layout from './features/app-shell/AppShell'
 import ProtectedRoute from './components/ProtectedRoute'
 import PageTransition from './components/PageTransition'
-import StatusSurfaceStack from './components/StatusSurfaceStack'
 import UpdateToast from './components/UpdateToast'
 import useAuth, { AuthProvider } from './hooks/useAuth'
 import { useCreatedItemFocus } from './hooks/useCreationNavigation'
@@ -19,6 +17,8 @@ import { hasWelcomeCompletionInSession } from './features/guidance/welcomeSessio
 import { toastOffset } from './components/toastOffset'
 
 // Lazy loaded pages — each becomes its own chunk
+const Layout = lazy(() => import('./features/app-shell/AppShell'))
+const StatusSurfaceStack = lazy(() => import('./components/StatusSurfaceStack'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Tasks = lazy(() => import('./pages/Tasks'))
 const Projects = lazy(() => import('./pages/Projects'))
@@ -81,7 +81,7 @@ export function ChromeOverlays() {
   return (
     <>
       <UpdateToast suppressed={suppressed} />
-      {!isPublicRoute && <StatusSurfaceStack suppressed={suppressed} />}
+      {!isPublicRoute && <Suspense fallback={null}><StatusSurfaceStack suppressed={suppressed} /></Suspense>}
     </>
   )
 }
@@ -174,7 +174,9 @@ export function AppContent() {
           element={
             <ProtectedRoute>
               <WelcomeGate>
-                <Layout />
+                <RouteErrorBoundary surface="your workspace">
+                  <Suspense fallback={<DashboardSkeleton />}><Layout /></Suspense>
+                </RouteErrorBoundary>
               </WelcomeGate>
             </ProtectedRoute>
           }

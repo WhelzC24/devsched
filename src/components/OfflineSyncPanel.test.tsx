@@ -10,12 +10,13 @@ const mock = vi.hoisted(() => ({
   isOnline: true,
   staleFirstChange: false,
   projectFirstChange: false,
+  needsAttention: 2,
 }))
 
 vi.mock('../hooks/useOfflineSync', () => ({
   useOfflineSync: () => ({
     pending: 0,
-    needsAttention: 2,
+    needsAttention: mock.needsAttention,
     needsAttentionMutations: [
       {
         id: 'first-change',
@@ -43,6 +44,23 @@ afterEach(() => {
   vi.clearAllMocks()
   mock.staleFirstChange = false
   mock.projectFirstChange = false
+  mock.needsAttention = 2
+  vi.unstubAllGlobals()
+})
+
+it('offers storage protection only after work is saved and never prompts automatically', async () => {
+  const storage = { persisted: vi.fn().mockResolvedValue(false), persist: vi.fn().mockResolvedValue(true) }
+  vi.stubGlobal('navigator', { storage })
+  mock.needsAttention = 0
+  const view = render(<OfflineSyncPanel />)
+  expect(screen.queryByText(/storage protection/i)).toBeNull()
+  expect(storage.persisted).not.toHaveBeenCalled()
+  mock.needsAttention = 2
+  view.rerender(<OfflineSyncPanel />)
+  expect(await screen.findByRole('button', { name: 'Protect saved changes' })).toBeTruthy()
+  expect(storage.persist).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Protect saved changes' }))
+  expect(await screen.findByText(/Storage protection enabled/)).toBeTruthy()
 })
 
 it('offers recovery actions for each rejected personal-task change', () => {
