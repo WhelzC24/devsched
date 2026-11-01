@@ -81,7 +81,7 @@ export function ChromeOverlays() {
   return (
     <>
       <UpdateToast suppressed={suppressed} />
-      {!isPublicRoute && <Suspense fallback={null}><StatusSurfaceStack suppressed={suppressed} /></Suspense>}
+      {!isPublicRoute && <RouteErrorBoundary surface="app status"><Suspense fallback={null}><StatusSurfaceStack suppressed={suppressed} /></Suspense></RouteErrorBoundary>}
     </>
   )
 }
