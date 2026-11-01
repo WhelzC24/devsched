@@ -93,3 +93,16 @@ New `src/features/workload/` files own projection types, pure derivation, source
 ## Rollout sequence after separate authorization
 
 Apply the tested additive project-review migration first; verify RPC grants/RLS/realtime and existing project submit/unsubmit compatibility. Publish the frontend only after backend readiness and CI. Verify production role flows using authorized accounts. Roll back the frontend if needed; retain review history and avoid destructive schema rollback. Existing assignments/projects gain derived cards without a task-copy backfill and without fabricating historical project acceptance.
+
+## Companion system workstreams requested for planning
+
+See the spec's additional oral-defense shortlist for the inspection findings. Keep these distinct from Tasks 1-5 so the automatic-work change does not silently redesign enrollment or authentication.
+
+- [ ] Plan roster-checked enrollment: resolve roster identity matching, instructor roster maintenance and treatment of existing enrollments before changing class-code joining. Test authorized joining, shared-code outsiders and roster changes server-side.
+- [ ] Plan automatic grouping: define requested group count/size, balanced allocation, treatment of existing groups and leader selection, while retaining manual adjustment. Do not automatically overwrite existing memberships.
+- [ ] Plan instructor-visible last login: define a successful sign-in timestamp separately from last-seen activity, authorized handled-course visibility and an honest unknown state. Avoid duplicate auth observers/audit writes.
+- [ ] Verify existing phone push and missing-submission instructor alerts end-to-end. Define follow-up timing and deduplication before adding any alert scheduler; task-card refreshes alone must not send reminders.
+- [ ] Perform targeted desktop/mobile checks for reported UI complaints, deletion permissions and task visibility. Record reproduction evidence before treating an item as a bug. Clarify the unclear font-size comment before prescribing typography changes.
+- [ ] Clarify initial-password provisioning and teacher-reset authority before designing authentication changes. Preserve the current recovery flow meanwhile; demonstrated Tinkercad credentials are not a proposed password policy.
+
+Each confirmed independent feature needs a bounded design and implementation plan before coding. This shortlist is recorded work, not evidence of implementation or new runtime testing.

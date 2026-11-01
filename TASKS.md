@@ -14,6 +14,12 @@ separate from local implementation.
 - [x] Record the [workflow design](docs/superpowers/specs/2026-11-01-automatic-academic-work.md) and [implementation plan](docs/superpowers/plans/2026-11-01-automatic-academic-work.md), including explicit revision-bound project review and desktop/mobile acceptance.
 - [ ] Implement after the planning handoff. No application code, hosted migration or publication is part of this planning step.
 
+### Oral-defense companion system shortlist
+
+- [x] Add the user-requested inspection shortlist to the automatic-work design and plan, separating confirmed code gaps, verification items and unresolved authentication policy.
+- [ ] Plan roster-checked enrollment, automatic grouping and instructor-visible last login as bounded companion workstreams.
+- [ ] Verify missing-submission push alerts, targeted UI complaints, deletion permissions and task visibility; clarify the font-size comment and provisioning/reset policy before changing them.
+
 ### Forest + Cream redesign
 
 - [x] Retire the old DESIGN.md and its validator without breaking the build; commit `25032db` is local and unpublished.

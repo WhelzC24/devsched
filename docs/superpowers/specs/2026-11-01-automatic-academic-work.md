@@ -48,3 +48,20 @@ Reuse existing source workspace routes and focus navigation; do not create a sec
 ## Acceptance
 
 Prove assignment publication -> submission -> zero-grade completion -> return/resubmission; partial class grading with missing work; shared project submit -> return -> resubmit -> accept -> unsubmit; concurrency/retry; roster and instructor changes; unauthorized access; account isolation; cache/reconnect; and personal-task regression. Verify both role portals visually on desktop and mobile, plus Lighthouse MCP and native Android/PWA checks. Hosted migration and frontend publication require separate authorization.
+
+## Additional oral-defense system shortlist
+
+User requested inclusion on 2026-11-01. These findings came from code inspection, not fresh runtime verification. They are tracked alongside the automatic-work design; inclusion does not mark them implemented or settle the unresolved authentication policy.
+
+| Panel topic | Current status |
+| --- | --- |
+| Student last-login visibility | No instructor-facing display found |
+| Phone notifications | Already implemented; instructor alerts for missing submissions need further work/verification |
+| Automatic grouping | Manual grouping exists; automatic class splitting was not found |
+| UI usability and colours | Forest + Cream redesign already delivered; remaining complaints need targeted checks |
+| Roster-restricted course joining | Current joining uses a class code; no pre-approved roster check found |
+| Initial passwords and teacher resets | Requires clarification before changing the existing authentication flow |
+
+The clearest gaps are roster-checked enrollment, automatic grouping and instructor-visible last login. Deletion permissions, task visibility and the unclear font-size comment remain verification items, not confirmed bugs.
+
+The source comparison is `SYSTEM_CURRENT_STATUS.md`; its machine-local location is recorded in the ignored `LOCAL_REFERENCES.md`. The recording of the panelist's Tinkercad demonstration remains excluded from requirements.
