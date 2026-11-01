@@ -400,7 +400,7 @@ it('does not start an online-only calendar reschedule while offline', async () =
   mock.date = '2026-10-01'
   mock.isOnline = false
   mock.tasks = [{ ...newTask(), section_id: 'course-section' }]
-  render(<MemoryRouter><AcademicCalendar /></MemoryRouter>)
+  render(<MemoryRouter initialEntries={['/calendar?date=2026-10-01&view=month']}><AcademicCalendar /></MemoryRouter>)
 
   await act(async () => {
     await mock.dragEnd?.({ active: { id: 'new' }, over: { id: '2026-10-02' } })
@@ -437,7 +437,7 @@ it('disables calendar event deletion while offline before it can submit an onlin
 it('marks a locally queued calendar task as saved locally', () => {
   mock.date = '2026-10-01'
   mock.tasks = [{ ...newTask(), offlineMutationState: 'pending' }]
-  render(<MemoryRouter><AcademicCalendar /></MemoryRouter>)
+  render(<MemoryRouter initialEntries={['/calendar?date=2026-10-01&view=month']}><AcademicCalendar /></MemoryRouter>)
 
   expect(screen.getByLabelText('Saved locally; syncs when online.')).toBeTruthy()
 })
@@ -446,7 +446,7 @@ it('marks a locally queued calendar task as saved locally', () => {
   mock.date = '2026-10-01'
   mock.tasks = [newTask()]
   mock.update.mockResolvedValue({ ...newTask(), due_date: '2026-10-02' })
-  render(<MemoryRouter><AcademicCalendar /></MemoryRouter>)
+  render(<MemoryRouter initialEntries={['/calendar?date=2026-10-01&view=month']}><AcademicCalendar /></MemoryRouter>)
 
   await act(async () => {
     await mock.dragEnd?.({ active: { id: 'new' }, over: { id: '2026-10-02' } })
@@ -464,7 +464,7 @@ it('marks a locally queued calendar task as saved locally', () => {
     mock.date = '2026-10-01'
     mock.tasks = [newTask()]
     mock.update.mockResolvedValue({ ...newTask(), due_date: '2026-10-02' })
-    render(<MemoryRouter><AcademicCalendar /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/calendar?date=2026-10-01&view=month']}><AcademicCalendar /></MemoryRouter>)
 
     await act(async () => {
       await mock.dragEnd?.({ active: { id: 'new' }, over: { id: '2026-10-02' } })
