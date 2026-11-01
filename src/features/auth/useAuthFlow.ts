@@ -16,7 +16,7 @@ type SignupStep = 'form' | 'student-id'
 export function useAuthFlow() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const { user, needsOnboarding, loading: authLoading } = useAuth()
+  const { user, needsOnboarding, loading: authLoading, admissionLoading, profileLoading, recoveryAccountId } = useAuth()
   const [initialPending] = useState(readPendingSignup)
   const [flipDirection, setFlipDirection] = useState<1 | -1>(1)
   const [email, setEmail] = useState(initialPending?.email ?? '')
@@ -75,6 +75,15 @@ export function useAuthFlow() {
     }).catch(failure => { if (active) setError(authErrorMessage(failure, navigator.onLine)) })
     return () => { active = false }
   }, [onboardingParam, navigate])
+
+  // A completed password sign-in can outlive this document (for example a
+  // service-worker reload). Resume its stored session without another password.
+  // Explicit intro/signup, notices, callbacks and recovery keep their own flow.
+  useEffect(() => {
+    if (view !== 'signin' || onboardingParam || params.has('code') || error || notice || recoveryAccountId) return
+    if (authLoading !== false || admissionLoading !== false || profileLoading !== false) return
+    if (user && !pendingSignInId && !pendingUserId) navigate('/', { replace: true })
+  }, [view, onboardingParam, params, error, notice, recoveryAccountId, authLoading, admissionLoading, profileLoading, user, pendingSignInId, pendingUserId, navigate])
 
   useEffect(() => {
     if (pendingSignInId && user?.id === pendingSignInId) navigate('/', { replace: true })

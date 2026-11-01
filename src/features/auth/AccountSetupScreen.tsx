@@ -24,13 +24,14 @@ function AccountSetupContent({ inline }: { inline: boolean }) {
   const [studentId, setStudentId] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [applying, setApplying] = useState(false)
   if (loading) return <p role="status" className="tw:p-6">Loading account...</p>
   if (!user) return <Navigate to="/auth?view=signin" replace />
   const request = admission?.request
   const isActive = admission?.state === 'active'
   const rolePending = request?.status === 'approved' && user.role !== 'instructor' && user.role !== 'admin'
   const canRequest = user.role === 'student' || !isActive
-  const showForm = Boolean(admission && canRequest && request?.status !== 'pending' && request?.status !== 'approved')
+  const showForm = Boolean(admission && canRequest && (!isActive || applying || request) && request?.status !== 'pending' && request?.status !== 'approved')
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (busy) return
@@ -51,13 +52,14 @@ function AccountSetupContent({ inline }: { inline: boolean }) {
     finally { setBusy(false) }
   }
   const content = <section data-ds-ui="" className="tw:border tw:rounded-xl tw:p-6 tw:flex tw:flex-col tw:gap-6" aria-label="Account setup and status" style={{ background: 'var(--card)', color: 'var(--foreground)', overflowWrap: 'anywhere' }}>
-    <div><p className="tw:text-sm tw:uppercase tw:mb-2">DevSched account</p><h1 className="tw:text-2xl tw:font-semibold tw:mb-2">{isActive ? 'Instructor access' : 'Set up your account'}</h1><p className="tw:text-sm tw:mb-0">{user.email}</p></div>
+    <div><p className="tw:text-sm tw:uppercase tw:mb-2">DevSched account</p><h1 className="tw:text-2xl tw:font-semibold tw:mb-2">{isActive && !applying && !request ? 'Account status' : isActive ? 'Instructor access' : 'Set up your account'}</h1><p className="tw:text-sm tw:mb-0">{user.email}</p></div>
     {admissionLoading && <p role="status" className="tw:mb-0">Checking account status...</p>}
     {rolePending && <p role="status">Updating your approved instructor access. Check status again if this takes a moment.</p>}
     {(admissionError || !admission || (isActive && !user.role)) && !admissionLoading && <p role="alert">{admissionError || 'Account profile is unavailable. Check again online before entering a portal.'}</p>}
     {admissionOffline && <p role="status">Showing last-known account status. Requests and decisions require an internet connection.</p>}
     {request && <InstructorRequestStatus request={request} refresh={refreshAdmission} busy={admissionLoading || busy} />}
     {isActive && !canRequest && <p className="tw:mb-0">Your instructor or administrator account is active.</p>}
+    {isActive && user.role === 'student' && !request && !applying && <Button color="secondary" onClick={() => { setKind('instructor'); setApplying(true) }}>Request instructor access</Button>}
     {showForm && <form className="tw:flex tw:flex-col tw:gap-4" onSubmit={submit}>
       {!isActive && !request && <fieldset><legend className="tw:text-sm tw:font-semibold">Account type</legend><div className="tw:flex tw:flex-wrap tw:gap-6">
         {(['student', 'instructor'] as const).map(type => <label key={type} className="tw:flex tw:items-center tw:gap-2"><input className="ds-native-check" type="radio" name="account-type" value={type} checked={kind === type} disabled={busy} onChange={() => setKind(type)} />{type === 'student' ? 'Student' : 'Instructor'}</label>)}

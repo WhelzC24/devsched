@@ -16,7 +16,7 @@ type SessionState = {
   logout: () => Promise<void>
 }
 
-const AuthContext = createContext<(SessionState & { recoveryAccountId: string | null } & ReturnType<typeof useInstructorRequest>) | null>(null)
+const AuthContext = createContext<(SessionState & { recoveryAccountId: string | null; profileLoading: boolean } & ReturnType<typeof useInstructorRequest>) | null>(null)
 
 type CachedProfile = {
   role: ProfileRole
@@ -100,6 +100,7 @@ async function logAuditEvent(userId: string | undefined, email: string | undefin
 }
 
 function useAuthState() {
+  const [profileLoading, setProfileLoading] = useState(false)
   const [recoveryAccountId, setRecoveryAccountId] = useState<string | null>(null)
   const [state, setState] = useState<SessionState>({ loading: true, user: null, needsOnboarding: false, logout: async () => {} })
   const cachedAccountId = useRef<string | null>(null)
@@ -246,6 +247,7 @@ function useAuthState() {
         await supabase.auth.signOut()
       }
 
+      setProfileLoading(false)
       setState({
         loading: false,
         user: {
@@ -270,6 +272,7 @@ function useAuthState() {
     }
 
     const applySignedOutState = async () => {
+      setProfileLoading(false)
       setRecovery(null)
       // Hide the previous session before IndexedDB cleanup begins. A cache purge can be
       // slow, but a signed-out browser must never keep rendering the former account.
@@ -328,11 +331,17 @@ function useAuthState() {
       // The initial session load owns initialization until it has a user.
       if (!refreshAccountId || requestedAccountId.current !== refreshAccountId) return
       const profileVersion = ++profileRequest.current
+      setProfileLoading(true)
       const data = await getCurrentProfile().catch(() => null)
-      if (!active || !data || requestedAccountId.current !== data.id || profileVersion !== profileRequest.current) return
+      if (!active || requestedAccountId.current !== refreshAccountId || profileVersion !== profileRequest.current) return
+      if (!data || data.id !== refreshAccountId) {
+        setProfileLoading(false)
+        return
+      }
       const profileReady = await prepareProfile(data)
       if (!active || requestedAccountId.current !== data.id || profileVersion !== profileRequest.current) return
       if (profileReady) cacheProfile(data.id, data)
+      setProfileLoading(false)
       setState(previous => {
         if (!previous.user || previous.user.id !== data.id) return previous
         return {
@@ -359,7 +368,7 @@ function useAuthState() {
     }
   }, [prepareProfile, refreshAccountId])
 
-  return { ...state, recoveryAccountId }
+  return { ...state, recoveryAccountId, profileLoading }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
