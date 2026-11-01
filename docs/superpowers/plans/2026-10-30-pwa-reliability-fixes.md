@@ -90,10 +90,12 @@ Validation completed locally on 2026-11-01:
 - Original project folder was fast-forwarded through db5d20a and its production
   build regenerated. Unrelated skill removals/edits and untracked logo preserved.
 
-Remaining validation limitation: scripts/validate.sh fails because the existing
-skill configuration requires .agents/skills/grilling/SKILL.md, which is absent.
-Its installer integration test passes. This unrelated configuration issue was not
-changed or concealed; the repository-wide configuration gate is not green.
+Resolved configuration validation note: grilling was intentionally removed.
+The validator does not require that specific skill; it checks every skill directory.
+The QA worktree retained an empty grilling/agents directory after the removal.
+Removing those empty directories resolved the failure without changing validator
+rules. scripts/validate.sh now passes in both the original project and QA worktree:
+11 skills checked, including a passing installer integration test.
 
 Limits: native QA used an Android Chrome tab/emulator, not iOS or an installed
 launcher update. Installed icon refresh and native push delivery were not proved.
