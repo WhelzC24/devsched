@@ -11,7 +11,13 @@ export function useDashboardMetric<T>(accountId: string | undefined, resourceKey
   useEffect(() => {
     const reconnect = () => { void refresh() }
     window.addEventListener('online', reconnect)
-    return () => window.removeEventListener('online', reconnect)
+    window.addEventListener('focus', reconnect)
+    window.addEventListener('devsched-profile-updated', reconnect)
+    return () => {
+      window.removeEventListener('online', reconnect)
+      window.removeEventListener('focus', reconnect)
+      window.removeEventListener('devsched-profile-updated', reconnect)
+    }
   }, [refresh])
   return { ...resource, online }
 }

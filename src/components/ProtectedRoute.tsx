@@ -7,7 +7,7 @@ type Props = {
 }
 
 export default function ProtectedRoute({ children, roles }: Props) {
-  const { loading, user, needsOnboarding, admission, admissionLoading } = useAuth()
+  const { loading, user, needsOnboarding, admission, admissionLoading, profileLoading } = useAuth()
   const location = useLocation()
 
   if (loading) return null
@@ -22,6 +22,7 @@ export default function ProtectedRoute({ children, roles }: Props) {
   }
 
   if (admissionLoading && !admission) return <div className="p-4"><p role="status">Checking account access...</p><Link to="/account-status">Account status and sign out</Link></div>
+  if (admission?.state === 'active' && profileLoading && (!user.role || needsOnboarding)) return <p role="status">Loading account profile...</p>
   if (!admission || admission.state !== 'active' || !user.role || needsOnboarding) return <Navigate to="/account-status" replace />
 
   if (roles && !roles.includes(user.role ?? 'student')) {

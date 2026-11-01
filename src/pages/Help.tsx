@@ -1,3 +1,5 @@
+import '@/styles/role-pages.css'
+import { Button as UiButton } from '@/components/ui/button'
 import { Accordion } from '@/components/base/accordion/accordion'
 import { Pill } from '@/components/base/badges/pill'
 import { useGuidance } from '../features/guidance/useGuidance'
@@ -60,9 +62,9 @@ export default function Help() {
   }
 
   return (
-    <div className="d-flex flex-column gap-4">
+    <div data-ds-ui="" className="tw:flex tw:flex-col tw:gap-6">
       <header>
-        <h2 className="fs-4 fw-bold mb-0" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)', letterSpacing: 'var(--tracking-display)' }}>Help &amp; FAQ</h2>
+        <h2 className="tw:text-2xl tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)', fontFamily: 'var(--tw-font-sans)', letterSpacing: '-.025em' }}>Help &amp; FAQ</h2>
       </header>
 
       <Accordion>
@@ -73,33 +75,33 @@ export default function Help() {
         ))}
       </Accordion>
 
-      <section className="rounded-3 border px-4 py-4 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+      <section className="tw:rounded-lg tw:border tw:px-6 tw:py-6 tw:flex tw:flex-col tw:sm:flex-row tw:sm:items-center tw:justify-between tw:gap-4" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
         <div>
-          <h2 className="h6 mb-1">Take a quick product tour</h2>
-          <p className="small text-secondary mb-0">Review the parts of DevSched that matter for your account.</p>
+          <h2 className="tw:text-base tw:font-semibold tw:mb-1">Take a quick product tour</h2>
+          <p className="tw:text-sm tw:text-muted-foreground tw:mb-0">Review the parts of DevSched that matter for your account.</p>
         </div>
-        <button type="button" className="btn btn-primary flex-shrink-0" onClick={() => startTour({ pathname: '/help', search: '' })}>Start product tour</button>
+        <UiButton variant="default" type="button" className="tw:shrink-0" onClick={() => startTour({ pathname: '/help', search: '' })}>Start product tour</UiButton>
       </section>
 
-      <section className="rounded-3 border px-4 py-4 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+      <section className="tw:rounded-lg tw:border tw:px-6 tw:py-6 tw:flex tw:flex-col tw:sm:flex-row tw:sm:items-center tw:justify-between tw:gap-4" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
         <div>
-          <h2 className="h6 mb-1">Install DevSched</h2>
-          <p className="small text-secondary mb-0">Reopen the installation steps to add DevSched to this device.</p>
+          <h2 className="tw:text-base tw:font-semibold tw:mb-1">Install DevSched</h2>
+          <p className="tw:text-sm tw:text-muted-foreground tw:mb-0">Reopen the installation steps to add DevSched to this device.</p>
         </div>
-        <button type="button" className="btn btn-outline-primary flex-shrink-0" onClick={requestInstall}>Install DevSched</button>
+        <UiButton variant="outline" type="button" className="tw:shrink-0" onClick={requestInstall}>Install DevSched</UiButton>
       </section>
 
-      <section className="rounded-3 border px-4 py-4" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
-        <h2 className="text-uppercase fw-semibold mb-3" style={{ fontSize: '0.6875rem', letterSpacing: '0.12em', color: 'var(--color-deep-400)' }}>Keyboard Shortcuts</h2>
-        <div className="row g-2">
+      <section className="tw:rounded-lg tw:border tw:px-6 tw:py-6" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+        <h2 className="tw:uppercase tw:font-semibold tw:mb-4" style={{ fontSize: '0.6875rem', letterSpacing: '0.12em', color: 'var(--muted-foreground)' }}>Keyboard Shortcuts</h2>
+        <div className="ds-role-grid ds-role-gap-2">
           {shortcuts.map((shortcut) => (
-            <div key={shortcut.action} className="col-12 col-sm-6">
+            <div key={shortcut.action} className="ds-role-full ds-role-sm-half">
               <div
-                className="d-flex align-items-center justify-content-between rounded-2 border px-3 py-2"
-                style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'rgba(var(--bs-body-color-rgb), 0.03)' }}
+                className="tw:flex tw:items-center tw:justify-between tw:rounded-md tw:border tw:px-4 tw:py-2"
+                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--muted)' }}
               >
-                <span className="small" style={{ color: 'var(--color-deep-300)' }}>{shortcut.action}</span>
-                <Pill color="neutral" size="sm" className="font-monospace">{shortcut.keys}</Pill>
+                <span className="tw:text-sm" style={{ color: 'var(--muted-foreground)' }}>{shortcut.action}</span>
+                <Pill color="neutral" size="sm" className="tw:font-mono">{shortcut.keys}</Pill>
               </div>
             </div>
           ))}

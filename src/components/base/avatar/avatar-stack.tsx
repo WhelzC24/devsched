@@ -1,5 +1,5 @@
 import type { ComponentPropsWithRef } from "react";
-import { cx } from "@/utils/cx";
+import { cn } from "@/lib/utils";
 import { Avatar, type AvatarProps } from "./avatar";
 
 const sizes = {
@@ -35,7 +35,7 @@ export const AvatarStack = ({ members, size = "sm", max = 4, className, avatarCl
     const spec = sizes[size];
 
     return (
-        <div ref={ref} {...props} className={cx("d-flex align-items-center", className)}>
+        <div data-ds-ui="" ref={ref} {...props} className={cn("tw:flex tw:items-center", className)}>
             {visible.map((member, index) => (
                 <Avatar
                     key={index}
@@ -46,22 +46,22 @@ export const AvatarStack = ({ members, size = "sm", max = 4, className, avatarCl
                     className={avatarClassName}
                     style={{
                         marginLeft: index > 0 ? spec.overlap : 0,
-                        boxShadow: "0 0 0 2px var(--color-surface)",
+                        boxShadow: "0 0 0 2px var(--card)",
                     }}
                 />
             ))}
 
             {overflow > 0 && (
                 <div
-                    className="d-flex flex-shrink-0 align-items-center justify-content-center rounded-circle fw-semibold"
+                    className="tw:flex tw:shrink-0 tw:items-center tw:justify-center tw:rounded-full tw:font-semibold"
                     style={{
                         width: spec.box,
                         height: spec.box,
                         marginLeft: spec.overlap,
                         fontSize: spec.text,
-                        backgroundColor: "var(--color-surface-warm)",
-                        color: "var(--color-deep-300)",
-                        boxShadow: "0 0 0 2px var(--color-surface)",
+                        backgroundColor: "var(--muted)",
+                        color: "var(--muted-foreground)",
+                        boxShadow: "0 0 0 2px var(--card)",
                     }}
                 >
                     +{overflow}

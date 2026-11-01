@@ -1,3 +1,5 @@
+import '../features/dashboard/dashboard.css'
+import { DashboardResourceStatus } from '../features/dashboard/DashboardResourceStatus'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Users, ClipboardList, BarChart3, Calendar, BookOpen } from 'lucide-react'
 import { currentMonthRange, loadInstructorMetrics } from '../features/dashboard/dashboardMetrics'
@@ -19,16 +21,16 @@ function CourseScopedWorkNotice() {
   const navigate = useNavigate()
   return (
     <Card>
-      <div className="d-flex align-items-start gap-3">
-        <div className="d-flex flex-shrink-0 align-items-center justify-content-center rounded-3" style={{ width: 40, height: 40, backgroundColor: 'color-mix(in srgb, var(--color-gold) 10%, transparent)', color: 'var(--color-gold-dark)' }}>
+      <div className="tw:flex tw:items-start tw:gap-4">
+        <div className="tw:flex tw:shrink-0 tw:items-center tw:justify-center tw:rounded-lg" style={{ width: 40, height: 40, backgroundColor: 'color-mix(in srgb, var(--primary) 10%, transparent)', color: 'var(--primary)' }}>
           <BookOpen size={20} aria-hidden="true" />
         </div>
         <div>
-          <h2 className="fs-6 fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Open a Course Workspace</h2>
-          <p className="mt-1 small mb-0" style={{ maxWidth: '36rem', color: 'var(--color-deep-300)' }}>
+          <h2 className="tw:text-base tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>Open a Course Workspace</h2>
+          <p className="tw:mt-1 tw:text-sm tw:mb-0" style={{ maxWidth: '36rem', color: 'var(--muted-foreground)' }}>
             Assignments and group projects are now managed inside each handled course so coursework, roster, submissions, and collaboration stay together.
           </p>
-          <Button size="sm" color="primary" className="mt-3" onClick={() => navigate('/courses')}>
+          <Button size="sm" color="primary" className="tw:mt-4" onClick={() => navigate('/courses')}>
             Go to Courses
           </Button>
         </div>
@@ -47,25 +49,25 @@ export default function InstructorDashboard() {
   const statsLoading = metrics.loading && !metrics.data
 
   const statCards = [
-    { icon: Users, label: 'Total Students', value: String(stats.students), sub: 'Unique enrolled students', iconColor: 'var(--color-gold-dark)', iconBg: 'color-mix(in srgb, var(--color-gold) 10%, transparent)' },
-    { icon: ClipboardList, label: 'Active Tasks', value: String(stats.tasks), sub: 'Open work in handled courses', iconColor: 'var(--color-accent)', iconBg: 'color-mix(in srgb, var(--color-accent) 8%, transparent)' },
-    { icon: Calendar, label: 'Institutional Events', value: String(stats.events), sub: 'This month', iconColor: 'var(--color-emerald)', iconBg: 'color-mix(in srgb, var(--color-emerald) 8%, transparent)' },
-    { icon: BarChart3, label: 'Sections', value: String(stats.sections), sub: 'Course sections', iconColor: 'var(--color-purple-dark)', iconBg: 'color-mix(in srgb, var(--color-purple) 10%, transparent)' },
+    { icon: Users, label: 'Total Students', value: String(stats.students), sub: 'Unique enrolled students', iconColor: 'var(--primary)', iconBg: 'color-mix(in srgb, var(--primary) 10%, transparent)' },
+    { icon: ClipboardList, label: 'Active Tasks', value: String(stats.tasks), sub: 'Open work in handled courses', iconColor: 'var(--primary)', iconBg: 'color-mix(in srgb, var(--primary) 8%, transparent)' },
+    { icon: Calendar, label: 'Institutional Events', value: String(stats.events), sub: 'This month', iconColor: 'var(--success-foreground)', iconBg: 'color-mix(in srgb, var(--success-foreground) 8%, transparent)' },
+    { icon: BarChart3, label: 'Sections', value: String(stats.sections), sub: 'Course sections', iconColor: 'var(--info-foreground)', iconBg: 'color-mix(in srgb, var(--info-foreground) 10%, transparent)' },
   ]
 
   return (
     <PageLayout
       sidebar={
         <PageSidebar title="Instructor dashboard tools">
-          <div className="d-flex flex-column gap-3">
+          <div className="tw:grid tw:grid-cols-1 tw:gap-4">
             <Card>
-              <p className="label-eyebrow mb-2">Teaching scope</p>
-              <p className="mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-300)' }}>{stats.sections} handled course section{stats.sections === 1 ? '' : 's'}</p>
+              <p className="ds-eyebrow tw:mb-2">Teaching scope</p>
+              <p className="tw:mb-0" style={{ fontSize: '12px', color: 'var(--muted-foreground)' }}>{stats.sections} handled course section{stats.sections === 1 ? '' : 's'}</p>
             </Card>
             <Card>
-              <p className="label-eyebrow mb-3">Current totals</p>
-              <div className="d-flex flex-column gap-2">
-                {statCards.map((stat) => <div key={stat.label} className="d-flex justify-content-between gap-3" style={{ fontSize: '12px', color: 'var(--color-deep-300)' }}><span>{stat.label}</span><span className="fw-semibold" style={{ color: 'var(--color-deep-100)' }}>{stat.value}</span></div>)}
+              <p className="ds-eyebrow tw:mb-4">Current totals</p>
+              <div className="tw:flex tw:flex-col tw:gap-2">
+                {statCards.map((stat) => <div key={stat.label} className="tw:flex tw:justify-between tw:gap-4" style={{ fontSize: '12px', color: 'var(--muted-foreground)' }}><span>{stat.label}</span><span className="tw:font-semibold" style={{ color: 'var(--foreground)' }}>{stat.value}</span></div>)}
               </div>
             </Card>
           </div>
@@ -73,9 +75,9 @@ export default function InstructorDashboard() {
       }
     >
       <div data-tour-target="instructor-dashboard">
-      {(metrics.error || (!metrics.loading && !metrics.data)) && <div role="alert" className="alert alert-warning">Dashboard metrics unavailable. {metrics.data ? 'Showing last saved values. ' : ''}<button className="btn btn-sm btn-outline-secondary" onClick={() => void metrics.refresh()}>Retry</button></div>}
+      <DashboardResourceStatus label="Dashboard metrics" resource={metrics} />
       <TabTransition tabKey={tab}>
-        {tab === 'dashboard' && <DashboardTab stats={statCards} statsLoading={statsLoading} />}
+        {tab === 'dashboard' && <DashboardTab key={user?.id ?? 'signed-out'} stats={statCards} statsLoading={statsLoading} />}
         {tab === 'students' && <StudentsTab />}
         {(tab === 'assignments' || tab === 'projects') && <CourseScopedWorkNotice />}
         {tab === 'calendar' && <CalendarTab />}

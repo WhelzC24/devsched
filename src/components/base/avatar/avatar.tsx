@@ -1,6 +1,7 @@
 import { type ComponentPropsWithRef, type CSSProperties, type FC, type ReactNode, useState } from "react";
 import { BadgeCheck, User } from "lucide-react";
-import { cx } from "@/utils/cx";
+import { cn } from "@/lib/utils";
+import { Avatar as UiAvatar } from "@/components/ui/avatar";
 
 export interface AvatarProps extends Omit<ComponentPropsWithRef<"div">, "children" | "className" | "style" | "color"> {
     size?: "xs" | "sm" | "md" | "lg" | "xl" | "2xl";
@@ -82,8 +83,8 @@ const styles: Record<NonNullable<AvatarProps["size"]>, AvatarSizeSpec> = {
 };
 
 const statusColors: Record<NonNullable<AvatarProps["status"]>, string> = {
-    online: "var(--color-emerald)",
-    offline: "var(--color-deep-300)",
+    online: "var(--success-foreground)",
+    offline: "var(--muted-foreground)",
 };
 
 /** Small dot badge showing online/offline presence, pinned to the bottom-right corner. */
@@ -92,12 +93,12 @@ const AvatarStatusDot = ({ status, size }: { status: NonNullable<AvatarProps["st
     return (
         <span
             aria-hidden="true"
-            className="position-absolute bottom-0 end-0 rounded-circle"
+            className="tw:absolute tw:bottom-0 tw:right-0 tw:rounded-full"
             style={{
                 width: dotSize,
                 height: dotSize,
                 backgroundColor: statusColors[status],
-                border: "1.5px solid var(--color-surface)",
+                border: "1.5px solid var(--card)",
             }}
         />
     );
@@ -109,8 +110,8 @@ const AvatarVerifiedTick = ({ size }: { size: NonNullable<AvatarProps["size"]> }
     return (
         <span
             aria-hidden="true"
-            className="position-absolute bottom-0 end-0 d-flex align-items-center justify-content-center rounded-circle bg-info"
-            style={{ width: iconSize + 2, height: iconSize + 2, border: "1.5px solid var(--color-surface)" }}
+            className="tw:absolute tw:bottom-0 tw:right-0 tw:flex tw:items-center tw:justify-center tw:rounded-full tw:bg-info-foreground"
+            style={{ width: iconSize + 2, height: iconSize + 2, border: "1.5px solid var(--card)" }}
         >
             <BadgeCheck size={iconSize} strokeWidth={2.5} color="#fff" />
         </span>
@@ -120,8 +121,8 @@ const AvatarVerifiedTick = ({ size }: { size: NonNullable<AvatarProps["size"]> }
 /** Small numeric badge, pinned to the bottom-right corner. */
 const AvatarCountBadge = ({ count }: { count: number }) => (
     <span
-        className="position-absolute bottom-0 end-0 translate-middle-y d-flex align-items-center justify-content-center rounded-pill bg-primary text-white fw-semibold"
-        style={{ minWidth: 16, height: 16, fontSize: "0.625rem", padding: "0 4px", border: "1.5px solid var(--color-surface)" }}
+        className="tw:absolute tw:bottom-0 tw:right-0 tw:-translate-y-1/2 tw:flex tw:items-center tw:justify-center tw:rounded-full tw:bg-primary tw:text-primary-foreground tw:font-semibold"
+        style={{ minWidth: 16, height: 16, fontSize: "0.625rem", padding: "0 4px", border: "1.5px solid var(--card)" }}
     >
         {count > 99 ? "99+" : count}
     </span>
@@ -129,8 +130,8 @@ const AvatarCountBadge = ({ count }: { count: number }) => (
 
 /**
  * Circular (or rounded-square) user avatar: renders the image when it loads, falling back to
- * initials, a custom placeholder, or a generic person icon. No Bootstrap-native avatar
- * component exists, so sizing/shape is driven by inline styles against the `styles` size map.
+ * initials, a custom placeholder, or a generic person icon. Sizing and shape use
+ * the shared `styles` size map.
  */
 export const Avatar = ({
     size = "md",
@@ -164,7 +165,7 @@ export const Avatar = ({
             return (
                 <img
                     data-avatar-img
-                    className="w-100 h-100"
+                    className="tw:h-full tw:w-full"
                     style={{ objectFit: "cover" }}
                     src={src}
                     alt={alt}
@@ -175,17 +176,17 @@ export const Avatar = ({
 
         if (initials) {
             return (
-                <span className="fw-semibold" style={{ fontSize: spec.initials, color: "var(--color-deep-300)" }}>
+                <span className="tw:font-semibold" style={{ fontSize: spec.initials }}>
                     {initials}
                 </span>
             );
         }
 
         if (PlaceholderIcon) {
-            return <PlaceholderIcon className="text-body-tertiary" />;
+            return <PlaceholderIcon className="tw:text-muted-foreground" />;
         }
 
-        return placeholder || <User size={spec.icon} color="var(--color-deep-300)" />;
+        return placeholder || <User size={spec.icon} color="var(--muted-foreground)" />;
     };
 
     const renderBadgeContent = () => {
@@ -199,30 +200,30 @@ export const Avatar = ({
         width: spec.box,
         height: spec.box,
         padding: border ? spec.borderPadding : 0,
-        border: border ? "1px solid var(--color-border-warm)" : undefined,
+        border: border ? "1px solid var(--border)" : undefined,
         outline: focusable ? "2px solid transparent" : undefined,
         outlineOffset: focusable ? 2 : undefined,
         ...style,
     };
 
     return (
-        <div
+        <UiAvatar asChild className={cn(!rounded && "tw:rounded-md tw:after:rounded-md")}><div
             data-avatar
-            className={cx("position-relative d-inline-flex flex-shrink-0", rounded ? "rounded-circle" : "rounded-2", className)}
+            className={cn("tw:relative tw:inline-flex tw:shrink-0", rounded ? "tw:rounded-full" : "tw:rounded-md", className)}
             style={rootStyle}
             {...rest}
         >
             <div
-                className={cx(
-                    "position-relative d-inline-flex w-100 h-100 flex-shrink-0 align-items-center justify-content-center overflow-hidden bg-body-secondary",
-                    rounded ? "rounded-circle" : "rounded-2",
+                className={cn(
+                    "tw:relative tw:inline-flex tw:h-full tw:w-full tw:shrink-0 tw:items-center tw:justify-center tw:overflow-hidden tw:bg-muted tw:text-muted-foreground",
+                    rounded ? "tw:rounded-full" : "tw:rounded-md",
                     contentClassName,
                 )}
             >
                 {renderMainContent()}
             </div>
             {renderBadgeContent()}
-        </div>
+        </div></UiAvatar>
     );
 };
 Avatar.displayName = "Avatar";

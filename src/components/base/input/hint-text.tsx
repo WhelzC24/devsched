@@ -1,5 +1,5 @@
 import type { HTMLAttributes, ReactNode } from "react";
-import { cx } from "@/utils/cx";
+import { cn } from "@/lib/utils";
 
 interface HintTextProps extends HTMLAttributes<HTMLParagraphElement> {
     /** Indicates that the hint text is an error message. */
@@ -8,12 +8,12 @@ interface HintTextProps extends HTMLAttributes<HTMLParagraphElement> {
     children: ReactNode;
 }
 
-/** Helper/error text below a field — Bootstrap `.form-text` / `.invalid-feedback`. */
+/** Helper or validation text below a field. */
 export const HintText = ({ isInvalid, className, size = "md", ...props }: HintTextProps) => {
     return (
         <p
             {...props}
-            className={cx(isInvalid ? "invalid-feedback d-block" : "form-text", size === "sm" && "small", "mb-0", className)}
+            className={cn("tw:m-0 tw:text-xs tw:leading-relaxed", isInvalid ? "tw:text-destructive" : "tw:text-muted-foreground", size === "sm" && "tw:text-xs", className)}
         />
     );
 };

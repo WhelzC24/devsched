@@ -58,3 +58,16 @@ it('keeps an unsaved file selection when the course becomes read-only', () => {
   expect(screen.getByText('draft.pdf')).toBeTruthy()
   expect((screen.getByRole('button', { name: 'Save Files' }) as HTMLButtonElement).disabled).toBe(true)
 })
+
+it('keeps a long-name selection when the file picker is cancelled and the editor is hidden',()=>{
+  render(<AssignmentInstructionFiles assignment={assignment} files={[]} online onSaved={vi.fn()} />)
+  fireEvent.click(screen.getByRole('button',{name:'Manage Activity Sheets'}))
+  const name='A_very_long_activity_sheet_name_'.repeat(5)+'.pdf'
+  fireEvent.change(screen.getByLabelText('Activity sheets / templates'),{target:{files:[new File(['%PDF-1.4'],name,{type:'application/pdf'})]}})
+  fireEvent.change(screen.getByLabelText('Activity sheets / templates'),{target:{files:[]}})
+  fireEvent.click(screen.getByRole('button',{name:'Hide File Editor'}))
+  fireEvent.click(screen.getByRole('button',{name:'Manage Activity Sheets'}))
+  expect(screen.getByRole('button',{name:'Remove '+name})).toBeTruthy()
+  expect(mock.upload).not.toHaveBeenCalled()
+  expect(mock.save).not.toHaveBeenCalled()
+})

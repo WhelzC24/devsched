@@ -53,3 +53,12 @@ it('redirects a pending applicant away from a protected portal', () => {
   render(<View />)
   expect(screen.getByRole('heading', { name: 'Applicant status' })).toBeTruthy()
 })
+
+it('preserves a student destination while active admission refreshes an incomplete profile', () => {
+  Object.assign(mock.auth, { user: { id: 'student' }, admissionLoading: false, admission: { state: 'active' }, needsOnboarding: true, profileLoading: true })
+  const { rerender } = render(<View />)
+  expect(screen.queryByRole('heading', { name: 'Applicant status' })).toBeNull()
+  Object.assign(mock.auth, { user: { id: 'student', role: 'student' }, needsOnboarding: false, profileLoading: false })
+  rerender(<View />)
+  expect(screen.getByRole('heading', { name: 'Private users panel' })).toBeTruthy()
+})

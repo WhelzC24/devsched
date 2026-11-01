@@ -1,0 +1,59 @@
+@layer components {
+.ds-role-grid { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:16px; min-width:0; }
+.ds-role-grid > * { grid-column:span 12; min-width:0; }
+.ds-role-grid > .ds-role-half { grid-column:span 6; }
+.ds-role-table-scroll { max-width:100%; overflow:auto; border:1px solid var(--border); border-radius:8px; }
+.ds-role-table-scroll:focus-visible { outline:2px solid var(--ring); outline-offset:3px; }
+.ds-role-table { width:100%; border-collapse:collapse; font-size:.875rem; color:var(--foreground); }
+.ds-role-table :is(th,td) { padding:12px; border-bottom:1px solid var(--border); text-align:start; overflow-wrap:anywhere; }
+.ds-role-table thead { background:var(--muted); }
+.ds-role-table caption { padding:12px; color:var(--muted-foreground); text-align:start; }
+.ds-role-controls { min-width:0; }
+@media(min-width:768px) {
+.ds-role-grid > .ds-role-quarter { grid-column:span 3; }
+.ds-role-grid > .ds-role-half { grid-column:span 6; }
+}
+
+.ds-role-page { min-width:0; }
+.ds-role-page :is(h2,h3,p,article,form) { overflow-wrap:anywhere; }
+.ds-role-page :is(.tw\:flex,.ds-role-grid) > * { min-width:0; }
+.ds-role-grid.ds-role-cols-1 { grid-template-columns:minmax(0,1fr); }
+.ds-role-grid.ds-role-cols-2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.ds-role-grid.ds-role-cols-3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.ds-role-grid[class*="ds-role-cols-"] > * { grid-column:auto; }
+.ds-role-gap-1 { gap:4px; }
+.ds-role-gap-2 { gap:8px; }
+.ds-role-gap-3 { gap:16px; }
+.ds-role-gap-4 { gap:20px; }
+@media(min-width:600px) { .ds-role-grid.ds-role-sm-3 { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(min-width:768px) {
+.ds-role-grid.ds-role-md-2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.ds-role-grid > .ds-role-md-half { grid-column:span 6; }
+.ds-role-grid > .ds-role-md-quarter { grid-column:span 3; }
+}
+@media(min-width:1200px) {
+.ds-role-grid.ds-role-lg-3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.ds-role-grid > .ds-role-lg-half { grid-column:span 6; }
+.ds-role-grid > .ds-role-lg-quarter { grid-column:span 3; }
+}
+
+.ds-role-grid.ds-role-cols-1 { grid-template-columns:minmax(0,1fr); }
+.ds-role-grid .ds-role-cell { min-width:0; }
+.ds-role-gap-x { column-gap:20px; }
+.ds-role-gap-y { row-gap:16px; }
+.ds-role-eyebrow { font-size:.75rem; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--muted-foreground); }
+@media(min-width:600px) {
+.ds-role-grid.ds-role-sm-2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.ds-role-grid.ds-role-sm-3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.ds-role-grid.ds-role-sm-4 { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.ds-role-grid > .ds-role-sm-half { grid-column:span 6; }
+.ds-role-grid > .ds-role-sm-quarter { grid-column:span 3; }
+}
+@media(min-width:768px) { .ds-role-grid > .ds-role-md-fill { grid-column:span 8; } .ds-role-grid > .ds-role-md-auto { grid-column:span 4; } }
+@media(min-width:1200px) {
+.ds-role-grid.ds-role-lg-4 { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.ds-role-grid > .ds-role-lg-sixth { grid-column:span 2; }
+.ds-role-grid > .ds-role-lg-third { grid-column:span 4; }
+.ds-role-grid > .ds-role-xl-half { grid-column:span 6; }
+}
+}

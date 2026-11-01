@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { render } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { expect, it } from 'vitest'
+import { afterEach, expect, it } from 'vitest'
 import BottomNav from './BottomNav'
+
+afterEach(cleanup)
 
 it('makes the bottom navigation inert while its mobile drawer is open', () => {
   const accountRole = 'student' as const
@@ -15,4 +17,14 @@ it('makes the bottom navigation inert while its mobile drawer is open', () => {
   const navigation = document.querySelector('nav[aria-label="Primary"]')
   expect(navigation?.hasAttribute('inert')).toBe(true)
   expect(navigation?.getAttribute('aria-hidden')).toBe('true')
+})
+
+it.each([
+  ['instructor', '/instructor-dashboard?tab=students', 'Students'],
+  ['admin', '/admin-dashboard?tab=announcements', 'Alerts'],
+] as const)('announces only the current %s destination on mobile', (role, route, name) => {
+  render(<MemoryRouter initialEntries={[route]}><BottomNav role={role} taskCount={0} moreOpen={false} onOpenMore={() => {}} /></MemoryRouter>)
+  const active = within(screen.getByRole('navigation', { name: 'Primary' })).getAllByRole('link', { current: 'page' })
+  expect(active).toHaveLength(1)
+  expect(active[0].getAttribute('aria-label')).toBe(name)
 })

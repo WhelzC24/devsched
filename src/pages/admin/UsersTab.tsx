@@ -1,3 +1,5 @@
+import '@/styles/role-pages.css'
+import { Button as UiButton } from '@/components/ui/button'
 import { useState, useEffect, useMemo } from 'react'
 import { UserCheck, BookOpen, Settings, Download, Search, Users as UsersIcon, ChevronUp, ChevronDown, KeyRound } from 'lucide-react'
 import { toast } from 'sonner'
@@ -91,12 +93,12 @@ export default function UsersTab() {
     {
       accessorKey: 'full_name',
       header: 'Name',
-      cell: ({ getValue }) => <span className="fw-medium" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-50)' }}>{getValue<string | null>() || '—'}</span>,
+      cell: ({ getValue }) => <span className="tw:font-medium" style={{ fontSize: '.8125rem', color: 'var(--foreground)' }}>{getValue<string | null>() || '—'}</span>,
     },
     {
       accessorKey: 'email',
       header: 'Email',
-      cell: ({ getValue }) => <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>{getValue<string | null>() || '—'}</span>,
+      cell: ({ getValue }) => <span style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{getValue<string | null>() || '—'}</span>,
     },
     {
       accessorKey: 'role',
@@ -111,7 +113,7 @@ export default function UsersTab() {
       id: 'department',
       header: 'Department',
       accessorFn: (row) => departmentLabel(row) || '—',
-      cell: ({ getValue }) => <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>{getValue<string>()}</span>,
+      cell: ({ getValue }) => <span style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{getValue<string>()}</span>,
     },
     {
       id: 'actions',
@@ -154,26 +156,26 @@ export default function UsersTab() {
   const totalUsers = counts.students + counts.instructors + counts.admins
 
   return (
-    <div className="d-flex flex-column gap-5">
+    <div data-ds-ui="" className="tw:flex tw:flex-col tw:gap-8">
       <InstructorRequestsPanel />
       {/* Stats */}
-      <div className="row g-3">
+      <div className="ds-role-grid ds-role-gap-3">
         {[
-          { icon: UsersIcon, value: String(totalUsers), label: 'Total Users', sub: 'Registered', color: 'text-primary', bg: 'bg-primary-subtle' },
-          { icon: UserCheck, value: String(counts.students), label: 'Students', sub: 'Registered', color: 'text-success', bg: 'bg-success-subtle' },
+          { icon: UsersIcon, value: String(totalUsers), label: 'Total Users', sub: 'Registered', color: 'tw:text-primary', bg: 'tw:bg-secondary' },
+          { icon: UserCheck, value: String(counts.students), label: 'Students', sub: 'Registered', color: 'tw:text-success-foreground', bg: 'tw:bg-success' },
           // `.bg-purple` and `.text-purple` resolve to the same token in dark mode, so the brand
           // purple tile needs a mixed-down surface instead of the solid fill.
-          { icon: BookOpen, value: String(counts.instructors), label: 'Instructors', sub: 'Faculty', color: 'text-purple', bg: '', bgStyle: { backgroundColor: 'color-mix(in srgb, var(--color-purple) 22%, transparent)' } },
-          { icon: Settings, value: String(counts.admins), label: 'Admins', sub: 'System', color: 'text-info-emphasis', bg: 'bg-info-subtle' },
+          { icon: BookOpen, value: String(counts.instructors), label: 'Instructors', sub: 'Faculty', color: 'tw:text-info-foreground', bg: '', bgStyle: { backgroundColor: 'color-mix(in srgb, var(--info-foreground) 22%, transparent)' } },
+          { icon: Settings, value: String(counts.admins), label: 'Admins', sub: 'System', color: 'tw:text-info-foreground', bg: 'tw:bg-info' },
         ].map((s, i) => (
-          <div key={i} className="col-6 col-lg-3">
+          <div key={i} className="ds-role-half ds-role-lg-quarter">
             <Card>
-              <div className={`d-flex align-items-center justify-content-center rounded-3 ${s.bg}`} style={{ width: '2.25rem', height: '2.25rem', ...s.bgStyle }}>
+              <div className={`tw:flex tw:items-center tw:justify-center tw:rounded-lg ${s.bg}`} style={{ width: '2.25rem', height: '2.25rem', ...s.bgStyle }}>
                 <s.icon size={18} className={s.color} />
               </div>
-              <div className="fs-4 fw-bold mt-3 mb-1" style={{ color: 'var(--color-deep-50)' }}>{s.value}</div>
-              <div style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>{s.label}</div>
-              <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{s.sub}</div>
+              <div className="tw:text-2xl tw:font-semibold tw:mt-4 tw:mb-1" style={{ color: 'var(--foreground)' }}>{s.value}</div>
+              <div style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{s.label}</div>
+              <div className="tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{s.sub}</div>
             </Card>
           </div>
         ))}
@@ -181,28 +183,28 @@ export default function UsersTab() {
 
       {/* User table */}
       <Card>
-        <div className="d-flex align-items-center justify-content-between mb-4">
-          <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>User Directory</h3>
+        <div className="tw:flex tw:items-center tw:justify-between tw:mb-6">
+          <h3 className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>User Directory</h3>
           <Button color="tertiary" size="sm" iconLeading={Download} onClick={exportList}>
             Export CSV
           </Button>
         </div>
 
-        <div className="mb-4" style={{ maxWidth: '20rem' }}>
+        <div className="tw:mb-6" style={{ maxWidth: '20rem' }}>
           <Input icon={Search} placeholder="Search users..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
         </div>
 
         {filtered.length === 0 ? (
           <div
-            className="border border-dashed rounded-3 p-4 text-center"
-            style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}
+            className="tw:border tw:border-dashed tw:rounded-lg tw:p-6 tw:text-center"
+            style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
           >
-            <UsersIcon size={24} className="d-block mx-auto mb-2" style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
-            <p className="mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-400)' }}>
+            <UsersIcon size={24} className="tw:block tw:mx-auto tw:mb-2" style={{ color: 'var(--muted-foreground)', opacity: 0.5 }} aria-hidden="true" />
+            <p className="tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>
               {searchQuery ? `No users match “${searchQuery}”.` : 'No accounts have been registered on this campus yet.'}
             </p>
             {searchQuery && (
-              <Button color="tertiary" size="sm" className="mt-3" onClick={() => setSearchQuery('')}>
+              <Button color="tertiary" size="sm" className="tw:mt-4" onClick={() => setSearchQuery('')}>
                 Clear search
               </Button>
             )}
@@ -222,18 +224,18 @@ export default function UsersTab() {
                       aria-sort={isSorted ? (sortState!.direction === 'asc' ? 'ascending' : 'descending') : canSort ? 'none' : undefined}
                     >
                       {canSort ? (
-                        <button
+                        <UiButton variant="outline"
                           type="button"
                           onClick={() => toggleSort(columnId)}
                           aria-label={`Sort by ${headerLabel}`}
-                          className="btn btn-link border-0 p-0 text-decoration-none d-inline-flex align-items-center gap-1"
+                          className="tw:inline-flex tw:min-h-10 tw:items-center tw:rounded-md tw:bg-transparent tw:text-link tw:underline-offset-4 tw:hover:underline tw:border-0 tw:p-0 tw:no-underline tw:inline-flex tw:items-center tw:gap-1"
                           style={{ font: 'inherit', letterSpacing: 'inherit', color: 'inherit' }}
                         >
                           {headerLabel}
                           {isSorted && (sortState!.direction === 'asc' ? <ChevronUp size={12} aria-hidden="true" /> : <ChevronDown size={12} aria-hidden="true" />)}
-                        </button>
+                        </UiButton>
                       ) : (
-                        <span className="d-inline-flex align-items-center gap-1">{headerLabel}</span>
+                        <span className="tw:inline-flex tw:items-center tw:gap-1">{headerLabel}</span>
                       )}
                     </Table.Head>
                   )

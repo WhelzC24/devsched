@@ -1,5 +1,5 @@
 import { useId, type OptionHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes } from "react";
-import { cx } from "@/utils/cx";
+import { cn } from "@/lib/utils";
 import { HintText } from "@/components/base/input/hint-text";
 import { Label } from "@/components/base/input/label";
 
@@ -38,7 +38,7 @@ export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement
 }
 
 /**
- * Single-select dropdown — a native `<select>` with Bootstrap's `.form-select`.
+ * Single-select dropdown preserving native select interaction.
  * Compose with `SelectItem` (renders an `<option>`) or plain `<option>` children.
  *
  * @example
@@ -66,7 +66,7 @@ export const Select = ({
     const hintId = hint ? `${fieldId}-hint` : undefined;
     const describedby = [ariaDescribedby, hintId].filter(Boolean).join(" ") || undefined;
     return (
-        <div className={cx("d-flex flex-column gap-1 w-100", className)}>
+        <div data-ds-ui="" className={cn("tw:flex tw:w-full tw:flex-col tw:gap-1.5", className)}>
             {label && (
                 <Label htmlFor={fieldId} isRequired={isRequired ?? required} isInvalid={isInvalid}>
                     {label}
@@ -79,7 +79,7 @@ export const Select = ({
                 required={isRequired ?? required}
                 aria-invalid={isInvalid || undefined}
                 aria-describedby={describedby}
-                className={cx("form-select", size === "sm" && "form-select-sm", isInvalid && "is-invalid")}
+                className={cn("tw:h-10 tw:w-full tw:min-w-0 tw:rounded-md tw:border tw:border-input tw:bg-card tw:px-3 tw:text-base tw:text-foreground tw:focus-visible:ring-3 tw:focus-visible:ring-ring tw:disabled:opacity-50 tw:md:text-sm", size === "sm" && "tw:h-9", isInvalid && "tw:border-destructive")}
             >
                 {children}
             </select>

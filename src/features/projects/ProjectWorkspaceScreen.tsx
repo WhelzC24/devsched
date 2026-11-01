@@ -1,3 +1,6 @@
+import './project-presentation.css'
+import { Input as UiInput } from '@/components/ui/input'
+import { Button as UiButton } from '@/components/ui/button'
 import { ChatWorkspace } from '../chat/ChatWorkspace'
 import { ProjectSubmissionControls } from './ProjectSubmissionControls'
 import { insertCreatedRecord } from '../../lib/createRecord'
@@ -123,6 +126,7 @@ export default function ProjectWorkspace() {
   const userId = user?.id
   const activeAccountId = useRef(userId)
   const loadVersion = useRef(0)
+  const boardHeading = useRef<HTMLHeadingElement>(null)
   const confirmedSubmission = useRef<{ accountId: string; result: ProjectSubmissionResult; actorName: string | null; outcomeActorName: string | null } | null>(null)
   useLayoutEffect(() => {
     activeAccountId.current = userId
@@ -805,8 +809,8 @@ export default function ProjectWorkspace() {
 
   if (loading) {
     return (
-      <div className="d-flex align-items-center justify-content-center" style={{ minHeight: '40vh', fontSize: '0.875rem', color: 'var(--color-deep-400)' }}>
-        <Loader2 size={16} className="me-2" style={{ animation: 'spinner-border 0.75s linear infinite' }} />
+      <div className="tw:flex tw:items-center tw:justify-center" style={{ minHeight: '40vh', fontSize: '0.875rem', color: 'var(--muted-foreground)' }}>
+        <Loader2 size={16} className="tw:mr-2 tw:animate-spin"  />
         Loading project workspace...
       </div>
     )
@@ -814,29 +818,29 @@ export default function ProjectWorkspace() {
 
   if (!project) {
     return (
-      <div className="rounded-3 border border-dashed p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
-        <p className="mb-0 small fw-medium" style={{ color: 'var(--color-deep-100)' }}>Project not found</p>
-        <Link to="/projects" className="mt-3 d-inline-flex fw-semibold text-decoration-none" style={{ fontSize: '0.75rem', color: 'var(--color-accent)' }}>Back to projects</Link>
+      <div className="tw:rounded-lg tw:border tw:border-dashed tw:p-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+        <p className="tw:mb-0 tw:text-sm tw:font-medium" style={{ color: 'var(--foreground)' }}>Project not found</p>
+        <Link to="/projects" className="tw:mt-4 tw:inline-flex tw:font-semibold tw:no-underline" style={{ fontSize: '0.75rem', color: 'var(--primary)' }}>Back to projects</Link>
       </div>
     )
   }
 
   return (
-    <div className="d-flex flex-column gap-5">
-      {editingTask && <ProjectTaskEditor task={editingTask} members={assignableMembers} onSave={saveTask} onDelete={deleteTask} onClose={() => setEditingTask(null)} disabledReason={project.submission_state === 'submitted' ? 'Project is submitted. Unsubmit before saving task changes.' : !capabilities.canCreateTask ? 'Task editing is unavailable with your current permissions.' : undefined} />}
+    <div data-ds-ui="" className="ds-project-page tw:flex tw:flex-col tw:gap-8">
+      {editingTask && <ProjectTaskEditor task={editingTask} members={assignableMembers} onSave={saveTask} onDelete={deleteTask} onClose={() => setEditingTask(null)} focusFallbackRef={boardHeading} disabledReason={project.submission_state === 'submitted' ? 'Project is submitted. Unsubmit before saving task changes.' : !capabilities.canCreateTask ? 'Task editing is unavailable with your current permissions.' : undefined} />}
       <Card>
-        <Link to={user?.role === 'instructor' ? '/instructor-dashboard?tab=projects' : '/projects'} className="mb-4 d-inline-flex align-items-center gap-2 fw-semibold text-decoration-none" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>
+        <Link to={user?.role === 'instructor' ? '/instructor-dashboard?tab=projects' : '/projects'} className="tw:mb-6 tw:inline-flex tw:items-center tw:gap-2 tw:font-semibold tw:no-underline" style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>
           <ArrowLeft style={{ width: 14, height: 14 }} />
           Back to projects
         </Link>
-        <div className="d-flex flex-column flex-lg-row gap-4 align-items-lg-end justify-content-lg-between">
+        <div className="tw:flex tw:flex-col tw:xl:flex-row tw:gap-6 tw:xl:items-end tw:xl:justify-between">
           <div style={{ minWidth: 0 }}>
             <Pill color={isIndividualProject ? 'purple' : 'coral'} size="sm" uppercase>
               {isIndividualProject ? 'Individual Project Workspace' : 'Group Project Workspace'}
             </Pill>
-            <h2 id={`project-${project.id}`} tabIndex={-1} className="mt-3 fs-3 fw-bold mb-0" style={{ letterSpacing: 'var(--tracking-display)', color: 'var(--color-deep-50)' }}>{project.name}</h2>
-            <p className="mt-1 mb-0" style={{ maxWidth: '42rem', fontSize: 'var(--text-sm)', color: 'var(--color-deep-300)' }}>{project.description || (isIndividualProject ? 'Solo project board, milestones, comments, activity, and workload tracking.' : 'Team board, milestones, comments, activity, and workload tracking.')}</p>
-            <div className="mt-3 d-flex flex-wrap gap-2">
+            <h2 id={`project-${project.id}`} tabIndex={-1} className="tw:mt-4 tw:text-3xl tw:font-semibold tw:mb-0" style={{ letterSpacing: '-.025em', color: 'var(--foreground)' }}>{project.name}</h2>
+            <p className="tw:mt-1 tw:mb-0" style={{ maxWidth: '42rem', fontSize: 'var(--text-sm)', color: 'var(--muted-foreground)' }}>{project.description || (isIndividualProject ? 'Solo project board, milestones, comments, activity, and workload tracking.' : 'Team board, milestones, comments, activity, and workload tracking.')}</p>
+            <div className="tw:mt-4 tw:flex tw:flex-wrap tw:gap-2">
               <Pill size="sm" color="neutral">Type: {isIndividualProject ? 'Individual Project' : 'Group Project'}</Pill>
               {project.profiles?.role !== 'student' && (
                 <Pill size="sm" color="neutral">{projectRoleLabel('owner', project.profiles?.role, project.project_type)}: {project.profiles?.full_name || 'Project owner'}</Pill>
@@ -851,7 +855,7 @@ export default function ProjectWorkspace() {
                 <Pill size="sm" color="neutral">Group Leader: {groupLeader.profiles?.full_name || groupLeader.profiles?.email || 'Student'}</Pill>
               )}
               <Link to={project.section_id ? `/courses/${project.section_id}` : '/courses'}>
-                <Pill size="sm" color="gold">Course: {courseName(project.course_sections)}</Pill>
+                <Pill size="sm" color="gold" className="tw:max-w-full tw:whitespace-normal tw:[overflow-wrap:anywhere]">Course: {courseName(project.course_sections)}</Pill>
               </Link>
               <Pill size="sm" color="neutral">Year: {project.course_sections?.year_level || 'No year'}</Pill>
               <Pill size="sm" color="neutral">Section: {project.course_sections?.section || 'No section'}</Pill>
@@ -859,9 +863,9 @@ export default function ProjectWorkspace() {
               <Pill title={statusInfo.reason} size="sm" color={isArchived ? 'neutral' : statusInfo.color} uppercase dot>{isArchived ? 'Archived' : statusInfo.label}</Pill>
             </div>
           </div>
-          <div className="d-flex flex-column gap-3">
+          <div className="tw:flex tw:flex-col tw:gap-4">
             {canManageStandaloneLifecycle && (
-              <div className="d-flex flex-wrap justify-content-start justify-content-lg-end gap-2">
+              <div className="tw:flex tw:flex-wrap tw:justify-start tw:xl:justify-end tw:gap-2">
                 <Button color="secondary" size="sm" iconLeading={isArchived ? RotateCcw : Archive} onClick={() => void setArchived(!isArchived)} isDisabled={!isOnline || saving} title={!isOnline ? 'Requires an internet connection.' : undefined}>
                   {isArchived ? 'Restore Project' : 'Archive Project'}
                 </Button>
@@ -870,18 +874,18 @@ export default function ProjectWorkspace() {
                 </Button>
               </div>
             )}
-            <div className="row row-cols-3 g-2 text-center">
-              <div className="rounded-3 px-3 py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 60%, transparent)' }}>
-                <div className="fw-bold" style={{ fontSize: '1.125rem', color: 'var(--color-deep-50)' }}>{progress}%</div>
-                <div className="text-uppercase" style={{ fontSize: '0.625rem', letterSpacing: '0.05em', color: 'var(--color-deep-400)' }}>Progress</div>
+            <div className="ds-project-grid ds-project-cols-3 ds-project-gap-2 tw:text-center">
+              <div className="tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)' }}>
+                <div className="tw:font-semibold" style={{ fontSize: '1.125rem', color: 'var(--foreground)' }}>{progress}%</div>
+                <div className="tw:uppercase" style={{ fontSize: '.75rem', letterSpacing: '0.05em', color: 'var(--muted-foreground)' }}>Progress</div>
               </div>
-              <div className="rounded-3 px-3 py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 60%, transparent)' }}>
-                <div className="fw-bold" style={{ fontSize: '1.125rem', color: 'var(--color-deep-50)' }}>{tasks.length}</div>
-                <div className="text-uppercase" style={{ fontSize: '0.625rem', letterSpacing: '0.05em', color: 'var(--color-deep-400)' }}>Tasks</div>
+              <div className="tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)' }}>
+                <div className="tw:font-semibold" style={{ fontSize: '1.125rem', color: 'var(--foreground)' }}>{tasks.length}</div>
+                <div className="tw:uppercase" style={{ fontSize: '.75rem', letterSpacing: '0.05em', color: 'var(--muted-foreground)' }}>Tasks</div>
               </div>
-              <div className="rounded-3 px-3 py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 60%, transparent)' }}>
-                <div className="fw-bold" style={{ fontSize: '1.125rem', color: 'var(--color-deep-50)' }}>{visibleMembers.length}</div>
-                <div className="text-uppercase" style={{ fontSize: '0.625rem', letterSpacing: '0.05em', color: 'var(--color-deep-400)' }}>{isIndividualProject ? 'Owner' : 'Members'}</div>
+              <div className="tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)' }}>
+                <div className="tw:font-semibold" style={{ fontSize: '1.125rem', color: 'var(--foreground)' }}>{visibleMembers.length}</div>
+                <div className="tw:uppercase" style={{ fontSize: '.75rem', letterSpacing: '0.05em', color: 'var(--muted-foreground)' }}>{isIndividualProject ? 'Owner' : 'Members'}</div>
               </div>
             </div>
           </div>
@@ -894,25 +898,25 @@ export default function ProjectWorkspace() {
         onTransition={acceptSubmission} history={submissionEvents ?? undefined} historyUnavailable={submissionEvents === null} onRefreshHistory={() => loadWorkspace(true)} />}
 
       {isArchived && (
-        <Card variant="gold" noPadding className="px-4 py-3" style={{ fontSize: '0.75rem', color: 'var(--color-amber-dark)' }}>
+        <Card variant="gold" noPadding className="tw:px-6 tw:py-4" style={{ fontSize: '0.75rem', color: 'var(--warning-foreground)' }}>
           This project is archived. Restore it before continuing active collaboration.
         </Card>
       )}
 
       {!isOnline && (
-        <Card variant="gold" noPadding className="px-4 py-3" style={{ fontSize: '0.75rem', color: 'var(--color-amber-dark)' }}>
+        <Card variant="gold" noPadding className="tw:px-6 tw:py-4" style={{ fontSize: '0.75rem', color: 'var(--warning-foreground)' }}>
           Project task and comment changes will be saved locally and synced when you reconnect. Announcements and project membership changes still require an internet connection.
         </Card>
       )}
 
       {!isIndividualProject && pendingLeaderTransfer && !isArchived && (
-        <Card variant="coral" noPadding className="px-4 py-3" style={{ fontSize: '0.75rem', color: 'var(--color-deep-200)' }}>
-          <div className="d-flex flex-column gap-3 flex-md-row align-items-md-center justify-content-md-between">
-            <p className="mb-0">
+        <Card variant="coral" noPadding className="tw:px-6 tw:py-4" style={{ fontSize: '0.75rem', color: 'var(--foreground)' }}>
+          <div className="tw:flex tw:flex-col tw:gap-4 tw:md:flex-row tw:md:items-center tw:md:justify-between">
+            <p className="tw:mb-0">
               Leadership transfer requested from {pendingLeaderTransfer.requester?.full_name || 'current Group Leader'} to {pendingLeaderTransfer.replacement?.full_name || 'replacement student'}.
             </p>
             {incomingLeaderTransfer && (
-              <div className="d-flex gap-2">
+              <div className="tw:flex tw:gap-2">
                 <Button color="primary" size="sm" onClick={() => void respondToLeaderTransfer(incomingLeaderTransfer, true)} isDisabled={!isOnline || saving} title={!isOnline ? 'Requires an internet connection.' : undefined}>Accept Leadership</Button>
                 <Button color="secondary" size="sm" onClick={() => void respondToLeaderTransfer(incomingLeaderTransfer, false)} isDisabled={!isOnline || saving} title={!isOnline ? 'Requires an internet connection.' : undefined}>Decline</Button>
               </div>
@@ -925,7 +929,7 @@ export default function ProjectWorkspace() {
       )}
 
       {!canUseWorkspace && (
-        <Card variant="gold" noPadding className="px-4 py-3" style={{ fontSize: '0.75rem', color: 'var(--color-amber-dark)' }}>
+        <Card variant="gold" noPadding className="tw:px-6 tw:py-4" style={{ fontSize: '0.75rem', color: 'var(--warning-foreground)' }}>
           You can view the project summary, but project collaboration actions are limited to assigned team members.
         </Card>
       )}
@@ -943,18 +947,18 @@ export default function ProjectWorkspace() {
         <div className="workspace-content" key={`${user?.id}:${projectId}`}>
           <WorkspaceSection active={activeSection === 'overview'} label="Project overview">
             <Card>
-              <h2 className="fw-bold mb-2 small">Project overview</h2>
-              <p className="mb-3 text-body-secondary">Use the board to organize work, comments for project feedback, and activity to follow changes.</p>
+              <h2 className="tw:font-semibold tw:mb-2 tw:text-sm">Project overview</h2>
+              <p className="tw:mb-4 tw:text-muted-foreground">Use the board to organize work, comments for project feedback, and activity to follow changes.</p>
               <ProgressBar color="success" label="Project progress" showValue value={progress} />
-              <Link className="btn btn-primary mt-3" to={workspaceSectionHref(location.pathname, location.search, 'board')}>Open board</Link>
+              <Button className="tw:mt-4" href={workspaceSectionHref(location.pathname, location.search, 'board')}>Open board</Button>
             </Card>
           </WorkspaceSection>
           <WorkspaceSection active={activeSection === 'board'} label="Project board">
             <Card>
-              <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
+              <div className="tw:mb-6 tw:flex tw:items-center tw:justify-between tw:gap-4">
                 <div>
-                  <h2 className="fw-bold mb-0 small" style={{ color: 'var(--color-deep-50)' }}>Project Board</h2>
-                  <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>Monday-style task flow from backlog to done.</p>
+                  <h2 ref={boardHeading} tabIndex={-1} className="tw:font-semibold tw:mb-0 tw:text-sm" style={{ color: 'var(--foreground)' }}>Project Board</h2>
+                  <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>Monday-style task flow from backlog to done.</p>
                 </div>
                 {capabilities.canCreateTask && (
                   <Button color="primary" size="sm" iconLeading={Plus} onClick={() => setShowTaskForm(value => !value)}>
@@ -964,8 +968,8 @@ export default function ProjectWorkspace() {
               </div>
 
               {showTaskForm && capabilities.canCreateTask && (
-                <div className="mb-4 rounded-3 border p-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
-                  <div className="row g-3 row-cols-1 row-cols-md-2">
+                <div className="tw:mb-6 tw:rounded-lg tw:border tw:p-4" style={{ borderColor: 'var(--border)', backgroundColor: 'color-mix(in srgb, var(--muted) 30%, transparent)' }}>
+                  <div className="ds-project-grid ds-project-gap-3 ds-project-cols-1 ds-project-md-2">
                     <Input
                       label="Task title"
                       placeholder="Task title"
@@ -982,12 +986,12 @@ export default function ProjectWorkspace() {
                         <SelectItem key={member.user_id} id={member.user_id} label={member.profiles?.full_name || member.profiles?.email || 'Member'} />
                       ))}
                     </Select>
-                    <div className="d-flex flex-column gap-1 w-100">
+                    <div className="tw:flex tw:flex-col tw:gap-1 tw:w-full">
                       <Label htmlFor="new-task-due-date">Due date</Label>
-                      <input
+                      <UiInput
                         id="new-task-due-date"
                         type="date"
-                        className="form-control"
+                        className=""
                         value={taskForm.dueDate}
                         onChange={(e) => setTaskForm(form => ({ ...form, dueDate: e.target.value }))}
                       />
@@ -1007,11 +1011,11 @@ export default function ProjectWorkspace() {
                     label="Task details"
                     placeholder="Task details"
                     rows={3}
-                    className="mt-3"
+                    className="tw:mt-4"
                     value={taskForm.description}
                     onChange={e => setTaskForm(form => ({ ...form, description: e.target.value }))}
                   />
-                  <div className="mt-3 d-flex justify-content-end gap-2">
+                  <div className="tw:mt-4 tw:flex tw:justify-end tw:gap-2">
                     <Button color="secondary" size="sm" onClick={() => setShowTaskForm(false)}>Cancel</Button>
                     <Button color="primary" size="sm" onClick={createTask} isDisabled={saving || !taskForm.title.trim()} isLoading={saving}>Save Task</Button>
                   </div>
@@ -1032,13 +1036,13 @@ export default function ProjectWorkspace() {
                   const accessLabel = assignedToCurrentUser ? 'Your task' : editable ? 'Manage' : 'View only'
                   return (
                     <div style={{ minWidth: 0 }}>
-                      <div className="d-flex align-items-start justify-content-between gap-1">
-                        <h4 className="text-truncate fw-semibold mb-0" style={{ fontSize: '0.75rem', lineHeight: '1.25rem', color: 'var(--color-deep-100)' }}>{task.title}</h4>
-                        <Pill size="sm" color={priorityPillColor[task.priority]} uppercase className="flex-shrink-0">{task.priority}</Pill>
+                      <div className="tw:flex tw:items-start tw:justify-between tw:gap-1">
+                        <h4 className="tw:truncate tw:font-semibold tw:mb-0" style={{ fontSize: '0.75rem', lineHeight: '1.25rem', color: 'var(--foreground)' }}>{task.title}</h4>
+                        <Pill size="sm" color={priorityPillColor[task.priority]} uppercase className="tw:shrink-0">{task.priority}</Pill>
                       </div>
-                      {task.description && <p className="mt-1 mb-0" style={{ ...clamp2, fontSize: '0.6875rem', lineHeight: '1.25rem', color: 'var(--color-deep-400)' }}>{task.description}</p>}
-                      <div className="mt-2 d-flex flex-wrap align-items-center gap-2" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>
-                        <span className="d-flex align-items-center gap-1"><CalendarDays style={{ width: 12, height: 12 }} />{formatAcademicDate(task.due_date)}</span>
+                      {task.description && <p className="tw:mt-1 tw:mb-0" style={{ ...clamp2, fontSize: '.8125rem', lineHeight: '1.25rem', color: 'var(--muted-foreground)' }}>{task.description}</p>}
+                      <div className="tw:mt-2 tw:flex tw:flex-wrap tw:items-center tw:gap-2" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>
+                        <span className="tw:flex tw:items-center tw:gap-1"><CalendarDays style={{ width: 12, height: 12 }} />{formatAcademicDate(task.due_date)}</span>
                         <TaskAssigneeDetail
                           projectId={project.id}
                           projectSectionId={project.section_id}
@@ -1047,7 +1051,7 @@ export default function ProjectWorkspace() {
                         />
                         <Pill size="sm" color={assignedToCurrentUser ? 'success' : 'neutral'}>{accessLabel}</Pill>
                         {task.offlineMutationState && <Pill size="sm" color={task.offlineMutationState === 'needs-attention' ? 'error' : 'warning'}>{task.offlineMutationState === 'needs-attention' ? 'Sync issue' : 'Saving'}</Pill>}
-                        {editable && <button type="button" className="btn btn-sm btn-outline-secondary" aria-label={`Edit task: ${task.title}`} onClick={() => setEditingTask(task)}>Edit</button>}
+                        {editable && <UiButton variant="outline" type="button" className="tw:text-sm tw:border tw:rounded-md tw:px-3 tw:py-2" aria-label={`Edit task: ${task.title}`} onClick={() => setEditingTask(task)}>Edit</UiButton>}
                       </div>
                     </div>
                   )
@@ -1063,22 +1067,22 @@ export default function ProjectWorkspace() {
           </WorkspaceSection>
           <WorkspaceSection active={activeSection === 'activity'} label="Project activity">
             <Card>
-              <div className="mb-4 d-flex align-items-center gap-2">
-                <Activity style={{ width: 16, height: 16, color: 'var(--color-accent)' }} />
+              <div className="tw:mb-6 tw:flex tw:items-center tw:gap-2">
+                <Activity style={{ width: 16, height: 16, color: 'var(--primary)' }} />
                 <div>
-                  <h2 className="fw-bold mb-0 small" style={{ color: 'var(--color-deep-50)' }}>Activity Feed</h2>
-                  <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>Recent project movement.</p>
+                  <h2 className="tw:font-semibold tw:mb-0 tw:text-sm" style={{ color: 'var(--foreground)' }}>Activity Feed</h2>
+                  <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>Recent project movement.</p>
                 </div>
               </div>
-              <div className="d-flex flex-column gap-3">
+              <div className="tw:flex tw:flex-col tw:gap-4">
                 {activity.length === 0 ? (
-                  <div className="rounded-3 border border-dashed px-4 py-3 text-center" style={{ fontSize: '0.75rem', borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-400)' }}>No activity yet.</div>
+                  <div className="tw:rounded-lg tw:border tw:border-dashed tw:px-6 tw:py-4 tw:text-center" style={{ fontSize: '0.75rem', borderColor: 'var(--border)', backgroundColor: 'var(--card)', color: 'var(--muted-foreground)' }}>No activity yet.</div>
                 ) : activity.map(item => (
-                  <div key={item.id} className="d-flex gap-3 rounded-3 border px-3 py-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
-                    {item.action === 'moved_task' ? <CheckCircle2 className="flex-shrink-0 mt-1" style={{ width: 16, height: 16, color: 'var(--color-emerald)' }} /> : <Clock className="flex-shrink-0 mt-1" style={{ width: 16, height: 16, color: 'var(--color-accent)' }} />}
+                  <div key={item.id} className="tw:flex tw:gap-4 tw:rounded-lg tw:border tw:px-4 tw:py-4" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+                    {item.action === 'moved_task' ? <CheckCircle2 className="tw:shrink-0 tw:mt-1" style={{ width: 16, height: 16, color: 'var(--success-foreground)' }} /> : <Clock className="tw:shrink-0 tw:mt-1" style={{ width: 16, height: 16, color: 'var(--primary)' }} />}
                     <div style={{ minWidth: 0 }}>
-                      <p className="mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-100)' }}>{item.profiles?.full_name || 'Team member'} {item.summary}</p>
-                      <p className="mt-1 mb-0" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>{formatAcademicDateTime(item.created_at)}</p>
+                      <p className="tw:mb-0" style={{ fontSize: '0.75rem', color: 'var(--foreground)' }}>{item.profiles?.full_name || 'Team member'} {item.summary}</p>
+                      <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{formatAcademicDateTime(item.created_at)}</p>
                     </div>
                   </div>
                 ))}
@@ -1087,12 +1091,12 @@ export default function ProjectWorkspace() {
           </WorkspaceSection>
           <WorkspaceSection active={activeSection === 'members'} label="Project members">
             <Card>
-              <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
-                <div className="d-flex align-items-center gap-2">
-                  <Users style={{ width: 16, height: 16, color: 'var(--color-accent)' }} />
+              <div className="tw:mb-6 tw:flex tw:items-center tw:justify-between tw:gap-4">
+                <div className="tw:flex tw:items-center tw:gap-2">
+                  <Users style={{ width: 16, height: 16, color: 'var(--primary)' }} />
                   <div>
-                    <h2 className="fw-bold mb-0 small" style={{ color: 'var(--color-deep-50)' }}>{isIndividualProject ? 'Project Owner' : 'Team Workload'}</h2>
-                    <p className="mt-1 mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>{isIndividualProject ? 'Student owner and task load.' : 'Assignees and task load.'}</p>
+                    <h2 className="tw:font-semibold tw:mb-0 tw:text-sm" style={{ color: 'var(--foreground)' }}>{isIndividualProject ? 'Project Owner' : 'Team Workload'}</h2>
+                    <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>{isIndividualProject ? 'Student owner and task load.' : 'Assignees and task load.'}</p>
                   </div>
                 </div>
                 {capabilities.canManageMembersInWorkspace && (
@@ -1103,7 +1107,7 @@ export default function ProjectWorkspace() {
               </div>
 
               {showInviteForm && capabilities.canManageMembersInWorkspace && (
-                <div className="mb-4 rounded-3 border p-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
+                <div className="tw:mb-6 tw:rounded-lg tw:border tw:p-4" style={{ borderColor: 'var(--border)', backgroundColor: 'color-mix(in srgb, var(--muted) 30%, transparent)' }}>
                   <Select
                     aria-label="Student to invite"
                     value={inviteForm.userId}
@@ -1114,23 +1118,23 @@ export default function ProjectWorkspace() {
                       <SelectItem key={student.id} id={student.id} label={student.full_name || student.email || 'Student'} />
                     ))}
                   </Select>
-                  {inviteCandidates.length === 0 && <p className="mt-2 mb-0" style={{ fontSize: '0.6875rem', color: 'var(--color-deep-400)' }}>All available students are already on this project.</p>}
-                  <Button color="primary" size="sm" className="mt-2" onClick={inviteMember} isDisabled={!isOnline || saving || !inviteForm.userId} title={!isOnline ? 'Requires an internet connection.' : undefined}>
+                  {inviteCandidates.length === 0 && <p className="tw:mt-2 tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>All available students are already on this project.</p>}
+                  <Button color="primary" size="sm" className="tw:mt-2" onClick={inviteMember} isDisabled={!isOnline || saving || !inviteForm.userId} title={!isOnline ? 'Requires an internet connection.' : undefined}>
                     Add Member
                   </Button>
                 </div>
               )}
 
-              <div className="d-flex flex-column gap-2">
+              <div className="tw:flex tw:flex-col tw:gap-2">
                 {visibleMembers.length === 0 ? (
-                  <div className="rounded-3 border border-dashed px-4 py-3 text-center" style={{ fontSize: '0.75rem', borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-400)' }}>No team members yet.</div>
+                  <div className="tw:rounded-lg tw:border tw:border-dashed tw:px-6 tw:py-4 tw:text-center" style={{ fontSize: '0.75rem', borderColor: 'var(--border)', backgroundColor: 'var(--card)', color: 'var(--muted-foreground)' }}>No team members yet.</div>
                 ) : visibleMembers.map(member => {
                   const name = member.profiles?.full_name || member.profiles?.email || 'Team member'
                   const assigned = tasks.filter(task => task.assigned_to === member.user_id)
                   const done = assigned.filter(task => task.status === 'completed').length
                   return (
-                    <div key={member.id} className="rounded-3 border px-3 py-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
-                      <div className="d-flex align-items-center gap-3">
+                    <div key={member.id} className="tw:rounded-lg tw:border tw:px-4 tw:py-4" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+                      <div className="tw:flex tw:items-center tw:gap-4">
                         {/* `className` carries the role tint for the initials fallback. It is
                             dropped when a picture is shown, otherwise the tint would sit behind
                             a photo that already fills the circle. */}
@@ -1141,31 +1145,31 @@ export default function ProjectWorkspace() {
                           initials={initialsFromName(name, 'PM')}
                           className={member.profiles?.avatar_url ? undefined : `${roleAccent.softBg} ${roleAccent.softFg}`}
                         />
-                        <div className="flex-grow-1" style={{ minWidth: 0 }}>
-                          <p className="text-truncate mb-0 fw-semibold" style={{ fontSize: '0.75rem', color: 'var(--color-deep-100)' }}>{name}</p>
+                        <div className="tw:grow" style={{ minWidth: 0 }}>
+                          <p className="tw:truncate tw:mb-0 tw:font-semibold" style={{ fontSize: '0.75rem', color: 'var(--foreground)' }}>{name}</p>
                           {/* One line, not two. `isGroupLeader` is true exactly when
                               `projectRoleLabel` already returns "Group Leader", so rendering both
                               printed "Group Leader" and "Current Group Leader" stacked. Emphasis
                               carries the distinction instead of a second line of text. */}
                           <p
-                            className={`mb-0 ${!isIndividualProject && isGroupLeader(member) ? 'fw-semibold' : ''}`}
+                            className={`tw:mb-0 ${!isIndividualProject && isGroupLeader(member) ? 'fw-semibold' : ''}`}
                             style={{
-                              fontSize: '0.625rem',
-                              color: !isIndividualProject && isGroupLeader(member) ? 'var(--color-accent-dark)' : 'var(--color-deep-400)',
+                              fontSize: '.75rem',
+                              color: !isIndividualProject && isGroupLeader(member) ? 'var(--primary)' : 'var(--muted-foreground)',
                             }}
                           >
                             {projectRoleLabel(member.role, member.profiles?.role, project.project_type)}
                           </p>
                         </div>
-                        <div className="d-flex flex-column align-items-end gap-1">
-                          <span style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>{done}/{assigned.length}</span>
+                        <div className="tw:flex tw:flex-col tw:items-end tw:gap-1">
+                          <span style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{done}/{assigned.length}</span>
                           {!isIndividualProject && canRequestLeaderTransfer && member.profiles?.role === 'student' && !isGroupLeader(member) && (
                             pendingLeaderTransfer?.requested_to === member.user_id ? (
                               <Pill size="sm" color="coral">Transfer requested</Pill>
                             ) : (
-                              <button onClick={() => requestLeaderTransfer(member)} disabled={!isOnline || saving || Boolean(pendingLeaderTransfer)} title={!isOnline ? 'Requires an internet connection.' : undefined} className="btn rounded-2 border fw-semibold" style={{ padding: '4px 8px', fontSize: '0.625rem', color: 'var(--color-deep-300)', borderColor: 'var(--color-border-warm)' }}>
+                              <UiButton variant="outline" onClick={() => requestLeaderTransfer(member)} disabled={!isOnline || saving || Boolean(pendingLeaderTransfer)} title={!isOnline ? 'Requires an internet connection.' : undefined} className="tw:rounded-md tw:border tw:font-semibold" style={{ padding: '4px 8px', fontSize: '.75rem', color: 'var(--muted-foreground)', borderColor: 'var(--border)' }}>
                                 Request Transfer
-                              </button>
+                              </UiButton>
                             )
                           )}
                         </div>

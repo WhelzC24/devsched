@@ -1,3 +1,4 @@
+import '@/styles/role-pages.css'
 import { insertCreatedRecord } from '../lib/createRecord'
 import { useSearchParams } from 'react-router-dom'
 import { BookOpen, Briefcase, Calendar, LayoutDashboard, Megaphone, Shield, Upload, Users } from 'lucide-react'
@@ -166,15 +167,15 @@ export default function AdminDashboard() {
   return (
     <PageLayout
       sidebar={
-        <PageSidebar title="Administrative tools" mobileLabel="Details" mobileToolbar={<span className="small fw-semibold flex-grow-1">{currentTab?.label ?? 'Administration'}</span>}>
-          <div className="d-flex flex-column gap-3">
+        <PageSidebar title="Administrative tools" mobileLabel="Details" mobileToolbar={<span className="tw:text-sm tw:font-semibold tw:grow">{currentTab?.label ?? 'Administration'}</span>}>
+          <div className="tw:grid tw:grid-cols-1 tw:gap-4">
             <Card>
-              <p className="label-eyebrow mb-2">Active workspace</p>
-              <p className="mb-0 fw-semibold" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>{currentTab?.label ?? 'Administration'}</p>
+              <p className="ds-role-eyebrow tw:mb-2">Active workspace</p>
+              <p className="tw:mb-0 tw:font-semibold" style={{ fontSize: '12px', color: 'var(--foreground)' }}>{currentTab?.label ?? 'Administration'}</p>
             </Card>
             <Card>
-              <p className="label-eyebrow mb-2">Institutional events</p>
-              <p className="mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-300)' }}>{liveEvents === undefined
+              <p className="ds-role-eyebrow tw:mb-2">Institutional events</p>
+              <p className="tw:mb-0" style={{ fontSize: '12px', color: 'var(--muted-foreground)' }}>{liveEvents === undefined
                 ? eventsStatus === 'loading' ? 'Loading recent events...' : 'Recent events unavailable'
                 : `${liveEvents.length} recent event${liveEvents.length === 1 ? '' : 's'}${eventsStatus === 'saved' ? ' (saved)' : ''}`}</p>
             </Card>
@@ -182,13 +183,13 @@ export default function AdminDashboard() {
         </PageSidebar>
       }
     >
-      <div className="d-flex flex-column gap-5" data-tour-target="admin-workspace">
-        <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-          <div className="d-flex align-items-center gap-2">
+      <div className="tw:flex tw:flex-col tw:gap-8" data-tour-target="admin-workspace">
+        <div className="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:flex-wrap">
+          <div className="tw:flex tw:items-center tw:gap-2">
             {(() => {
               if (!currentTab) return null
               const Icon = currentTab.icon
-              return <><Icon size={20} className="text-success" aria-hidden="true" /><h2 className="fs-5 fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>{currentTab.label}</h2></>
+              return <><Icon size={20} className="tw:text-success-foreground" aria-hidden="true" /><h2 className="tw:text-xl tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>{currentTab.label}</h2></>
             })()}
           </div>
         </div>

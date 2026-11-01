@@ -1,3 +1,4 @@
+import '../../features/academic-calendar/academic-calendar.css'
 import { AlertCircle, CalendarDays, CheckCircle2, Upload, Loader2 } from 'lucide-react'
 import { Card } from '@/components/base/card/card'
 import { Button } from '@/components/base/buttons/button'
@@ -53,20 +54,20 @@ export default function ScheduleTab({
   const canImport = isOnline && !importing
 
   return (
-    <div className="d-flex flex-column gap-4">
+    <div data-ds-ui="" className="ds-schedule tw:flex tw:flex-col tw:gap-6">
       {/* Bulk Upload Section */}
       <Card>
-        <div className="d-flex align-items-center justify-content-between mb-4">
-          <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Bulk Schedule Upload</h3>
+        <div className="tw:mb-6 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3">
+          <h3 className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>Bulk Schedule Upload</h3>
           <Button color="tertiary" size="sm" onClick={onDownloadTemplate}>
             Download Template
           </Button>
         </div>
         <div
-          className="position-relative d-flex flex-column align-items-center justify-content-center rounded-3 border border-2 border-dashed p-5"
+          className="tw:relative tw:flex tw:flex-col tw:items-center tw:justify-center tw:rounded-lg tw:border tw:border-2 tw:border-dashed tw:p-8"
           style={{
-            borderColor: uploadDrag ? 'var(--color-accent)' : 'color-mix(in srgb, var(--color-border-warm) 50%, transparent)',
-            backgroundColor: uploadDrag ? 'color-mix(in srgb, var(--color-accent) 5%, transparent)' : 'color-mix(in srgb, var(--color-surface-warm) 20%, transparent)',
+            borderColor: uploadDrag ? 'var(--primary)' : 'color-mix(in srgb, var(--border) 50%, transparent)',
+            backgroundColor: uploadDrag ? 'color-mix(in srgb, var(--primary) 5%, transparent)' : 'color-mix(in srgb, var(--muted) 20%, transparent)',
           }}
           onDragEnter={() => { if (canImport) setUploadDrag(true) }}
           onDragLeave={() => { if (canImport) setUploadDrag(false) }}
@@ -79,25 +80,25 @@ export default function ScheduleTab({
             if (file) onFileDropped(file)
           }}
         >
-          <label htmlFor="schedule-csv-input" className="visually-hidden">Schedule CSV file</label>
+          <label htmlFor="schedule-csv-input" className="tw:sr-only">Schedule CSV file</label>
           <input
             id="schedule-csv-input"
             ref={fileInputRef}
             type="file"
             accept=".csv,text/csv"
-            className="d-none"
+            className="tw:hidden"
             onChange={onFileSelected}
             disabled={!canImport}
           />
-          <div className="d-flex align-items-center justify-content-center rounded-3 bg-primary-subtle mb-4" style={{ width: 56, height: 56 }}>
-            <Upload size={24} className="text-primary" />
+          <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg tw:bg-secondary tw:mb-6" style={{ width: 56, height: 56 }}>
+            <Upload size={24} className="tw:text-primary" />
           </div>
-          <p className="small fw-medium mb-1" style={{ color: 'var(--color-deep-50)' }}>Drop your schedule CSV here</p>
-          <p className="text-center mb-4" style={{ fontSize: '11px', color: 'var(--color-deep-400)', maxWidth: '20rem' }}>
+          <p className="tw:text-sm tw:font-medium tw:mb-1" style={{ color: 'var(--foreground)' }}>Drop your schedule CSV here</p>
+          <p className="tw:text-center tw:mb-6" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)', maxWidth: '20rem' }}>
             Columns: Title, Type, Date (YYYY-MM-DD), Start Time, End Time, Location, Description. Imported events appear on every user&apos;s Institutional Calendar.
           </p>
-          {!isOnline && <p className="small text-center text-secondary mb-3" role="status">An internet connection is required to import a schedule.</p>}
-          <div className="d-flex gap-2 mb-4">
+          {!isOnline && <p className="tw:text-sm tw:text-center tw:text-muted-foreground tw:mb-4" role="status">An internet connection is required to import a schedule.</p>}
+          <div className="tw:flex tw:gap-2 tw:mb-6">
             <Pill color="coral" size="sm" uppercase>CSV</Pill>
           </div>
           <Button
@@ -114,62 +115,62 @@ export default function ScheduleTab({
 
         {/* Import result */}
         {importResult && (
-          <div id="schedule-import-result" tabIndex={-1} className="mt-4 rounded-3 border p-3" style={{ borderColor: 'var(--color-border-cream)' }} role="status" aria-live="polite">
-            <div className="d-flex align-items-center gap-2 mb-2">
+          <div id="schedule-import-result" tabIndex={-1} className="tw:mt-6 tw:rounded-lg tw:border tw:p-4" style={{ borderColor: 'var(--border)' }} role="status" aria-live="polite">
+            <div className="tw:flex tw:items-center tw:gap-2 tw:mb-2">
               {importResult.imported > 0
-                ? <CheckCircle2 size={16} className="text-success flex-shrink-0" />
-                : <AlertCircle size={16} className="text-warning flex-shrink-0" />}
-              <span className="small fw-bold" style={{ color: 'var(--color-deep-50)' }}>
+                ? <CheckCircle2 size={16} className="tw:text-success-foreground tw:shrink-0" />
+                : <AlertCircle size={16} className="tw:text-warning-foreground tw:shrink-0" />}
+              <span className="tw:text-sm tw:font-semibold" style={{ color: 'var(--foreground)' }}>
                 {importResult.fileName}: {importResult.imported} imported, {importResult.errors.length} skipped
               </span>
             </div>
             {importResult.errors.length > 0 && (
-              <ul className="mb-0 ps-4">
+              <ul className="tw:mb-0 tw:pl-6">
                 {importResult.errors.map((err, i) => (
-                  <li key={i} style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>{err}</li>
+                  <li key={i} style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{err}</li>
                 ))}
               </ul>
             )}
-            {importResult.refreshError && <p role="alert" className="small mb-0">{importResult.refreshError}</p>}
-            {onViewImported && Boolean(importResult.createdEvents?.length) && <ul className="mt-2 mb-0 ps-4">
-              {importResult.createdEvents!.map(event => <li key={event.id}><button type="button" className="btn btn-link p-0 small text-start" onClick={() => onViewImported(event)}>{event.title} - {formatDate(event.date)}</button></li>)}
+            {importResult.refreshError && <p role="alert" className="tw:text-sm tw:mb-0">{importResult.refreshError}</p>}
+            {onViewImported && Boolean(importResult.createdEvents?.length) && <ul className="tw:mt-2 tw:mb-0 tw:pl-6">
+              {importResult.createdEvents!.map(event => <li key={event.id}><button type="button" className="ds-calendar-action tw:p-0 tw:text-sm tw:text-left" onClick={() => onViewImported(event)}>{event.title} - {formatDate(event.date)}</button></li>)}
             </ul>}
           </div>
         )}
       </Card>
 
       {/* Recently Added Events */}
-      <div className="row g-4">
-        <div className="col-12">
+      <div className="ds-calendar-grid ds-calendar-gap-4">
+        <div className="ds-calendar-full">
         <Card>
-          <h3 className="small fw-bold mb-4" style={{ color: 'var(--color-deep-50)' }}>Recently Added Events</h3>
+          <h3 className="tw:text-sm tw:font-semibold tw:mb-6" style={{ color: 'var(--foreground)' }}>Recently Added Events</h3>
           {eventsStatus === 'loading' && <p role="status">Loading recent events...</p>}
           {eventsStatus === 'unavailable' && <p role="status">Recent events are unavailable. {isOnline ? 'Try loading the list again.' : 'Reconnect to load the list.'}</p>}
-          {eventsStatus === 'saved' && <p role="status" className="small text-secondary">Showing saved recent events. {isOnline ? 'The latest list is being refreshed or is temporarily unavailable.' : 'Reconnect for the latest list.'}</p>}
+          {eventsStatus === 'saved' && <p role="status" className="tw:text-sm tw:text-muted-foreground">Showing saved recent events. {isOnline ? 'The latest list is being refreshed or is temporarily unavailable.' : 'Reconnect for the latest list.'}</p>}
           {(eventsError || eventsStatus === 'unavailable' || eventsStatus === 'saved') && isOnline && <Button color="tertiary" size="sm" onClick={() => { void onRefreshEvents() }}>Refresh recent events</Button>}
           {recentEvents?.length === 0 && eventsStatus === 'saved' && <p>No events in the saved list.</p>}
           {recentEvents?.length === 0 && eventsStatus === 'fresh' ? (
-            <div className="border border-dashed rounded-3 p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
-              <CalendarDays size={24} className="d-block mx-auto mb-2" style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
-              <p className="mb-3" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-400)' }}>No institutional events yet. Upload a CSV to publish them to every calendar.</p>
+            <div className="tw:border tw:border-dashed tw:rounded-lg tw:p-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+              <CalendarDays size={24} className="tw:block mx-auto tw:mb-2" style={{ color: 'var(--muted-foreground)', opacity: 0.5 }} aria-hidden="true" />
+              <p className="tw:mb-4" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>No institutional events yet. Upload a CSV to publish them to every calendar.</p>
               <Button color="tertiary" size="sm" iconLeading={Upload} onClick={() => fileInputRef.current?.click()} isDisabled={!canImport} title={!isOnline ? 'Requires an internet connection to import a schedule.' : undefined}>
                 Choose CSV File
               </Button>
             </div>
           ) : (
-            <div className="d-flex flex-column gap-2">
+            <div className="tw:flex tw:flex-col tw:gap-2">
               {recentEvents?.map((ev) => (
                 <div
                   key={ev.id}
-                  className="d-flex align-items-center gap-3 px-3 py-3 rounded-2"
+                  className="tw:flex tw:items-center tw:gap-4 tw:px-4 tw:py-4 tw:rounded-md"
                 >
-                  <CalendarDays size={20} className="flex-shrink-0" style={{ color: 'var(--color-deep-400)' }} />
-                  <div className="flex-grow-1" style={{ minWidth: 0 }}>
-                    <span className="small fw-medium" style={{ color: 'var(--color-deep-50)' }}>{ev.title}</span>
-                    <div className="d-flex align-items-center gap-3 mt-1">
-                      <span style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{formatDate(ev.event_date)}</span>
+                  <CalendarDays size={20} className="tw:shrink-0" style={{ color: 'var(--muted-foreground)' }} />
+                  <div className="tw:grow" style={{ minWidth: 0 }}>
+                    <span className="tw:text-sm tw:font-medium" style={{ color: 'var(--foreground)' }}>{ev.title}</span>
+                    <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-3 tw:mt-1">
+                      <span style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{formatDate(ev.event_date)}</span>
                       {ev.created_at && (
-                        <span style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>Added {formatDateTime(ev.created_at)}</span>
+                        <span style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>Added {formatDateTime(ev.created_at)}</span>
                       )}
                     </div>
                   </div>

@@ -35,6 +35,16 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.clearAllMocks() })
 
+it('introduces registration with the same instructor approval boundary as the form', async () => {
+  show('/auth?view=intro')
+  expect(screen.getByText('Students can register. Instructors can request access for school approval.')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Create an account' }))
+  expect(await screen.findByRole('heading', { name: 'Create an account' })).toBeTruthy()
+  expect(screen.getByRole('radio', { name: 'Instructor' })).toBeTruthy()
+  expect(screen.queryByRole('heading', { name: 'Welcome back' })).toBeNull()
+  expect(document.activeElement?.textContent).toBe('Create an account')
+})
+
 it('opens registration from its URL and supplies password-manager field semantics', () => {
   show('/auth?view=signup')
   expect(screen.getByLabelText('Full Name').getAttribute('autocomplete')).toBe('name')

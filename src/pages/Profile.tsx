@@ -1,3 +1,5 @@
+import '@/styles/role-pages.css'
+import { Button as UiButton } from '@/components/ui/button'
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -50,11 +52,11 @@ const YEAR_OPTIONS = [
   { id: '4', label: '4th Year' },
 ]
 
-/** Solid avatar background per role — mirrors `navConfig`'s `ROLE_ACCENT` semantics (coral/gold/emerald) using Bootstrap-native classes. */
+/** Theme-aware identity pair, consistent with navigation and project avatars. */
 const AVATAR_BG: Record<'student' | 'instructor' | 'admin', string> = {
-  student: 'bg-primary',
-  instructor: 'bg-gold',
-  admin: 'bg-success',
+  student: 'tw:bg-primary tw:text-primary-foreground',
+  instructor: 'tw:bg-primary tw:text-primary-foreground',
+  admin: 'tw:bg-primary tw:text-primary-foreground',
 }
 
 export default function Profile() {
@@ -183,20 +185,20 @@ export default function Profile() {
   const isIncomplete = role !== 'admin' && emptyFields.length > 0
 
   return (
-    <div className="mx-auto d-flex flex-column gap-4" style={{ maxWidth: '48rem' }}>
+    <div data-ds-ui="" className="tw:mx-auto tw:flex tw:flex-col tw:gap-6" style={{ maxWidth: '48rem' }}>
       {/* Incomplete Profile Warning */}
       {isIncomplete && (
-        <div className="d-flex align-items-start gap-3 rounded-3 border border-warning-subtle bg-warning-subtle px-4 py-3">
-          <AlertTriangle size={20} className="text-warning-emphasis mt-1 flex-shrink-0" />
-          <div className="d-flex flex-column gap-1">
-            <p className="small fw-semibold mb-0 text-warning-emphasis">
+        <div className="tw:flex tw:items-start tw:gap-4 tw:rounded-lg tw:border tw:border-warning-foreground/30 tw:bg-warning tw:px-6 tw:py-4">
+          <AlertTriangle size={20} className="tw:text-warning-foreground tw:mt-1 tw:shrink-0" />
+          <div className="tw:flex tw:flex-col tw:gap-1">
+            <p className="tw:text-sm tw:font-semibold tw:mb-0 tw:text-warning-foreground">
               Complete your profile
             </p>
-            <p className="mb-0 lh-base" style={{ fontSize: '0.75rem', color: 'var(--bs-warning-text-emphasis)', opacity: 0.9 }}>
+            <p className="tw:mb-0 tw:leading-relaxed" style={{ fontSize: '0.75rem', color: 'var(--warning-foreground)', opacity: 0.9 }}>
               Please fill in the following:{' '}
               {emptyFields.map((f, i) => (
                 <span key={f}>
-                  <strong className="text-warning-emphasis">{f}</strong>
+                  <strong className="tw:text-warning-foreground">{f}</strong>
                   {i < emptyFields.length - 1 && ', '}
                 </span>
               ))}
@@ -207,7 +209,7 @@ export default function Profile() {
       )}
 
       {/* Header */}
-      <div className="d-flex align-items-center gap-3">
+      <div className="tw:flex tw:items-center tw:gap-4">
         <Button
           color="tertiary"
           size="sm"
@@ -215,17 +217,17 @@ export default function Profile() {
           onClick={() => navigate(-1)}
           aria-label="Go back"
         />
-        <h2 className="fs-4 fw-bold mb-0" style={{ color: 'var(--color-deep-50)', letterSpacing: 'var(--tracking-display)', fontFamily: 'var(--font-display)' }}>Profile</h2>
+        <h2 className="tw:text-2xl tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)', letterSpacing: '-.025em', fontFamily: 'var(--tw-font-sans)' }}>Profile</h2>
       </div>
 
       {/* Profile Card */}
       <Card noPadding className="overflow-hidden">
         {/* Banner */}
-        <div style={{ height: '6rem', background: 'linear-gradient(to right, rgba(var(--bs-primary-rgb), 0.08), rgba(var(--bs-primary-rgb), 0.04), transparent)' }} />
+        <div style={{ height: '6rem', background: 'linear-gradient(to right, var(--secondary), var(--card))' }} />
 
-        <div className="px-4 pb-4">
+        <div className="tw:px-6 tw:pb-6">
           {/* Avatar + Name */}
-          <div className="d-flex align-items-end gap-4 mt-n4">
+          <div className="tw:flex tw:items-end tw:gap-6 tw:-mt-6">
             <ProfilePictureField
               userId={user?.id ?? ''}
               avatarUrl={avatarUrl}
@@ -233,11 +235,11 @@ export default function Profile() {
               contentClassName={`${avatarBg} text-white`}
               onChange={setAvatarUrl}
             />
-            <div className="pb-1">
-              <h2 className="fs-5 fw-bold mb-0" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)' }}>{displayName}</h2>
-              <div className="d-flex align-items-center gap-2 mt-1">
+            <div className="tw:min-w-0 tw:flex-1 tw:pb-1 tw:[overflow-wrap:anywhere]">
+              <h2 className="tw:text-xl tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)', fontFamily: 'var(--tw-font-sans)' }}>{displayName}</h2>
+              <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2 tw:mt-1">
                 <Pill color={rolePillColor} size="sm" uppercase>{roleLabel}</Pill>
-                <span style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>{user?.email}</span>
+                <span style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>{user?.email}</span>
               </div>
             </div>
           </div>
@@ -245,14 +247,14 @@ export default function Profile() {
       </Card>
 
       {/* Personal Information */}
-      <Card className="d-flex flex-column gap-4">
-        <div className="d-flex align-items-center gap-2 mb-1">
-          <User size={16} className="text-primary" />
-          <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)' }}>Personal Information</h3>
+      <Card className="tw:flex tw:flex-col tw:gap-6">
+        <div className="tw:flex tw:items-center tw:gap-2 tw:mb-1">
+          <User size={16} className="tw:text-primary" />
+          <h3 className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)', fontFamily: 'var(--tw-font-sans)' }}>Personal Information</h3>
         </div>
 
-        <div className="row g-4">
-          <div className="col-12 col-sm-6">
+        <div className="ds-role-grid ds-role-gap-4">
+          <div className="ds-role-full ds-role-sm-half">
             <Input
               label="Full Name"
               icon={User}
@@ -261,7 +263,7 @@ export default function Profile() {
               placeholder="Your full name"
             />
           </div>
-          <div className="col-12 col-sm-6">
+          <div className="ds-role-full ds-role-sm-half">
             <Input
               label="Email"
               type="email"
@@ -272,8 +274,8 @@ export default function Profile() {
           </div>
         </div>
 
-        <div className="row g-4">
-          <div className="col-12 col-sm-6">
+        <div className="ds-role-grid ds-role-gap-4">
+          <div className="ds-role-full ds-role-sm-half">
             <Input
               label="Department"
               icon={Building2}
@@ -284,7 +286,7 @@ export default function Profile() {
           </div>
           {role === 'student' && (
             <>
-              <div className="col-12 col-sm-6">
+              <div className="ds-role-full ds-role-sm-half">
                 <Input
                   label="Student ID"
                   icon={GraduationCap}
@@ -296,7 +298,7 @@ export default function Profile() {
                   hint="Use the official 6-digit student ID format."
                 />
               </div>
-              <div className="col-12 col-sm-6">
+              <div className="ds-role-full ds-role-sm-half">
                 <Select
                   label="Year Level"
                   value={yearLevel}
@@ -308,7 +310,7 @@ export default function Profile() {
                   ))}
                 </Select>
               </div>
-              <div className="col-12 col-sm-6">
+              <div className="ds-role-full ds-role-sm-half">
                 <Select
                   label="Section"
                   value={sectionSelectValue(studentSection?.section)}
@@ -325,7 +327,7 @@ export default function Profile() {
           )}
         </div>
 
-        <div className="d-flex align-items-center gap-3 pt-2">
+        <div className="tw:flex tw:items-center tw:gap-4 tw:pt-2">
           <Button
             color="primary"
             size="sm"
@@ -336,19 +338,19 @@ export default function Profile() {
             {saving ? 'Saving...' : saved ? 'Saved!' : 'Save Changes'}
           </Button>
           {saved && (
-            <span className="small fw-medium text-success">Profile updated.</span>
+            <span className="tw:text-sm tw:font-medium tw:text-success-foreground">Profile updated.</span>
           )}
         </div>
       </Card>
 
       {/* Academic Info (read-only summary) */}
-      <Card className="d-flex flex-column gap-3">
-        <div className="d-flex align-items-center gap-2 mb-1">
-          <BookOpen size={16} className="text-primary" />
-          <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)' }}>Academic Summary</h3>
+      <Card className="tw:flex tw:flex-col tw:gap-4">
+        <div className="tw:flex tw:items-center tw:gap-2 tw:mb-1">
+          <BookOpen size={16} className="tw:text-primary" />
+          <h3 className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)', fontFamily: 'var(--tw-font-sans)' }}>Academic Summary</h3>
         </div>
 
-        <div className="row g-4">
+        <div className="ds-role-grid ds-role-gap-4">
           {[
             { label: 'Role', value: roleLabel },
             { label: role === 'student' ? 'Course' : 'Department', value: role === 'student' ? (studentSection ? courseName(studentSection) : department || '—') : department || '—' },
@@ -359,10 +361,10 @@ export default function Profile() {
             { label: 'Member Since', value: memberSince || '—' },
             { label: 'Status', value: 'Active' },
           ].map((item) => (
-            <div key={item.label} className="col-6 col-sm-3">
-              <div className="rounded-2 px-3 py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 40%, transparent)' }}>
-                <div className="text-uppercase fw-semibold" style={{ fontSize: '0.625rem', letterSpacing: '0.06em', color: 'var(--color-deep-400)' }}>{item.label}</div>
-                <div className="small fw-medium mt-1" style={{ color: 'var(--color-deep-100)' }}>{item.value}</div>
+            <div key={item.label} className="ds-role-half ds-role-sm-quarter">
+              <div className="tw:rounded-md tw:px-4 tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 40%, transparent)' }}>
+                <div className="tw:uppercase tw:font-semibold" style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>{item.label}</div>
+                <div className="tw:text-sm tw:font-medium tw:mt-1" style={{ color: 'var(--foreground)' }}>{item.value}</div>
               </div>
             </div>
           ))}
@@ -370,21 +372,21 @@ export default function Profile() {
       </Card>
 
       {/* Change Password */}
-      <Card className="d-flex flex-column gap-3">
-        <div className="d-flex align-items-center gap-2 mb-1">
-          <Lock size={16} className="text-primary" />
-          <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)' }}>Change Password</h3>
+      <Card className="tw:flex tw:flex-col tw:gap-4">
+        <div className="tw:flex tw:items-center tw:gap-2 tw:mb-1">
+          <Lock size={16} className="tw:text-primary" />
+          <h3 className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)', fontFamily: 'var(--tw-font-sans)' }}>Change Password</h3>
         </div>
 
         {pwError && (
-          <div className="rounded-2 border border-danger-subtle bg-danger-subtle px-3 py-2 text-danger-emphasis" style={{ fontSize: '0.75rem' }}>{pwError}</div>
+          <div className="tw:rounded-md tw:border tw:border-destructive/30 tw:bg-destructive/10 tw:px-4 tw:py-2 tw:text-destructive" style={{ fontSize: '0.75rem' }}>{pwError}</div>
         )}
         {pwSuccess && (
-          <div className="rounded-2 border border-success-subtle bg-success-subtle px-3 py-2 text-success-emphasis" style={{ fontSize: '0.75rem' }}>{pwSuccess}</div>
+          <div className="tw:rounded-md tw:border tw:border-success-foreground/30 tw:bg-success tw:px-4 tw:py-2 tw:text-success-foreground" style={{ fontSize: '0.75rem' }}>{pwSuccess}</div>
         )}
 
-        <div className="row g-4">
-          <div className="col-12 col-sm-6">
+        <div className="ds-role-grid ds-role-gap-4">
+          <div className="ds-role-full ds-role-sm-half">
             <Input
               label="New Password"
               type="password"
@@ -393,7 +395,7 @@ export default function Profile() {
               placeholder="At least 6 characters"
             />
           </div>
-          <div className="col-12 col-sm-6">
+          <div className="ds-role-full ds-role-sm-half">
             <Input
               label="Confirm New Password"
               type="password"
@@ -416,39 +418,39 @@ export default function Profile() {
       </Card>
 
       {/* Quick Links */}
-      <Card className="d-flex flex-column gap-2">
-        <div className="d-flex align-items-center gap-2 mb-1">
-          <Shield size={16} className="text-primary" />
-          <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)' }}>Account Settings</h3>
+      <Card className="tw:flex tw:flex-col tw:gap-2">
+        <div className="tw:flex tw:items-center tw:gap-2 tw:mb-1">
+          <Shield size={16} className="tw:text-primary" />
+          <h3 className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)', fontFamily: 'var(--tw-font-sans)' }}>Account Settings</h3>
         </div>
 
-        <button
+        <UiButton variant="outline"
           onClick={() => navigate('/preferences')}
-          className="btn w-100 d-flex align-items-center justify-content-between px-3 py-2 rounded-2 text-start"
+          className="tw:h-auto tw:whitespace-normal tw:w-full tw:flex tw:items-center tw:justify-between tw:px-4 tw:py-2 tw:rounded-md tw:text-left"
         >
           <div>
-            <div className="small fw-medium" style={{ color: 'var(--color-deep-100)' }}>Preferences</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>Email notifications, dark mode, display settings</div>
+            <div className="tw:text-sm tw:font-medium" style={{ color: 'var(--foreground)' }}>Preferences</div>
+            <div style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>Email notifications, dark mode, display settings</div>
           </div>
-          <span className="small" style={{ color: 'var(--color-deep-300)' }}>→</span>
-        </button>
+          <span className="tw:text-sm" style={{ color: 'var(--muted-foreground)' }}>→</span>
+        </UiButton>
 
-        <button
+        <UiButton variant="outline"
           onClick={() => navigate('/help')}
-          className="btn w-100 d-flex align-items-center justify-content-between px-3 py-2 rounded-2 text-start"
+          className="tw:h-auto tw:whitespace-normal tw:w-full tw:flex tw:items-center tw:justify-between tw:px-4 tw:py-2 tw:rounded-md tw:text-left"
         >
           <div>
-            <div className="small fw-medium" style={{ color: 'var(--color-deep-100)' }}>Help & Support</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>FAQs, keyboard shortcuts, documentation</div>
+            <div className="tw:text-sm tw:font-medium" style={{ color: 'var(--foreground)' }}>Help & Support</div>
+            <div style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>FAQs, keyboard shortcuts, documentation</div>
           </div>
-          <span className="small" style={{ color: 'var(--color-deep-300)' }}>→</span>
-        </button>
+          <span className="tw:text-sm" style={{ color: 'var(--muted-foreground)' }}>→</span>
+        </UiButton>
       </Card>
 
       {/* Danger Zone */}
-      <div className="rounded-3 border border-danger-subtle bg-danger-subtle p-4">
-        <h3 className="small fw-bold mb-1 text-danger" style={{ fontFamily: 'var(--font-display)' }}>Sign Out</h3>
-        <p className="mb-3" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>
+      <div className="tw:rounded-lg tw:border tw:border-destructive/30 tw:bg-destructive/10 tw:p-6">
+        <h3 className="tw:text-sm tw:font-semibold tw:mb-1 tw:text-destructive" style={{ fontFamily: 'var(--tw-font-sans)' }}>Sign Out</h3>
+        <p className="tw:mb-4" style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>
           Permanent account deletion isn't self-service yet. This only signs you out of this device — your account and data stay intact. Contact an administrator if you need your data permanently deleted.
         </p>
         <Button

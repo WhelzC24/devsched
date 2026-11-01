@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useDashboardMetric } from '../../features/dashboard/useDashboardMetric'
+import { DashboardResourceStatus } from '../../features/dashboard/DashboardResourceStatus'
 import { CalendarRange } from 'lucide-react'
-import { toast } from 'sonner'
 import { supabase } from '../../lib/supabase'
 import useAuth from '../../hooks/useAuth'
 import { Card } from '@/components/base/card/card'
@@ -25,18 +25,13 @@ type HeatmapCell = {
   count: number
 }
 
+const workloadSubscriptions = ['course_sections', 'enrollments', 'tasks'].map(table => ({ table }))
+
 function WorkloadHeatmap() {
   const { user } = useAuth()
   const userId = user?.id
-  const [heatmapGrid, setHeatmapGrid] = useState<HeatmapCell[]>([])
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    async function loadHeatmap() {
-      setLoading(true)
-      try {
-        if (!userId) { setHeatmapGrid([]); return }
-
+  const nowKey = new Date()
+  const metric = useDashboardMetric<HeatmapCell[]>(userId, `instructor-heatmap:${nowKey.getFullYear()}-${nowKey.getMonth()}`, async () => {
         const now = new Date()
         const year = now.getFullYear()
         const month = String(now.getMonth() + 1).padStart(2, '0')
@@ -44,27 +39,30 @@ function WorkloadHeatmap() {
         const firstDay = `${year}-${month}-01`
         const lastDay = `${year}-${month}-${daysInMonth}`
 
-        const { data: sections } = await supabase
+        const { data: sections, error: sectionError } = await supabase
           .from('course_sections')
           .select('id')
           .eq('instructor_id', userId)
+        if (sectionError) throw sectionError
         const sectionIds = (sections ?? []).map(s => s.id)
-        if (sectionIds.length === 0) { setHeatmapGrid([]); return }
+        if (sectionIds.length === 0) return []
 
-        const { data: enrollments } = await supabase
+        const { data: enrollments, error: enrollmentError } = await supabase
           .from('enrollments')
           .select('student_id')
           .in('section_id', sectionIds)
+        if (enrollmentError) throw enrollmentError
         const studentIds = Array.from(new Set((enrollments ?? []).map(e => e.student_id)))
-        if (studentIds.length === 0) { setHeatmapGrid([]); return }
+        if (studentIds.length === 0) return []
 
-        const { data: tasks } = await supabase
+        const { data: tasks, error: taskError } = await supabase
           .from('tasks')
           .select('due_date')
           .in('assigned_to', studentIds)
           .gte('due_date', firstDay)
           .lte('due_date', lastDay)
 
+        if (taskError) throw taskError
         // Count tasks per day
         const countByDay: Record<string, number> = {}
         if (tasks) {
@@ -91,32 +89,27 @@ function WorkloadHeatmap() {
           return { day, density: Math.min(density, 1), bottleneck: isBottleneck, count }
         })
 
-        setHeatmapGrid(grid)
-      } catch (err) {
-        console.error('Failed to load heatmap:', err)
-        setHeatmapGrid([])
-        toast.error('Failed to load workload heatmap')
-      } finally {
-        setLoading(false)
-      }
-    }
-    loadHeatmap()
-  }, [userId])
+    return grid
+  }, workloadSubscriptions)
+  const heatmapGrid = metric.data ?? []
+  const loading = metric.loading && !metric.data
 
-  // Escalating gold → amber → coral intensity scale, rose reserved for detected bottlenecks.
+  // Higher density uses stronger Forest fills; bottlenecks retain a labeled danger cue.
   function getHeatBg(density: number, bottleneck: boolean) {
-    if (bottleneck) return 'var(--color-rose)'
-    if (density > 0.7) return 'var(--color-accent)'
-    if (density > 0.5) return 'var(--color-amber)'
-    if (density > 0.3) return 'color-mix(in srgb, var(--color-gold) 70%, transparent)'
-    if (density > 0) return 'color-mix(in srgb, var(--color-gold) 25%, transparent)'
-    return 'var(--color-surface-warm)'
+    if (bottleneck) return 'var(--destructive)'
+    if (density > 0.7) return 'var(--primary)'
+    if (density > 0.5) return 'var(--warning)'
+    if (density > 0.3) return 'color-mix(in srgb, var(--primary) 30%, var(--card))'
+    if (density > 0) return 'var(--secondary)'
+    return 'var(--muted)'
   }
 
   function getHeatTextColor(density: number, bottleneck: boolean) {
-    if (bottleneck || density > 0.5) return '#fff'
-    if (density > 0) return 'var(--color-gold-dark)'
-    return 'var(--color-deep-400)'
+    if (bottleneck) return 'var(--destructive-foreground)'
+    if (density > 0.7) return 'var(--primary-foreground)'
+    if (density > 0.5) return 'var(--warning-foreground)'
+    if (density > 0) return 'var(--foreground)'
+    return 'var(--muted-foreground)'
   }
 
   const now = new Date()
@@ -126,61 +119,62 @@ function WorkloadHeatmap() {
 
   return (
     <Card>
-      <div className="d-flex align-items-center justify-content-between mb-3">
+      <div className="tw:flex tw:items-center tw:justify-between tw:mb-4">
         <div>
-          <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Student Workload Heatmap – {monthName}</h3>
-          <p className="mt-1 mb-0" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>
+          <h3 className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>Student Workload Heatmap – {monthName}</h3>
+          <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>
             Aggregate task density per day ({totalTasks} task{totalTasks === 1 ? '' : 's'} across your students)
           </p>
         </div>
         <button
           onClick={() => document.getElementById('student-workload-overview')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-          className="btn btn-link p-0 fw-semibold text-decoration-none flex-shrink-0"
-          style={{ fontSize: 'var(--text-xs)', color: 'var(--color-accent)' }}
+          className="tw:inline-flex tw:min-h-10 tw:items-center tw:rounded-md tw:bg-transparent tw:text-link tw:underline-offset-4 tw:hover:underline tw:p-0 tw:font-semibold tw:no-underline tw:shrink-0"
+          style={{ fontSize: '.8125rem', color: 'var(--primary)' }}
         >
           Full Analysis →
         </button>
       </div>
+      <DashboardResourceStatus label="Student workload heatmap" resource={metric} />
       {loading ? (
         <>
-          <div className="d-grid gap-2 mb-3" style={{ gridTemplateColumns: 'repeat(7, 1fr)' }}>
+          <div className="tw:grid tw:gap-2 tw:mb-4" style={{ gridTemplateColumns: 'repeat(7, 1fr)' }}>
             {WEEKDAY_LABELS.map(({ short }, i) => (
-              <div key={`wh-skel-h-${i}`} className="text-center fw-semibold pb-1" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }} aria-hidden="true">{short}</div>
+              <div key={`wh-skel-h-${i}`} className="tw:text-center tw:font-semibold tw:pb-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }} aria-hidden="true">{short}</div>
             ))}
           </div>
-          <div className="d-grid gap-2 mb-3" style={{ gridTemplateColumns: 'repeat(7, 1fr)' }}>
+          <div className="tw:grid tw:gap-2 tw:mb-4" style={{ gridTemplateColumns: 'repeat(7, 1fr)' }}>
             {Array.from({ length: 35 }).map((_, i) => (
               <Skeleton key={`wh-skel-${i}`} style={{ aspectRatio: '1 / 1' }} />
             ))}
           </div>
         </>
-      ) : heatmapGrid.length === 0 ? (
-        <div className="rounded-3 border border-dashed p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
-          <CalendarRange className="mb-3" size={32} style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
-          <p className="small fw-semibold mb-0" style={{ color: 'var(--color-deep-100)' }}>No task data for this month</p>
-          <p className="mt-1 mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>
+      ) : metric.data === undefined ? null : heatmapGrid.length === 0 ? (
+        <div className="tw:rounded-lg tw:border tw:border-dashed tw:p-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+          <CalendarRange className="tw:mb-4" size={32} style={{ color: 'var(--muted-foreground)', opacity: 0.5 }} aria-hidden="true" />
+          <p className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>No task data for this month</p>
+          <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>
             Density appears once students in your handled sections have tasks due in {monthName}.
           </p>
         </div>
       ) : (
         <>
-          <div className="d-grid gap-2 mb-3" style={{ gridTemplateColumns: 'repeat(7, 1fr)' }}>
+          <div className="tw:grid tw:gap-2 tw:mb-4" style={{ gridTemplateColumns: 'repeat(7, 1fr)' }}>
             {WEEKDAY_LABELS.map(({ short, long }, i) => (
-              <div key={`wh-${i}`} className="text-center fw-semibold pb-1" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>
+              <div key={`wh-${i}`} className="tw:text-center tw:font-semibold tw:pb-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>
                 <span aria-hidden="true">{short}</span>
-                <span className="visually-hidden">{long}</span>
+                <span className="tw:sr-only">{long}</span>
               </div>
             ))}
           </div>
-          <div className="d-grid gap-2 mb-3" style={{ gridTemplateColumns: 'repeat(7, 1fr)' }}>
+          <div className="tw:grid tw:gap-2 tw:mb-4" style={{ gridTemplateColumns: 'repeat(7, 1fr)' }}>
             {Array.from({ length: firstWeekday }).map((_, i) => (
               <div key={`wh-pad-${i}`} aria-hidden="true" />
             ))}
             {heatmapGrid.map((cell, i) => (
               <div
                 key={i}
-                className="rounded-2 d-flex align-items-center justify-content-center fw-semibold"
-                style={{ aspectRatio: '1 / 1', fontSize: 'var(--text-2xs)', backgroundColor: getHeatBg(cell.density, cell.bottleneck), color: getHeatTextColor(cell.density, cell.bottleneck), transition: 'background-color 150ms ease' }}
+                className="tw:rounded-md tw:flex tw:items-center tw:justify-center tw:font-semibold"
+                style={{ aspectRatio: '1 / 1', fontSize: '.75rem', backgroundColor: getHeatBg(cell.density, cell.bottleneck), color: getHeatTextColor(cell.density, cell.bottleneck), transition: 'background-color 150ms ease' }}
                 title={`${monthName} ${cell.day}: ${cell.count} ${cell.count === 1 ? 'task' : 'tasks'} due (${Math.round(cell.density * 100)}% of the busiest day)${cell.bottleneck ? ' — bottleneck risk' : ''}`}
                 aria-label={`${monthName} ${cell.day}: ${cell.count} ${cell.count === 1 ? 'task' : 'tasks'} due${cell.bottleneck ? ', bottleneck risk' : ''}`}
               >
@@ -188,19 +182,19 @@ function WorkloadHeatmap() {
               </div>
             ))}
           </div>
-          <p className="mb-2" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>
+          <p className="tw:mb-2" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>
             Shading shows how many tasks are due that day — every cell is also labelled with its exact count, so colour is never the only cue.
           </p>
-          <div className="d-flex flex-wrap align-items-center gap-4" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>
-            <div className="d-flex align-items-center gap-2">
+          <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-6" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>
+            <div className="tw:flex tw:items-center tw:gap-2">
               <span>Fewer tasks due</span>
-              {['var(--color-surface-warm)', 'color-mix(in srgb, var(--color-gold) 25%, transparent)', 'color-mix(in srgb, var(--color-gold) 70%, transparent)', 'var(--color-amber)', 'var(--color-accent)'].map((c, i) => (
-                <div key={i} className="rounded-1 border" style={{ width: 12, height: 12, borderColor: 'var(--color-border-cream)', backgroundColor: c }} aria-hidden="true" />
+              {['var(--muted)', 'color-mix(in srgb, var(--primary) 25%, transparent)', 'color-mix(in srgb, var(--primary) 70%, transparent)', 'var(--warning-foreground)', 'var(--primary)'].map((c, i) => (
+                <div key={i} className="tw:rounded-sm tw:border" style={{ width: 12, height: 12, borderColor: 'var(--border)', backgroundColor: c }} aria-hidden="true" />
               ))}
               <span>More tasks due</span>
             </div>
-            <div className="d-flex align-items-center gap-2">
-              <div className="rounded-1" style={{ width: 12, height: 12, backgroundColor: 'var(--color-rose)' }} aria-hidden="true" />
+            <div className="tw:flex tw:items-center tw:gap-2">
+              <div className="tw:rounded-sm" style={{ width: 12, height: 12, backgroundColor: 'var(--destructive)' }} aria-hidden="true" />
               <span>Bottleneck risk — well above this month&rsquo;s daily average</span>
             </div>
           </div>

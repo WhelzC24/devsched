@@ -18,8 +18,8 @@ export function DroppableDay({ id, className, style, children }: DroppableDayPro
       style={{
         ...style,
         ...(isOver ? {
-          backgroundColor: 'color-mix(in srgb, var(--color-accent) 11%, transparent)',
-          boxShadow: 'inset 0 0 0 2px color-mix(in srgb, var(--color-accent) 45%, transparent)',
+          backgroundColor: 'color-mix(in srgb, var(--primary) 11%, transparent)',
+          boxShadow: 'inset 0 0 0 2px color-mix(in srgb, var(--primary) 45%, transparent)',
         } : null),
       }}
     >

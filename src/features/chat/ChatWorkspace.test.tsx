@@ -172,3 +172,8 @@ it('clears dialog drafts after access loss instead of reopening them when access
   rerender(<ChatWorkspace {...props} />)
   expect(screen.queryByRole('dialog')).toBeNull()
 })
+
+it('lets keyboard users focus and scroll message history',()=>{
+  render(<ChatWorkspace {...props}/>)
+  expect(screen.getByRole('log',{name:'Chat messages'}).tabIndex).toBe(0)
+})

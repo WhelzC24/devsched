@@ -1,3 +1,4 @@
+import '../features/tasks/task-overviews.css'
 import {
   DndContext,
   closestCenter,
@@ -90,20 +91,20 @@ export default function ProjectBoard({ tasks, columns, focusedTaskId, canDragTas
   }
 
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+    <div data-ds-ui="" className="ds-task-region"><DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
       <div className="kanban-grid">
         {columns.map((column) => {
           const tasksInColumn = columnTasks(column.id)
           return (
             <div key={column.id}>
-              <div className="kanban-column h-100">
+              <div className="kanban-column tw:h-full">
                 {/* Column header */}
-                <div className="mb-3 d-flex align-items-center justify-content-between px-1">
+                <div className="tw:mb-4 tw:flex tw:items-center tw:justify-between tw:px-1">
                   <div style={{ minWidth: 0 }}>
-                    <h3 className="fw-bold text-uppercase mb-0" style={{ fontSize: 'var(--text-xs)', letterSpacing: 'var(--tracking-label)', color: 'var(--color-deep-50)' }}>{column.label}</h3>
-                    {column.hint && <p className="text-truncate mb-0 mt-1" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>{column.hint}</p>}
+                    <h3 className="tw:font-semibold tw:uppercase tw:mb-0" style={{ fontSize: '.8125rem', letterSpacing: '.04em', color: 'var(--foreground)' }}>{column.label}</h3>
+                    {column.hint && <p className="tw:truncate tw:mb-0 tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{column.hint}</p>}
                   </div>
-                  <span className="d-flex align-items-center justify-content-center rounded-pill fw-bold" style={{ height: 20, minWidth: 20, padding: '0 6px', fontSize: 'var(--text-2xs)', backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-400)' }}>
+                  <span className="tw:flex tw:items-center tw:justify-center tw:rounded-full tw:font-semibold" style={{ height: 20, minWidth: 20, padding: '0 6px', fontSize: '.75rem', backgroundColor: 'var(--card)', color: 'var(--muted-foreground)' }}>
                     {tasksInColumn.length}
                   </span>
                 </div>
@@ -113,12 +114,12 @@ export default function ProjectBoard({ tasks, columns, focusedTaskId, canDragTas
                   {({ setNodeRef, isOver }) => (
                     <div
                       ref={setNodeRef}
-                      className="d-flex flex-column gap-2 rounded-3"
+                      className="tw:flex tw:flex-col tw:gap-2 tw:rounded-lg"
                       style={{
                         minHeight: 200,
                         transition: 'background-color 150ms, box-shadow 150ms',
-                        backgroundColor: isOver ? 'color-mix(in srgb, var(--color-accent) 5%, transparent)' : undefined,
-                        boxShadow: isOver ? '0 0 0 1px color-mix(in srgb, var(--color-accent) 30%, transparent)' : undefined,
+                        backgroundColor: isOver ? 'color-mix(in srgb, var(--primary) 5%, transparent)' : undefined,
+                        boxShadow: isOver ? '0 0 0 1px color-mix(in srgb, var(--primary) 30%, transparent)' : undefined,
                       }}
                     >
                       {tasksInColumn.map((task) => {
@@ -133,8 +134,8 @@ export default function ProjectBoard({ tasks, columns, focusedTaskId, canDragTas
                                 id={`project-task-${task.id}`}
                                 tabIndex={draggable ? 0 : -1}
                                 noPadding
-                                className={`p-3 ${statusEdgeClass(task.due_date, task.status)} ${isDragging ? 'shadow-lg' : 'shadow-sm'} ${focusedTaskId === task.id ? 'task-linked' : ''}`}
-                                style={{ ...style, cursor: isDragging ? 'grabbing' : draggable ? 'grab' : 'not-allowed', opacity: draggable ? style.opacity : 0.8 }}
+                                className={`tw:p-4 ${statusEdgeClass(task.due_date, task.status)} ${isDragging ? 'tw:shadow-lg' : 'tw:shadow-sm'} ${focusedTaskId === task.id ? 'task-linked' : ''}`}
+                                style={{ ...style, cursor: isDragging ? 'grabbing' : draggable ? 'grab' : 'default', opacity: draggable ? style.opacity : 1 }}
                                 title={!draggable ? 'Only the task creator or assignee can move this task.' : undefined}
                               >
                                 {renderTaskDetails(task)}
@@ -144,8 +145,8 @@ export default function ProjectBoard({ tasks, columns, focusedTaskId, canDragTas
                         )
                       })}
                       {tasksInColumn.length === 0 && (
-                        <div className="rounded-3 border border-dashed text-center px-3 py-4" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
-                          <p className="fw-semibold mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>No cards</p>
+                        <div className="tw:rounded-lg tw:border tw:border-dashed tw:text-center tw:px-4 tw:py-6" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+                          <p className="tw:font-semibold tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>No cards</p>
                         </div>
                       )}
                     </div>
@@ -156,6 +157,6 @@ export default function ProjectBoard({ tasks, columns, focusedTaskId, canDragTas
           )
         })}
       </div>
-    </DndContext>
+    </DndContext></div>
   )
 }

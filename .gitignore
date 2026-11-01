@@ -3,6 +3,9 @@
 .AppleDouble
 .LSOverride
 Icon?
+# Windows case-insensitive matching must not hide the PWA icons directory.
+!/public/icons/
+!/public/icons/*.png
 ._*
 .Spotlight-V100/
 .Trashes/

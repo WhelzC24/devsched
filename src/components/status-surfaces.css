@@ -1,0 +1,19 @@
+@layer components {
+.status-surface-stack { position:fixed; right:16px; bottom:calc(16px + env(safe-area-inset-bottom)); z-index:45; display:flex; flex-direction:column-reverse; gap:12px; width:min(384px,calc(100vw - 32px)); max-height:min(360px,35dvh,calc(100dvh - 120px)); overflow:auto; overscroll-behavior:contain; border-radius:14px; }
+.status-surface-stack > * { width:100%; max-width:none; flex-shrink:0; }
+.offline-sync-panel { background:var(--card); border-color:var(--border); box-shadow:0 8px 24px rgb(0 0 0 / 10%); }
+@media(max-width:767px) { .status-surface-stack { left:16px; right:16px; bottom:calc(76px + env(safe-area-inset-bottom)); } }
+body:has([data-slot=sheet-content]) .status-surface-stack { visibility:hidden; }
+}
+
+@layer utilities {
+.status-surface-stack:has(.offline-sync-panel) :is(.pwa-install-prompt,.pwa-notification-prompt),
+.status-surface-stack:has(.pwa-install-prompt) .pwa-notification-prompt { display:none; }
+}
+
+@layer components {
+.ds-skeleton { border-radius:8px; background:var(--muted); animation:ds-skeleton-pulse 1.5s ease-in-out infinite; }
+.ds-skeleton-calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); }
+@keyframes ds-skeleton-pulse { 50% { opacity:.5; } }
+@media(prefers-reduced-motion:reduce) { .ds-skeleton { animation:none; } }
+}

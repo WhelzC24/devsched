@@ -1,3 +1,5 @@
+import '@/styles/role-pages.css'
+import { Button as UiButton } from '@/components/ui/button'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
@@ -28,15 +30,15 @@ export default function EmailUnsubscribeScreen() {
     finally { inFlight.current = false; setBusy(false) }
   }
 
-  return <main className="d-flex align-items-center justify-content-center p-3" style={{ minHeight: '100dvh', background: 'var(--color-canvas)', color: 'var(--color-deep-100)' }}>
-    <section className="rounded-4 border p-4 w-100" style={{ maxWidth: 460, background: 'var(--color-surface)' }} aria-labelledby="email-unsubscribe-title">
-      <h1 id="email-unsubscribe-title" className="fs-4">DevSched notification email</h1>
+  return <main data-ds-ui="" className="tw:flex tw:items-center tw:justify-center tw:p-4" style={{ minHeight: '100dvh', background: 'var(--background)', color: 'var(--foreground)' }}>
+    <section className="tw:rounded-xl tw:border tw:p-6 tw:w-full" style={{ maxWidth: 460, background: 'var(--card)' }} aria-labelledby="email-unsubscribe-title">
+      <h1 id="email-unsubscribe-title" className="tw:text-2xl">DevSched notification email</h1>
       {done ? <p role="status">Request received. If this link is active, notification email is now disabled.</p> : <>
         <p>Unsubscribe from notification email? In-app alerts, push notifications and account security email will continue.</p>
         {error && <p role="alert">{error}</p>}
-        {valid && <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void unsubscribe()}>{busy ? 'Saving...' : 'Unsubscribe'}</button>}
+        {valid && <UiButton variant="default" type="button" className="" disabled={busy} onClick={() => void unsubscribe()}>{busy ? 'Saving...' : 'Unsubscribe'}</UiButton>}
       </>}
-      <Link className="d-block mt-3" to="/preferences">Manage preferences in DevSched</Link>
+      <Link className="tw:block tw:mt-4 tw:text-link tw:underline" to="/preferences">Manage preferences in DevSched</Link>
     </section>
   </main>
 }

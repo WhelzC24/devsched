@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { cx } from '@/utils/cx'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
 
 interface PaginationProps {
     /** Current page, 1-based. */
@@ -24,32 +25,30 @@ export const Pagination = ({ page, pageCount, onPageChange, label, className }: 
     const hasNext = current < total
 
     return (
-        <div className={cx('mt-3 d-flex align-items-center justify-content-between gap-3 border-top pt-3', className)}>
-            <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>{label}</span>
-            <nav className="d-flex align-items-center gap-2" aria-label="Pagination">
-                <button
+        <div data-ds-ui="" className={cn('tw:mt-4 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3 tw:border-t tw:pt-4', className)}>
+            <span className="tw:text-xs tw:text-muted-foreground">{label}</span>
+            <nav className="tw:flex tw:items-center tw:gap-2" aria-label="Pagination">
+                <Button
                     type="button"
                     onClick={() => hasPrevious && onPageChange(current - 1)}
                     disabled={!hasPrevious}
                     aria-label="Previous page"
-                    className="btn btn-sm btn-outline-secondary d-flex align-items-center justify-content-center p-0"
-                    style={{ width: '1.75rem', height: '1.75rem' }}
+                    variant="outline" size="icon"
                 >
                     <ChevronLeft size={14} aria-hidden="true" />
-                </button>
-                <span className="px-1" aria-current="page" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-300)' }}>
+                </Button>
+                <span className="tw:px-1 tw:text-xs tw:text-muted-foreground" aria-current="page">
                     Page {current} of {total}
                 </span>
-                <button
+                <Button
                     type="button"
                     onClick={() => hasNext && onPageChange(current + 1)}
                     disabled={!hasNext}
                     aria-label="Next page"
-                    className="btn btn-sm btn-outline-secondary d-flex align-items-center justify-content-center p-0"
-                    style={{ width: '1.75rem', height: '1.75rem' }}
+                    variant="outline" size="icon"
                 >
                     <ChevronRight size={14} aria-hidden="true" />
-                </button>
+                </Button>
             </nav>
         </div>
     )

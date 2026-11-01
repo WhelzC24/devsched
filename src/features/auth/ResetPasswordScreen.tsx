@@ -84,21 +84,21 @@ function ResetPasswordForm({ accountId: recoveryAccountId }: { accountId: string
     finally { requestInFlight.current = false; setBusy(false) }
   }
 
-  return <main className="auth-bg d-flex align-items-center justify-content-center p-3" style={{ minHeight: '100dvh' }}>
+  return <main data-ds-ui="" className="auth-page tw:flex tw:items-center tw:justify-center tw:p-4" style={{ minHeight: '100dvh' }}>
     <style>{authPageStyles}</style>
-    <section className="auth-mode-card auth-recovery-card card-surface rounded-4 border p-4 w-100" style={{ maxWidth: 420 }} aria-labelledby="reset-password-title">
-      <h1 id="reset-password-title" className="fs-4">Choose a new password</h1>
+    <section className="auth-mode-card auth-recovery-card tw:bg-card tw:rounded-xl tw:border tw:p-6 tw:w-full" style={{ maxWidth: 420 }} aria-labelledby="reset-password-title">
+      <h1 id="reset-password-title" className="tw:text-2xl">Choose a new password</h1>
       {stage === 'checking' && <p role="status">Checking your reset link...</p>}
       {stage === 'invalid' && <div><p role="alert">{error || 'This reset link is unavailable or has expired. Open the link in the browser where you requested it, or request a new link.'}</p><Link to="/auth/forgot-password">Request a new reset link</Link></div>}
-      {stage === 'ready' && <form onSubmit={submit} className="d-flex flex-column gap-3">
+      {stage === 'ready' && <form onSubmit={submit} className="tw:flex tw:flex-col tw:gap-4">
         <div><label htmlFor="reset-password">New password</label><InputBase ref={passwordInput} id="reset-password" name="new-password" type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} required aria-describedby="reset-password-help" /></div>
-        <p id="reset-password-help" className="small mb-0">Use at least 6 characters. A longer, unique password is better.</p>
+        <p id="reset-password-help" className="tw:text-sm tw:mb-0">Use at least 6 characters. A longer, unique password is better.</p>
         <div><label htmlFor="reset-confirm-password">Confirm new password</label><InputBase ref={confirmInput} id="reset-confirm-password" name="confirm-password" type="password" autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} required /></div>
         {error && <p role="alert">{error}</p>}
         <Button type="submit" isDisabled={busy} isLoading={busy}>Update password</Button>
       </form>}
       {stage === 'updated' && <div><p role="status">Your password was updated.</p>{error && <p role="alert">{error}</p>}<Button isDisabled={busy} onClick={() => void retrySignOut()}>Retry sign out</Button></div>}
-      {recoveryAccountId ? <Button className="mt-3" isDisabled={busy} onClick={() => void retrySignOut()}>Sign out and return</Button> : <Link className="d-inline-block mt-3" to="/auth?view=signin">Back to sign in</Link>}
+      {recoveryAccountId ? <Button className="tw:mt-4" isDisabled={busy} onClick={() => void retrySignOut()}>Sign out and return</Button> : <Link className="tw:inline-block tw:mt-4" to="/auth?view=signin">Back to sign in</Link>}
     </section>
   </main>
 }

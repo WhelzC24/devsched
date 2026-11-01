@@ -50,6 +50,23 @@ it('shows submitted state on the project list instead of deriving an overdue lab
   expect(screen.queryByText('Delayed', { exact: true })).toBeNull()
 })
 
+it('reports a failed project query instead of claiming there are no active projects', async () => {
+  mock.projectSelect.mockReturnValueOnce({ order: async () => ({ data: null, error: { message: 'Service unavailable' } }) } as never)
+  render(<MemoryRouter><Projects /></MemoryRouter>)
+  expect((await screen.findByRole('alert')).textContent).toContain('unavailable')
+  expect(screen.queryByText('No active projects')).toBeNull()
+})
+
+it('clears previous account projects immediately when the account changes', async () => {
+  mock.projectRows = [{ id: 'private-project', name: 'Previous account project', status: 'active', project_type: 'individual', section_id: null, course_sections: null }]
+  const view = render(<MemoryRouter><Projects /></MemoryRouter>)
+  await screen.findByText('Previous account project')
+  mock.user = { id: 'student-2', role: 'student' }
+  mock.projectSelect.mockReturnValueOnce({ order: () => new Promise(() => {}) } as never)
+  view.rerender(<MemoryRouter><Projects /></MemoryRouter>)
+  expect(screen.queryByText('Previous account project')).toBeNull()
+})
+
 function ProjectLocation() {
   const location = useLocation()
   return <output aria-label="Project URL">{location.pathname}</output>
@@ -83,5 +100,5 @@ it('creates a personal project without requesting an RLS-protected return repres
     project_type: 'individual',
   }))
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New Project' })).toBeNull())
-  expect(screen.getByLabelText('Project URL').textContent).toBe('/projects/00000000-0000-4000-8000-000000000002')
+  await waitFor(() => expect(screen.getByLabelText('Project URL').textContent).toBe('/projects/00000000-0000-4000-8000-000000000002'))
 })

@@ -2,6 +2,7 @@
 import path from 'path'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
@@ -14,33 +15,8 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
-  css: {
-    preprocessorOptions: {
-      scss: {
-        // Bootstrap 5.3 is still written against Sass's legacy module system: its own
-        // entry point and partials use `@import`, and `_functions.scss`/`_variables.scss`
-        // call `mix()`, `unit()`, `red()`/`green()`/`blue()` and the old `if()` form. That
-        // produces ~330 deprecation warnings per build from files inside node_modules,
-        // none of which this project can fix. `quietDeps` silences dependency warnings
-        // only — anything originating in `src/` still reports.
-        quietDeps: true,
-
-        // The remaining two come from our own `src/index.scss`, which must use `@import`
-        // to load Bootstrap. `@use "bootstrap/scss/bootstrap" with (…)` is the modern
-        // form, but a `with()` configuration cannot reference another variable being
-        // configured in the same block — and `_bootstrap-overrides.scss:39` does exactly
-        // that (`$headings-font-family: "Archivo", $font-family-sans-serif`). Bootstrap
-        // also ships no `@use`-based entry point, so there is nothing to migrate to yet.
-        //
-        // This silence is therefore load-bearing, not cosmetic. Remove it when Bootstrap
-        // publishes a module-system entry point; `@import` stops working entirely in Dart
-        // Sass 3.0.0, and at that point this becomes a real migration rather than a
-        // warning.
-        silenceDeprecations: ['import'],
-      },
-    },
-  },
   plugins: [
+    tailwindcss(),
     react(),
     VitePWA({
       registerType: 'prompt',
@@ -49,12 +25,9 @@ export default defineConfig({
         name: 'DevSched',
         short_name: 'DevSched',
         description: 'Centralized Academic Workload Optimization and Collaborative Project Tracking',
-        // Chrome's UI tint and the splash ground. These have to agree with the
-        // `theme-color` meta tags in index.html and with --color-ink /
-        // --color-canvas in src/index.scss, or the installed app flashes a
-        // different colour on launch than the shell it opens into.
-        theme_color: '#171216',
-        background_color: '#f1f2f4',
+        // Forest browser chrome and the cream launch canvas share the brand palette.
+        theme_color: '#166534',
+        background_color: '#FAF9F5',
         display: 'standalone',
         start_url: '/',
         id: '/',
@@ -67,19 +40,19 @@ export default defineConfig({
         // whatever the launcher sits it on, which put a maroon mark on
         // near-black on dark Android launchers.
         icons: [
-          { src: '/icons/devsched-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: '/icons/devsched-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: '/icons/devsched-1024.png', sizes: '1024x1024', type: 'image/png', purpose: 'any' },
+          { src: '/icons/devsched-192.png?icon-version=20261030', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icons/devsched-512.png?icon-version=20261030', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icons/devsched-1024.png?icon-version=20261030', sizes: '1024x1024', type: 'image/png', purpose: 'any' },
           // Full-bleed ground with the mark scaled into the 80% safe zone. The
           // old maskable drew its glyph across 42% of the canvas, so launchers
           // cropped it to a small mark floating in a white square.
-          { src: '/icons/devsched-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-          { src: '/icons/devsched-mono-512.png', sizes: '512x512', type: 'image/png', purpose: 'monochrome' },
+          { src: '/icons/devsched-maskable-512.png?icon-version=20261030', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: '/icons/devsched-mono-512.png?icon-version=20261030', sizes: '512x512', type: 'image/png', purpose: 'monochrome' },
         ],
         shortcuts: [
-          { name: 'My Tasks', short_name: 'Tasks', url: '/tasks', icons: [{ src: '/icons/devsched-192.png', sizes: '192x192', type: 'image/png' }] },
-          { name: 'Calendar', short_name: 'Calendar', url: '/calendar', icons: [{ src: '/icons/devsched-192.png', sizes: '192x192', type: 'image/png' }] },
-          { name: 'Notifications', short_name: 'Alerts', url: '/notifications', icons: [{ src: '/icons/devsched-192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'My Tasks', short_name: 'Tasks', url: '/tasks', icons: [{ src: '/icons/devsched-192.png?icon-version=20261030', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Calendar', short_name: 'Calendar', url: '/calendar', icons: [{ src: '/icons/devsched-192.png?icon-version=20261030', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Notifications', short_name: 'Alerts', url: '/notifications', icons: [{ src: '/icons/devsched-192.png?icon-version=20261030', sizes: '192x192', type: 'image/png' }] },
         ],
       },
       workbox: {
@@ -90,6 +63,9 @@ export default defineConfig({
         // controlling the OAuth page until a later manual reload.
         clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2}'],
+        // Versioned icon URLs bypass old immutable HTTP entries while still
+        // matching the current revision in the offline precache.
+        ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^icon-version$/],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api/],
         importScripts: ['push-sw.js'],

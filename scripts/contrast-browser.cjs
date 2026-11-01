@@ -1,20 +1,6 @@
-const http = require('node:http')
 const fs = require('node:fs')
 const path = require('node:path')
-const { Client } = require('@modelcontextprotocol/sdk/client/index.js')
-const { StdioClientTransport } = require('@modelcontextprotocol/sdk/client/stdio.js')
-
-function toolText(result) {
-  const text = (result.content ?? []).filter(item => item.type === 'text').map(item => item.text).join('\n')
-  if (result.isError) throw new Error(text || 'DevTools MCP tool failed')
-  return text
-}
-
-function parseEvaluation(result) {
-  const match = toolText(result).match(/```json\s*([\s\S]*?)\s*```/)
-  if (!match) throw new Error('DevTools MCP returned no evaluation JSON')
-  return JSON.parse(match[1])
-}
+const { chromium } = require('playwright')
 
 function resolveBrowserExecutable(env = process.env, exists = fs.existsSync) {
   if (env.CHROME_PATH) return env.CHROME_PATH
@@ -30,89 +16,46 @@ function resolveBrowserExecutable(env = process.env, exists = fs.existsSync) {
 }
 
 async function collectContrast(css, probes) {
-  // Serve only this audit fixture. No generated files or application sessions are needed.
-  const server = http.createServer((req, res) => {
-    const url = new URL(req.url, 'http://localhost')
-    if (url.pathname === '/audit.css') {
-      res.writeHead(200, { 'Content-Type': 'text/css' })
-      return res.end(css)
-    }
-    if (url.pathname === '/audit.html' && ['light', 'dark'].includes(url.searchParams.get('theme'))) {
-      res.writeHead(200, { 'Content-Type': 'text/html' })
-      return res.end(`<!doctype html><html data-bs-theme="${url.searchParams.get('theme')}"><head><meta charset="utf-8"><link rel="stylesheet" href="/audit.css"></head><body>${probes}</body></html>`)
-    }
-    res.writeHead(404)
-    res.end()
-  })
-  const bin = path.resolve(path.dirname(require.resolve('chrome-devtools-mcp/package.json')), 'build/src/bin/chrome-devtools-mcp.js')
-  const executablePath = resolveBrowserExecutable()
-  const transport = new StdioClientTransport({
-    command: process.execPath,
-    args: [bin, '--headless', '--isolated', '--no-usage-statistics', '--no-performance-crux',
-      ...(executablePath ? ['--executablePath', executablePath] : [])],
-    env: { ...process.env, CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS: '1' },
-    stderr: 'pipe',
-  })
-  let diagnostics = ''
-  transport.stderr?.on('data', chunk => { diagnostics = (diagnostics + chunk).slice(-4000) })
-  const client = new Client({ name: 'devsched-contrast-audit', version: '1.0.0' })
-  const call = (name, args) => client.callTool({ name, arguments: args }, undefined, { timeout: 60000 })
+  const browser = await chromium.launch({ executablePath: resolveBrowserExecutable() })
   try {
-    await new Promise((resolve, reject) => {
-      server.once('error', reject)
-      server.listen(0, '127.0.0.1', resolve)
-    })
-    await client.connect(transport, { timeout: 30000 })
     const results = []
     for (const theme of ['light', 'dark']) {
-      const url = `http://127.0.0.1:${server.address().port}/audit.html?theme=${theme}`
-      let pageId
-      let pages
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          pages = toolText(await call('new_page', { url, timeout: 30000 }))
-          break
-        } catch (error) {
-          if (!String(error?.message).includes('net::ERR_ABORTED') || attempt === 1) throw error
+      const context = await browser.newContext({ serviceWorkers: 'block' })
+      try {
+        const page = await context.newPage()
+        await page.setContent(`<!doctype html><html data-bs-theme="${theme}"><head><meta charset="utf-8"><style>${css}</style></head><body>${probes}</body></html>`)
+        const read = async selector => page.locator(selector).evaluateAll(elements => {
+          const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1
+          const context = canvas.getContext('2d', { willReadFrequently: true })
+          const rgba = value => { context.clearRect(0, 0, 1, 1); context.fillStyle = value; context.fillRect(0, 0, 1, 1); return [...context.getImageData(0, 0, 1, 1).data] }
+          const over = (top, bottom) => { const a = top[3] / 255; return top.slice(0, 3).map((v, i) => v * a + bottom[i] * (1 - a)).concat(255) }
+          const rgb = value => `rgb(${value.slice(0, 3).map(Math.round).join(', ')})`
+          return elements.map(element => {
+            let background = [255, 255, 255, 255]
+            const ancestors = []; for (let node = element; node; node = node.parentElement) ancestors.unshift(node)
+            for (const node of ancestors) background = over(rgba(getComputedStyle(node).backgroundColor), background)
+            const style = getComputedStyle(element)
+            return { n: element.dataset.n || element.dataset.contrastControl, fg: rgb(over(rgba(style.color), background)), bg: rgb(background), bd: rgb(over(rgba(style.borderTopColor), background)) }
+          })
+        })
+        const forestText = await read('#forest-text .p'), forestUi = await read('#forest-ui .p')
+        const controls = []
+        for (const state of ['normal', 'hover', 'focus']) {
+          for (const control of await page.locator('[data-contrast-control]').all()) {
+            await page.mouse.move(0, 0)
+            if (state === 'normal') await control.blur()
+            if (state === 'hover') await control.hover()
+            if (state === 'focus') { await page.keyboard.press('Tab'); await control.focus() }
+            await page.waitForTimeout(180)
+            const name = await control.getAttribute('data-contrast-control')
+            const [row] = await read(`[data-contrast-control="${name}"]`)
+            controls.push({ ...row, n: `${name} / ${state}` })
+          }
         }
-      }
-      const page = pages?.split('\n').find(line => line.includes(url))?.match(/^(\d+):/)
-      if (!page) throw new Error('DevTools MCP did not return the audit page ID')
-      pageId = Number(page[1])
-      const data = parseEvaluation(await call('evaluate_script', {
-        pageId,
-        waitForStableDom: false,
-        function: `async () => {
-          const stylesheetReady = () => document.readyState === 'complete' &&
-            document.styleSheets.length > 0 &&
-            getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim();
-          for (let attempt = 0; attempt < 30 && !stylesheetReady(); attempt++) {
-            await new Promise(resolve => setTimeout(resolve, 100));
-          }
-          if (!stylesheetReady()) {
-            throw new Error('Audit stylesheet did not load');
-          }
-          const read = (sel) => [...document.querySelectorAll(sel)].map((el) => {
-            const cs = getComputedStyle(el);
-            return { n: el.dataset.n, fg: cs.color, bg: cs.backgroundColor, bd: cs.borderTopColor };
-          });
-          return { text: read('#probes .p'), nontext: read('#nontext .p'), btns: read('#btns .b') };
-        }`,
-      }))
-      results.push({ theme, data })
-      toolText(await call('close_page', { pageId }))
+        results.push({ theme, data: { forestText, forestUi, controls } })
+      } finally { await context.close() }
     }
     return results
-  } catch (error) {
-    throw new Error(`${error.message}${diagnostics ? `\nDevTools MCP: ${diagnostics.trim()}` : ''}`)
-  } finally {
-    // Closing stdin asks the pinned MCP server to close its isolated Chrome process.
-    try { await client.close() } finally {
-      await transport.close()
-      server.closeAllConnections()
-      if (server.listening) await new Promise(resolve => server.close(resolve))
-    }
-  }
+  } finally { await browser.close() }
 }
-
-module.exports = { collectContrast, parseEvaluation, resolveBrowserExecutable }
+module.exports = { collectContrast, resolveBrowserExecutable }

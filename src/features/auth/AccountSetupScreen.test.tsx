@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 const mock = vi.hoisted(() => ({
   submit: vi.fn(), refresh: vi.fn(),
   auth: { user: { id: 'applicant', email: 'faculty@bisu.edu.ph', full_name: 'Faculty' }, loading: false,
@@ -11,6 +11,36 @@ vi.mock('../../hooks/useAuth', () => ({ default: () => ({ ...mock.auth, refreshA
 vi.mock('./accountAdmission', () => ({ submitInstructorRequest: mock.submit, completeStudentSetup: vi.fn(), withdrawInstructorRequest: vi.fn() }))
 import AccountSetupScreen from './AccountSetupScreen'
 afterEach(() => { cleanup(); vi.clearAllMocks() })
+beforeEach(() => {
+  Object.assign(mock.auth, { user: { id: 'applicant', email: 'faculty@bisu.edu.ph', full_name: 'Faculty' }, loading: false,
+    admission: { state: 'setup_required', request: null }, admissionLoading: false, admissionError: '' })
+})
+it('shows account status without starting an instructor application for an active student', () => {
+  const before = { ...mock.auth }
+  Object.assign(mock.auth, { user: { id: 'student', role: 'student', email: 'student@bisu.edu.ph' }, admission: { state: 'active', request: null } })
+  render(<MemoryRouter><AccountSetupScreen /></MemoryRouter>)
+  expect(screen.getByRole('heading', { name: 'Account status' })).toBeTruthy()
+  expect(screen.queryByLabelText('Department')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Request instructor access' }))
+  expect(screen.getByLabelText('Department')).toBeTruthy()
+  Object.assign(mock.auth, before)
+})
+it('submits an active students explicit instructor application', async () => {
+  Object.assign(mock.auth, { user: { id: 'student', role: 'student', email: 'student@bisu.edu.ph', full_name: 'Student' }, admission: { state: 'active', request: null } })
+  render(<MemoryRouter><AccountSetupScreen /></MemoryRouter>)
+  fireEvent.click(screen.getByRole('button', { name: 'Request instructor access' }))
+  fireEvent.change(screen.getByLabelText('Department'), { target: { value: 'Computer Science' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Submit instructor request' }))
+  await waitFor(() => expect(mock.submit).toHaveBeenCalledWith('Student', 'Computer Science'))
+})
+it.each(['pending', 'rejected'])('keeps a genuine %s instructor request visible', status => {
+  Object.assign(mock.auth, { admission: { state: 'instructor_pending', request: { id: 'request', version: 1, status, submittedAt: '2026-10-01T00:00:00Z', reason: status === 'rejected' ? 'Check department' : null } } })
+  render(<MemoryRouter><AccountSetupScreen /></MemoryRouter>)
+  expect(screen.getByRole('heading', { name: `Instructor request: ${status}` })).toBeTruthy()
+  expect(screen.queryByRole('link', { name: 'Back to portal' })).toBeNull()
+  if (status === 'pending') expect(screen.queryByRole('button', { name: 'Submit instructor request' })).toBeNull()
+  else expect(screen.getByRole('button', { name: 'Submit instructor request' })).toBeTruthy()
+})
 it('does not require a student ID when requesting instructor access', async () => {
   mock.submit.mockResolvedValue({ state: 'instructor_pending', request: null })
   render(<MemoryRouter><AccountSetupScreen /></MemoryRouter>)

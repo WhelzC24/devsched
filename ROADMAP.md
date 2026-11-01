@@ -55,3 +55,11 @@ follow docs/qa/course-collaboration-operations.md before frontend activation.
 Use role-appropriate evaluation questionnaires and documented hands-on procedures. Keep software-quality claims bounded by the supporting tests and user results; local checks are not an ISO certification or proof of academic outcomes.
 
 Private research documents and machine-specific paths stay in ignored local references.
+
+## Forest + Cream redesign (local, unpublished)
+
+The approved 12-task redesign is complete locally. Recovery surfaces, legacy
+dependency removal, compiled component proof, bounded role/device/offline
+acceptance, final reviews and local checkout synchronization are verified.
+See TASKS.md and docs/qa/2026-10-28-forest-cream-redesign.md for current evidence.
+Publication and hosted deployment require separate authorization.

@@ -11,12 +11,12 @@ import { authErrorMessage } from '../features/auth/authErrors'
 import { authPageStyles } from '../features/auth/authStyles'
 
 const authCardStyle: React.CSSProperties = {
-  borderColor: 'var(--color-border-cream)',
-  backgroundColor: 'var(--color-surface)',
+  borderColor: 'var(--border)',
+  backgroundColor: 'var(--card)',
   padding: '2rem',
 }
 
-const fieldLabelStyle: React.CSSProperties = { fontSize: '0.6875rem', letterSpacing: '0.05em', color: 'var(--color-deep-400)' }
+const fieldLabelStyle: React.CSSProperties = { fontSize: '0.6875rem', letterSpacing: '0.05em', color: 'var(--muted-foreground)' }
 
 export default function ForgotPassword() {
   const navigate = useNavigate()
@@ -50,53 +50,53 @@ export default function ForgotPassword() {
     <>
       <style>{authPageStyles}</style>
 
-    <div className="auth-bg d-flex align-items-stretch" style={{ minHeight: '100vh' }}>
-      <div className="d-flex w-100" style={{ minHeight: '100vh' }}>
+    <main data-ds-ui="" className="auth-page tw:flex tw:items-stretch" style={{ minHeight: '100vh' }}>
+      <div className="tw:flex tw:w-full" style={{ minHeight: '100vh' }}>
 
         {/* Left: Hero section */}
-        <div className="d-none d-lg-flex flex-column justify-content-center position-relative" style={{ width: '55%', paddingLeft: '4rem', paddingRight: '4rem' }}>
-          <div className="position-relative" style={{ zIndex: 10 }}>
+        <div className="auth-signin-hero">
+          <div className="tw:relative" style={{ zIndex: 10 }}>
             {/* Logo */}
-            <div className="d-flex align-items-center gap-3 mb-5">
+            <div className="tw:flex tw:items-center tw:gap-4 tw:mb-12">
               <DevSchedIcon size={48} variant="primary" />
               <div>
-                <div className="fs-4 fw-bold" style={{ color: 'var(--color-deep-50)', letterSpacing: 'var(--tracking-display)', fontFamily: 'var(--font-display)' }}>
+                <div className="tw:text-2xl tw:font-semibold" style={{ color: 'var(--foreground)', letterSpacing: '-0.025em', fontFamily: 'var(--tw-font-sans)' }}>
                   DevSched
                 </div>
-                <Pill color="coral" size="sm" uppercase className="mt-1">BISU Calape Campus</Pill>
+                <Pill color="coral" size="sm" uppercase className="tw:mt-1">BISU Calape Campus</Pill>
               </div>
             </div>
 
             {/* Headline */}
-            <h1 className="mb-5" style={{ fontFamily: 'var(--font-display)', fontSize: '3.25rem', fontWeight: 700, lineHeight: 1.1, color: 'var(--color-deep-50)' }}>
+            <h1 className="tw:mb-12" style={{ fontFamily: 'var(--tw-font-sans)', fontSize: '3.25rem', fontWeight: 700, lineHeight: 1.1, color: 'var(--foreground)' }}>
               Plan smarter.<br />Deliver on time.
             </h1>
 
-            <p className="mb-0" style={{ color: 'var(--color-deep-300)', maxWidth: '28rem', lineHeight: 1.625 }}>
+            <p className="tw:mb-0" style={{ color: 'var(--muted-foreground)', maxWidth: '28rem', lineHeight: 1.625 }}>
               Scheduling, task tracking, and project collaboration in one place.
             </p>
           </div>
         </div>
 
         {/* Right: Forgot password form */}
-        <div className="d-flex align-items-center justify-content-center position-relative flex-grow-1 px-4" style={{ paddingTop: '3rem', paddingBottom: '3rem' }}>
-          <div className="auth-form-card position-relative w-100" style={{ maxWidth: '400px', zIndex: 10 }}>
+        <div className="auth-form-area">
+          <div className="auth-form-card tw:relative tw:w-full" style={{ maxWidth: '448px', zIndex: 10 }}>
             {/* Mobile logo */}
-            <div className="d-flex d-lg-none align-items-center justify-content-center gap-3 mb-4">
+            <div className="tw:flex tw:lg:hidden tw:items-center tw:justify-center tw:gap-4 tw:mb-6">
               <DevSchedIcon size={40} variant="primary" />
-              <div className="fs-5 fw-bold" style={{ color: 'var(--color-deep-50)', letterSpacing: 'var(--tracking-display)', fontFamily: 'var(--font-display)' }}>
+              <div className="tw:text-xl tw:font-semibold" style={{ color: 'var(--foreground)', letterSpacing: '-0.025em', fontFamily: 'var(--tw-font-sans)' }}>
                 DevSched
               </div>
             </div>
 
-            <div className="rounded-4 border shadow-lg" style={authCardStyle}>
+            <div className="tw:rounded-xl tw:border tw:shadow-sm" style={authCardStyle}>
               {!sent && (
                 <Button
                   type="button"
                   color="ghost"
                   size="sm"
-                  className="mb-4"
-                  style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}
+                  className="tw:mb-6"
+                  style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}
                   iconLeading={<ArrowRight size={14} style={{ transform: 'rotate(180deg)' }} />}
                   onClick={() => navigate('/auth?view=signin')}
                 >
@@ -107,14 +107,14 @@ export default function ForgotPassword() {
               {!sent && (
                 <>
                   {/* Header */}
-                  <div className="mb-4 text-center text-lg-start">
-                    <h2 className="fs-4 fw-bold mb-2" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)' }}>Reset password</h2>
-                    <p className="small mb-0" style={{ color: 'var(--color-deep-300)' }}>We'll send you a reset link</p>
+                  <div className="tw:mb-6 tw:text-center tw:lg:text-left">
+                    <h2 className="tw:text-2xl tw:font-semibold tw:mb-2" style={{ color: 'var(--foreground)', fontFamily: 'var(--tw-font-sans)' }}>Reset password</h2>
+                    <p className="tw:text-sm tw:mb-0" style={{ color: 'var(--muted-foreground)' }}>We'll send you a reset link</p>
                   </div>
 
-                  <form onSubmit={handleResetPassword} className="d-flex flex-column gap-4">
+                  <form onSubmit={handleResetPassword} className="tw:flex tw:flex-col tw:gap-6">
                     <div>
-                      <label htmlFor="forgot-password-email-input" className="d-block text-uppercase fw-semibold mb-2" style={fieldLabelStyle}>
+                      <label htmlFor="forgot-password-email-input" className="tw:block tw:uppercase tw:font-semibold tw:mb-2" style={fieldLabelStyle}>
                         Email
                       </label>
                       <InputBase
@@ -132,7 +132,7 @@ export default function ForgotPassword() {
                     </div>
 
                     {error && (
-                      <div role="alert" className="rounded-4 border border-danger-subtle bg-danger-subtle px-3 py-2 text-danger" style={{ fontSize: '0.75rem' }}>
+                      <div role="alert" className="tw:rounded-xl tw:border tw:border-destructive tw:bg-destructive/10 tw:px-4 tw:py-2 tw:text-destructive" style={{ fontSize: '0.75rem' }}>
                         {error}
                       </div>
                     )}
@@ -144,7 +144,7 @@ export default function ForgotPassword() {
                       isLoading={loading}
                       isDisabled={loading}
                       iconLeading={Mail}
-                      className="w-100"
+                      className="tw:w-full"
                     >
                       {loading ? 'Sending...' : 'Send Reset Link'}
                     </Button>
@@ -154,20 +154,20 @@ export default function ForgotPassword() {
 
               {/* Reset sent confirmation */}
               {sent && (
-                <div className="text-center py-4">
-                  <div className="d-flex align-items-center justify-content-center rounded-4 bg-success-subtle mx-auto mb-4" style={{ width: '4rem', height: '4rem' }}>
-                    <Mail size={32} className="text-success" />
+                <div className="tw:text-center tw:py-6">
+                  <div className="tw:flex tw:items-center tw:justify-center tw:rounded-xl tw:bg-success tw:mx-auto tw:mb-6" style={{ width: '4rem', height: '4rem' }}>
+                    <Mail size={32} className="tw:text-success-foreground" />
                   </div>
-                  <h3 className="fw-semibold mb-2" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)' }}>Check your inbox</h3>
-                  <p className="mb-4" style={{ fontSize: '0.75rem', color: 'var(--color-deep-300)', lineHeight: 1.625 }}>
+                  <h3 className="tw:font-semibold tw:mb-2" style={{ color: 'var(--foreground)', fontFamily: 'var(--tw-font-sans)' }}>Check your inbox</h3>
+                  <p className="tw:mb-6" style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)', lineHeight: 1.625 }}>
                     We sent a password reset link to<br />
-                    <span className="fw-medium" style={{ color: 'var(--color-deep-100)' }}>{email}</span>
+                    <span className="tw:font-medium" style={{ color: 'var(--foreground)' }}>{email}</span>
                   </p>
                   <Button
                     type="button"
                     color="ghost"
                     size="sm"
-                    style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}
+                    style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}
                     iconLeading={<ArrowRight size={14} style={{ transform: 'rotate(180deg)' }} />}
                     onClick={() => navigate('/auth?view=signin')}
                   >
@@ -179,7 +179,7 @@ export default function ForgotPassword() {
           </div>
         </div>
       </div>
-    </div>
+    </main>
 
     {loading && <AuthLoading />}
     </>

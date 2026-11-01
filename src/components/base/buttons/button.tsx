@@ -1,7 +1,10 @@
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes, CSSProperties, FC, ReactElement, ReactNode } from "react";
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, FC, ReactElement, ReactNode } from "react";
 import { isValidElement } from "react";
 import { Link as RouterLink } from "react-router-dom";
-import { cx } from "@/utils/cx";
+import { cn } from "@/lib/utils";
+import { Button as UiButton } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
+import { LoaderCircle } from "lucide-react";
 import { isReactComponent } from "@/utils/is-react-component";
 
 /** The color variant of the button — mirrors the pre-migration Untitled-UI naming so callers don't need renaming. */
@@ -17,41 +20,8 @@ export type ButtonColor =
     | "tertiary-destructive"
     | "link-destructive";
 
-/** The size variant of the button. Bootstrap only ships `sm`/default/`lg`, so `xs` collapses onto `sm` and `xl` collapses onto `lg`. */
+/** Legacy size names retained while callers migrate. */
 export type ButtonSize = "xs" | "sm" | "md" | "lg" | "xl";
-
-/** Bootstrap class(es) for each color variant. */
-const colorClasses: Record<ButtonColor, string> = {
-    primary: "btn-primary",
-    secondary: "btn-outline-secondary",
-    tertiary: "btn-link text-decoration-none text-body-secondary",
-    // Alias of `tertiary` — transparent, text-only button matching the brief's "ghost" naming.
-    ghost: "btn-link text-decoration-none text-body-secondary",
-    "link-color": "btn-link p-0 align-baseline",
-    "link-gray": "btn-link p-0 align-baseline text-body-secondary",
-    "primary-destructive": "btn-danger",
-    "secondary-destructive": "btn-outline-danger",
-    "tertiary-destructive": "btn-link text-decoration-none text-danger",
-    "link-destructive": "btn-link p-0 align-baseline text-danger",
-};
-
-/** Bootstrap size class for each size variant. */
-const sizeClasses: Record<ButtonSize, string> = {
-    xs: "btn-sm",
-    sm: "btn-sm",
-    md: "",
-    lg: "btn-lg",
-    xl: "btn-lg",
-};
-
-/** Icon/text gap — slightly tighter on the two small sizes. */
-const gapClasses: Record<ButtonSize, string> = {
-    xs: "gap-1",
-    sm: "gap-1",
-    md: "gap-2",
-    lg: "gap-2",
-    xl: "gap-2",
-};
 
 /**
  * Common props shared between button and anchor variants
@@ -96,104 +66,49 @@ export interface LinkProps extends CommonProps, Omit<AnchorHTMLAttributes<HTMLAn
 /** Union type of button and link props */
 export type Props = ButtonProps | LinkProps;
 
-/**
- * Bootstrap 5 button. Renders a native `<button>`, or — when `href` is passed — a react-router
- * `Link` (internal paths) or plain `<a>` (external URLs), styled identically via the `btn`
- * classes so callers can swap between the two without a visual change.
- */
+/** Temporary compatibility adapter over the locally owned shadcn button. */
 export const Button: {
     (props: LinkProps): ReactElement<LinkProps>;
     (props: ButtonProps): ReactElement<ButtonProps>;
     displayName?: string;
 } = ({
-    size = "sm",
-    color = "primary",
-    children,
-    className,
-    noTextPadding,
-    iconLeading: IconLeading,
-    iconTrailing: IconTrailing,
-    isDisabled: disabled,
-    isLoading: loading,
-    showTextWhileLoading,
-    ...props
+    size = "sm", color = "primary", children, className, noTextPadding,
+    iconLeading: IconLeading, iconTrailing: IconTrailing,
+    isDisabled: disabled, isLoading: loading, showTextWhileLoading, ...props
 }: Props) => {
     const href = "href" in props ? props.href : undefined;
-
-    const isIconOnly = !!((IconLeading || IconTrailing) && !children);
-    const isPureLink = color === "link-color" || color === "link-gray" || color === "link-destructive";
-
-    noTextPadding = isPureLink || noTextPadding;
-
-    // While loading: icons are always dropped from view. Text stays visible only when
-    // `showTextWhileLoading` is set — otherwise it (and the icons) go `invisible` so the
-    // button keeps its footprint instead of collapsing around the spinner.
-    const hideIcons = loading;
-    const hideText = loading && !showTextWhileLoading;
-
-    const content = (
-        <>
-            {isValidElement(IconLeading) && IconLeading}
-            {isReactComponent(IconLeading) && <IconLeading aria-hidden="true" className={cx("flex-shrink-0", hideIcons && (showTextWhileLoading ? "d-none" : "invisible"))} />}
-
-            {loading && (
-                <span
-                    role="status"
-                    aria-hidden="true"
-                    className={cx("spinner-border spinner-border-sm", !showTextWhileLoading && "position-absolute top-50 start-50 translate-middle")}
-                />
-            )}
-
-            {children && <span className={cx(!noTextPadding && "px-1", hideText && "invisible")}>{children}</span>}
-
-            {isValidElement(IconTrailing) && IconTrailing}
-            {isReactComponent(IconTrailing) && <IconTrailing aria-hidden="true" className={cx("flex-shrink-0", hideIcons && (showTextWhileLoading ? "d-none" : "invisible"))} />}
-        </>
-    );
-
-    const rootClassName = cx(
-        "btn position-relative d-inline-flex align-items-center justify-content-center",
-        gapClasses[size],
-        colorClasses[color],
-        sizeClasses[size],
-        noTextPadding && "p-0",
-        isIconOnly && "px-2",
+    const blocked = disabled || loading;
+    const linkColor = color.startsWith("link-");
+    const variant = color === "primary" ? "default"
+        : color === "primary-destructive" ? "destructive"
+        : color === "secondary" || color === "secondary-destructive" ? "outline"
+        : linkColor ? "link" : "ghost";
+    const rootClassName = cn(
+        buttonVariants({ variant, size: size === "xs" ? "sm" : size === "lg" || size === "xl" ? "lg" : "default" }),
+        "tw:relative",
+        (noTextPadding || linkColor) && "tw:px-0",
+        color.includes("destructive") && color !== "primary-destructive" && "tw:text-destructive",
+        color === "link-gray" && "tw:text-muted-foreground",
+        blocked && "tw:opacity-50 tw:pointer-events-none",
         className,
     );
-    const pointerEventsStyle: CSSProperties | undefined = loading ? { pointerEvents: "none" } : undefined;
-
+    const content = <>
+        {isValidElement(IconLeading) && <span className={cn("tw:inline-flex", loading && "tw:invisible")}>{IconLeading}</span>}
+        {isReactComponent(IconLeading) && <IconLeading aria-hidden="true" className={cn("tw:shrink-0", loading && "tw:invisible")} />}
+        {loading && <LoaderCircle aria-hidden="true" className={cn("tw:size-4 tw:animate-spin", !showTextWhileLoading && "tw:absolute")} />}
+        {children && <span className={cn(loading && !showTextWhileLoading && "tw:invisible")}>{children}</span>}
+        {isValidElement(IconTrailing) && <span className={cn("tw:inline-flex", loading && "tw:invisible")}>{IconTrailing}</span>}
+        {isReactComponent(IconTrailing) && <IconTrailing aria-hidden="true" className={cn("tw:shrink-0", loading && "tw:invisible")} />}
+    </>;
     if (href !== undefined) {
         const linkProps = props as Omit<LinkProps, "href" | keyof CommonProps>;
-
-        if (disabled) {
-            return (
-                <span role="link" aria-disabled="true" className={cx(rootClassName, "disabled")} style={{ ...linkProps.style, ...pointerEventsStyle }}>
-                    {content}
-                </span>
-            );
-        }
-
+        if (blocked) return <span role="link" aria-disabled="true" aria-busy={loading || undefined} aria-label={linkProps["aria-label"]} className={rootClassName} style={linkProps.style} data-ds-ui="">{content}</span>;
         if (/^(https?:)?\/\//.test(href) || href.startsWith("mailto:") || href.startsWith("tel:")) {
-            return (
-                <a {...linkProps} href={href} className={rootClassName} style={{ ...linkProps.style, ...pointerEventsStyle }}>
-                    {content}
-                </a>
-            );
+            return <UiButton asChild variant={variant} className={rootClassName}><a {...linkProps} href={href}>{content}</a></UiButton>;
         }
-
-        return (
-            <RouterLink {...linkProps} to={href} className={rootClassName} style={{ ...linkProps.style, ...pointerEventsStyle }}>
-                {content}
-            </RouterLink>
-        );
+        return <UiButton asChild variant={variant} className={rootClassName}><RouterLink {...linkProps} to={href}>{content}</RouterLink></UiButton>;
     }
-
     const buttonProps = props as Omit<ButtonProps, "href" | keyof CommonProps>;
-
-    return (
-        <button {...buttonProps} type={buttonProps.type || "button"} disabled={disabled || loading} aria-busy={loading || undefined} className={rootClassName} style={{ ...buttonProps.style, ...pointerEventsStyle }}>
-            {content}
-        </button>
-    );
+    return <UiButton {...buttonProps} type={buttonProps.type || "button"} disabled={blocked} aria-busy={loading || undefined} variant={variant} className={rootClassName}>{content}</UiButton>;
 };
 Button.displayName = "Button";

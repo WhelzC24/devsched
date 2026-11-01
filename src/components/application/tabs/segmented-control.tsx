@@ -1,5 +1,5 @@
-import { Fragment, useId, type FC, type ReactNode } from "react";
-import { cx } from "@/utils/cx";
+import { useId, type FC, type ReactNode } from "react";
+import { cn } from "@/lib/utils";
 import { MotionSegmentedControl } from "./motion-segmented-control";
 
 export interface SegmentedControlOption {
@@ -20,7 +20,7 @@ export interface SegmentedControlProps {
 }
 
 /**
- * Controlled single-select button group — Bootstrap's `.btn-group`/`.btn-check` radio pattern.
+ * Controlled single-select group preserving native radio semantics.
  * Drives page sections from a `?tab=` search param (admin/instructor dashboards) as well as
  * filter-chip rows.
  */
@@ -32,14 +32,14 @@ export const SegmentedControl = ({ options, value, onChange, className, isDisabl
     }
 
     return (
-        <div className={cx("btn-group flex-wrap", className)} role="group" aria-label={ariaLabel}>
+        <div data-ds-ui="" className={cn("tw:inline-flex tw:max-w-full tw:flex-wrap tw:gap-1 tw:rounded-xl tw:bg-muted tw:p-1", className)} role="group" aria-label={ariaLabel}>
             {options.map(({ id, label, icon: Icon }) => {
                 const inputId = `${groupName}-${id}`;
                 return (
-                    <Fragment key={id}>
+                    <span key={id} className="tw:relative tw:flex tw:min-w-0">
                         <input
                             type="radio"
-                            className="btn-check"
+                            className="tw:peer tw:sr-only"
                             name={groupName}
                             id={inputId}
                             autoComplete="off"
@@ -47,11 +47,11 @@ export const SegmentedControl = ({ options, value, onChange, className, isDisabl
                             checked={value === id}
                             onChange={() => onChange(id)}
                         />
-                        <label className="btn btn-outline-primary d-flex align-items-center justify-content-center gap-1" htmlFor={inputId}>
+                        <label className="tw:flex tw:min-h-10 tw:cursor-pointer tw:items-center tw:justify-center tw:gap-1.5 tw:rounded-md tw:px-3 tw:py-2 tw:text-sm tw:font-medium tw:text-muted-foreground tw:peer-checked:bg-card tw:peer-checked:text-foreground tw:peer-checked:shadow-sm tw:peer-focus-visible:outline-2 tw:peer-focus-visible:outline-offset-2 tw:peer-focus-visible:outline-ring tw:peer-disabled:cursor-default tw:peer-disabled:opacity-50" htmlFor={inputId}>
                             {Icon && <Icon aria-hidden="true" size={16} />}
                             {label}
                         </label>
-                    </Fragment>
+                    </span>
                 );
             })}
         </div>

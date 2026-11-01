@@ -115,3 +115,16 @@ it('shows every student context and routes each task to its owning workspace', (
   expect(screen.getByRole('link', { name: 'Open task: Course assignment' }).getAttribute('href')).toBe('/courses/section-1#assignment-assignment')
   expect(screen.getByRole('link', { name: 'Open task: Project work' }).getAttribute('href')).toBe('/projects/project-1?task=project')
 })
+
+it('puts Critical before High within the same quadrant and excludes graded assignments', () => {
+  mock.tasks = [
+    task('high', { title: 'High planning', priority: 'high' }),
+    task('critical', { title: 'Critical planning', priority: 'critical' }),
+    task('graded', { title: 'Graded assignment', section_id: 'section-1', effectiveStatus: 'completed', submissionStatus: 'graded' }),
+  ]
+  render(<MemoryRouter><PriorityMatrix /></MemoryRouter>)
+  expect(screen.getAllByRole('link', { name: /^Open task:/ }).map(link => link.textContent)).toEqual([
+    expect.stringContaining('Critical planning'), expect.stringContaining('High planning'),
+  ])
+  expect(screen.queryByText('Graded assignment')).toBeNull()
+})

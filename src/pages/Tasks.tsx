@@ -1,3 +1,5 @@
+import { Button as UiButton } from '@/components/ui/button'
+import '../features/tasks/task-overviews.css'
 import { useState, useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import useTasks from '../hooks/useTasks'
@@ -8,7 +10,7 @@ import { Card } from '../components/base/card/card'
 import { statusEdgeClass } from '../components/statusEdge'
 import { Pill } from '../components/base/badges/pill'
 import { Button } from '../components/base/buttons/button'
-import { Input } from '../components/base/input/input'
+import { Input, InputBase } from '../components/base/input/input'
 import { Textarea } from '../components/base/textarea/textarea'
 import { Select, SelectItem } from '../components/base/select/select'
 import { Label } from '../components/base/input/label'
@@ -67,12 +69,12 @@ function TaskCardBody({ task, editable = true, currentUserId }: { task: Task; ed
   const accessColor = accessLabel === 'Your task' ? 'success' : accessLabel === 'Manage' || accessLabel === 'Local draft' ? 'info' : 'neutral'
   return (
     <>
-      <h4 className="fw-semibold mb-2" style={{ ...clamp2, fontSize: '0.75rem', color: 'var(--color-deep-50)', lineHeight: 1.375 }}>{task.title}</h4>
+      <h4 className="tw:font-semibold tw:mb-2" style={{ ...clamp2, fontSize: '.875rem', color: 'var(--foreground)', lineHeight: 1.375 }}>{task.title}</h4>
 
-      {task.description && <p className="mb-2" style={{ ...clamp2, fontSize: '0.6875rem', color: 'var(--color-deep-300)' }}>{task.description}</p>}
+      {task.description && <p className="tw:mb-2" style={{ ...clamp2, fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{task.description}</p>}
 
-      <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2 pt-2 border-top" style={{ borderColor: 'var(--color-border-cream)' }}>
-        <div className="d-flex flex-wrap align-items-center gap-2">
+      <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2 tw:mt-2 tw:pt-2 tw:border-t" style={{ borderColor: 'var(--border)' }}>
+        <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
           <Pill color={PRIORITY_PILL_COLOR[task.priority] || 'neutral'} size="sm" uppercase className={task.priority === 'critical' ? 'fw-bold' : undefined}>
             {task.priority ? task.priority.toUpperCase() : 'NORMAL'}
           </Pill>
@@ -82,7 +84,7 @@ function TaskCardBody({ task, editable = true, currentUserId }: { task: Task; ed
           {task.submissionStatus && <Pill color="neutral" size="sm">{task.submissionStatus === 'graded' ? 'Graded' : task.submissionStatus === 'returned' ? 'Returned' : 'Submitted'}</Pill>}
         </div>
         {task.due_date && (
-          <div className="d-flex align-items-center gap-1 flex-shrink-0 text-nowrap" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>
+          <div className="tw:flex tw:items-center tw:gap-1 tw:shrink-0 tw:whitespace-nowrap" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>
             <Clock style={{ width: 12, height: 12 }} />
             <span>
               {formatDistanceToNow(typeof task.due_date === 'string' ? parseISO(task.due_date) : new Date(task.due_date), {
@@ -93,14 +95,14 @@ function TaskCardBody({ task, editable = true, currentUserId }: { task: Task; ed
         )}
       </div>
 
-      <div className="d-flex align-items-center gap-2 mt-2">
-        <div className="d-flex align-items-center justify-content-center rounded-circle fw-bold flex-shrink-0" style={{ width: 20, height: 20, fontSize: '0.5rem', backgroundColor: 'var(--color-accent)', color: 'var(--color-canvas)' }}>
+      <div className="tw:flex tw:items-center tw:gap-2 tw:mt-2">
+        <div className="tw:flex tw:items-center tw:justify-center tw:rounded-full tw:font-semibold tw:shrink-0" style={{ width: 20, height: 20, fontSize: '0.5rem', backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>
           {task.section_id ? 'CA' : task.project_id ? 'PT' : 'PS'}
         </div>
-        <span className="text-truncate" style={{ fontSize: '0.625rem', color: 'var(--color-deep-400)' }}>{taskContextLabel(task)}</span>
+        <span className="tw:truncate" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{taskContextLabel(task)}</span>
       </div>
       <TaskAssigneeDetail
-        className="mt-2"
+        className="tw:mt-2"
         projectId={task.project_id}
         projectSectionId={task.projectSectionId}
         taskSectionId={task.section_id}
@@ -306,15 +308,15 @@ export default function Tasks() {
       sidebar={
         <PageSidebar title="Task tools"
           mobileToolbar={<>
-            <Input ref={searchRef} icon={Search} placeholder="Search tasks..." aria-label="Search tasks" value={search} onChange={event => { setSearch(event.target.value); clearTaskSelection() }} className="w-100" />
-            <span className="small" style={{ color: 'var(--color-deep-300)' }}>{filteredTasks.length} visible</span>
+            <Input ref={searchRef} icon={Search} placeholder="Search tasks..." aria-label="Search tasks" value={search} onChange={event => { setSearch(event.target.value); clearTaskSelection() }} className="tw:w-full" />
+            <span className="tw:text-sm" style={{ color: 'var(--muted-foreground)' }}>{filteredTasks.length} visible</span>
             <Button color="primary" size="sm" iconLeading={Plus} onClick={() => { setShowForm(true); setFormError(null) }}>Add Task</Button>
           </>}
           mobileContent={<SegmentedControl aria-label="Filter tasks by context" options={contextFilterOptions} value={filterContext ?? 'all'} onChange={id => { setFilterContext(id === 'all' ? null : String(id)); clearTaskSelection() }} />}
         >
-          <div className="d-flex flex-column gap-3">
+          <div className="tw:flex tw:flex-col tw:gap-4">
             <Card>
-              <p className="label-eyebrow mb-2">Find tasks</p>
+              <p className="ds-eyebrow tw:mb-2">Find tasks</p>
               <Input
                 ref={searchRef}
                 icon={Search}
@@ -322,11 +324,11 @@ export default function Tasks() {
                 aria-label="Search tasks"
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); clearTaskSelection() }}
-                className="w-100"
+                className="tw:w-full"
               />
             </Card>
             <Card>
-              <p className="label-eyebrow mb-2">Task context</p>
+              <p className="ds-eyebrow tw:mb-2">Task context</p>
               <SegmentedControl
                 aria-label="Filter tasks by context"
                 options={contextFilterOptions}
@@ -335,28 +337,28 @@ export default function Tasks() {
               />
             </Card>
             <Card>
-              <p className="label-eyebrow mb-2">Visible tasks</p>
-              <p className="mb-3 fw-semibold" style={{ fontSize: '14px', color: 'var(--color-deep-100)' }}>{filteredTasks.length}</p>
-              <Button color="primary" size="md" iconLeading={Plus} onClick={() => { setShowForm(true); setFormError(null) }} className="w-100 justify-content-center">Add Task</Button>
+              <p className="ds-eyebrow tw:mb-2">Visible tasks</p>
+              <p className="tw:mb-4 tw:font-semibold" style={{ fontSize: '14px', color: 'var(--foreground)' }}>{filteredTasks.length}</p>
+              <Button color="primary" size="md" iconLeading={Plus} onClick={() => { setShowForm(true); setFormError(null) }} className="tw:w-full tw:justify-center">Add Task</Button>
             </Card>
           </div>
         </PageSidebar>
       }
     >
-      <div>
+      <div data-ds-ui="" className="ds-task-region">
       <TaskLoadError error={error} onRetry={refresh} />
       {editingTask && <PersonalTaskEditor key={editingTask.id} task={editingTask} onSave={updateTask} onDelete={deleteTask} onClose={() => setEditingTask(null)} />}
 
       {/* Create Task Modal */}
       <Modal isOpen={showForm} onClose={() => setShowForm(false)} maxWidth={512} ariaLabelledBy="new-task-modal-title">
-        <div className="d-flex align-items-center justify-content-between mb-4">
-          <h2 id="new-task-modal-title" className="fs-4 fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>New Task</h2>
-          <button onClick={() => setShowForm(false)} aria-label="Close" className="btn btn-link rounded-3 p-2" style={{ color: 'var(--color-deep-400)' }}>
+        <div className="tw:flex tw:items-center tw:justify-between tw:mb-6">
+          <h2 id="new-task-modal-title" className="tw:text-2xl tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>New Task</h2>
+          <UiButton variant="outline" onClick={() => setShowForm(false)} aria-label="Close" className="tw:inline-flex tw:min-h-10 tw:items-center tw:rounded-md tw:bg-transparent tw:text-link tw:underline-offset-4 tw:hover:underline tw:rounded-lg tw:p-2" style={{ color: 'var(--muted-foreground)' }}>
             <X style={{ width: 20, height: 20 }} />
-          </button>
+          </UiButton>
         </div>
 
-        <form onSubmit={handleCreate} className="d-flex flex-column gap-3">
+        <form onSubmit={handleCreate} className="tw:flex tw:flex-col tw:gap-4">
           <Input
             label="Title"
             placeholder="What needs to be done?"
@@ -374,8 +376,8 @@ export default function Tasks() {
             onChange={(e) => setFormData(f => ({ ...f, description: e.target.value }))}
           />
 
-          <div className="row row-cols-2 g-3">
-            <div className="col">
+          <div className="ds-overview-grid ds-overview-cols-2 ds-overview-gap-3">
+            <div className="ds-overview-cell">
               <Select
                 label="Status"
                 value={formData.status}
@@ -387,7 +389,7 @@ export default function Tasks() {
                 <SelectItem id="completed" label="Completed" />
               </Select>
             </div>
-            <div className="col">
+            <div className="ds-overview-cell">
               <Select
                 label="Priority"
                 value={formData.priority}
@@ -401,24 +403,23 @@ export default function Tasks() {
             </div>
           </div>
 
-          <div className="d-flex flex-column gap-1 w-100">
+          <div className="tw:flex tw:flex-col tw:gap-1 tw:w-full">
             <Label htmlFor="task-due-date">Due Date</Label>
-            <input
+            <InputBase
               id="task-due-date"
               type="date"
-              className="form-control"
               value={formData.due_date}
               onChange={(e) => setFormData(f => ({ ...f, due_date: e.target.value }))}
             />
           </div>
 
           {formError && (
-            <div className="rounded-3 border px-3 py-2" style={{ fontSize: '0.75rem', color: 'var(--color-rose)', backgroundColor: 'color-mix(in srgb, var(--color-rose) 8%, transparent)', borderColor: 'color-mix(in srgb, var(--color-rose) 20%, transparent)' }}>
+            <div className="tw:rounded-lg tw:border tw:px-4 tw:py-2" style={{ fontSize: '0.75rem', color: 'var(--destructive)', backgroundColor: 'color-mix(in srgb, var(--destructive) 8%, transparent)', borderColor: 'color-mix(in srgb, var(--destructive) 20%, transparent)' }}>
               {formError}
             </div>
           )}
 
-          <div className="d-flex align-items-center justify-content-end gap-2 pt-2">
+          <div className="tw:flex tw:items-center tw:justify-end tw:gap-2 tw:pt-2">
             <Button type="button" color="secondary" size="md" onClick={() => setShowForm(false)}>
               Cancel
             </Button>
@@ -440,14 +441,14 @@ export default function Tasks() {
             const columnTasks = getColumnTasks(column.id)
             return (
               <div key={column.id}>
-                <div className="kanban-column h-100">
+                <div className="kanban-column tw:h-full">
                   {/* Column header */}
-                  <div className="d-flex align-items-center justify-content-between mb-3 px-1">
-                    <div className="d-flex align-items-center gap-2">
-                      <column.icon style={{ width: 16, height: 16, color: 'var(--color-deep-400)' }} />
-                      <h3 className="fw-bold text-uppercase mb-0" style={{ fontSize: 'var(--text-xs)', letterSpacing: 'var(--tracking-label)', color: 'var(--color-deep-50)' }}>{column.title}</h3>
+                  <div className="tw:flex tw:items-center tw:justify-between tw:mb-4 tw:px-1">
+                    <div className="tw:flex tw:items-center tw:gap-2">
+                      <column.icon style={{ width: 16, height: 16, color: 'var(--muted-foreground)' }} />
+                      <h3 className="tw:font-semibold tw:uppercase tw:mb-0" style={{ fontSize: '.8125rem', letterSpacing: '.04em', color: 'var(--foreground)' }}>{column.title}</h3>
                     </div>
-                    <span className="d-flex align-items-center justify-content-center rounded-pill fw-bold" style={{ height: 20, minWidth: 20, padding: '0 6px', fontSize: 'var(--text-2xs)', backgroundColor: 'var(--color-surface)', color: 'var(--color-deep-400)' }}>
+                    <span className="tw:flex tw:items-center tw:justify-center tw:rounded-full tw:font-semibold" style={{ height: 20, minWidth: 20, padding: '0 6px', fontSize: '.75rem', backgroundColor: 'var(--card)', color: 'var(--muted-foreground)' }}>
                       {column.count}
                     </span>
                   </div>
@@ -457,12 +458,12 @@ export default function Tasks() {
                     {({ setNodeRef, isOver }) => (
                       <div
                         ref={setNodeRef}
-                        className="d-flex flex-column gap-2 rounded-3"
+                        className="tw:flex tw:flex-col tw:gap-2 tw:rounded-lg"
                         style={{
                           minHeight: 200,
                           transition: 'background-color 150ms, box-shadow 150ms',
-                          backgroundColor: isOver ? 'color-mix(in srgb, var(--color-accent) 5%, transparent)' : undefined,
-                          boxShadow: isOver ? '0 0 0 1px color-mix(in srgb, var(--color-accent) 30%, transparent)' : undefined,
+                          backgroundColor: isOver ? 'color-mix(in srgb, var(--primary) 5%, transparent)' : undefined,
+                          boxShadow: isOver ? '0 0 0 1px color-mix(in srgb, var(--primary) 30%, transparent)' : undefined,
                         }}
                       >
                         {columnTasks.map((task) => {
@@ -483,39 +484,39 @@ export default function Tasks() {
                                   // Leading status rule, from the task's own due date and
                                   // status — the same signal, in the same position, as the
                                   // dashboard attention list and the project board.
-                                  className={`p-3 ${statusEdgeClass(task.due_date, taskDisplayStatus(task))} ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
+                                  className={`tw:p-4 ${statusEdgeClass(task.due_date, taskDisplayStatus(task))} ${isDragging ? 'tw:shadow-lg' : 'tw:shadow-sm'}`}
                                   // `...style` last so the drag state wins: it carries the
                                   // dimmed opacity that marks this card as the placeholder the
                                   // DragOverlay was lifted from. Setting opacity after the spread
                                   // clobbered it, leaving two identical solid cards mid-drag.
-                                  style={{ cursor: task.offlineMutationState === 'draft' ? 'default' : editable ? 'grab' : 'not-allowed', opacity: editable || task.offlineMutationState === 'draft' ? 1 : 0.8, ...style }}
+                                  style={{ cursor: task.offlineMutationState === 'draft' ? 'default' : editable ? 'grab' : 'default', opacity: 1, ...style }}
                                   {...(editable ? attributes : {})}
                                   {...(editable ? listeners : {})}
                                   title={!editable ? dragDisabledReason : undefined}
                                 >
                                   <TaskCardBody task={task} editable={editable} currentUserId={user?.id} />
                                   {task.offlineMutationState === 'draft' && (
-                                    <div className="mt-3 pt-2 border-top" style={{ borderColor: 'var(--color-border-cream)' }}>
-                                      <p className="small text-secondary mb-2">This copy stays on this device until you create it.</p>
-                                      <div className="d-flex flex-wrap justify-content-end gap-2">
-                                        <button type="button" className="btn btn-sm btn-outline-danger" onPointerDown={(event) => event.stopPropagation()} onClick={() => {
+                                    <div className="tw:mt-4 tw:pt-2 tw:border-t" style={{ borderColor: 'var(--border)' }}>
+                                      <p className="tw:text-sm tw:text-muted-foreground tw:mb-2">This copy stays on this device until you create it.</p>
+                                      <div className="tw:flex tw:flex-wrap tw:justify-end tw:gap-2">
+                                        <UiButton variant="outline" type="button" className="tw:text-sm tw:text-destructive" onPointerDown={(event) => event.stopPropagation()} onClick={() => {
                                           if (window.confirm('Discard this local draft?')) void discardDraft(task.id).catch(error => toast.error('Could not discard draft', { description: (error as Error).message }))
-                                        }}>Discard draft</button>
-                                        <button type="button" className="btn btn-sm btn-primary" onPointerDown={(event) => event.stopPropagation()} disabled={creating} onClick={() => void createSavedDraft(task.id)}>Create task</button>
+                                        }}>Discard draft</UiButton>
+                                        <UiButton variant="outline" type="button" className="tw:text-sm " onPointerDown={(event) => event.stopPropagation()} disabled={creating} onClick={() => void createSavedDraft(task.id)}>Create task</UiButton>
                                       </div>
                                     </div>
                                   )}
                                   {task.offlineMutationState !== 'draft' && canManagePersonalTask(task, user?.id) && (
-                                    <div className="d-flex justify-content-end mt-3 pt-2 border-top" style={{ borderColor: 'var(--color-border-cream)' }}>
-                                      <button
+                                    <div className="tw:flex tw:justify-end tw:mt-4 tw:pt-2 tw:border-t" style={{ borderColor: 'var(--border)' }}>
+                                      <UiButton variant="outline"
                                         type="button"
-                                        className="btn btn-sm btn-outline-secondary"
+                                        className="tw:text-sm tw:border tw:rounded-md tw:px-3 tw:py-2"
                                         aria-label={`Edit task: ${task.title}`}
                                         onPointerDown={(event) => event.stopPropagation()}
                                         onClick={() => setEditingTask(task)}
                                       >
                                         Edit task
-                                      </button>
+                                      </UiButton>
                                     </div>
                                   )}
                                 </Card>
@@ -525,9 +526,9 @@ export default function Tasks() {
                           )
                         })}
                         {columnTasks.length === 0 && (
-                          <div className="rounded-3 border border-dashed text-center px-3 py-4" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
-                            <p className="fw-semibold mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>No tasks here</p>
-                            <p className="mb-0 mt-1" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>Drag a card into this column or add a new task.</p>
+                          <div className="tw:rounded-lg tw:border tw:border-dashed tw:text-center tw:px-4 tw:py-6" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+                            <p className="tw:font-semibold tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>No tasks here</p>
+                            <p className="tw:mb-0 tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>Drag a card into this column or add a new task.</p>
                           </div>
                         )}
                       </div>
@@ -540,7 +541,7 @@ export default function Tasks() {
         </div>
         <DragOverlay>
           {activeTask ? (
-            <Card noPadding className={`p-3 shadow-lg ${statusEdgeClass(activeTask.due_date, activeTask.status)}`} style={{ cursor: 'grabbing' }}>
+            <Card noPadding className={`tw:p-4 shadow-lg ${statusEdgeClass(activeTask.due_date, activeTask.status)}`} style={{ cursor: 'grabbing' }}>
               <TaskCardBody task={activeTask} currentUserId={user?.id} />
             </Card>
           ) : null}

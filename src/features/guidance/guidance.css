@@ -1,0 +1,194 @@
+@layer components {
+
+.guided-tour-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-guidance-backdrop);
+  background: rgba(20, 16, 18, .2);
+  pointer-events: auto;
+}
+
+.guided-tour {
+  position: fixed;
+  z-index: var(--z-guidance-dialog);
+  width: min(20rem, calc(100vw - 2rem));
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 16px 36px rgba(25, 18, 20, .2);
+}
+
+.guided-tour--center {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.guided-tour--sheet {
+  right: 1rem;
+  bottom: calc(4.5rem + env(safe-area-inset-bottom) + 1rem);
+  left: 1rem;
+  width: auto;
+}
+
+.guided-tour-target-active {
+  position: relative;
+  z-index: var(--z-guidance-target);
+  outline: 2px solid var(--ring);
+  outline-offset: 4px;
+}
+
+.ds-desktop-rail.guided-tour-target-active,
+.ds-topbar:has(.guided-tour-target-active) {
+  z-index: var(--z-guidance-target) !important;
+}
+
+
+
+.welcome-screen {
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  padding: clamp(1rem, 4vw, 3rem);
+  background: var(--background);
+}
+
+.welcome-screen__panel {
+  width: min(100%, 48rem);
+  padding: clamp(1.5rem, 4vw, 3rem);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 1.25rem 3.5rem rgba(23, 18, 22, .1);
+}
+
+.welcome-screen__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .625rem;
+  color: var(--foreground);
+  font-family: var(--tw-font-sans);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.welcome-screen__brand-mark {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--muted);
+}
+
+.welcome-screen__intro {
+  max-width: 37rem;
+  margin-top: clamp(1.5rem, 4vw, 2.5rem);
+}
+
+.welcome-screen__intro h1 {
+  margin: 0;
+  color: var(--foreground);
+  font-family: var(--tw-font-sans);
+  font-size: clamp(1.625rem, 3vw, 2.25rem);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+
+.welcome-screen__intro > p:last-child {
+  max-width: 39rem;
+  margin: .75rem 0 0;
+  color: var(--muted-foreground);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.welcome-screen__capabilities {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .75rem;
+  margin-top: 1.75rem;
+}
+
+.welcome-screen__capability {
+  display: flex;
+  gap: .75rem;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--muted);
+}
+
+.welcome-screen__capability-icon {
+  display: grid;
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--secondary);
+  color: var(--primary);
+}
+
+.welcome-screen__capability h2 {
+  margin: .125rem 0 0;
+  color: var(--foreground);
+  font-family: var(--tw-font-sans);
+  font-size: .875rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.welcome-screen__capability p {
+  margin: .375rem 0 0;
+  color: var(--muted-foreground);
+  font-size: .8125rem;
+  line-height: 1.5;
+}
+
+.welcome-screen__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+  margin-top: 1.75rem;
+}
+
+.welcome-screen__actions [data-variant="link"] {
+  padding-right: .25rem;
+  padding-left: .25rem;
+  color: var(--muted-foreground);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+@media (max-width: 767.98px) {
+  .welcome-screen__panel {
+    padding: 1.5rem;
+  }
+
+  .welcome-screen__capabilities {
+    grid-template-columns: 1fr;
+  }
+
+  .welcome-screen__actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .welcome-screen__actions button {
+    min-height: 2.75rem;
+  }
+}
+
+
+.guided-tour { max-height: calc(100dvh - 2rem); overflow-y: auto; color: var(--foreground); }
+.guided-tour-backdrop { background: rgb(10 25 15 / 30%); }
+.welcome-screen { color: var(--foreground); }
+.welcome-screen__intro .ds-eyebrow { color: var(--primary); font-size: .75rem; letter-spacing: .06em; }
+
+}

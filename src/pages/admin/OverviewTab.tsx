@@ -1,3 +1,5 @@
+import '../../features/dashboard/dashboard.css'
+import { DashboardResourceStatus } from '../../features/dashboard/DashboardResourceStatus'
 import { useEffect, useState } from 'react'
 import { Calendar, BarChart3, Users, CheckCircle2, Megaphone, Upload, type LucideIcon } from 'lucide-react'
 import { Card } from '@/components/base/card/card'
@@ -6,7 +8,7 @@ import useAuth from '../../hooks/useAuth'
 import { loadAdminMetrics } from '../../features/dashboard/dashboardMetrics'
 import { useDashboardMetric } from '../../features/dashboard/useDashboardMetric'
 
-const metricSubscriptions = ['profiles', 'enrollments', 'institutional_events', 'tasks', 'notifications'].map(table => ({ table }))
+const metricSubscriptions = ['enrollments', 'institutional_events', 'tasks', 'notifications'].map(table => ({ table }))
 
 interface OverviewTabProps {
   switchTab: (id: string) => void
@@ -52,63 +54,62 @@ export default function OverviewTab({ switchTab }: OverviewTabProps) {
   ]
 
   const quickActions = [
-    { icon: Calendar, label: 'Add Calendar Event', action: () => switchTab('calendar'), color: 'bg-primary' },
-    { icon: Megaphone, label: 'Send Announcement', action: () => switchTab('announcements'), color: 'bg-warning' },
-    { icon: Upload, label: 'Upload Schedule', action: () => switchTab('schedule'), color: 'bg-success' },
+    { icon: Calendar, label: 'Add Calendar Event', action: () => switchTab('calendar'), color: 'tw:bg-secondary' },
+    { icon: Megaphone, label: 'Send Announcement', action: () => switchTab('announcements'), color: 'tw:bg-secondary' },
+    { icon: Upload, label: 'Upload Schedule', action: () => switchTab('schedule'), color: 'tw:bg-secondary' },
   ]
 
   const metricCards: MetricCard[] = [
     {
-      icon: Users, iconBg: 'bg-primary-subtle', iconColor: 'text-primary',
+      icon: Users, iconBg: 'tw:bg-secondary', iconColor: 'tw:text-primary',
       value: totalUsers, label: 'Registered Users',
       sub: `${counts.students} students · ${counts.instructors} instructors · ${counts.admins} admins`,
     },
     {
-      icon: Calendar, iconBg: 'bg-success-subtle', iconColor: 'text-success',
+      icon: Calendar, iconBg: 'tw:bg-success', iconColor: 'tw:text-success-foreground',
       value: counts.events, label: 'Events Published', sub: 'On institutional calendar',
       tab: 'calendar', ariaLabel: `${counts.events} events published — open the institutional calendar`,
     },
     {
-      icon: BarChart3, iconBg: 'bg-warning-subtle', iconColor: 'text-warning',
+      icon: BarChart3, iconBg: 'tw:bg-warning', iconColor: 'tw:text-warning-foreground',
       value: counts.tasks, label: 'Tasks Created', sub: 'Across all courses',
       tab: 'schedule', ariaLabel: `${counts.tasks} tasks created — open schedules`,
     },
     {
       // Enrolment is a healthy signal, so it stays off the danger tint that the rest of the
       // app reserves for failures and alerts.
-      icon: Users, iconBg: 'bg-info-subtle', iconColor: 'text-info-emphasis',
+      icon: Users, iconBg: 'tw:bg-info', iconColor: 'tw:text-info-foreground',
       value: counts.enrolledStudents, label: 'Active Students', sub: 'Enrolled in a course section',
       tab: 'courses', ariaLabel: `${counts.enrolledStudents} students enrolled in at least one course section — open courses`,
     },
   ]
 
   return (
-    <div className="d-flex flex-column gap-5">
-      {!metrics.online && metrics.data && <div role="status" className="alert alert-info">Offline. Showing last saved dashboard values.</div>}
-      {(metrics.error || (!metrics.loading && !metrics.data)) && <div role="alert" className="alert alert-warning">Dashboard metrics unavailable. {metrics.data ? 'Showing last saved values. ' : ''}<button className="btn btn-sm btn-outline-secondary" onClick={() => void metrics.refresh()}>Retry</button></div>}
+    <div data-ds-ui="" className="ds-dashboard">
+      <DashboardResourceStatus label="Dashboard metrics" resource={metrics} />
       {/* Stats row */}
-      <div className="row g-3">
+      <div className="ds-dashboard-grid ds-dashboard-gap-3">
         {loading
           ? [0, 1, 2, 3].map(i => (
-            <div key={i} className="col-6 col-lg-3">
+            <div key={i} className="ds-dashboard-half ds-dashboard-quarter">
               <CardSkeleton />
             </div>
           ))
           : metricCards.map(({ icon: Icon, iconBg, iconColor, value, label, sub, tab, ariaLabel }) => (
-            <div key={label} className="col-6 col-lg-3">
+            <div key={label} className="ds-dashboard-half ds-dashboard-quarter">
               <Card
                 interactive={Boolean(tab)}
                 onClick={tab ? () => switchTab(tab) : undefined}
                 aria-label={ariaLabel}
               >
-                <div className="d-flex align-items-start justify-content-between mb-3">
-                  <div className={`d-flex align-items-center justify-content-center rounded-3 ${iconBg}`} style={{ width: '2.25rem', height: '2.25rem' }}>
+                <div className="tw:flex tw:items-start tw:justify-between tw:mb-4">
+                  <div className={`tw:flex tw:items-center tw:justify-center tw:rounded-lg ${iconBg}`} style={{ width: '2.25rem', height: '2.25rem' }}>
                     <Icon size={18} className={iconColor} />
                   </div>
                 </div>
-                <div className="fs-4 fw-bold mb-1" style={{ color: 'var(--color-deep-50)' }}>{value}</div>
-                <div style={{ fontSize: '11px', color: 'var(--color-deep-300)' }}>{label}</div>
-                <div className="mt-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{sub}</div>
+                <div className="tw:text-2xl tw:font-semibold tw:mb-1" style={{ color: 'var(--foreground)' }}>{value}</div>
+                <div style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{label}</div>
+                <div className="tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{sub}</div>
               </Card>
             </div>
           ))}
@@ -116,15 +117,15 @@ export default function OverviewTab({ switchTab }: OverviewTabProps) {
 
       {/* Quick actions */}
       <div>
-        <h3 className="small fw-bold mb-3" style={{ color: 'var(--color-deep-50)' }}>Quick Actions</h3>
-        <div className="row g-3">
+        <h3 className="tw:text-sm tw:font-semibold tw:mb-4" style={{ color: 'var(--foreground)' }}>Quick Actions</h3>
+        <div className="ds-dashboard-grid ds-dashboard-gap-3">
           {quickActions.map((qa, i) => (
-            <div key={i} className="col-12 col-sm-4">
-              <Card interactive onClick={qa.action} className="d-flex align-items-center gap-3">
-                <div className={`d-flex flex-shrink-0 align-items-center justify-content-center rounded-3 ${qa.color}`} style={{ width: '2.5rem', height: '2.5rem' }}>
-                  <qa.icon size={20} className="text-white" />
+            <div key={i} className="ds-dashboard-full ds-dashboard-third">
+              <Card interactive onClick={qa.action} className="tw:flex tw:items-center tw:gap-4">
+                <div className={`tw:flex tw:shrink-0 tw:items-center tw:justify-center tw:rounded-lg ${qa.color}`} style={{ width: '2.5rem', height: '2.5rem' }}>
+                  <qa.icon size={20} className="tw:text-primary" />
                 </div>
-                <span className="small fw-semibold" style={{ color: 'var(--color-deep-50)' }}>{qa.label}</span>
+                <span className="tw:text-sm tw:font-semibold" style={{ color: 'var(--foreground)' }}>{qa.label}</span>
               </Card>
             </div>
           ))}
@@ -133,18 +134,18 @@ export default function OverviewTab({ switchTab }: OverviewTabProps) {
 
       {/* System Status */}
       <Card>
-        <h3 className="small fw-bold mb-4 d-flex align-items-center gap-2" style={{ color: 'var(--color-deep-50)' }}>
-          <CheckCircle2 size={16} style={{ color: 'var(--color-deep-400)' }} />
+        <h3 className="tw:text-sm tw:font-semibold tw:mb-6 tw:flex tw:items-center tw:gap-2" style={{ color: 'var(--foreground)' }}>
+          <CheckCircle2 size={16} style={{ color: 'var(--muted-foreground)' }} />
           System Status
         </h3>
-        <div className="row g-4">
+        <div className="ds-dashboard-grid ds-dashboard-gap-4">
           {statusRows.map((item, i) => (
-            <div key={i} className="col-6 col-lg-3">
-              <div className="d-flex align-items-center gap-3 rounded-3 px-3 py-3" style={{ backgroundColor: 'var(--color-surface-warm)' }}>
-                <div className="rounded-circle flex-shrink-0" style={{ width: '0.625rem', height: '0.625rem', backgroundColor: item.ok ? 'var(--color-emerald)' : 'var(--color-deep-300)' }} />
+            <div key={i} className="ds-dashboard-half ds-dashboard-quarter">
+              <div className="tw:flex tw:items-center tw:gap-4 tw:rounded-lg tw:px-4 tw:py-4" style={{ backgroundColor: 'var(--muted)' }}>
+                <div className="tw:rounded-full tw:shrink-0" style={{ width: '0.625rem', height: '0.625rem', backgroundColor: item.ok ? 'var(--success-foreground)' : 'var(--muted-foreground)' }} />
                 <div>
-                  <div style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>{item.label}</div>
-                  <div className="fw-medium small" style={{ color: item.ok ? 'var(--color-emerald)' : 'var(--color-deep-400)' }}>{item.value}</div>
+                  <div style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{item.label}</div>
+                  <div className="tw:font-medium tw:text-sm" style={{ color: item.ok ? 'var(--success-foreground)' : 'var(--muted-foreground)' }}>{item.value}</div>
                 </div>
               </div>
             </div>

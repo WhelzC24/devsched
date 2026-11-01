@@ -1,3 +1,5 @@
+import { Select } from '@/components/base/select/select'
+import '../features/tasks/task-overviews.css'
 import { needsStudentAction } from '../features/tasks/studentTaskState'
 import { TaskLoadError } from '../features/tasks/TaskLoadError'
 import { useMemo, useState } from 'react'
@@ -19,6 +21,7 @@ import { Skeleton } from '../components/Skeleton'
 import { TaskAssigneeDetail } from '../features/tasks/TaskAssigneeDetail'
 import { taskWorkspaceHref } from '../features/tasks/taskNavigation'
 import { isTaskInRoleWorkload } from '../features/tasks/taskScope'
+import { compareTaskPriority } from '../lib/taskPriority'
 
 type QuadrantKey = 'q1' | 'q2' | 'q3' | 'q4'
 
@@ -37,27 +40,27 @@ const quadrantDefs: QuadrantDef[] = [
     key: 'q1',
     label: 'Do First',
     subtitle: 'URGENT + IMPORTANT',
-    cardVariant: 'coral',
-    dotColor: 'var(--color-accent)',
-    accentColor: 'text-primary-emphasis',
+    cardVariant: 'default',
+    dotColor: 'var(--destructive)',
+    accentColor: 'tw:text-destructive',
     icon: AlertCircle,
   },
   {
     key: 'q2',
     label: 'Schedule',
     subtitle: 'NOT URGENT + IMPORTANT',
-    cardVariant: 'gold',
-    dotColor: 'var(--color-gold)',
-    accentColor: 'text-gold',
+    cardVariant: 'default',
+    dotColor: 'var(--primary)',
+    accentColor: 'tw:text-primary',
     icon: Circle,
   },
   {
     key: 'q3',
     label: 'Delegate',
     subtitle: 'URGENT + NOT IMPORTANT',
-    cardVariant: 'purple',
-    dotColor: 'var(--color-purple)',
-    accentColor: 'text-purple',
+    cardVariant: 'default',
+    dotColor: 'var(--info-foreground)',
+    accentColor: 'tw:text-warning-foreground',
     icon: ArrowUp,
   },
   {
@@ -65,7 +68,7 @@ const quadrantDefs: QuadrantDef[] = [
     label: 'Eliminate',
     subtitle: 'NOT URGENT + NOT IMPORTANT',
     cardVariant: 'default',
-    dotColor: 'var(--color-deep-400)',
+    dotColor: 'var(--muted-foreground)',
     accentColor: '',
     icon: CheckCircle2,
   },
@@ -106,18 +109,18 @@ function TaskCard({ task }: { task: MatrixTask }) {
   const dueLabel = days === null ? 'No date' : days < 0 ? 'Overdue!' : days === 0 ? 'Due today' : days === 1 ? 'Due tomorrow' : `Due in ${days} days`
 
   return (
-    <Link to={taskWorkspaceHref(task)} className="priority-task-link d-block rounded-3 text-decoration-none" aria-label={`Open task: ${task.title}`}>
-    <Card noPadding className="p-3">
-      <div className="d-flex align-items-start justify-content-between gap-2">
-        <span className="fw-semibold priority-task-title" style={{ fontSize: '14px', lineHeight: 1.4, color: 'var(--color-deep-50)' }}>{task.title}</span>
-        <ChevronRight size={14} className="flex-shrink-0" style={{ color: 'var(--color-deep-400)' }} aria-hidden="true" />
+    <Link to={taskWorkspaceHref(task)} className="priority-task-link tw:block tw:rounded-lg tw:no-underline" aria-label={`Open task: ${task.title}`}>
+    <Card noPadding className="tw:p-4">
+      <div className="tw:flex tw:items-start tw:justify-between tw:gap-2">
+        <span className="tw:font-semibold priority-task-title" style={{ fontSize: '14px', lineHeight: 1.4, color: 'var(--foreground)' }}>{task.title}</span>
+        <ChevronRight size={14} className="tw:shrink-0" style={{ color: 'var(--muted-foreground)' }} aria-hidden="true" />
       </div>
-      <div className="mt-2 d-flex flex-wrap align-items-center gap-2">
+      <div className="tw:mt-2 tw:flex tw:flex-wrap tw:items-center tw:gap-2">
         <Pill color="coral" size="sm">{task.context}</Pill>
-        <span style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>{dueLabel}</span>
+        <span style={{ fontSize: '12px', color: 'var(--muted-foreground)' }}>{dueLabel}</span>
       </div>
       <TaskAssigneeDetail
-        className="mt-2"
+        className="tw:mt-2"
         projectId={task.project_id}
         projectSectionId={task.projectSectionId}
         taskSectionId={task.section_id}
@@ -131,17 +134,17 @@ function TaskCard({ task }: { task: MatrixTask }) {
 
 function QuadrantSkeleton({ def }: { def: QuadrantDef }) {
   return (
-    <Card variant={def.cardVariant} className="priority-quadrant position-relative d-flex flex-column">
-      <div className="mb-3 d-flex align-items-center justify-content-between">
-        <div className="d-flex align-items-center gap-2">
-          <span className="d-flex rounded-circle" style={{ width: 12, height: 12, backgroundColor: def.dotColor }} />
+    <Card variant={def.cardVariant} className="priority-quadrant tw:relative tw:flex tw:flex-col">
+      <div className="tw:mb-4 tw:flex tw:items-center tw:justify-between">
+        <div className="tw:flex tw:items-center tw:gap-2">
+          <span className="tw:flex tw:rounded-full" style={{ width: 12, height: 12, backgroundColor: def.dotColor }} />
           <Skeleton style={{ height: 10, width: 96 }} />
         </div>
-        <Skeleton className="rounded-pill" style={{ height: 18, width: 56 }} />
+        <Skeleton className="tw:rounded-full" style={{ height: 18, width: 56 }} />
       </div>
-      <Skeleton className="mb-2" style={{ height: 10, width: '60%' }} />
-      <div className="flex-grow-1 d-flex flex-column gap-2">
-        {[0, 1].map(i => <Skeleton key={i} style={{ height: 56, borderRadius: 'var(--bs-border-radius)' }} />)}
+      <Skeleton className="tw:mb-2" style={{ height: 10, width: '60%' }} />
+      <div className="tw:grow tw:flex tw:flex-col tw:gap-2">
+        {[0, 1].map(i => <Skeleton key={i} style={{ height: 56, borderRadius: '8px' }} />)}
       </div>
     </Card>
   )
@@ -151,28 +154,28 @@ function Quadrant({ def, tasks }: { def: QuadrantDef; tasks: MatrixTask[] }) {
   const Icon = def.icon
 
   return (
-    <Card variant={def.cardVariant} className="priority-quadrant position-relative d-flex flex-column">
-      <div className="mb-3 d-flex align-items-center justify-content-between">
-        <div className="d-flex align-items-center gap-2">
-          <span className="d-flex rounded-circle" style={{ width: 12, height: 12, backgroundColor: def.dotColor }} />
-          <h2 className="fw-bold mb-0" style={{ fontSize: '16px', color: 'var(--color-deep-100)' }}>
+    <Card variant={def.cardVariant} className="priority-quadrant tw:relative tw:flex tw:flex-col">
+      <div className="tw:mb-4 tw:flex tw:items-center tw:justify-between">
+        <div className="tw:flex tw:items-center tw:gap-2">
+          <span className="tw:flex tw:rounded-full" style={{ width: 12, height: 12, backgroundColor: def.dotColor }} />
+          <h2 className="tw:font-semibold tw:mb-0" style={{ fontSize: '16px', color: 'var(--foreground)' }}>
             {def.label}
           </h2>
         </div>
-        <span className="rounded-pill bg-body-secondary px-2 py-1 fw-semibold" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>
+        <span className="tw:rounded-full tw:bg-muted tw:px-2 tw:py-1 tw:font-semibold" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>
           {tasks.length} TASK{tasks.length !== 1 ? 'S' : ''}
         </span>
       </div>
 
-      <p className={`mb-2 fw-medium text-uppercase ${def.accentColor}`} style={{ fontSize: 'var(--text-2xs)', letterSpacing: 'var(--tracking-label)' }}>
-        <Icon className="me-1 d-inline-block" size={12} />
+      <p className={`tw:mb-2 tw:font-medium tw:uppercase ${def.accentColor}`} style={{ fontSize: '.75rem', letterSpacing: '.04em' }}>
+        <Icon className="tw:mr-1 d-inline-block" size={12} />
         {def.subtitle}
       </p>
 
-      <div className="flex-grow-1 d-flex flex-column gap-2">
+      <div className="tw:grow tw:flex tw:flex-col tw:gap-2">
         {tasks.length === 0 ? (
-          <div className="priority-empty rounded-3 border border-dashed py-4 text-center" style={{ borderColor: 'var(--color-border-warm)' }}>
-            <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>No tasks in this quadrant</span>
+          <div className="priority-empty tw:rounded-lg tw:border tw:border-dashed tw:py-6 tw:text-center" style={{ borderColor: 'var(--border)' }}>
+            <span style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>No tasks in this quadrant</span>
           </div>
         ) : (
           tasks.map(task => (
@@ -211,7 +214,7 @@ export default function PriorityMatrix() {
     const map: Record<QuadrantKey, MatrixTask[]> = {
       q1: [], q2: [], q3: [], q4: [],
     }
-    for (const t of filteredTasks) {
+    for (const t of [...filteredTasks].sort(compareTaskPriority)) {
       const q = classifyTask(t.priority, t.due_date)
       map[q].push({
         id: t.id,
@@ -230,19 +233,19 @@ export default function PriorityMatrix() {
   }, [filteredTasks, user?.id])
 
   return (
-    <div className="priority-matrix">
+    <div data-ds-ui="" className="priority-matrix">
       <Card className="priority-matrix-toolbar">
         <div>
-          <p className="fw-semibold mb-1" style={{ color: 'var(--color-deep-50)' }}>
+          <p className="tw:font-semibold tw:mb-1" style={{ color: 'var(--foreground)' }}>
             {loading ? 'Loading tasks...' : `${filteredTasks.length} open task${filteredTasks.length === 1 ? '' : 's'}`}
           </p>
-          <p className="mb-0 small text-body-secondary">Choose a task to open it in its workspace.</p>
+          <p className="tw:mb-0 tw:text-sm tw:text-muted-foreground">Choose a task to open it in its workspace.</p>
         </div>
         <div className="priority-matrix-filter">
-          <label htmlFor="matrix-context" className="form-label small fw-semibold mb-1">Task context</label>
-          <select id="matrix-context" className="form-select" value={activeFilter} onChange={event => setActiveFilter(event.target.value)}>
+          <label htmlFor="matrix-context" className="tw:block tw:text-sm tw:font-semibold tw:mb-1">Task context</label>
+          <Select id="matrix-context" value={activeFilter} onChange={event => setActiveFilter(event.target.value)}>
             {filterContexts.map(context => <option key={context} value={context}>{context}</option>)}
-          </select>
+          </Select>
         </div>
       </Card>
       <TaskLoadError error={error} onRetry={refresh} />
@@ -252,9 +255,9 @@ export default function PriorityMatrix() {
           : <Quadrant key={def.key} def={def} tasks={tasksByQuadrant[def.key]} />)}
       </div>
       <details className="priority-matrix-help">
-        <summary className="fw-semibold">How tasks are sorted</summary>
-        <p className="small mt-2 mb-1">Urgent tasks are due within 3 days or overdue. Important tasks have High or Critical priority.</p>
-        <p className="small mb-0">{user?.role === 'instructor'
+        <summary className="tw:font-semibold">How tasks are sorted</summary>
+        <p className="tw:text-sm tw:mt-2 tw:mb-1">Urgent tasks are due within 3 days or overdue. Important tasks have High or Critical priority.</p>
+        <p className="tw:text-sm tw:mb-0">{user?.role === 'instructor'
           ? 'Review your private personal workload by urgency and importance.'
           : 'Completed, cancelled, and submitted assignments awaiting review are hidden.'}</p>
       </details>

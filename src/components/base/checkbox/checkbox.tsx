@@ -1,5 +1,5 @@
 import { useId, type InputHTMLAttributes, type ReactNode, type Ref } from "react";
-import { cx } from "@/utils/cx";
+import { cn } from "@/lib/utils";
 
 export interface CheckboxBaseProps {
     size?: "sm" | "md";
@@ -8,7 +8,7 @@ export interface CheckboxBaseProps {
     disabled?: boolean;
 }
 
-/** The bare checkbox square — Bootstrap `.form-check-input` sized/rounded to match the design scale. */
+/** Native checkbox visual using the shared semantic control tokens. */
 export const CheckboxBase = ({ className, checked, disabled, size = "sm" }: CheckboxBaseProps) => {
     return (
         <input
@@ -16,7 +16,7 @@ export const CheckboxBase = ({ className, checked, disabled, size = "sm" }: Chec
             readOnly
             checked={!!checked}
             disabled={disabled}
-            className={cx("form-check-input mt-0", size === "md" && "form-check-input-lg", className)}
+            className={cn("ds-native-check", size === "md" && "tw:size-5", className)}
             style={size === "md" ? { width: "1.25rem", height: "1.25rem" } : undefined}
             tabIndex={-1}
             aria-hidden="true"
@@ -32,27 +32,27 @@ export interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement
     hint?: ReactNode;
 }
 
-/** Labeled checkbox — Bootstrap `.form-check`. */
+/** Labelled checkbox with a shared accessible touch target. */
 export const Checkbox = ({ label, hint, size = "sm", className, ref, id, ...props }: CheckboxProps) => {
     const generatedId = useId();
     const fieldId = id ?? generatedId;
     return (
-        <div className={cx("form-check d-flex align-items-start gap-2", className)}>
+        <div data-ds-ui="" className={cn("tw:flex tw:min-h-11 tw:items-center tw:gap-2.5", className)}>
             <input
                 {...props}
                 ref={ref}
                 id={fieldId}
                 type="checkbox"
-                className={cx("form-check-input mt-1 flex-shrink-0", size === "md" && "form-check-input-lg")}
+                className={cn("ds-native-check tw:shrink-0", size === "md" && "tw:size-5")}
                 style={size === "md" ? { width: "1.25rem", height: "1.25rem" } : undefined}
             />
             {(label || hint) && (
-                <label htmlFor={fieldId} className="d-flex flex-column">
-                    {label && <span className={cx("form-check-label", size === "md" && "fs-6")}>{label}</span>}
+                <label htmlFor={fieldId} className="tw:flex tw:min-h-11 tw:flex-col tw:justify-center tw:py-1">
+                    {label && <span className={cn("tw:text-sm", size === "md" && "tw:text-base")}>{label}</span>}
                     {hint && (
                         // eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events
                         <span
-                            className="form-text mt-0"
+                            className="tw:text-xs tw:text-muted-foreground"
                             onClick={(event) => event.stopPropagation()}
                         >
                             {hint}

@@ -1,3 +1,5 @@
+import '@/styles/role-pages.css'
+import { Textarea as UiTextarea } from '@/components/ui/textarea'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import useAuth from '../../hooks/useAuth'
 import { Button } from '../../components/base/buttons/button'
@@ -50,28 +52,28 @@ export default function InstructorRequestsPanel() {
     } catch (failure) { if (version === generation.current) setError(requestError(failure)) }
     finally { setBusy(false) }
   }
-  return <section aria-label="Instructor requests" className="border rounded-3 p-3 p-sm-4 d-flex flex-column gap-3" style={{ background: 'var(--color-surface)', color: 'var(--color-deep-100)', overflowWrap: 'anywhere' }}>
-    <div className="d-flex flex-wrap gap-3 justify-content-between align-items-center"><h2 className="h5 mb-0">Instructor requests</h2><Button color="secondary" isDisabled={busy || loading} onClick={() => void load()}>Refresh requests</Button></div>
-    <p className="small mb-0">Review the confirmed institutional address and school records before approving. Course assignment remains a separate administrator action.</p>
+  return <section data-ds-ui="" aria-label="Instructor requests" className="tw:border tw:rounded-lg tw:p-4 tw:sm:p-6 tw:flex tw:flex-col tw:gap-4" style={{ background: 'var(--card)', color: 'var(--foreground)', overflowWrap: 'anywhere' }}>
+    <div className="tw:flex tw:flex-wrap tw:gap-4 tw:justify-between tw:items-center"><h2 className="tw:text-lg tw:font-semibold tw:mb-0">Instructor requests</h2><Button color="secondary" isDisabled={busy || loading} onClick={() => void load()}>Refresh requests</Button></div>
+    <p className="tw:text-sm tw:mb-0">Review the confirmed institutional address and school records before approving. Course assignment remains a separate administrator action.</p>
     {loading && <p role="status">Loading requests...</p>}
-    {error && <p role="alert" className="mb-0">{error}</p>}
+    {error && <p role="alert" className="tw:mb-0">{error}</p>}
     {!loading && !error && rows.length === 0 && <p>No instructor requests.</p>}
-    {rows.map(row => <article className="border rounded p-3 d-flex flex-column gap-2" key={row.id}>
-      <h3 className="h6 mb-0">{row.fullName || 'Applicant'} <span className="small fw-normal">— {row.status}</span></h3>
-      <p className="small mb-0">{row.email} · {row.department || 'Department unavailable'}</p>
-      <p className="small mb-0">Submitted {new Date(row.submittedAt).toLocaleString()} · Evidence: confirmed institutional email. This verifies email ownership, not employment.</p>
-      {row.reason && <p className="small mb-0">Reason: {row.reason}</p>}
-      {row.conflicts.length > 0 && <div><strong className="small">Resolve before approval:</strong><ul className="small mb-0">{row.conflicts.map(conflict => <li key={conflict}>{conflict}</li>)}</ul></div>}
-      {row.history.length > 0 && <details><summary className="small">Decision history</summary><ul className="small">{row.history.map((item, index) => <li key={index}>{item.decision} · {new Date(item.decidedAt).toLocaleString()}{item.reason ? ` · ${item.reason}` : ''}</li>)}</ul></details>}
-      {row.status === 'pending' && <div className="d-flex flex-wrap gap-2">
+    {rows.map(row => <article className="tw:border tw:rounded-md tw:p-4 tw:flex tw:flex-col tw:gap-2" key={row.id}>
+      <h3 className="tw:text-base tw:font-semibold tw:mb-0">{row.fullName || 'Applicant'} <span className="tw:text-sm tw:font-normal">— {row.status}</span></h3>
+      <p className="tw:text-sm tw:mb-0">{row.email} · {row.department || 'Department unavailable'}</p>
+      <p className="tw:text-sm tw:mb-0">Submitted {new Date(row.submittedAt).toLocaleString()} · Evidence: confirmed institutional email. This verifies email ownership, not employment.</p>
+      {row.reason && <p className="tw:text-sm tw:mb-0">Reason: {row.reason}</p>}
+      {row.conflicts.length > 0 && <div><strong className="tw:text-sm">Resolve before approval:</strong><ul className="tw:text-sm tw:mb-0">{row.conflicts.map(conflict => <li key={conflict}>{conflict}</li>)}</ul></div>}
+      {row.history.length > 0 && <details><summary className="tw:text-sm">Decision history</summary><ul className="tw:text-sm">{row.history.map((item, index) => <li key={index}>{item.decision} · {new Date(item.decidedAt).toLocaleString()}{item.reason ? ` · ${item.reason}` : ''}</li>)}</ul></details>}
+      {row.status === 'pending' && <div className="tw:flex tw:flex-wrap tw:gap-2">
         <Button aria-label={`Approve ${row.fullName || 'applicant'}`} isDisabled={busy || row.conflicts.length > 0} onClick={() => { setDecision({ request: row, decision: 'approved' }); setReason(''); setError('') }}>Approve</Button>
         <Button color="secondary" aria-label={`Reject ${row.fullName || 'applicant'}`} isDisabled={busy} onClick={() => { setDecision({ request: row, decision: 'rejected' }); setReason(''); setError('') }}>Reject</Button>
       </div>}
       {['rejected', 'withdrawn'].includes(row.status) && !row.history.some(item => item.decision === 'student_setup_allowed') && <Button color="secondary" isDisabled={busy} onClick={() => { setDecision({ request: row, decision: 'student_setup' }); setReason(''); setError('') }}>Allow student setup</Button>}
-      {decision?.request.id === row.id && <form onSubmit={confirm} aria-label="Confirm instructor decision" className="border-top pt-3 d-flex flex-column gap-3">
-        <p className="small mb-0">{decision.decision === 'approved' ? 'Approve instructor access for this account? Personal work will be retained; existing student memberships must be resolved first.' : decision.decision === 'student_setup' ? 'Allow this applicant to complete student setup instead? Instructor access will remain unavailable and decision history will be retained.' : 'Reject this request? The applicant will see your reason privately.'}</p>
-        {decision.decision !== 'approved' && <><label htmlFor={`reject-${row.id}`} className="small fw-semibold">{decision.decision === 'student_setup' ? 'Resolution reason' : 'Rejection reason'}</label><textarea id={`reject-${row.id}`} className="form-control" required minLength={3} maxLength={1000} value={reason} disabled={busy} onChange={e => setReason(e.target.value)} /></>}
-        <div className="d-flex flex-wrap gap-2"><Button type="submit" isLoading={busy} isDisabled={busy}>{decision.decision === 'approved' ? 'Confirm approval' : decision.decision === 'student_setup' ? 'Confirm student setup' : 'Confirm rejection'}</Button><Button color="secondary" isDisabled={busy} onClick={() => setDecision(null)}>Cancel</Button></div>
+      {decision?.request.id === row.id && <form onSubmit={confirm} aria-label="Confirm instructor decision" className="tw:border-t tw:pt-4 tw:flex tw:flex-col tw:gap-4">
+        <p className="tw:text-sm tw:mb-0">{decision.decision === 'approved' ? 'Approve instructor access for this account? Personal work will be retained; existing student memberships must be resolved first.' : decision.decision === 'student_setup' ? 'Allow this applicant to complete student setup instead? Instructor access will remain unavailable and decision history will be retained.' : 'Reject this request? The applicant will see your reason privately.'}</p>
+        {decision.decision !== 'approved' && <><label htmlFor={`reject-${row.id}`} className="tw:text-sm tw:font-semibold">{decision.decision === 'student_setup' ? 'Resolution reason' : 'Rejection reason'}</label><UiTextarea id={`reject-${row.id}`} className="" required minLength={3} maxLength={1000} value={reason} disabled={busy} onChange={e => setReason(e.target.value)} /></>}
+        <div className="tw:flex tw:flex-wrap tw:gap-2"><Button type="submit" isLoading={busy} isDisabled={busy}>{decision.decision === 'approved' ? 'Confirm approval' : decision.decision === 'student_setup' ? 'Confirm student setup' : 'Confirm rejection'}</Button><Button color="secondary" isDisabled={busy} onClick={() => setDecision(null)}>Cancel</Button></div>
       </form>}
     </article>)}
   </section>

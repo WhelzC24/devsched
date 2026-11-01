@@ -1,3 +1,4 @@
+import '@/styles/role-pages.css'
 import { useState, useEffect } from 'react'
 import { Moon, Bell } from 'lucide-react'
 import { Toggle } from '@/components/base/toggle/toggle'
@@ -35,26 +36,26 @@ export default function Preferences() {
   }
 
   return (
-    <div className="mx-auto" style={{ maxWidth: '48rem' }}>
-      <div className="d-flex flex-column gap-4">
-        <h2 className="fs-4 fw-bold mb-0" style={{ color: 'var(--color-deep-50)', fontFamily: 'var(--font-display)', letterSpacing: 'var(--tracking-display)' }}>Preferences</h2>
+    <div data-ds-ui="" className="tw:mx-auto" style={{ maxWidth: '48rem' }}>
+      <div className="tw:flex tw:flex-col tw:gap-6">
+        <h2 className="tw:text-2xl tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)', fontFamily: 'var(--tw-font-sans)', letterSpacing: '-.025em' }}>Preferences</h2>
 
-        <div className="rounded-3 border overflow-hidden" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+        <div className="tw:rounded-lg tw:border overflow-hidden" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
           {settings.map((setting, i) => {
             const Icon = setting.icon
             return (
-              <div
+              <div data-ds-ui=""
                 key={setting.id}
-                className={`d-flex align-items-center justify-content-between gap-4 px-4 py-3 ${i < settings.length - 1 ? 'border-bottom' : ''}`}
-                style={{ borderColor: 'var(--color-border-cream)' }}
+                className={`tw:flex tw:items-center tw:justify-between tw:gap-6 tw:px-6 tw:py-4 ${i < settings.length - 1 ? 'tw:border-b' : ''}`}
+                style={{ borderColor: 'var(--border)' }}
               >
-                <div className="d-flex align-items-center gap-3" style={{ minWidth: 0 }}>
-                  <div className="d-flex flex-shrink-0 align-items-center justify-content-center rounded-2 bg-primary-subtle text-primary" style={{ width: '2.25rem', height: '2.25rem' }}>
+                <div className="tw:flex tw:items-center tw:gap-4" style={{ minWidth: 0 }}>
+                  <div className="tw:flex tw:shrink-0 tw:items-center tw:justify-center tw:rounded-md tw:bg-secondary tw:text-primary" style={{ width: '2.25rem', height: '2.25rem' }}>
                     <Icon size={16} />
                   </div>
                   <div style={{ minWidth: 0 }}>
-                    <p className="small fw-medium mb-0" style={{ color: 'var(--color-deep-100)' }}>{setting.label}</p>
-                    <p className="mb-0 mt-1" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>{setting.description}</p>
+                    <p className="tw:text-sm tw:font-medium tw:mb-0" style={{ color: 'var(--foreground)' }}>{setting.label}</p>
+                    <p className="tw:mb-0 tw:mt-1" style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>{setting.description}</p>
                   </div>
                 </div>
                 <Toggle
@@ -68,23 +69,23 @@ export default function Preferences() {
         </div>
 
         {saved && (
-          <p className="text-end mb-0" style={{ fontSize: '0.75rem', color: 'var(--color-accent)', fontWeight: 500 }}>Preferences saved</p>
+          <p className="tw:text-right tw:mb-0" style={{ fontSize: '0.75rem', color: 'var(--primary)', fontWeight: 500 }}>Preferences saved</p>
         )}
 
         <div>
-          <h2 className="small fw-bold mb-2" style={{ color: 'var(--color-deep-50)' }}>Notifications</h2>
-          <div className="rounded-3 border overflow-hidden" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+          <h2 className="tw:text-sm tw:font-semibold tw:mb-2" style={{ color: 'var(--foreground)' }}>Notifications</h2>
+          <div className="tw:rounded-lg tw:border overflow-hidden" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
             <div
-              className={`d-flex align-items-center justify-content-between gap-4 px-4 py-3 ${isSubscribed && pushSettings ? 'border-bottom' : ''}`}
-              style={{ borderColor: 'var(--color-border-cream)' }}
+              className={`tw:flex tw:items-center tw:justify-between tw:gap-6 tw:px-6 tw:py-4 ${isSubscribed && pushSettings ? 'tw:border-b' : ''}`}
+              style={{ borderColor: 'var(--border)' }}
             >
-              <div className="d-flex align-items-center gap-3" style={{ minWidth: 0 }}>
-                <div className="d-flex flex-shrink-0 align-items-center justify-content-center rounded-2 bg-primary-subtle text-primary" style={{ width: '2.25rem', height: '2.25rem' }}>
+              <div className="tw:flex tw:items-center tw:gap-4" style={{ minWidth: 0 }}>
+                <div className="tw:flex tw:shrink-0 tw:items-center tw:justify-center tw:rounded-md tw:bg-secondary tw:text-primary" style={{ width: '2.25rem', height: '2.25rem' }}>
                   <Bell size={16} />
                 </div>
                 <div style={{ minWidth: 0 }}>
-                  <p className="small fw-medium mb-0" style={{ color: 'var(--color-deep-100)' }}>Push notifications</p>
-                  <p className="mb-0 mt-1" style={{ fontSize: '0.75rem', color: 'var(--color-deep-400)' }}>
+                  <p className="tw:text-sm tw:font-medium tw:mb-0" style={{ color: 'var(--foreground)' }}>Push notifications</p>
+                  <p className="tw:mb-0 tw:mt-1" style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>
                     {!pushSupported ? 'Not available on this browser. On iOS, add DevSched to your Home Screen first.' : permission === 'denied' ? 'Blocked in your browser settings.' : 'Get notified about due dates, assignments, and announcements.'}
                   </p>
                 </div>
@@ -99,12 +100,12 @@ export default function Preferences() {
                 }}
               />
             </div>
-            {pushError && <p role="alert" className="small px-4 py-2 mb-0">{pushError}</p>}
+            {pushError && <p role="alert" className="tw:text-sm tw:px-6 tw:py-2 tw:mb-0">{pushError}</p>}
             {isSubscribed && pushSettings && (
-              <div className="row gy-3 gx-4 px-4 py-3">
+              <div className="ds-role-grid ds-role-gap-y ds-role-gap-x tw:px-6 tw:py-4">
                 {(Object.keys(NOTIFICATION_TYPE_META) as NotificationType[]).map((type) => (
-                  <div key={type} className="col-12 col-sm-6 d-flex align-items-center justify-content-between gap-3">
-                    <span className="fw-medium" style={{ fontSize: '0.75rem', color: 'var(--color-deep-200)' }}>{NOTIFICATION_TYPE_META[type].label}</span>
+                  <div key={type} className="ds-role-full ds-role-sm-half tw:flex tw:items-center tw:justify-between tw:gap-4">
+                    <span className="tw:font-medium" style={{ fontSize: '0.75rem', color: 'var(--foreground)' }}>{NOTIFICATION_TYPE_META[type].label}</span>
                     <Toggle
                       size="sm"
                       aria-label={NOTIFICATION_TYPE_META[type].label}

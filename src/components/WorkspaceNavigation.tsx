@@ -6,7 +6,7 @@ import './WorkspaceNavigation.css'
 type WorkspaceNavigationItem = { id: string; label: string; href: string; count?: number; icon?: LucideIcon }
 
 export default function WorkspaceNavigation({ items, activeId, label }: { items: WorkspaceNavigationItem[]; activeId: string; label: string }) {
-  return <nav className="workspace-navigation" aria-label={label}>
+  return <nav data-ds-ui="" className="workspace-navigation" aria-label={label}>
     {items.map(({ id, label: itemLabel, href, count, icon: Icon }) => <Link key={id} to={href} aria-current={activeId === id ? 'page' : undefined} className="workspace-navigation-link">
       {Icon && <Icon size={18} aria-hidden="true" className="workspace-navigation-icon" />}
       <span className="workspace-navigation-label">{itemLabel}</span>

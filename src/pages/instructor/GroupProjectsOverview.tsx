@@ -1,10 +1,10 @@
+import useAuth from '../../hooks/useAuth'
+import { useDashboardMetric } from '../../features/dashboard/useDashboardMetric'
+import { DashboardResourceStatus } from '../../features/dashboard/DashboardResourceStatus'
 import { deriveProjectStatus, type ProjectHealthInput } from '../../features/projects/projectStatus'
 import { useProjectHealthClock } from '../../features/projects/useProjectHealthClock'
-import { useRealtimeRefresh } from '../../hooks/useRealtimeRefresh'
-import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Users, CalendarDays, FolderKanban } from 'lucide-react'
-import { toast } from 'sonner'
 import { supabase } from '../../lib/supabase'
 import { getProfiles } from '../../lib/profilePii'
 import { Card } from '@/components/base/card/card'
@@ -41,39 +41,38 @@ const HEALTH_SUBSCRIPTIONS = [{ table: "projects" }, { table: "tasks" }]
 function GroupProjectsOverview() {
   const navigate = useNavigate()
   const healthNow = useProjectHealthClock()
-  const [groupProjects, setGroupProjects] = useState<GroupProject[]>([])
-  const [loading, setLoading] = useState(true)
-
-  const loadGroupProjects = useCallback(async () => {
-      setLoading(true)
-      try {
-        const { data: projects } = await supabase
+  const { user } = useAuth()
+  const metric = useDashboardMetric<GroupProject[]>(user?.id, 'instructor-project-health', async () => {
+        const { data: projects, error: projectError } = await supabase
           .from('projects')
           .select('*')
           .is('archived_at', null)
           .order('created_at', { ascending: false })
           .limit(5)
 
-        if (!projects) return
+        if (projectError) throw projectError
+        if (!projects) return []
 
         const enriched = await Promise.all(
           (projects as ProjectRow[]).map(async (p) => {
-            const { data: members } = await supabase
+            const { data: members, error: memberError } = await supabase
               .from('project_members')
               .select('user_id')
               .eq('project_id', p.id)
 
+            if (memberError) throw memberError
             const memberRows = (members || []) as ProjectMemberRow[]
             const profilesById = await getProfiles(memberRows.map(member => member.user_id))
             const memberNames = memberRows
               .map((m) => profilesById.get(m.user_id)?.full_name || profilesById.get(m.user_id)?.email || '—')
               .join(', ')
 
-            const { data: tasks } = await supabase
+            const { data: tasks, error: taskError } = await supabase
               .from('tasks')
               .select('status, due_date')
               .eq('project_id', p.id)
 
+            if (taskError) throw taskError
             const totalTasks = tasks?.length || 0
             const doneTasks = ((tasks || []) as TaskStatusRow[]).filter(t => t.status === 'completed').length
             const progress = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0
@@ -91,36 +90,31 @@ function GroupProjectsOverview() {
           })
         )
 
-        setGroupProjects(enriched)
-      } catch (err) {
-        console.error('Failed to load group projects:', err)
-        toast.error('Failed to load group projects')
-      } finally {
-        setLoading(false)
-      }
-  }, [])
-  useEffect(() => { void Promise.resolve().then(loadGroupProjects) }, [loadGroupProjects])
-  useRealtimeRefresh({ channelName: "instructor-project-health", subscriptions: HEALTH_SUBSCRIPTIONS, onRefresh: loadGroupProjects })
+    return enriched
+  }, HEALTH_SUBSCRIPTIONS)
+  const groupProjects = metric.data ?? []
+  const loading = metric.loading && !metric.data
 
   return (
     <Card>
-      <div className="d-flex align-items-center justify-content-between mb-4">
-        <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Group Project Status</h3>
-        <button onClick={() => navigate('/courses')} className="btn btn-link p-0 fw-semibold text-decoration-none" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-accent)' }}>
+      <div className="ds-dashboard-panel-heading tw:mb-6">
+        <h3 className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>Group Project Status</h3>
+        <button onClick={() => navigate('/courses')} className="tw:inline-flex tw:min-h-10 tw:items-center tw:rounded-md tw:bg-transparent tw:text-link tw:underline-offset-4 tw:hover:underline tw:p-0 tw:font-semibold tw:no-underline" style={{ fontSize: '.8125rem', color: 'var(--primary)' }}>
           Manage in Courses →
         </button>
       </div>
+      <DashboardResourceStatus label="Group project status" resource={metric} />
       {loading ? (
-        <div className="d-flex flex-column gap-3">
+        <div className="tw:flex tw:flex-col tw:gap-4">
           <Skeleton style={{ height: 84, width: '100%' }} />
           <Skeleton style={{ height: 84, width: '100%' }} />
           <Skeleton style={{ height: 84, width: '100%' }} />
         </div>
-      ) : groupProjects.length === 0 ? (
-        <div className="rounded-3 border border-dashed p-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
-          <FolderKanban className="mb-3" size={32} style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} aria-hidden="true" />
-          <p className="small fw-semibold mb-0" style={{ color: 'var(--color-deep-100)' }}>No group projects yet</p>
-          <p className="mt-1 mb-3" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>
+      ) : metric.data === undefined ? null : groupProjects.length === 0 ? (
+        <div className="tw:rounded-lg tw:border tw:border-dashed tw:p-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+          <FolderKanban className="tw:mb-4" size={32} style={{ color: 'var(--muted-foreground)', opacity: 0.5 }} aria-hidden="true" />
+          <p className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>No group projects yet</p>
+          <p className="tw:mt-1 tw:mb-4" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>
             Projects your students create inside a course workspace show their status here.
           </p>
           <Button size="sm" color="secondary" onClick={() => navigate('/courses')}>
@@ -128,21 +122,21 @@ function GroupProjectsOverview() {
           </Button>
         </div>
       ) : (
-        <div className="d-flex flex-column gap-3">
+        <div className="tw:flex tw:flex-col tw:gap-4">
           {groupProjects.map((proj, i) => {
             const health = deriveProjectStatus(proj.health, healthNow)
             return (
-            <div key={proj.id || i} className="rounded-2 border px-3 py-3" style={{ borderColor: 'var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
-              <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
-                <span className="fw-semibold text-truncate" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-100)' }}>{proj.name}</span>
+            <div key={proj.id || i} className="tw:rounded-md tw:border tw:px-4 tw:py-4" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+              <div className="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:mb-2">
+                <span className="tw:font-semibold tw:truncate" style={{ fontSize: '.8125rem', color: 'var(--foreground)' }}>{proj.name}</span>
                 <Pill color={health.color} title={health.reason} size="sm" uppercase>{health.label}</Pill>
               </div>
-              <div className="d-flex align-items-center gap-3 mb-2" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>
-                <span className="d-inline-flex align-items-center gap-1" style={{ minWidth: 0 }}>
-                  <Users size={12} className="flex-shrink-0" aria-hidden="true" />
-                  <span className="text-truncate">{proj.members}</span>
+              <div className="tw:flex tw:items-center tw:gap-4 tw:mb-2" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>
+                <span className="tw:inline-flex tw:items-center tw:gap-1" style={{ minWidth: 0 }}>
+                  <Users size={12} className="tw:shrink-0" aria-hidden="true" />
+                  <span className="tw:truncate">{proj.members}</span>
                 </span>
-                <span className="d-inline-flex align-items-center gap-1 flex-shrink-0">
+                <span className="tw:inline-flex tw:items-center tw:gap-1 tw:shrink-0">
                   <CalendarDays size={12} aria-hidden="true" />
                   {proj.due}
                 </span>

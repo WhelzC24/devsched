@@ -40,14 +40,14 @@ export default function ConfirmRecoveryScreen() {
     }
   }
 
-  return <main className="auth-bg d-flex align-items-center justify-content-center p-3" style={{ minHeight: '100dvh' }}>
+  return <main data-ds-ui="" className="auth-page tw:flex tw:items-center tw:justify-center tw:p-4" style={{ minHeight: '100dvh' }}>
     <style>{authPageStyles}</style>
-    <section className="auth-mode-card auth-recovery-card card-surface rounded-4 border p-4 w-100" style={{ maxWidth: 420 }} aria-labelledby="confirm-recovery-title">
-      <h1 id="confirm-recovery-title" className="fs-4">Reset your password</h1>
+    <section className="auth-mode-card auth-recovery-card tw:bg-card tw:rounded-xl tw:border tw:p-6 tw:w-full" style={{ maxWidth: 420 }} aria-labelledby="confirm-recovery-title">
+      <h1 id="confirm-recovery-title" className="tw:text-2xl">Reset your password</h1>
       <p>Continue to verify your email link and choose a new password.</p>
       {error && <p role="alert">{error}</p>}
       {token && <Button isDisabled={busy || loading} isLoading={busy} onClick={() => void confirm()}>Continue to reset password</Button>}
-      <Link className="d-block mt-3" to="/auth/forgot-password">Request a new reset link</Link>
+      <Link className="tw:block tw:mt-4" to="/auth/forgot-password">Request a new reset link</Link>
     </section>
   </main>
 }

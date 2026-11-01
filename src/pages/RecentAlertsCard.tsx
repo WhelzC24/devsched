@@ -33,39 +33,39 @@ export default function RecentAlertsCard({ search = '' }: RecentAlertsCardProps)
   const alerts = getRecentAlerts(notifications)
 
   return (
-    <Card className="h-100">
-      <div className="d-flex align-items-center justify-content-between gap-3 mb-4">
-        <h3 className="small fw-bold mb-0" style={{ color: 'var(--color-deep-50)' }}>Recent Alerts</h3>
-        <div className="d-flex align-items-center gap-3">
+    <Card className="tw:h-full">
+      <div className="ds-dashboard-panel-heading tw:mb-6">
+        <h3 className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>Recent Alerts</h3>
+        <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-3">
           {alerts.length > 0 && (
-            <button type="button" onClick={markAllRead} className="btn btn-link link-primary p-0 small fw-medium text-decoration-none">Mark All Read</button>
+            <button type="button" onClick={markAllRead} className="tw:inline-flex tw:min-h-10 tw:items-center tw:rounded-md tw:bg-transparent tw:text-link tw:underline-offset-4 tw:hover:underline tw:text-link tw:p-0 tw:text-sm tw:font-medium tw:no-underline">Mark All Read</button>
           )}
-          <Link to={`/notifications${search}`} className="link-primary small fw-medium text-decoration-none">View All</Link>
+          <Link to={`/notifications${search}`} className="tw:text-link tw:text-sm tw:font-medium tw:no-underline">View All</Link>
         </div>
       </div>
-      <div className="d-flex flex-column gap-3">
+      <div className="tw:flex tw:flex-col tw:gap-4">
         {loading ? (
           <>
             {[0, 1, 2].map(i => <Skeleton key={i} style={{ height: 48 }} />)}
           </>
         ) : alerts.length === 0 ? (
-          <div className="rounded-3 border border-dashed px-4 py-5 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
-            <p className="mb-0 small fw-medium" style={{ color: 'var(--color-deep-100)' }}>No unread alerts</p>
-            <p className="mt-1 mb-0" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-deep-300)' }}>New announcements and deadlines will appear here.</p>
+          <div className="tw:rounded-lg tw:border tw:border-dashed tw:px-6 tw:py-8 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+            <p className="tw:mb-0 tw:text-sm tw:font-medium" style={{ color: 'var(--foreground)' }}>No unread alerts</p>
+            <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>New announcements and deadlines will appear here.</p>
           </div>
         ) : (
           alerts.map((alert) => {
             const meta = NOTIFICATION_TYPE_META[alert.type] || DEFAULT_NOTIFICATION_TYPE_META
             const Icon = meta.icon
             return (
-              <div key={alert.id} className="d-flex align-items-start gap-3 px-2 py-2 rounded-3" style={{ backgroundColor: 'rgba(var(--bs-primary-rgb), 0.03)' }}>
-                <div className={`d-flex flex-shrink-0 align-items-center justify-content-center rounded-3 ${meta.iconBg} ${meta.iconColor}`} style={{ width: '2rem', height: '2rem' }}>
+              <div key={alert.id} className="tw:flex tw:items-start tw:gap-4 tw:px-2 tw:py-2 tw:rounded-lg" style={{ backgroundColor: 'var(--muted)' }}>
+                <div className={`tw:flex tw:shrink-0 tw:items-center tw:justify-center tw:rounded-lg tw:bg-secondary tw:text-primary`} style={{ width: '2rem', height: '2rem' }}>
                   <Icon size={16} />
                 </div>
                 <div style={{ flex: '1 1 0%', minWidth: 0 }}>
-                  <div className="small fw-semibold" style={{ color: 'var(--color-deep-100)' }}>{alert.title}</div>
-                  {alert.message && <div className="mt-1" style={{ ...clamp2Style, fontSize: 'var(--text-2xs)', color: 'var(--color-deep-300)' }}>{alert.message}</div>}
-                  <div className="mt-1" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-400)' }}>{formatAlertTime(alert.created_at)}</div>
+                  <div className="tw:text-sm tw:font-semibold" style={{ color: 'var(--foreground)' }}>{alert.title}</div>
+                  {alert.message && <div className="tw:mt-1" style={{ ...clamp2Style, fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{alert.message}</div>}
+                  <div className="tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{formatAlertTime(alert.created_at)}</div>
                 </div>
               </div>
             )

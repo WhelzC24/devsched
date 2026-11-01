@@ -87,34 +87,31 @@ Instructor self-registration with manual administrator approval is deployed. Stu
 - React 19
 - TypeScript 6
 - Vite 8
-- Bootstrap 5 (plain CSS classes, no `react-bootstrap` wrapper)
-- Archivo / IBM Plex Sans / IBM Plex Mono, self-hosted via `@fontsource` (latin subsets)
+- Locally owned shadcn/ui components, Radix primitives and Tailwind CSS 4
+- Self-hosted Inter via `@fontsource`
 - Supabase Auth, Database, RLS, Realtime, Vault, and RPC functions
 - Vite PWA plugin
 - Vitest
 - Codex with Titus's configuration for AI-assisted development
-- Chrome DevTools MCP server for browser verification
+- Playwright, Lighthouse MCP and Mobile MCP for browser/device verification
 - Serena for semantic repository navigation, source-aware refactoring, and durable project memories
 
 ## Design System
 
-The interface takes its identity from the DevSched mark: maroon (`#7f1d1d`) on a cool bond-paper
-canvas (`#f1f2f4`), with near-black ink (`#171216`) chrome. It is deliberately institutional — a
-registrar's counter rather than a consumer app.
+DevSched uses the approved Forest + Cream identity: a warm cream canvas
+(`#FAF9F5`), forest primary actions (`#166534`) and a matching dark theme.
+The calendar and four connected task nodes retain the app icon's meaning.
 
-- maroon identity, used only for identity: chrome, active nav, primary actions, links
-- status hues are reserved and mean one thing each: emerald complete, amber due soon, rose
-  overdue, cyan institutional notice
-- roles are told apart within the identity family, never by a status hue
-- Archivo for headings, IBM Plex Sans for body and data, IBM Plex Mono for codes — self-hosted,
-  so there is no third-party request at load
-- tight radii (4 / 6 / 10 / 14px), hairline rules instead of shadows, square-cornered status cells
-- a 3px leading rule on anything with a deadline, coloured by urgency, so a list can be triaged
-  by shape before any text is read; no rule means no deadline
-- a static ruled grid background echoing the mark, in place of animated ambient shapes
-- clear Course, Year, and Section labels
-- user-facing labels such as Student, Instructor, Administrator, Group Leader, Owner, Assignment,
-  and Submission
+- Self-hosted Inter and semantic colors across all account roles.
+- Shared shadcn controls, accessible Radix overlays and visible keyboard focus.
+- A desktop hover/focus drawer, mobile drawer/bottom navigation and in-flow page tools.
+- Rounded cards, restrained transitions and reduced-motion support.
+- Deadline/status cues, explicit unavailable/cached states and reachable offline conflict controls.
+- Existing role permissions, realtime workflows and offline queue policies remain in force.
+
+See [DESIGN.md](DESIGN.md) for the maintained component and interaction contract.
+The redesign is locally verified and unpublished; see the
+[QA report](docs/qa/2026-10-28-forest-cream-redesign.md) for exact verification status.
 
 ## Getting Started
 
@@ -281,7 +278,7 @@ Codex tooling. This tooling is separate from the DevSched application runtime.
 ## Useful Documentation
 
 - `SPEC.md`: what the product must do, module map, scope boundaries, and product invariants.
-- `DESIGN.md`: the visual contract in [google-labs-code/design.md](https://github.com/google-labs-code/design.md) format — machine-readable tokens in front matter, rationale in prose.
+- The previous visual contract has been removed for the planned UI redesign; its replacement will accompany the new UI library.
 - `AGENTS.md`: how to work in this repo — conventions, tooling, verification expectations.
 - `docs/context/CONTEXT.md`: domain glossary.
 - `docs/testing/data-gathering-readiness-checklist.md`: acceptance checklist and role scripts.

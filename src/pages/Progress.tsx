@@ -1,3 +1,5 @@
+import '@/styles/role-pages.css'
+import { Button as UiButton } from '@/components/ui/button'
 import useTasks from '../hooks/useTasks'
 import { taskDisplayStatus } from '../features/tasks/studentTaskState'
 import { TaskLoadError } from '../features/tasks/TaskLoadError'
@@ -43,18 +45,18 @@ export default function Progress() {
   const pendingRate = counts.total > 0 ? Math.round((counts.todo / counts.total) * 100) : 0
 
   return (
-    <div className="d-flex flex-column gap-4">
+    <div data-ds-ui="" className="tw:flex tw:flex-col tw:gap-6">
       <TaskLoadError error={error} onRetry={refresh} />
-      {(events.error || (!events.loading && events.data === undefined)) && <div role="alert" className="alert alert-warning">Institutional event count unavailable. {events.data !== undefined ? 'Showing the last saved value. ' : ''}<button className="btn btn-sm btn-outline-secondary" onClick={() => void events.refresh()}>Retry</button></div>}
+      {(events.error || (!events.loading && events.data === undefined)) && <div role="alert" className="tw:rounded-lg tw:p-4 tw:bg-warning tw:text-warning-foreground">Institutional event count unavailable. {events.data !== undefined ? 'Showing the last saved value. ' : ''}<UiButton variant="outline" className="tw:text-sm tw:border tw:rounded-md tw:px-3 tw:py-2" onClick={() => void events.refresh()}>Retry</UiButton></div>}
       {/* The page title and subtitle are rendered once by the app shell header (Layout.tsx). */}
 
       {tasksLoading ? (
         <DashboardSkeleton />
       ) : counts.total === 0 ? (
-        <Card className="border-2 border-dashed text-center py-5" style={{ borderColor: 'var(--color-border-warm)' }}>
-          <BarChart3 size={40} className="mx-auto mb-3" style={{ color: 'var(--color-deep-400)', opacity: 0.5 }} />
-          <p className="mb-0" style={{ fontSize: '14px', fontWeight: 600, color: 'var(--color-deep-100)' }}>No tasks yet</p>
-          <p className="mt-1 mx-auto mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-300)', maxWidth: '20rem' }}>
+        <Card className="border-2 tw:border-dashed tw:text-center tw:py-8" style={{ borderColor: 'var(--border)' }}>
+          <BarChart3 size={40} className="tw:mx-auto tw:mb-4" style={{ color: 'var(--muted-foreground)', opacity: 0.5 }} />
+          <p className="tw:mb-0" style={{ fontSize: '14px', fontWeight: 600, color: 'var(--foreground)' }}>No tasks yet</p>
+          <p className="tw:mt-1 tw:mx-auto tw:mb-0" style={{ fontSize: '12px', color: 'var(--muted-foreground)', maxWidth: '20rem' }}>
             Create a task from My Tasks, a course assignment, or a project to start tracking your completion rate and workload here.
           </p>
         </Card>
@@ -62,26 +64,26 @@ export default function Progress() {
         <>
           {/* Overview stats — same shape/tint mechanism as the Dashboard stat row: a soft
               color-mix roundel, the value in the accent color, then label + sub-label. */}
-          <div className="row row-cols-2 row-cols-lg-4 g-3">
+          <div className="ds-role-grid ds-role-cols-2 ds-role-lg-4 ds-role-gap-3">
             {[
-              { icon: CheckCircle2, label: 'Completion Rate', value: `${completionRate}%`, sub: `${counts.completed} of ${counts.total} tasks done`, color: 'var(--color-emerald)' },
-              { icon: TrendingUp, label: 'In Progress', value: `${inProgressRate}%`, sub: `${counts.in_progress + counts.under_review} tasks active`, color: 'var(--color-accent)' },
-              { icon: Clock, label: 'Pending', value: `${pendingRate}%`, sub: `${counts.todo} tasks not started`, color: 'var(--color-amber)' },
-              { icon: Calendar, label: 'Events', value: String(eventCount), sub: 'Institutional events this month', color: 'var(--color-purple-dark)' },
+              { icon: CheckCircle2, label: 'Completion Rate', value: `${completionRate}%`, sub: `${counts.completed} of ${counts.total} tasks done`, color: 'var(--success-foreground)' },
+              { icon: TrendingUp, label: 'In Progress', value: `${inProgressRate}%`, sub: `${counts.in_progress + counts.under_review} tasks active`, color: 'var(--primary)' },
+              { icon: Clock, label: 'Pending', value: `${pendingRate}%`, sub: `${counts.todo} tasks not started`, color: 'var(--warning-foreground)' },
+              { icon: Calendar, label: 'Events', value: String(eventCount), sub: 'Institutional events this month', color: 'var(--info-foreground)' },
             ].map((stat, i) => (
-              <div className="col" key={i}>
-                <Card className="h-100">
-                  <div className="d-flex align-items-start justify-content-between mb-3">
+              <div className="ds-role-cell" key={i}>
+                <Card className="tw:h-full">
+                  <div className="tw:flex tw:items-start tw:justify-between tw:mb-4">
                     <div
-                      className="d-flex align-items-center justify-content-center rounded-3"
+                      className="tw:flex tw:items-center tw:justify-center tw:rounded-lg"
                       style={{ width: 36, height: 36, backgroundColor: `color-mix(in srgb, ${stat.color} 8%, transparent)` }}
                     >
                       <stat.icon style={{ width: 18, height: 18, color: stat.color }} />
                     </div>
                   </div>
-                  <div className="fs-3 fw-bold mb-1" style={{ color: stat.color }}>{stat.value}</div>
-                  <div className="fw-medium" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-300)' }}>{stat.label}</div>
-                  <div className="fw-medium mt-1" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-300)' }}>{stat.sub}</div>
+                  <div className="tw:text-3xl tw:font-semibold tw:mb-1" style={{ color: stat.color }}>{stat.value}</div>
+                  <div className="tw:font-medium" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{stat.label}</div>
+                  <div className="tw:font-medium tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{stat.sub}</div>
                 </Card>
               </div>
             ))}
@@ -89,25 +91,25 @@ export default function Progress() {
 
           {/* Status breakdown bar */}
           <Card>
-            <h3 className="fw-bold mb-4" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Task Status Overview</h3>
+            <h3 className="tw:font-semibold tw:mb-6" style={{ fontSize: '14px', color: 'var(--foreground)' }}>Task Status Overview</h3>
             {/* Segment labels live outside the fill: white-on-tint never cleared AA in either
                 theme, and the legend below already has room for counts and percentages. */}
             <div
-              className="d-flex rounded-pill overflow-hidden"
-              style={{ height: 12, backgroundColor: 'var(--color-surface-warm)' }}
+              className="tw:flex tw:rounded-full overflow-hidden"
+              style={{ height: 12, backgroundColor: 'var(--muted)' }}
               role="img"
               aria-label={`Task status split: ${counts.todo} to do (${pendingRate}%), ${counts.in_progress + counts.under_review} active (${inProgressRate}%), ${counts.completed} completed (${completionRate}%)`}
             >
-              <div style={{ width: `${pendingRate}%`, backgroundColor: 'var(--color-amber)', transition: 'width 0.2s ease' }} />
-              <div style={{ width: `${inProgressRate}%`, backgroundColor: 'var(--color-accent)', transition: 'width 0.2s ease' }} />
-              <div style={{ width: `${completionRate}%`, backgroundColor: 'var(--color-emerald)', transition: 'width 0.2s ease' }} />
+              <div style={{ width: `${pendingRate}%`, backgroundColor: 'var(--warning-foreground)', transition: 'width 0.2s ease' }} />
+              <div style={{ width: `${inProgressRate}%`, backgroundColor: 'var(--primary)', transition: 'width 0.2s ease' }} />
+              <div style={{ width: `${completionRate}%`, backgroundColor: 'var(--success-foreground)', transition: 'width 0.2s ease' }} />
             </div>
-            <div className="d-flex flex-wrap align-items-center gap-2 mt-3">
+            <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2 tw:mt-4">
               <Pill color="warning" size="sm" dot>To Do {counts.todo} &middot; {pendingRate}%</Pill>
               <Pill color="coral" size="sm" dot>Active {counts.in_progress + counts.under_review} &middot; {inProgressRate}%</Pill>
               <Pill color="success" size="sm" dot>Completed {counts.completed} &middot; {completionRate}%</Pill>
             </div>
-            <p className="mt-2 mb-0" style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-300)' }}>
+            <p className="tw:mt-2 tw:mb-0" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>
               {counts.in_progress} in progress &middot; {counts.under_review} under review
             </p>
           </Card>
@@ -115,15 +117,15 @@ export default function Progress() {
           {/* Workload breakdown */}
           {workloadStats.length > 0 && (
             <Card>
-              <h3 className="fw-bold mb-4" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Workload Breakdown</h3>
-              <div className="d-flex flex-column gap-3">
+              <h3 className="tw:font-semibold tw:mb-6" style={{ fontSize: '14px', color: 'var(--foreground)' }}>Workload Breakdown</h3>
+              <div className="tw:flex tw:flex-col tw:gap-4">
                 {workloadStats.map((cs) => {
                   const rate = cs.total > 0 ? Math.round((cs.completed / cs.total) * 100) : 0
                   return (
-                    <div key={cs.context}>
-                      <div className="d-flex align-items-center justify-content-between mb-1">
-                        <span className="fw-medium" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>{cs.context}</span>
-                        <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--color-deep-300)' }}>{cs.completed}/{cs.total} tasks &middot; {rate}%</span>
+                    <div data-ds-ui="" key={cs.context}>
+                      <div className="tw:flex tw:items-center tw:justify-between tw:mb-1">
+                        <span className="tw:font-medium" style={{ fontSize: '12px', color: 'var(--foreground)' }}>{cs.context}</span>
+                        <span style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{cs.completed}/{cs.total} tasks &middot; {rate}%</span>
                       </div>
                       <ProgressBar
                         value={rate}

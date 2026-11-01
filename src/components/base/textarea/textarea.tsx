@@ -1,5 +1,6 @@
 import { useId, type ReactNode, type Ref, type TextareaHTMLAttributes } from "react";
-import { cx } from "@/utils/cx";
+import { cn } from "@/lib/utils";
+import { Textarea as UiTextarea } from "@/components/ui/textarea";
 import { HintText } from "@/components/base/input/hint-text";
 import { Label } from "@/components/base/input/label";
 
@@ -11,7 +12,7 @@ export interface TextareaBaseProps extends Omit<TextareaHTMLAttributes<HTMLTextA
 
 /** The bare textarea field — use directly, or reach for `Textarea` below. */
 export const TextareaBase = ({ isInvalid, className, ref, rows = 4, ...props }: TextareaBaseProps) => {
-    return <textarea aria-invalid={isInvalid || undefined} {...props} ref={ref} rows={rows} className={cx("form-control", isInvalid && "is-invalid", className)} />;
+    return <UiTextarea aria-invalid={isInvalid || undefined} {...props} ref={ref} rows={rows} className={className} />;
 };
 TextareaBase.displayName = "TextareaBase";
 
@@ -28,7 +29,7 @@ export interface TextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaE
 
 /**
  * Multi-line text input with an optional label and hint/error text.
- * Bootstrap `.form-control` — matches `Input`.
+ * Shared semantic textarea styling matching `Input`.
  */
 export const Textarea = ({
     label,
@@ -49,7 +50,7 @@ export const Textarea = ({
     const hintId = hint ? `${fieldId}-hint` : undefined;
     const describedby = [ariaDescribedby, hintId].filter(Boolean).join(" ") || undefined;
     return (
-        <div className={cx("d-flex flex-column gap-1 w-100", className)}>
+        <div data-ds-ui="" className={cn("tw:flex tw:w-full tw:flex-col tw:gap-1.5", className)}>
             {label && (
                 <Label htmlFor={fieldId} isRequired={isRequired ?? required} isInvalid={isInvalid}>
                     {label}

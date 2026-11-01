@@ -20,26 +20,26 @@ export type NotificationTypeMeta = {
  * so their visuals can never drift apart again.
  */
 export const NOTIFICATION_TYPE_META: Record<NotificationType, NotificationTypeMeta> = {
-  task_assigned: { label: 'Task Assigned', icon: CheckSquare, iconBg: 'bg-primary-subtle', iconColor: 'text-primary-emphasis', pillColor: 'coral' },
-  task_completed: { label: 'Task Completed', icon: CheckSquare, iconBg: 'bg-success-subtle', iconColor: 'text-success-emphasis', pillColor: 'success' },
-  task_due_soon: { label: 'Task Due Soon', icon: AlertTriangle, iconBg: 'bg-danger-subtle', iconColor: 'text-danger-emphasis', pillColor: 'error' },
-  project_update: { label: 'Project Update', icon: Bell, iconBg: 'bg-primary-subtle', iconColor: 'text-primary-emphasis', pillColor: 'coral' },
-  project_announcement: { label: 'Project Announcement', icon: Megaphone, iconBg: 'bg-info-subtle', iconColor: 'text-info-emphasis', pillColor: 'info' },
-  new_enrollment: { label: 'New Enrollment', icon: UserPlus, iconBg: 'bg-purple', iconColor: 'text-dark', pillColor: 'purple' },
-  new_event: { label: 'New Event', icon: Calendar, iconBg: 'bg-gold', iconColor: 'text-dark', pillColor: 'gold' },
-  system_alert: { label: 'System Alert', icon: ShieldAlert, iconBg: 'bg-warning-subtle', iconColor: 'text-warning-emphasis', pillColor: 'warning' },
-  urgent_admin: { label: 'Urgent Admin', icon: ShieldAlert, iconBg: 'bg-danger-subtle', iconColor: 'text-danger-emphasis', pillColor: 'error' },
-  info: { label: 'Info', icon: Info, iconBg: 'bg-secondary-subtle', iconColor: 'text-secondary-emphasis', pillColor: 'neutral' },
-  announcement: { label: 'Announcement', icon: Megaphone, iconBg: 'bg-info-subtle', iconColor: 'text-info-emphasis', pillColor: 'info' },
-  emergency: { label: 'Emergency', icon: ShieldAlert, iconBg: 'bg-danger-subtle', iconColor: 'text-danger-emphasis', pillColor: 'error' },
-  holiday: { label: 'Holiday', icon: Calendar, iconBg: 'bg-success-subtle', iconColor: 'text-success-emphasis', pillColor: 'success' },
+  task_assigned: { label: 'Task Assigned', icon: CheckSquare, iconBg: 'tw:bg-secondary', iconColor: 'tw:text-primary', pillColor: 'coral' },
+  task_completed: { label: 'Task Completed', icon: CheckSquare, iconBg: 'tw:bg-success', iconColor: 'tw:text-success-foreground', pillColor: 'success' },
+  task_due_soon: { label: 'Task Due Soon', icon: AlertTriangle, iconBg: 'tw:bg-destructive/10', iconColor: 'tw:text-destructive', pillColor: 'error' },
+  project_update: { label: 'Project Update', icon: Bell, iconBg: 'tw:bg-secondary', iconColor: 'tw:text-primary', pillColor: 'coral' },
+  project_announcement: { label: 'Project Announcement', icon: Megaphone, iconBg: 'tw:bg-info', iconColor: 'tw:text-info-foreground', pillColor: 'info' },
+  new_enrollment: { label: 'New Enrollment', icon: UserPlus, iconBg: 'tw:bg-info', iconColor: 'tw:text-info-foreground', pillColor: 'purple' },
+  new_event: { label: 'New Event', icon: Calendar, iconBg: 'tw:bg-warning', iconColor: 'tw:text-warning-foreground', pillColor: 'gold' },
+  system_alert: { label: 'System Alert', icon: ShieldAlert, iconBg: 'tw:bg-warning', iconColor: 'tw:text-warning-foreground', pillColor: 'warning' },
+  urgent_admin: { label: 'Urgent Admin', icon: ShieldAlert, iconBg: 'tw:bg-destructive/10', iconColor: 'tw:text-destructive', pillColor: 'error' },
+  info: { label: 'Info', icon: Info, iconBg: 'tw:bg-muted', iconColor: 'tw:text-muted-foreground', pillColor: 'neutral' },
+  announcement: { label: 'Announcement', icon: Megaphone, iconBg: 'tw:bg-info', iconColor: 'tw:text-info-foreground', pillColor: 'info' },
+  emergency: { label: 'Emergency', icon: ShieldAlert, iconBg: 'tw:bg-destructive/10', iconColor: 'tw:text-destructive', pillColor: 'error' },
+  holiday: { label: 'Holiday', icon: Calendar, iconBg: 'tw:bg-success', iconColor: 'tw:text-success-foreground', pillColor: 'success' },
 }
 
 /** Fallback for any type not (yet) present in the map above. */
 export const DEFAULT_NOTIFICATION_TYPE_META: NotificationTypeMeta = {
   label: 'Notification',
   icon: Bell,
-  iconBg: 'bg-secondary-subtle',
-  iconColor: 'text-secondary-emphasis',
+  iconBg: 'tw:bg-muted',
+  iconColor: 'tw:text-muted-foreground',
   pillColor: 'neutral',
 }

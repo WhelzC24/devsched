@@ -8,6 +8,19 @@ separate from local implementation.
 
 ## Current work
 
+### Forest + Cream redesign
+
+- [x] Retire the old DESIGN.md and its validator without breaking the build; commit `25032db` is local and unpublished.
+- [x] User selected shadcn/ui and approved the Forest + Cream palette, dashboard direction and calendar/task-node icon concept. Keep existing dependencies until migrated replacements are working.
+- [x] Write the [redesign specification](docs/superpowers/specs/2026-10-28-forest-cream-redesign.md) and retain the approved vector icon concept; fresh builder check: "nothing important left".
+- [x] User approved the written migration specification on 2026-10-28.
+- [x] Write and self-review the 12-task implementation plan with file targets, interface contracts, source isolation, role/mobile coverage and final acceptance gates.
+- [x] Approve the [detailed implementation plan](docs/superpowers/plans/2026-10-28-forest-cream-redesign.md); Native execution remains the user's selected method.
+- [x] Implement and locally commit redesign Tasks 1-11 across Student, Instructor and Admin roles.
+- [x] Complete Task 12 recovery/legacy removal, bounded desktop/mobile and installed-PWA acceptance, Codex and fresh whole-branch review, owned-fixture cleanup and local source sync. Final 805 tests/132 files pass; main local build, lint and PWA verification pass. See [final QA evidence and limits](docs/qa/2026-10-28-forest-cream-redesign.md).
+- [ ] Publish/deploy the redesign after separate authorization. The main local folder uses `feat/forest-cream-local`; master history and user skill/logo changes are preserved.
+- [ ] Separately investigate the intermittent preexisting sign-in handoff to account status observed during QA.
+
 ### Sign-in loading visibility
 
 - [x] Show the authentication overlay immediately instead of fading from invisible. Keep the existing auth-state handoff without an artificial delay. Focused 35 tests, lint, build and Codex review pass; desktop/mobile browser checks and Android emulator authentication pass. See [loading QA](docs/qa/2026-10-26-signin-loading.md).

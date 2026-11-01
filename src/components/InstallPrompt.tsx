@@ -1,3 +1,4 @@
+import { Button as UiButton } from '@/components/ui/button'
 import { useEffect, useState } from 'react'
 import { Download, Share, SquarePlus, X } from 'lucide-react'
 import { Button } from '@/components/base/buttons/button'
@@ -106,39 +107,39 @@ export default function InstallPrompt({ suppressed = false }: { suppressed?: boo
   return (
     <Card
       role="status"
-      className="pwa-install-prompt d-flex align-items-center gap-3 shadow-lg"
+      className="pwa-install-prompt tw:flex tw:items-center tw:gap-4 tw:shadow-lg"
       style={{ maxWidth: 384 }}
     >
-      <div className="d-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary flex-shrink-0" style={{ width: 40, height: 40 }}>
+      <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg tw:bg-primary tw:text-primary-foreground tw:shrink-0" style={{ width: 40, height: 40 }}>
         <Download size={20} />
       </div>
-      <div className="flex-grow-1" style={{ minWidth: 0 }}>
-        <p className="small fw-semibold mb-0">Install DevSched</p>
+      <div className="tw:grow" style={{ minWidth: 0 }}>
+        <p className="tw:text-sm tw:font-semibold tw:mb-0">Install DevSched</p>
         {deferredEvent ? (
-          <p className="mb-0" style={{ fontSize: '0.7rem', color: 'var(--color-deep-300)' }}>Add it to your home screen for quick, offline-ready access.</p>
+          <p className="tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Add it to your home screen for quick, offline-ready access.</p>
         ) : showIosHint ? (
-          <p className="mb-0 d-flex flex-wrap align-items-center gap-1" style={{ fontSize: '0.7rem', color: 'var(--color-deep-300)' }}>
-            Tap <Share className="d-inline" size={12} /> then <SquarePlus className="d-inline" size={12} /> "Add to Home Screen".
+          <p className="tw:mb-0 tw:flex tw:flex-wrap tw:items-center tw:gap-1" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>
+            Tap <Share className="tw:inline" size={12} /> then <SquarePlus className="tw:inline" size={12} /> "Add to Home Screen".
           </p>
         ) : (
-          <p className="mb-0" style={{ fontSize: '0.7rem', color: 'var(--color-deep-300)' }}>
+          <p className="tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>
             Open your browser menu and choose "Install DevSched" or "Install app". If unavailable, try a supported browser.
           </p>
         )}
       </div>
       {deferredEvent && (
-        <Button color="primary" size="sm" onClick={() => void install()} className="flex-shrink-0">
+        <Button color="primary" size="sm" onClick={() => void install()} className="tw:shrink-0">
           Install
         </Button>
       )}
-      <button
+      <UiButton variant="ghost"
         type="button"
         onClick={dismiss}
         aria-label="Dismiss install prompt"
-        className="btn btn-link flex-shrink-0 text-secondary p-1"
+        className="tw:inline-flex tw:min-h-10 tw:items-center tw:rounded-md tw:bg-transparent tw:text-link tw:underline-offset-4 tw:hover:underline tw:shrink-0 tw:text-muted-foreground tw:p-1"
       >
         <X size={16} />
-      </button>
+      </UiButton>
     </Card>
   )
 }

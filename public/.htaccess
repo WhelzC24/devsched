@@ -41,10 +41,13 @@
 
 # ── Caching ─────────────────────────────────────────────────────────
 <IfModule mod_headers.c>
-  # Vite fingerprints these filenames, so a changed file always has a changed
-  # URL and can be cached permanently.
+  # Public assets keep stable names (icons, splash screens, scripts), so they
+  # must revalidate. Only Vite's fingerprinted filenames may be immutable.
   <FilesMatch "\.(js|css|woff2|png|svg|ico)$">
-    Header set Cache-Control "public, max-age=31536000, immutable"
+    Header set Cache-Control "public, max-age=0, must-revalidate"
+  </FilesMatch>
+  <FilesMatch "-[A-Za-z0-9_-]{8}\.(js|css|woff2|png|svg|ico)$">
+    Header set Cache-Control "public, max-age=31536000, immutable" "expr=%{REQUEST_URI} =~ m#^/assets/#"
   </FilesMatch>
 
   # The service worker and the HTML shell must NOT be cached. A stale sw.js is

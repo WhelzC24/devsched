@@ -1,3 +1,5 @@
+import { Input as UiInput } from '@/components/ui/input'
+import './course-presentation.css'
 import { ChatWorkspace } from '../chat/ChatWorkspace'
 import { ClassCodeCopy, CourseManagement } from './CourseManagement'
 import { insertCreatedRecord } from '../../lib/createRecord'
@@ -584,8 +586,8 @@ export default function CourseWorkspace() {
 
   if (loading) {
     return (
-      <div className="d-flex align-items-center justify-content-center" style={{ minHeight: '40vh', fontSize: '14px', color: 'var(--color-deep-400)' }}>
-        <Loader2 size={16} className="me-2" style={{ animation: 'spinner-border 0.75s linear infinite' }} />
+      <div className="tw:flex tw:items-center tw:justify-center" style={{ minHeight: '40vh', fontSize: '14px', color: 'var(--muted-foreground)' }}>
+        <Loader2 size={16} className="tw:mr-2 tw:animate-spin"  />
         Loading course workspace...
       </div>
     )
@@ -593,10 +595,10 @@ export default function CourseWorkspace() {
 
   if (!course) {
     return (
-      <div className="rounded-4 border border-dashed text-center p-4" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)' }}>
-        <p role={loadError ? 'alert' : undefined} className="fw-medium mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-100)' }}>{loadError ?? 'Course not found'}</p>
-        {loadError && isOnline && <Button className="mt-3" onClick={() => void loadWorkspace()}>Try again</Button>}
-        <Link to="/courses" className="mt-3 d-inline-flex fw-semibold text-primary" style={{ fontSize: '12px' }}>Back to courses</Link>
+      <div className="tw:rounded-xl tw:border tw:border-dashed tw:text-center tw:p-6" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+        <p role={loadError ? 'alert' : undefined} className="tw:font-medium tw:mb-0" style={{ fontSize: '14px', color: 'var(--foreground)' }}>{loadError ?? 'Course not found'}</p>
+        {loadError && isOnline && <Button className="tw:mt-4" onClick={() => void loadWorkspace()}>Try again</Button>}
+        <Link to="/courses" className="tw:mt-4 tw:inline-flex tw:font-semibold tw:text-primary" style={{ fontSize: '.875rem' }}>Back to courses</Link>
       </div>
     )
   }
@@ -684,53 +686,53 @@ export default function CourseWorkspace() {
     : []
 
   return (
-    <div className="d-flex flex-column gap-4">
-      {loadError && isOnline && course && <div role="alert" className="border rounded p-3">{loadError} Your current work is kept below. <Button size="sm" color="secondary" onClick={() => void loadWorkspace()}>Retry refresh</Button></div>}
+    <div data-ds-ui="" className="ds-course-page tw:flex tw:flex-col tw:gap-6">
+      {loadError && isOnline && course && <div role="alert" className="tw:border tw:rounded-md tw:p-4">{loadError} Your current work is kept below. <Button size="sm" color="secondary" onClick={() => void loadWorkspace()}>Retry refresh</Button></div>}
       {!isOnline && (
-        <Card variant="gold" noPadding className="px-4 py-3" style={{ fontSize: '12px', color: 'var(--color-amber-dark)' }}>
+        <Card variant="gold" noPadding className="tw:px-6 tw:py-4" style={{ fontSize: '.875rem', color: 'var(--warning-foreground)' }}>
           Course posts, materials, assignments, submissions, grades, and project administration require an internet connection. Personal task changes can still be saved locally.
         </Card>
       )}
       <Card>
-        <Link to={isArchived ? '/courses?view=archived' : '/courses'} className="mb-4 d-inline-flex align-items-center gap-2 fw-semibold text-decoration-none" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>
+        <Link to={isArchived ? '/courses?view=archived' : '/courses'} className="tw:mb-6 tw:inline-flex tw:items-center tw:gap-2 tw:font-semibold tw:no-underline" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>
           <ArrowLeft size={14} />
           Back to courses
         </Link>
-        <div className="d-flex flex-column flex-lg-row align-items-lg-end justify-content-lg-between gap-4">
+        <div className="tw:flex tw:flex-col tw:xl:flex-row tw:xl:items-end tw:xl:justify-between tw:gap-6">
           <div>
             <Pill color="coral" size="sm" uppercase>{course.code || 'COURSE'}</Pill>
-            <h2 id={`course-${course.id}`} tabIndex={-1} className="mt-3 fs-3 fw-bold mb-0" style={{ letterSpacing: 'var(--tracking-display)', color: 'var(--color-deep-50)' }}>{course.name}</h2>
-            <div className="mt-3 d-flex flex-wrap gap-2">
+            <h2 id={`course-${course.id}`} tabIndex={-1} className="tw:mt-4 tw:text-3xl tw:font-semibold tw:mb-0" style={{ letterSpacing: 'var(--tracking-tight)', color: 'var(--foreground)' }}>{course.name}</h2>
+            <div className="tw:mt-4 tw:flex tw:flex-wrap tw:gap-2">
               <Pill size="sm" color="neutral">Year: {course.year_level || 'No year level'}</Pill>
               <Pill size="sm" color="neutral">Section: {course.section || 'No section'}</Pill>
               {canTeach && <ClassCodeCopy code={course.class_code} />}
               <Pill size="sm" color="neutral">Instructor: {course.profiles?.full_name || 'Not assigned'}</Pill>
             </div>
           </div>
-          <div className="row row-cols-3 g-2 text-center">
-            <div className="col">
-              <div className="rounded-3 px-3 py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 60%, transparent)' }}>
-                <div className="fw-bold" style={{ fontSize: '18px', color: 'var(--color-deep-50)' }}>{assignments.length}</div>
-                <div className="text-uppercase" style={{ fontSize: '10px', letterSpacing: '0.06em', color: 'var(--color-deep-400)' }}>Assignments</div>
+          <div className="ds-course-grid ds-course-cols-3 ds-course-summary ds-course-gap-2 tw:text-center">
+            <div className="ds-course-cell">
+              <div className="tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)' }}>
+                <div className="tw:font-semibold" style={{ fontSize: '18px', color: 'var(--foreground)' }}>{assignments.length}</div>
+                <div className="tw:uppercase" style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>Assignments</div>
               </div>
             </div>
-            <div className="col">
-              <div className="rounded-3 px-3 py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 60%, transparent)' }}>
-                <div className="fw-bold" style={{ fontSize: '18px', color: 'var(--color-deep-50)' }}>{materials.length}</div>
-                <div className="text-uppercase" style={{ fontSize: '10px', letterSpacing: '0.06em', color: 'var(--color-deep-400)' }}>Materials</div>
+            <div className="ds-course-cell">
+              <div className="tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)' }}>
+                <div className="tw:font-semibold" style={{ fontSize: '18px', color: 'var(--foreground)' }}>{materials.length}</div>
+                <div className="tw:uppercase" style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>Materials</div>
               </div>
             </div>
-            <div className="col">
-              <div className="rounded-3 px-3 py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 60%, transparent)' }}>
-                <div className="fw-bold" style={{ fontSize: '18px', color: 'var(--color-deep-50)' }}>{roster.length}</div>
-                <div className="text-uppercase" style={{ fontSize: '10px', letterSpacing: '0.06em', color: 'var(--color-deep-400)' }}>Students</div>
+            <div className="ds-course-cell">
+              <div className="tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)' }}>
+                <div className="tw:font-semibold" style={{ fontSize: '18px', color: 'var(--foreground)' }}>{roster.length}</div>
+                <div className="tw:uppercase" style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>Students</div>
               </div>
             </div>
           </div>
         </div>
       </Card>
 
-      {isArchived && <p role="status" className="alert alert-secondary mb-0">Archived course: existing work is available to read. Restore the course to make academic changes.</p>}
+      {isArchived && <p role="status" className="tw:rounded-lg tw:p-4 tw:bg-muted tw:text-muted-foreground tw:mb-0">Archived course: existing work is available to read. Restore the course to make academic changes.</p>}
       {canTeach && <CourseManagement course={course} online={isOnline} onChanged={result => {
         ++loadRequest.current
         if (result.deleted) { navigate('/courses?view=archived'); return }
@@ -750,16 +752,16 @@ export default function CourseWorkspace() {
         <div className="workspace-content" key={`${user?.id}:${courseId}`}>
           <WorkspaceSection active={activeSection === 'overview'} label="Course overview">
             <Card>
-              <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
+              <div className="tw:mb-6 tw:flex tw:items-center tw:justify-between tw:gap-4">
                 <div>
-                  <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Course Stream</h2>
-                  <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>Instructor posts and class updates.</p>
+                  <h2 className="tw:font-semibold tw:mb-0" style={{ fontSize: '14px', color: 'var(--foreground)' }}>Course Stream</h2>
+                  <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>Instructor posts and class updates.</p>
                 </div>
-                <MessageSquare size={16} className="text-primary" />
+                <MessageSquare size={16} className="tw:text-primary" />
               </div>
 
               {canWrite && (
-                <div className="mb-4 rounded-3 p-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
+                <div className="tw:mb-6 tw:rounded-lg tw:p-4" style={{ border: '1px solid var(--border)', backgroundColor: 'color-mix(in srgb, var(--muted) 30%, transparent)' }}>
                   <Input
                     aria-label="Announcement title"
                     placeholder="Announcement title"
@@ -770,58 +772,58 @@ export default function CourseWorkspace() {
                     aria-label="Course update"
                     placeholder="Write a course update..."
                     rows={3}
-                    className="mt-2"
+                    className="tw:mt-2"
                     value={postForm.body}
                     onChange={e => setPostForm(form => ({ ...form, body: e.target.value }))}
                   />
-                  <Button color="primary" size="sm" iconLeading={Send} className="mt-2" onClick={createPost} isDisabled={!isOnline || saving || !postForm.title.trim()} title={!isOnline ? 'Requires an internet connection.' : undefined} isLoading={saving}>
+                  <Button color="primary" size="sm" iconLeading={Send} className="tw:mt-2" onClick={createPost} isDisabled={!isOnline || saving || !postForm.title.trim()} title={!isOnline ? 'Requires an internet connection.' : undefined} isLoading={saving}>
                     Publish Post
                   </Button>
                 </div>
               )}
 
-              <div className="d-flex flex-column gap-3">
+              <div className="tw:flex tw:flex-col tw:gap-4">
                 {posts.length === 0 ? (
-                  <div className="rounded-3 border border-dashed px-4 py-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', fontSize: '12px', color: 'var(--color-deep-400)' }}>
+                  <div className="tw:rounded-lg tw:border tw:border-dashed tw:px-6 tw:py-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', fontSize: '.875rem', color: 'var(--muted-foreground)' }}>
                     No course posts yet.
                   </div>
                 ) : posts.map(post => (
-                  <article id={`course-post-${post.id}`} tabIndex={-1} key={post.id} className="rounded-3 px-4 py-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
-                    <div className="d-flex align-items-start justify-content-between gap-3">
+                  <article id={`course-post-${post.id}`} tabIndex={-1} key={post.id} className="tw:rounded-lg tw:px-6 tw:py-4" style={{ border: '1px solid var(--border)', backgroundColor: 'var(--card)' }}>
+                    <div className="tw:flex tw:items-start tw:justify-between tw:gap-4">
                       <div>
-                        <h3 className="fw-semibold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-100)' }}>{post.title}</h3>
-                        <p className="mt-1 mb-0" style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>{post.profiles?.full_name || 'Instructor'} · {formatAcademicDateTime(post.created_at)}</p>
+                        <h3 className="tw:font-semibold tw:mb-0" style={{ fontSize: '14px', color: 'var(--foreground)' }}>{post.title}</h3>
+                        <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{post.profiles?.full_name || 'Instructor'} · {formatAcademicDateTime(post.created_at)}</p>
                       </div>
                       <Pill size="sm" color={post.post_type === 'announcement' ? 'info' : 'purple'} uppercase>{post.post_type}</Pill>
                     </div>
-                    {post.body && <p className="mt-3 mb-0" style={{ whiteSpace: 'pre-wrap', fontSize: '14px', lineHeight: 1.5, color: 'var(--color-deep-300)' }}>{post.body}</p>}
+                    {post.body && <p className="tw:mt-4 tw:mb-0" style={{ whiteSpace: 'pre-wrap', fontSize: '14px', lineHeight: 1.5, color: 'var(--muted-foreground)' }}>{post.body}</p>}
                   </article>
                 ))}
               </div>
             </Card>
             {canWrite && (
               <Card>
-                <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
+                <div className="tw:mb-6 tw:flex tw:items-center tw:justify-between tw:gap-4">
                   <div>
-                    <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Priority Matrix</h2>
-                    <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>Urgent course work and project progress signals.</p>
+                    <h2 className="tw:font-semibold tw:mb-0" style={{ fontSize: '14px', color: 'var(--foreground)' }}>Priority Matrix</h2>
+                    <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>Urgent course work and project progress signals.</p>
                   </div>
-                  <CheckCircle2 size={16} className="text-warning" />
+                  <CheckCircle2 size={16} className="tw:text-warning-foreground" />
                 </div>
                 {instructorPriorityItems.length === 0 ? (
-                  <div className="rounded-3 border border-dashed px-4 py-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', fontSize: '12px', color: 'var(--color-deep-400)' }}>No urgent course or project items.</div>
+                  <div className="tw:rounded-lg tw:border tw:border-dashed tw:px-6 tw:py-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', fontSize: '.875rem', color: 'var(--muted-foreground)' }}>No urgent course or project items.</div>
                 ) : (
-                  <div className="d-flex flex-column gap-2">
+                  <div className="tw:flex tw:flex-col tw:gap-2">
                     {instructorPriorityItems.map(item => (
-                      <Link key={item.id} to={item.href} className="d-block rounded-3 px-3 py-3 text-decoration-none" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
-                        <div className="d-flex align-items-start justify-content-between gap-3">
+                      <Link key={item.id} to={item.href} className="tw:block tw:rounded-lg tw:px-4 tw:py-4 tw:no-underline" style={{ border: '1px solid var(--border)', backgroundColor: 'var(--card)' }}>
+                        <div className="tw:flex tw:items-start tw:justify-between tw:gap-4">
                           <div>
-                            <p className="fw-semibold mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>{item.title}</p>
-                            <p className="mt-1 mb-0" style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>{item.type} · {item.detail}</p>
+                            <p className="tw:font-semibold tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--foreground)' }}>{item.title}</p>
+                            <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{item.type} · {item.detail}</p>
                           </div>
                           <Pill size="sm" color={item.urgency === 'Urgent' ? 'error' : 'neutral'} uppercase>{item.urgency}</Pill>
                         </div>
-                        <p className="mt-2 mb-0 fw-semibold text-primary-emphasis" style={{ fontSize: '10px' }}>{item.importance}</p>
+                        <p className="tw:mt-2 tw:mb-0 tw:font-semibold tw:text-primary" style={{ fontSize: '.75rem' }}>{item.importance}</p>
                       </Link>
                     ))}
                   </div>
@@ -829,11 +831,11 @@ export default function CourseWorkspace() {
               </Card>
             )}
             <Card>
-              <div className="d-flex align-items-start gap-3">
-                <BookOpen size={16} className="text-primary" style={{ marginTop: 2 }} />
+              <div className="tw:flex tw:items-start tw:gap-4">
+                <BookOpen size={16} className="tw:text-primary" style={{ marginTop: 2 }} />
                 <div>
-                  <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Your course workspace</h2>
-                  <p className="mt-1 mb-0" style={{ fontSize: '12px', lineHeight: 1.4, color: 'var(--color-deep-400)' }}>
+                  <h2 className="tw:font-semibold tw:mb-0" style={{ fontSize: '14px', color: 'var(--foreground)' }}>Your course workspace</h2>
+                  <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.875rem', lineHeight: 1.4, color: 'var(--muted-foreground)' }}>
                     Choose a section to follow course updates, submit work, check grades, and collaborate on projects.
                   </p>
                 </div>
@@ -842,18 +844,18 @@ export default function CourseWorkspace() {
           </WorkspaceSection>
           <WorkspaceSection active={activeSection === 'assignments'} label="Course assignments">
             <Card>
-              <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
+              <div className="tw:mb-6 tw:flex tw:items-center tw:justify-between tw:gap-4">
                 <div>
-                  <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Course Assignments</h2>
-                  <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>Coursework, submissions, and instructor review.</p>
+                  <h2 className="tw:font-semibold tw:mb-0" style={{ fontSize: '14px', color: 'var(--foreground)' }}>Course Assignments</h2>
+                  <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>Coursework, submissions, and instructor review.</p>
                 </div>
-                <CheckCircle2 size={16} className="text-success" />
+                <CheckCircle2 size={16} className="tw:text-success-foreground" />
               </div>
 
               {canWrite && (
-                <div className="mb-4 rounded-3 p-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
-                  <div className="row g-3">
-                    <div className="col-12 col-md-6">
+                <div className="tw:mb-6 tw:rounded-lg tw:p-4" style={{ border: '1px solid var(--border)', backgroundColor: 'color-mix(in srgb, var(--muted) 30%, transparent)' }}>
+                  <div className="ds-course-grid ds-course-gap-3">
+                    <div className="ds-course-full ds-course-md-half">
                       <Input
                         aria-label="Assignment title"
                         placeholder="Assignment title"
@@ -861,7 +863,7 @@ export default function CourseWorkspace() {
                         onChange={e => setAssignmentForm(form => ({ ...form, title: e.target.value }))}
                       />
                     </div>
-                    <div className="col-6 col-md-3">
+                    <div className="ds-course-half ds-course-md-quarter">
                       <Select
                         aria-label="Assignment priority"
                         value={assignmentForm.priority}
@@ -873,12 +875,12 @@ export default function CourseWorkspace() {
                         <SelectItem id="critical" label="Critical" />
                       </Select>
                     </div>
-                    <div className="col-6 col-md-3">
-                      <input
+                    <div className="ds-course-half ds-course-md-quarter">
+                      <UiInput
                         id="assignment-due-date"
                         name="assignment-due-date"
                         type="date"
-                        className="form-control"
+                        className=""
                         aria-label="Assignment due date"
                         value={assignmentForm.dueDate}
                         onChange={e => setAssignmentForm(form => ({ ...form, dueDate: e.target.value }))}
@@ -889,33 +891,33 @@ export default function CourseWorkspace() {
                     aria-label="Assignment instructions"
                     placeholder="Assignment instructions"
                     rows={3}
-                    className="mt-2"
+                    className="tw:mt-2"
                     value={assignmentForm.description}
                     onChange={e => setAssignmentForm(form => ({ ...form, description: e.target.value }))}
                   />
-                  <p className="small mt-2 mb-0">Create the assignment first, then add activity sheets or templates in its file editor. DevSched opens the new assignment for you.</p>
-                  <Button color="primary" size="sm" iconLeading={Plus} className="mt-2" onClick={createAssignment} isDisabled={!isOnline || saving || !assignmentForm.title.trim()} title={!isOnline ? 'Requires an internet connection.' : undefined} isLoading={saving}>
+                  <p className="tw:text-sm tw:mt-2 tw:mb-0">Create the assignment first, then add activity sheets or templates in its file editor. DevSched opens the new assignment for you.</p>
+                  <Button color="primary" size="sm" iconLeading={Plus} className="tw:mt-2" onClick={createAssignment} isDisabled={!isOnline || saving || !assignmentForm.title.trim()} title={!isOnline ? 'Requires an internet connection.' : undefined} isLoading={saving}>
                     Create Assignment
                   </Button>
                 </div>
               )}
 
-              <div className="d-flex flex-column gap-3">
+              <div className="tw:flex tw:flex-col tw:gap-4">
                 {assignments.length === 0 ? (
-                  <div className="rounded-3 border border-dashed px-4 py-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', fontSize: '12px', color: 'var(--color-deep-400)' }}>
+                  <div className="tw:rounded-lg tw:border tw:border-dashed tw:px-6 tw:py-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', fontSize: '.875rem', color: 'var(--muted-foreground)' }}>
                     No course assignments yet.
                   </div>
                 ) : assignments.map(assignment => {
                   const taskSubmissions = submissions.filter(submission => submission.task_id === assignment.id)
                   const mySubmission = taskSubmissions.find(submission => submission.student_id === user?.id)
                   return (
-                    <article id={`assignment-${assignment.id}`} tabIndex={-1} key={assignment.id} className="rounded-3 p-4" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
-                      <div className="d-flex flex-column flex-md-row align-items-md-start justify-content-md-between gap-3">
+                    <article id={`assignment-${assignment.id}`} tabIndex={-1} key={assignment.id} className="tw:rounded-lg tw:p-6" style={{ border: '1px solid var(--border)', backgroundColor: 'var(--card)' }}>
+                      <div className="tw:flex tw:flex-col tw:md:flex-row tw:md:items-start tw:md:justify-between tw:gap-4">
                         <div>
-                          <h3 className="fw-semibold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-100)' }}>{assignment.title}</h3>
-                          <p className="mt-1 mb-0" style={{ fontSize: '12px', lineHeight: 1.4, color: 'var(--color-deep-400)' }}>{assignment.description || 'No description provided.'}</p>
-                          {assignment.instructions_edited_at && <p className="mt-1 mb-0 small">Edited {formatAcademicDateTime(assignment.instructions_edited_at)}</p>}
-                          <div className="mt-3 d-flex flex-wrap gap-2">
+                          <h3 className="tw:font-semibold tw:mb-0" style={{ fontSize: '14px', color: 'var(--foreground)' }}>{assignment.title}</h3>
+                          <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.875rem', lineHeight: 1.4, color: 'var(--muted-foreground)' }}>{assignment.description || 'No description provided.'}</p>
+                          {assignment.instructions_edited_at && <p className="tw:mt-1 tw:mb-0 tw:text-sm">Edited {formatAcademicDateTime(assignment.instructions_edited_at)}</p>}
+                          <div className="tw:mt-4 tw:flex tw:flex-wrap tw:gap-2">
                             <Pill size="sm" color="neutral" dot>Due {formatAcademicDate(assignment.due_date)}</Pill>
                             <Pill size="sm" color={priorityPillColor(assignment.priority)} uppercase>{assignment.priority || 'medium'}</Pill>
                             {canTeach && <Pill size="sm" color="neutral">{taskSubmissions.length}/{roster.length} submitted</Pill>}
@@ -934,24 +936,24 @@ export default function CourseWorkspace() {
                           toast.success('Instructions updated')
                           await loadWorkspace()
                         }} />
-                        : <Button color="secondary" size="sm" className="mt-3" onClick={() => setEditingAssignment(assignment.id)} isDisabled={!isOnline}>Edit assignment</Button>)}
+                        : <Button color="secondary" size="sm" className="tw:mt-4" onClick={() => setEditingAssignment(assignment.id)} isDisabled={!isOnline}>Edit assignment</Button>)}
                       {canWrite && <AssignmentPointsEditor key={`${assignment.id}:${assignment.updated_at}`} assignment={assignment} online={isOnline} locked={Boolean(assignment.max_points_locked)} onSaved={loadWorkspace} />}
-                      {attachments.some(file => file.task_id === assignment.id && file.purpose === 'instruction' && file.instruction_attached_at) && <div className="mt-3">
-                        <h4 className="small fw-semibold mb-0">Activity Sheets / Templates</h4>
+                      {attachments.some(file => file.task_id === assignment.id && file.purpose === 'instruction' && file.instruction_attached_at) && <div className="tw:mt-4">
+                        <h4 className="tw:text-sm tw:font-semibold tw:mb-0">Activity Sheets / Templates</h4>
                         <AssignmentFiles files={attachments.filter(file => file.task_id === assignment.id && file.purpose === 'instruction' && file.instruction_attached_at)} online={isOnline} />
                       </div>}
                       {canTeach && <AssignmentInstructionFiles key={`${user?.id}:${assignment.id}`} assignment={assignment} files={attachments.filter(file => file.task_id === assignment.id && file.purpose === 'instruction' && file.instruction_attached_at)} online={isOnline} readOnly={isArchived} onSaved={loadWorkspace} />}
 
                       {!canTeach && (
-                        <div className="mt-4 rounded-3 p-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
+                        <div className="tw:mt-6 tw:rounded-lg tw:p-4" style={{ border: '1px solid var(--border)', backgroundColor: 'color-mix(in srgb, var(--muted) 30%, transparent)' }}>
                           {mySubmission ? (
-                            <div style={{ fontSize: '12px', color: 'var(--color-deep-300)' }}>
-                              <p className="fw-semibold mb-0" style={{ color: 'var(--color-deep-100)' }}>Submitted {formatAcademicDateTime(mySubmission.submitted_at)}</p>
-                              <p className="mt-2 mb-0" style={{ whiteSpace: 'pre-wrap' }}>{mySubmission.content}</p>
+                            <div style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>
+                              <p className="tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>Submitted {formatAcademicDateTime(mySubmission.submitted_at)}</p>
+                              <p className="tw:mt-2 tw:mb-0" style={{ whiteSpace: 'pre-wrap' }}>{mySubmission.content}</p>
                               <AssignmentFiles files={attachments.filter(file => file.submission_id === mySubmission.id)} online={isOnline} />
                               <AssignmentReviewHistory key={`${user?.id}:${mySubmission.id}`} submissionId={mySubmission.id} online={isOnline} />
-                              {mySubmission.feedback && <p className="mt-2 mb-0 rounded-2 px-3 py-2" style={{ backgroundColor: 'var(--color-surface)' }}>Feedback: {mySubmission.feedback}</p>}
-                              {mySubmission.grade !== null && <p className="mt-2 mb-0 fw-semibold text-primary-emphasis">Grade: {mySubmission.grade}</p>}
+                              {mySubmission.feedback && <p className="tw:mt-2 tw:mb-0 tw:rounded-md tw:px-4 tw:py-2" style={{ backgroundColor: 'var(--card)' }}>Feedback: {mySubmission.feedback}</p>}
+                              {mySubmission.grade !== null && <p className="tw:mt-2 tw:mb-0 tw:font-semibold tw:text-primary">Grade: {mySubmission.grade}</p>}
                             </div>
                           ) : null}
                           {!isArchived && <AssignmentSubmissionEditor
@@ -963,14 +965,14 @@ export default function CourseWorkspace() {
                       )}
 
                       {canTeach && taskSubmissions.length > 0 && (
-                        <div className="mt-4 d-flex flex-column gap-2">
+                        <div className="tw:mt-6 tw:flex tw:flex-col tw:gap-2">
                           {taskSubmissions.map(submission => {
                             return (
-                              <div key={submission.id} className="rounded-3 p-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
-                                <div className="d-flex flex-column flex-md-row align-items-md-start justify-content-md-between gap-2">
-                                  <div style={{ fontSize: '12px', color: 'var(--color-deep-300)' }}>
-                                    <p className="fw-semibold mb-0" style={{ color: 'var(--color-deep-100)' }}>{submission.profiles?.full_name || submission.profiles?.email || 'Student'}</p>
-                                    <p className="mt-1 mb-0" style={{ whiteSpace: 'pre-wrap' }}>{submission.content}</p>
+                              <div key={submission.id} className="tw:rounded-lg tw:p-4" style={{ border: '1px solid var(--border)', backgroundColor: 'color-mix(in srgb, var(--muted) 30%, transparent)' }}>
+                                <div className="tw:flex tw:flex-col tw:md:flex-row tw:md:items-start tw:md:justify-between tw:gap-2">
+                                  <div style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>
+                                    <p className="tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>{submission.profiles?.full_name || submission.profiles?.email || 'Student'}</p>
+                                    <p className="tw:mt-1 tw:mb-0" style={{ whiteSpace: 'pre-wrap' }}>{submission.content}</p>
                                     <AssignmentFiles files={attachments.filter(file => file.submission_id === submission.id)} online={isOnline} />
                                     <AssignmentReviewHistory key={`${user?.id}:${submission.id}`} submissionId={submission.id} online={isOnline} />
                                   </div>
@@ -999,16 +1001,16 @@ export default function CourseWorkspace() {
           </WorkspaceSection>
           <WorkspaceSection active={activeSection === 'materials'} label="Course materials">
             <Card>
-              <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
+              <div className="tw:mb-6 tw:flex tw:items-center tw:justify-between tw:gap-4">
                 <div>
-                  <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Materials</h2>
-                  <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>Links and files for this course.</p>
+                  <h2 className="tw:font-semibold tw:mb-0" style={{ fontSize: '14px', color: 'var(--foreground)' }}>Materials</h2>
+                  <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>Links and files for this course.</p>
                 </div>
-                <FileText size={16} className="text-primary" />
+                <FileText size={16} className="tw:text-primary" />
               </div>
 
               {canWrite && (
-                <div className="mb-4 d-flex flex-column gap-2 rounded-3 p-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
+                <div className="tw:mb-6 tw:flex tw:flex-col tw:gap-2 tw:rounded-lg tw:p-4" style={{ border: '1px solid var(--border)', backgroundColor: 'color-mix(in srgb, var(--muted) 30%, transparent)' }}>
                   <Input aria-label="Material title" placeholder="Material title" value={materialForm.title} onChange={e => setMaterialForm(form => ({ ...form, title: e.target.value }))} />
                   <Input aria-label="Material link" placeholder="https://resource-link" value={materialForm.url} onChange={e => setMaterialForm(form => ({ ...form, url: e.target.value }))} />
                   <Textarea aria-label="Material note" placeholder="Optional note" rows={2} value={materialForm.description} onChange={e => setMaterialForm(form => ({ ...form, description: e.target.value }))} />
@@ -1016,17 +1018,17 @@ export default function CourseWorkspace() {
                 </div>
               )}
 
-              <div className="d-flex flex-column gap-2">
+              <div className="tw:flex tw:flex-col tw:gap-2">
                 {materials.length === 0 ? (
-                  <div className="rounded-3 border border-dashed px-4 py-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', fontSize: '12px', color: 'var(--color-deep-400)' }}>No materials yet.</div>
+                  <div className="tw:rounded-lg tw:border tw:border-dashed tw:px-6 tw:py-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', fontSize: '.875rem', color: 'var(--muted-foreground)' }}>No materials yet.</div>
                 ) : materials.map(material => (
-                  <a id={`course-material-${material.id}`} key={material.id} href={material.url || '#'} target="_blank" rel="noopener noreferrer" className="d-block rounded-3 px-3 py-3 text-decoration-none" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
-                    <div className="d-flex align-items-start justify-content-between gap-2">
+                  <a id={`course-material-${material.id}`} key={material.id} href={material.url || '#'} target="_blank" rel="noopener noreferrer" className="tw:block tw:rounded-lg tw:px-4 tw:py-4 tw:no-underline" style={{ border: '1px solid var(--border)', backgroundColor: 'var(--card)' }}>
+                    <div className="tw:flex tw:items-start tw:justify-between tw:gap-2">
                       <div>
-                        <p className="fw-semibold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-100)' }}>{material.title}</p>
-                        {material.description && <p className="mt-1 mb-0" style={{ fontSize: '12px', lineHeight: 1.4, color: 'var(--color-deep-400)' }}>{material.description}</p>}
+                        <p className="tw:font-semibold tw:mb-0" style={{ fontSize: '14px', color: 'var(--foreground)' }}>{material.title}</p>
+                        {material.description && <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.875rem', lineHeight: 1.4, color: 'var(--muted-foreground)' }}>{material.description}</p>}
                       </div>
-                      <ExternalLink size={14} className="flex-shrink-0" style={{ color: 'var(--color-deep-400)' }} />
+                      <ExternalLink size={14} className="tw:shrink-0" style={{ color: 'var(--muted-foreground)' }} />
                     </div>
                   </a>
                 ))}
@@ -1035,21 +1037,21 @@ export default function CourseWorkspace() {
           </WorkspaceSection>
           <WorkspaceSection active={activeSection === 'projects'} label="Course projects">
             {createdProjectBatch?.scope === `${user?.id}:${courseId}` && <Card id="course-project-results" tabIndex={-1}>
-              <h2 className="h6">Individual projects created</h2>
-              <p className="small">Open a newly created workspace below.</p>
-              <ul className="mb-0">{createdProjectBatch.items.map(item => <li key={item.id}><Link to={`/projects/${item.id}`}>{item.name}</Link></li>)}</ul>
+              <h2 className="tw:text-base tw:font-semibold">Individual projects created</h2>
+              <p className="tw:text-sm">Open a newly created workspace below.</p>
+              <ul className="tw:mb-0">{createdProjectBatch.items.map(item => <li key={item.id}><Link to={`/projects/${item.id}`}>{item.name}</Link></li>)}</ul>
             </Card>}
             <Card>
-              <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
+              <div className="tw:mb-6 tw:flex tw:items-center tw:justify-between tw:gap-4">
                 <div>
-                  <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Student Project Work</h2>
-                  <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>Student-owned individual and group work for this course section.</p>
+                  <h2 className="tw:font-semibold tw:mb-0" style={{ fontSize: '14px', color: 'var(--foreground)' }}>Student Project Work</h2>
+                  <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>Student-owned individual and group work for this course section.</p>
                 </div>
-                <Users size={16} className="text-success" />
+                <Users size={16} className="tw:text-success-foreground" />
               </div>
 
               {canWrite && (
-                <div className="mb-4 d-flex flex-column gap-3 rounded-3 p-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'color-mix(in srgb, var(--color-surface-warm) 30%, transparent)' }}>
+                <div className="tw:mb-6 tw:flex tw:flex-col tw:gap-4 tw:rounded-lg tw:p-4" style={{ border: '1px solid var(--border)', backgroundColor: 'color-mix(in srgb, var(--muted) 30%, transparent)' }}>
                   <Input
                     aria-label="Project title"
                     placeholder="Project title"
@@ -1064,24 +1066,24 @@ export default function CourseWorkspace() {
                     <SelectItem id="individual" label="Individual Project" />
                     <SelectItem id="group" label="Group Project" />
                   </Select>
-                  <input
+                  <UiInput
                     id="project-due-date"
                     name="project-due-date"
                     type="date"
-                    className="form-control"
+                    className=""
                     aria-label="Project due date"
                     value={projectForm.dueDate}
                     onChange={e => setProjectForm(form => ({ ...form, dueDate: e.target.value }))}
                   />
                   {projectForm.projectType === 'group' && (
                     <div>
-                      <p className="mb-2 fw-semibold text-uppercase" style={{ fontSize: '11px', letterSpacing: '0.04em', color: 'var(--color-deep-400)' }}>Students</p>
+                      <p className="tw:mb-2 tw:font-semibold tw:uppercase" style={{ fontSize: '.8125rem', letterSpacing: '0.04em', color: 'var(--muted-foreground)' }}>Students</p>
                       {roster.length === 0 ? (
-                        <p className="mb-0 rounded-2 border border-dashed px-3 py-3" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', fontSize: '12px', color: 'var(--color-deep-400)' }}>Enroll students before creating a group project.</p>
+                        <p className="tw:mb-0 tw:rounded-md tw:border tw:border-dashed tw:px-4 tw:py-4" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', fontSize: '.875rem', color: 'var(--muted-foreground)' }}>Enroll students before creating a group project.</p>
                       ) : (
-                        <div className="d-flex flex-column gap-2">
+                        <div className="tw:flex tw:flex-col tw:gap-2">
                           {roster.map(enrollment => (
-                            <div key={enrollment.student_id} className="rounded-2 px-3 py-2" style={{ backgroundColor: 'var(--color-surface)' }}>
+                            <div key={enrollment.student_id} className="tw:rounded-md tw:px-4 tw:py-2" style={{ backgroundColor: 'var(--card)' }}>
                               <Checkbox
                                 label={enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'}
                                 checked={projectForm.memberIds.includes(enrollment.student_id)}
@@ -1094,7 +1096,7 @@ export default function CourseWorkspace() {
                     </div>
                   )}
                   {projectForm.projectType === 'individual' ? (
-                    <p className="mb-0 rounded-2 border border-dashed px-3 py-3" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', fontSize: '12px', color: 'var(--color-deep-400)' }}>
+                    <p className="tw:mb-0 tw:rounded-md tw:border tw:border-dashed tw:px-4 tw:py-4" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', fontSize: '.875rem', color: 'var(--muted-foreground)' }}>
                       Creates one separate individual workspace for each enrolled student. Students are assigned as Owner automatically.
                     </p>
                   ) : (
@@ -1124,39 +1126,39 @@ export default function CourseWorkspace() {
               )}
 
               {projects.length === 0 ? (
-                <div className="rounded-3 border border-dashed px-4 py-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', fontSize: '12px', color: 'var(--color-deep-400)' }}>No course projects yet.</div>
+                <div className="tw:rounded-lg tw:border tw:border-dashed tw:px-6 tw:py-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', fontSize: '.875rem', color: 'var(--muted-foreground)' }}>No course projects yet.</div>
               ) : (
-                <div className="d-flex flex-column gap-2">
+                <div className="tw:flex tw:flex-col tw:gap-2">
                   {projects.map(project => (
-                    <article key={project.id} className="rounded-3 px-3 py-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
-                      <Link to={`/projects/${project.id}`} className="d-block text-decoration-none">
-                      <div className="d-flex align-items-start justify-content-between gap-3">
+                    <article key={project.id} className="tw:rounded-lg tw:px-4 tw:py-4" style={{ border: '1px solid var(--border)', backgroundColor: 'var(--card)' }}>
+                      <Link to={`/projects/${project.id}`} className="tw:block tw:no-underline">
+                      <div className="tw:flex tw:items-start tw:justify-between tw:gap-4">
                         <div style={{ minWidth: 0 }}>
-                          <p className="text-truncate fw-semibold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-100)' }}>{project.name}</p>
-                          <p className="mt-1 mb-0" style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>
+                          <p className="tw:truncate tw:font-semibold tw:mb-0" style={{ fontSize: '14px', color: 'var(--foreground)' }}>{project.name}</p>
+                          <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>
                             {project.project_type === 'individual'
                               ? `Individual Project · Due ${formatAcademicDate(project.due_date)}`
                               : `Group Project · Due ${formatAcademicDate(project.due_date)} · ${project.memberCount} member${project.memberCount === 1 ? '' : 's'}`}
                           </p>
                         </div>
-                        <div className="d-flex align-items-end flex-column gap-1"><Pill size="sm" color={project.submission_state === 'submitted' ? 'success' : 'neutral'}>{project.submission_state === 'submitted' ? 'Submitted' : 'In progress'}</Pill><span className="fw-semibold text-primary-emphasis" style={{ fontSize: '11px' }}>{project.progress}%</span></div>
+                        <div className="tw:flex tw:items-end tw:flex-col tw:gap-1"><Pill size="sm" color={project.submission_state === 'submitted' ? 'success' : 'neutral'}>{project.submission_state === 'submitted' ? 'Submitted' : 'In progress'}</Pill><span className="tw:font-semibold tw:text-primary" style={{ fontSize: '.8125rem' }}>{project.progress}%</span></div>
                       </div>
-                      <ProgressBar className="mt-3" color="coral" value={project.progress} />
-                      <div className="mt-2 row row-cols-2 g-1" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>
-                        <div className="col">{project.completedTaskCount}/{project.taskCount} tasks done</div>
-                        <div className="col">{project.openTaskCount} open</div>
-                        <div className="col">{project.taskCount} student tasks total</div>
-                        <div className="col">{project.overdueTaskCount} overdue</div>
+                      <ProgressBar className="tw:mt-4" color="coral" value={project.progress} />
+                      <div className="tw:mt-2 ds-course-grid ds-course-cols-2 g-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>
+                        <div className="ds-course-cell">{project.completedTaskCount}/{project.taskCount} tasks done</div>
+                        <div className="ds-course-cell">{project.openTaskCount} open</div>
+                        <div className="ds-course-cell">{project.taskCount} student tasks total</div>
+                        <div className="ds-course-cell">{project.overdueTaskCount} overdue</div>
                       </div>
                       {project.project_type === 'individual'
-                        ? project.ownerName && <p className="mt-2 mb-0" style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>Owner: {project.ownerName}</p>
-                        : project.groupLeader && <p className="mt-2 mb-0" style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>Group Leader: {project.groupLeader}</p>}
+                        ? project.ownerName && <p className="tw:mt-2 tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Owner: {project.ownerName}</p>
+                        : project.groupLeader && <p className="tw:mt-2 tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Group Leader: {project.groupLeader}</p>}
                       {project.latestActivity && (
                         <p
-                          className="mt-1 mb-0"
+                          className="tw:mt-1 tw:mb-0"
                           style={{
-                            fontSize: '11px',
-                            color: 'var(--color-deep-400)',
+                            fontSize: '.8125rem',
+                            color: 'var(--muted-foreground)',
                             display: '-webkit-box',
                             WebkitLineClamp: 2,
                             WebkitBoxOrient: 'vertical',
@@ -1166,7 +1168,7 @@ export default function CourseWorkspace() {
                           Latest activity: {project.latestActivity}
                         </p>
                       )}
-                      <p className="mt-2 mb-0 fw-semibold text-primary-emphasis" style={{ fontSize: '11px' }}>Open Project →</p>
+                      <p className="tw:mt-2 tw:mb-0 tw:font-semibold tw:text-primary" style={{ fontSize: '.8125rem' }}>Open Project →</p>
                       </Link>
                       {canWrite && <CourseProjectAdministration
                         project={project}
@@ -1187,42 +1189,42 @@ export default function CourseWorkspace() {
           <WorkspaceSection active={activeSection === 'people'} label="Course people">
             {canTeach && (
               <Card>
-                <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
+                <div className="tw:mb-6 tw:flex tw:items-center tw:justify-between tw:gap-4">
                   <div>
-                    <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Student Progress</h2>
-                    <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>Per-student assignment, project, and overdue work status.</p>
+                    <h2 className="tw:font-semibold tw:mb-0" style={{ fontSize: '14px', color: 'var(--foreground)' }}>Student Progress</h2>
+                    <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>Per-student assignment, project, and overdue work status.</p>
                   </div>
-                  <Users size={16} className="text-success" />
+                  <Users size={16} className="tw:text-success-foreground" />
                 </div>
                 {studentProgress.length === 0 ? (
-                  <div className="rounded-3 border border-dashed px-4 py-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', fontSize: '12px', color: 'var(--color-deep-400)' }}>No enrolled students to monitor yet.</div>
+                  <div className="tw:rounded-lg tw:border tw:border-dashed tw:px-6 tw:py-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', fontSize: '.875rem', color: 'var(--muted-foreground)' }}>No enrolled students to monitor yet.</div>
                 ) : (
-                  <div className="d-flex flex-column gap-3">
+                  <div className="tw:flex tw:flex-col tw:gap-4">
                     {studentProgress.map(student => {
                       const assignmentTotal = assignments.length
                       const projectTaskLabel = `${student.completedProjectTasks}/${student.assignedProjectTasks} project tasks done`
                       const needsAttention = student.missingAssignments > 0 || student.overdueProjectTasks > 0
                       return (
-                        <article key={student.studentId} className="rounded-3 px-3 py-3" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
-                          <div className="d-flex align-items-start justify-content-between gap-3">
+                        <article key={student.studentId} className="tw:rounded-lg tw:px-4 tw:py-4" style={{ border: '1px solid var(--border)', backgroundColor: 'var(--card)' }}>
+                          <div className="tw:flex tw:items-start tw:justify-between tw:gap-4">
                             <div style={{ minWidth: 0 }}>
-                              <p className="text-truncate fw-semibold mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>{student.name}</p>
-                              <p className="text-truncate mb-0" style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>{student.email}</p>
+                              <p className="tw:truncate tw:font-semibold tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--foreground)' }}>{student.name}</p>
+                              <p className="tw:truncate tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{student.email}</p>
                             </div>
                             <Pill size="sm" color={needsAttention ? 'error' : 'success'} uppercase>{needsAttention ? 'Needs attention' : 'On track'}</Pill>
                           </div>
-                          <div className="mt-3 row row-cols-2 g-2" style={{ fontSize: '10px', color: 'var(--color-deep-400)' }}>
-                            <div className="col">{student.submittedAssignments}/{assignmentTotal} assignments submitted</div>
-                            <div className="col">{student.missingAssignments} missing</div>
-                            <div className="col">{student.gradedAssignments} graded</div>
-                            <div className="col">Known-scale graded score: {student.averageGrade === null ? 'N/A' : `${student.averageGrade}%`}</div>
-                            <div className="col">{student.ownedIndividualProjects} individual project{student.ownedIndividualProjects === 1 ? '' : 's'}</div>
-                            <div className="col">{student.groupProjects} group project{student.groupProjects === 1 ? '' : 's'}</div>
-                            <div className="col">{projectTaskLabel}</div>
-                            <div className="col">{student.overdueProjectTasks} overdue task{student.overdueProjectTasks === 1 ? '' : 's'}</div>
+                          <div className="tw:mt-4 ds-course-grid ds-course-cols-2 ds-course-gap-2" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>
+                            <div className="ds-course-cell">{student.submittedAssignments}/{assignmentTotal} assignments submitted</div>
+                            <div className="ds-course-cell">{student.missingAssignments} missing</div>
+                            <div className="ds-course-cell">{student.gradedAssignments} graded</div>
+                            <div className="ds-course-cell">Known-scale graded score: {student.averageGrade === null ? 'N/A' : `${student.averageGrade}%`}</div>
+                            <div className="ds-course-cell">{student.ownedIndividualProjects} individual project{student.ownedIndividualProjects === 1 ? '' : 's'}</div>
+                            <div className="ds-course-cell">{student.groupProjects} group project{student.groupProjects === 1 ? '' : 's'}</div>
+                            <div className="ds-course-cell">{projectTaskLabel}</div>
+                            <div className="ds-course-cell">{student.overdueProjectTasks} overdue task{student.overdueProjectTasks === 1 ? '' : 's'}</div>
                           </div>
                           {student.averageProjectProgress > 0 && (
-                            <ProgressBar className="mt-3" color="success" label="Project progress" showValue value={student.averageProjectProgress} />
+                            <ProgressBar className="tw:mt-4" color="success" label="Project progress" showValue value={student.averageProjectProgress} />
                           )}
                         </article>
                       )
@@ -1232,20 +1234,20 @@ export default function CourseWorkspace() {
               </Card>
             )}
             <Card>
-              <div className="mb-4 d-flex align-items-center justify-content-between gap-3">
+              <div className="tw:mb-6 tw:flex tw:items-center tw:justify-between tw:gap-4">
                 <div>
-                  <h2 className="fw-bold mb-0" style={{ fontSize: '14px', color: 'var(--color-deep-50)' }}>Roster</h2>
-                  <p className="mt-1 mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-400)' }}>Students enrolled in this section.</p>
+                  <h2 className="tw:font-semibold tw:mb-0" style={{ fontSize: '14px', color: 'var(--foreground)' }}>Roster</h2>
+                  <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>Students enrolled in this section.</p>
                 </div>
-                <Users size={16} className="text-primary" />
+                <Users size={16} className="tw:text-primary" />
               </div>
 
               {roster.length === 0 ? (
-                <div className="rounded-3 border border-dashed px-4 py-4 text-center" style={{ borderColor: 'var(--color-border-warm)', backgroundColor: 'var(--color-surface)', fontSize: '12px', color: 'var(--color-deep-400)' }}>No students enrolled yet.</div>
+                <div className="tw:rounded-lg tw:border tw:border-dashed tw:px-6 tw:py-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', fontSize: '.875rem', color: 'var(--muted-foreground)' }}>No students enrolled yet.</div>
               ) : (
-                <div className="d-flex flex-column gap-2">
+                <div className="tw:flex tw:flex-col tw:gap-2">
                   {roster.map(enrollment => (
-                    <div key={enrollment.id} className="d-flex align-items-center gap-3 rounded-3 px-3 py-2" style={{ border: '1px solid var(--color-border-cream)', backgroundColor: 'var(--color-surface)' }}>
+                    <div key={enrollment.id} className="tw:flex tw:items-center tw:gap-4 tw:rounded-lg tw:px-4 tw:py-2" style={{ border: '1px solid var(--border)', backgroundColor: 'var(--card)' }}>
                       <Avatar
                         size="sm"
                         src={enrollment.profiles?.avatar_url ?? undefined}
@@ -1253,8 +1255,8 @@ export default function CourseWorkspace() {
                         initials={enrollment.profiles?.full_name ? initialsFromName(enrollment.profiles.full_name, 'S') : (enrollment.profiles?.email || 'S').slice(0, 2).toUpperCase()}
                       />
                       <div style={{ minWidth: 0 }}>
-                        <p className="text-truncate fw-semibold mb-0" style={{ fontSize: '12px', color: 'var(--color-deep-100)' }}>{enrollment.profiles?.full_name || 'Student'}</p>
-                        <p className="text-truncate mb-0" style={{ fontSize: '11px', color: 'var(--color-deep-400)' }}>{enrollment.profiles?.email || 'No email'}</p>
+                        <p className="tw:truncate tw:font-semibold tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--foreground)' }}>{enrollment.profiles?.full_name || 'Student'}</p>
+                        <p className="tw:truncate tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{enrollment.profiles?.email || 'No email'}</p>
                       </div>
                     </div>
                   ))}

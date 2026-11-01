@@ -1,0 +1,108 @@
+@layer components {
+.status-edge { border-inline-start:3px solid var(--status-edge-color,var(--border)); }
+.status-edge-late { --status-edge-color:var(--destructive); }
+.status-edge-soon { --status-edge-color:var(--warning-foreground); }
+.status-edge-clear { --status-edge-color:var(--success-foreground); }
+.status-edge-plan { --status-edge-color:var(--info-foreground); }
+
+.priority-task-link:hover .priority-task-title,
+.priority-task-link:focus-visible .priority-task-title {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.task-linked {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.priority-matrix {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.priority-matrix-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.priority-matrix-filter {
+  width: 15rem;
+  max-width: 100%;
+}
+
+.priority-matrix-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.priority-quadrant {
+  min-width: 0;
+  min-height: 12rem;
+}
+
+.priority-task-link {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.priority-matrix-help {
+  color: var(--muted-foreground);
+  padding: .75rem 0;
+}
+
+.priority-matrix-help summary {
+  cursor: pointer;
+}
+
+@media (max-width: 767.98px) {
+  .priority-matrix-grid { grid-template-columns: minmax(0, 1fr); }
+  .priority-matrix-filter { width: 100%; }
+  .priority-quadrant { min-height: 10rem; }
+  .priority-quadrant:has(.priority-empty) { min-height: 0; }
+  .priority-empty { padding: .75rem; }
+}
+
+
+.kanban-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 16px;
+}
+
+.kanban-column {
+  background: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 10px;
+  min-height: 240px;
+}
+
+
+.ds-task-region { container-type: inline-size; min-width: 0; }
+.kanban-grid { grid-template-columns: minmax(0, 1fr); }
+.kanban-grid > *, .kanban-column { min-width: 0; }
+.kanban-column { background: var(--muted); border-radius: 14px; padding: 12px; }
+@container (min-width: 540px) { .kanban-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (min-width: 960px) { .kanban-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.ds-overview-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.ds-overview-cell { min-width: 0; }
+.ds-overview-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ds-overview-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ds-overview-gap-2 { gap: 8px; }
+.ds-overview-gap-4 { gap: 20px; }
+@media (min-width: 768px) { .ds-overview-md-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1400px) { .ds-overview-xl-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.priority-task-link { display: block; border-radius: 8px; transition: transform 150ms ease; }
+.priority-task-link:hover { transform: translateY(-1px); }
+.priority-task-link:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+.priority-matrix-toolbar { flex-direction: row; }
+.priority-quadrant { gap: 0; }
+@media (max-width: 479px) { .kanban-column { min-height: 0; } .kanban-column [data-slot="card"] { padding: 12px; } }
+
+}

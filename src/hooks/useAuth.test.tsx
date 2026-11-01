@@ -63,6 +63,17 @@ function AuthTestProvider({ children }: { children: ReactNode }) {
 
 const profileStorage = new Map<string, string>()
 
+it('keeps profile readiness pending until the admission-triggered student refresh finishes', async () => {
+  const { result } = renderHook(() => useAuth(), { wrapper: AuthTestProvider })
+  await waitFor(() => expect(result.current.user?.role).toBe('student'))
+  let release!: (value: Awaited<ReturnType<typeof mock.getCurrentProfile>>) => void
+  mock.getCurrentProfile.mockImplementationOnce(() => new Promise(resolve => { release = resolve }))
+  act(() => window.dispatchEvent(new Event('devsched-admission-updated')))
+  expect(result.current.profileLoading).toBe(true)
+  await act(async () => release({ id: 'student-a', role: 'student', full_name: 'Student A', avatar_url: null, onboarding_completed: true }))
+  await waitFor(() => expect(result.current.profileLoading).toBe(false))
+})
+
 it('does not classify an unavailable uncached profile as a student', async () => {
   mock.getCurrentProfile.mockRejectedValueOnce(new Error('Profile unavailable'))
   const { result } = renderHook(() => useAuth(), { wrapper: AuthTestProvider })

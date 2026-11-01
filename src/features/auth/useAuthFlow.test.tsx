@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 
 const mock = vi.hoisted(() => ({
   user: null as { id: string } | null,
+  ready: true,
   signInWithPassword: vi.fn(async () => ({
     data: { user: { id: 'student-a' } },
     error: null,
@@ -14,7 +15,7 @@ const mock = vi.hoisted(() => ({
 vi.mock('../../lib/supabase', () => ({
   supabase: { auth: { signInWithPassword: mock.signInWithPassword } },
 }))
-vi.mock('../../hooks/useAuth', () => ({ default: () => ({ user: mock.user }) }))
+vi.mock('../../hooks/useAuth', () => ({ default: () => ({ user: mock.user, loading: !mock.ready, admissionLoading: !mock.ready, profileLoading: !mock.ready }) }))
 vi.mock('../../lib/oauthRedirectError', () => ({ consumeOAuthRedirectError: () => null }))
 
 import { useAuthFlow } from './useAuthFlow'
@@ -41,6 +42,7 @@ afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
   mock.user = null
+  mock.ready = true
   mock.signInWithPassword.mockReset()
   mock.signInWithPassword.mockResolvedValue({ data: { user: { id: 'student-a' } }, error: null })
 })
@@ -83,4 +85,34 @@ it('waits for the signed-in account to reach app auth state before leaving the f
     </MemoryRouter>,
   )
   await waitFor(() => expect(screen.getByTestId('workspace').textContent).toBe('Workspace'))
+})
+
+function restoredSignIn(entry = '/auth?view=signin') {
+  return <MemoryRouter initialEntries={[entry]}><Routes>
+    <Route path="/auth" element={<SignInHarness />} />
+    <Route path="/" element={<output data-testid="workspace">Workspace</output>} />
+  </Routes></MemoryRouter>
+}
+
+it('resumes a restored session after a document reload without a second password submission', async () => {
+  mock.user = { id: 'student-a' }
+  mock.ready = false
+  const view = render(restoredSignIn())
+  expect(screen.queryByTestId('workspace')).toBeNull()
+  mock.ready = true
+  view.rerender(restoredSignIn())
+  await waitFor(() => expect(screen.getByTestId('workspace')).toBeTruthy())
+  expect(mock.signInWithPassword).not.toHaveBeenCalled()
+})
+
+it.each(['intro', 'signup', 'confirm-email'])('preserves explicit %s intent with a restored session', view => {
+  mock.user = { id: 'student-a' }
+  render(restoredSignIn(`/auth?view=${view}`))
+  expect(screen.queryByTestId('workspace')).toBeNull()
+})
+
+it.each(['notice=password-updated', 'code=confirmation-code'])('preserves auth message/callback %s with a restored session', query => {
+  mock.user = { id: 'student-a' }
+  render(restoredSignIn(`/auth?view=signin&${query}`))
+  expect(screen.queryByTestId('workspace')).toBeNull()
 })

@@ -12,13 +12,6 @@ export function desktopNavigationAccessibility(isDrawerOpen: boolean, isDrawerRe
   }
 }
 
-export function mobileDrawerAccessibility(isOpen: boolean) {
-  return {
-    inert: !isOpen,
-    'aria-hidden': !isOpen,
-  }
-}
-
 export function mobileDrawerReturnFocusTarget(
   isDesktop: boolean,
   mobileMenuButton: HTMLElement | null,

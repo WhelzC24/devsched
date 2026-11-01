@@ -6,27 +6,22 @@ import { createRef } from 'react'
 
 beforeEach(() => {
   vi.useFakeTimers()
-  // jsdom does not implement the browser top layer or inertness. Test those in DevTools.
-  HTMLDialogElement.prototype.showModal = function () { this.open = true; this.querySelector<HTMLElement>('button')?.focus() }
-  HTMLDialogElement.prototype.close = function () { this.open = false }
 })
 afterEach(() => { cleanup(); vi.useRealTimers() })
 
-it('uses a native modal, keeps it open through exit, and restores focus', () => {
+it('uses a controlled modal and restores focus on close', () => {
   const trigger = document.createElement('button')
   document.body.append(trigger); trigger.focus()
   const onClose = vi.fn()
   const { rerender } = render(<Modal isOpen onClose={onClose} ariaLabel="Editor"><button>Save</button></Modal>)
-  const dialog = screen.getByRole('dialog') as HTMLDialogElement
-  expect(dialog.tagName).toBe('DIALOG')
-  expect(dialog.open).toBe(true)
+  const dialog = screen.getByRole('dialog')
+  expect(dialog.getAttribute('aria-modal')).toBe('true')
   expect(dialog.contains(document.activeElement)).toBe(true)
-  fireEvent(dialog, new Event('cancel', { cancelable: true }))
+  fireEvent.keyDown(dialog, { key: 'Escape' })
   expect(onClose).toHaveBeenCalledOnce()
   rerender(<Modal isOpen={false} onClose={onClose} ariaLabel="Editor"><button>Save</button></Modal>)
-  expect(dialog.open).toBe(true)
   act(() => vi.advanceTimersByTime(200))
-  expect(dialog.open).toBe(false)
+  expect(screen.queryByRole('dialog')).toBeNull()
   expect(document.activeElement).toBe(trigger)
   trigger.remove()
 })
@@ -38,7 +33,7 @@ it('cancels a pending close when reopened and tolerates a removed trigger', () =
   rerender(<Modal isOpen={false} onClose={() => {}} ariaLabel="Empty">Empty</Modal>)
   rerender(<Modal isOpen onClose={() => {}} ariaLabel="Empty">Empty</Modal>)
   act(() => vi.advanceTimersByTime(250))
-  expect((screen.getByRole('dialog') as HTMLDialogElement).open).toBe(true)
+  expect(screen.getByRole('dialog', { name: 'Empty' })).toBeTruthy()
 })
 
 it('focuses a stable fallback when a deleted trigger leaves the document', () => {

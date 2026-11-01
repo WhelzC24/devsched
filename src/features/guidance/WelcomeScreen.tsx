@@ -1,3 +1,5 @@
+import './guidance.css'
+import { Button } from '@/components/ui/button'
 import { useEffect, useRef } from 'react'
 import { ArrowRight, BookOpen, ClipboardList, Compass, Megaphone, ShieldCheck, Users, type LucideIcon } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -81,10 +83,10 @@ export default function WelcomeScreen({ storage }: { storage?: Storage }) {
     startTour(locationFromPath(returnTo))
   }
 
-  if (loading) return <main className="welcome-screen" aria-busy="true" />
+  if (loading) return <main data-ds-ui="" className="welcome-screen" aria-busy="true" />
 
   return (
-    <main className="welcome-screen">
+    <main data-ds-ui="" className="welcome-screen">
       <section className="welcome-screen__panel" aria-labelledby="welcome-title">
         <div className="welcome-screen__brand" aria-label="DevSched">
           <span className="welcome-screen__brand-mark"><DevSchedIcon size={30} variant="primary" /></span>
@@ -92,7 +94,7 @@ export default function WelcomeScreen({ storage }: { storage?: Storage }) {
         </div>
 
         <div className="welcome-screen__intro">
-          <p className="label-eyebrow mb-2">A focused academic workspace</p>
+          <p className="ds-eyebrow tw:mb-2">A focused academic workspace</p>
           <h1 id="welcome-title">Welcome to DevSched</h1>
           <p>{content.intro}</p>
         </div>
@@ -110,13 +112,13 @@ export default function WelcomeScreen({ storage }: { storage?: Storage }) {
         </div>
 
         <div className="welcome-screen__actions">
-          <button ref={primaryActionRef} type="button" className="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2" onClick={openWorkspace}>
+          <Button ref={primaryActionRef} type="button"  onClick={openWorkspace}>
             Open my workspace <ArrowRight size={17} aria-hidden="true" />
-          </button>
-          <button type="button" className="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-2" onClick={startQuickTour} disabled={guidanceRole !== role}>
+          </Button>
+          <Button type="button" variant="outline" onClick={startQuickTour} disabled={guidanceRole !== role}>
             <Compass size={17} aria-hidden="true" /> Take a quick tour
-          </button>
-          <button type="button" className="btn btn-link" onClick={openWorkspace}>Skip for now</button>
+          </Button>
+          <Button type="button" variant="link" onClick={openWorkspace}>Skip for now</Button>
         </div>
       </section>
     </main>
