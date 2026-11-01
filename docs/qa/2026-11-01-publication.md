@@ -39,3 +39,13 @@ Existing-install launcher icon refresh, iOS and native push delivery were not
 re-proved. Dependency advisories remain for separate triage, without forced
 upgrades. PR checks and the existing automatic FTP deployment must be observed
 for the actual published commit; local checks do not establish deployment success.
+
+## CI configuration correction
+
+Initial PR CI passed lint and all 847 tests, then failed the separate root
+`npx tsc --noEmit` command because TypeScript 6 deprecated `baseUrl`.
+The solution build had passed because the app config suppressed that deprecation.
+Removed `baseUrl` from root and app configs; the existing `@/*` mapping already
+uses `./src/*`, so resolution remains relative to the config location. Verified
+both the exact CI typecheck and production solution build without suppressing
+that root error. Workflow commands remain unchanged.
