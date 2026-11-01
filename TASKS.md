@@ -8,6 +8,12 @@ separate from local implementation.
 
 ## Current work
 
+### Automatic academic My Tasks - planning
+
+- [x] User approved automatic Student/Instructor coursework cards, separate manual personal tasks, and removal of the duplicate review panel while keeping assessment actions in the relevant detail view.
+- [x] Record the [workflow design](docs/superpowers/specs/2026-11-01-automatic-academic-work.md) and [implementation plan](docs/superpowers/plans/2026-11-01-automatic-academic-work.md), including explicit revision-bound project review and desktop/mobile acceptance.
+- [ ] Implement after the planning handoff. No application code, hosted migration or publication is part of this planning step.
+
 ### Forest + Cream redesign
 
 - [x] Retire the old DESIGN.md and its validator without breaking the build; commit `25032db` is local and unpublished.
