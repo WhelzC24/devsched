@@ -24,6 +24,7 @@ import { ProgressBar } from '@/components/base/progress-bar/progress-bar'
 import { formatAcademicDate, formatAcademicDateTime } from '../academic/sharedDateFormat'
 import type { AssignmentForm, AssignmentSubmission, CourseMaterial, CoursePost, CourseProject, CourseSection, CourseTask, Enrollment, ProjectActivitySummary, ProjectForm, ProjectMemberSummary, ProjectTaskSummary, StudentProgress } from './courseWorkspaceTypes'
 import { CourseProjectAdministration } from './CourseProjectAdministration'
+import { CourseRosterManager } from './CourseRosterManager'
 import { createCourseProjectWithRoster, createIndividualCourseProjects, persistCourseProjectRoster } from './courseProjectRoster'
 import { initialsFromName } from '../academic/sharedDisplay'
 import { assignmentIdFromHash, useLinkedElementFocus } from '../tasks/taskNavigation'
@@ -1187,6 +1188,7 @@ export default function CourseWorkspace() {
             </Card>
           </WorkspaceSection>
           <WorkspaceSection active={activeSection === 'people'} label="Course people">
+            {canTeach && user && <CourseRosterManager key={`${user.id}:${courseId}`} courseId={course.id} active={activeSection === 'people'} online={isOnline} readOnly={isArchived} />}
             {canTeach && (
               <Card>
                 <div className="tw:mb-6 tw:flex tw:items-center tw:justify-between tw:gap-4">

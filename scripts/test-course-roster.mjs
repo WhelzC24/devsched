@@ -32,6 +32,9 @@ try {
     update course_sections set class_code='ROSTER-QA' where id='${course}';
     insert into course_sections(id,instructor_id,class_code) values('${destination}','${teacher}','SECOND-QA');`)
   await db.exec(await read('supabase/migrations/20261102010000_course_roster.sql'))
+  await db.exec(await read('supabase/migrations/20261102020000_course_roster_sources.sql'))
+  assert.equal((await rpc(teacher, 'select public.list_roster_source_courses() result'))[0].result.length, 2)
+  assert.equal((await rpc(student, 'select public.list_roster_source_courses() result'))[0].result.length, 0)
   assert.equal((await db.query('select count(*)::int n from course_roster')).rows[0].n, 2, 'Existing enrolled identities are seeded without altering enrollment')
   await assert.rejects(rpc(student, 'select public.list_course_roster($1)', [course]), /permission/i)
   await assert.rejects(rpc(other, 'select public.save_course_roster_entry($1,$2,$3,$4)', [course, 'x@bisu.edu.ph', 'X', '123456']), /permission/i)

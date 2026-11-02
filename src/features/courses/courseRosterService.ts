@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase'
 export type CourseRosterEntry = { id: string; section_id: string; email: string; full_name: string; student_id: string | null; created_at: string }
 export type CourseJoinEligibility = { eligible: boolean; reason: 'approved' | 'not-listed' | 'setup-required' }
 export type CourseRosterImportResult = { added: number; skipped: number }
+export type RosterSourceCourse = { id: string; name: string }
 
 async function command<T>(name: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.rpc(name, args)
@@ -12,6 +13,9 @@ async function command<T>(name: string, args: Record<string, unknown>): Promise<
 }
 export function listCourseRoster(courseId: string) {
   return command<CourseRosterEntry[]>('list_course_roster', { p_course_id: courseId })
+}
+export function listRosterSourceCourses() {
+  return command<RosterSourceCourse[]>('list_roster_source_courses', {})
 }
 export function saveCourseRosterEntry(courseId: string, entry: { email: string; fullName: string; studentId?: string }) {
   return command<CourseRosterEntry>('save_course_roster_entry', { p_course_id: courseId, p_email: entry.email.trim().toLowerCase(), p_full_name: entry.fullName.trim(), p_student_id: entry.studentId?.trim() || null })

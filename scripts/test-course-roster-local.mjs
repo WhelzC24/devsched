@@ -33,6 +33,8 @@ try {
   const [teacher, student, stranger] = clients
   await sql(`insert into course_sections(id,name,instructor_id,created_by,source,class_code) values('${first}','Roster QA source','${users[0].id}','${users[0].id}','instructor','R${first.slice(0,7)}'),('${second}','Roster QA destination','${users[0].id}','${users[0].id}','instructor','R${second.slice(0,7)}');`)
   const entry = check(await teacher.rpc('save_course_roster_entry', { p_course_id: first, p_email: users[1].email, p_full_name: 'Roster QA Student', p_student_id: '123456' }))
+  assert.ok(check(await teacher.rpc('list_roster_source_courses')).some(row => row.id === first))
+  assert.deepEqual(check(await student.rpc('list_roster_source_courses')), [])
   assert.ok((await stranger.rpc('join_approved_course', { p_class_code: `R${first.slice(0,7)}` })).error)
   assert.equal(check(await student.rpc('join_approved_course', { p_class_code: `R${first.slice(0,7)}` })), first)
   assert.equal(check(await student.from('course_roster').select('id').eq('section_id', first)).length, 0, 'Students cannot enumerate roster emails')

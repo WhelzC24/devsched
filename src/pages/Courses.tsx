@@ -93,6 +93,7 @@ export default function Courses() {
   const [joining, setJoining] = useState(false)
   const [workspaceForm, setWorkspaceForm] = useState<WorkspaceForm>(emptyWorkspaceForm)
   const [creatingWorkspace, setCreatingWorkspace] = useState(false)
+  const [importRosterAfterCreate, setImportRosterAfterCreate] = useState(false)
 
   const loadCourses = useCallback(async (): Promise<Course[]> => {
     if (!user) throw new Error('Sign in to load courses.')
@@ -204,7 +205,7 @@ export default function Courses() {
 
       toast.success('Course workspace created')
       setWorkspaceForm(emptyWorkspaceForm)
-      creationNavigation.reveal(context, { id, href: `/courses/${id}`, elementId: `course-${id}`, label: 'Course' })
+      creationNavigation.reveal(context, { id, href: `/courses/${id}${importRosterAfterCreate ? '?section=people' : ''}`, elementId: `course-${id}`, label: 'Course' })
     } catch (error) {
       toast.error('Course workspace was not created', { description: error instanceof Error ? error.message : 'Please try again.' })
     } finally { setCreatingWorkspace(false) }
@@ -341,6 +342,7 @@ export default function Courses() {
             >
               {creatingWorkspace ? 'Creating...' : 'Create Course Workspace'}
             </Button>
+            <label className="tw:flex tw:items-start tw:gap-2 tw:text-sm"><input className="ds-native-check tw:mt-1" type="checkbox" checked={importRosterAfterCreate} disabled={creatingWorkspace} onChange={e => setImportRosterAfterCreate(e.target.checked)} />Import a roster after creating this course</label>
           </form>
         </Card>
       )}
