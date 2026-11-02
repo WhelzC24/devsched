@@ -28,7 +28,7 @@ export function useInstructorRequest(accountId?: string) {
       }
       if (!isCurrent()) return
       try {
-        if (admission.state === 'active') localStorage.setItem(cacheKey(accountId), 'active')
+        if (admission.state === 'active' && !admission.requiresPassword) localStorage.setItem(cacheKey(accountId), 'active')
         else localStorage.removeItem(cacheKey(accountId))
       } catch { /* Offline support is optional when browser storage is unavailable. */ }
       setState({ accountId, admission, admissionLoading: false, admissionError: '', admissionOffline: !navigator.onLine })

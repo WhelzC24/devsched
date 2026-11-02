@@ -10,9 +10,9 @@ Student course entry: class code -> course name/instructor confirmation -> authe
 
 Authentication offers instructor-provided initial credentials or the student's verified BISU Google account. This explicitly supersedes nickname-only Class Seat access. Class codes identify courses; they do not authenticate people. A BISU email does not bypass the roster check. Existing accounts, course access, personal work, grades and submissions must be preserved.
 
-Proposed initial-credential behavior: activate an instructor-prepared identity and replace its initial password before portal access. Do not create a second account at activation. Credential issuance and recovery need a server-side design; never expose privileged credentials in the PWA or permit an instructor to view an existing password. Teacher-assisted reset authority remains a decision to resolve.
+User-selected activation behavior (2026-11-02): send an activation link to the student's BISU email, not a teacher-shared password. The instructor explicitly requests it for an approved roster entry; approval/import alone sends no email. New invite recipients choose a password before portal access. Existing accounts are never duplicated or reset: students sign in or use the existing owner-controlled recovery flow. Instructors cannot view existing passwords or directly change them. The protected Edge Function uses a fixed configured callback origin, server-authorized roster identity, cooldown and retry suppression; service credentials stay on the server.
 
-Proposed matching rule: a verified institutional email can match an approved roster entry; student ID alone, display name or a shared class code cannot prove account ownership. ID-based entries need a protected activation mechanism. Resolve exact identifier and account-linking rules before implementing identity claims. Do not silently link accounts or migrate existing students on a name/ID match.
+Implementation ruling: match the server-confirmed institutional email to normalized roster email. Student ID is optional descriptive roster data, never an account-claim credential. Do not silently link accounts or migrate existing students on a name/ID match. New roster entry requires a BISU email; the activation link proves its ownership. Existing enrollments remain valid.
 
 ## Course roster maintenance and import
 

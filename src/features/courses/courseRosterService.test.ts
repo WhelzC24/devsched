@@ -1,8 +1,15 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-const mock = vi.hoisted(() => ({ rpc: vi.fn() }))
-vi.mock('../../lib/supabase', () => ({ supabase: { rpc: mock.rpc } }))
-import { checkCourseJoinEligibility, importCourseRoster, listCourseRoster, saveCourseRosterEntry, joinApprovedCourse } from './courseRosterService'
-beforeEach(() => mock.rpc.mockReset())
+const mock = vi.hoisted(() => ({ rpc: vi.fn(), invoke: vi.fn() }))
+vi.mock('../../lib/supabase', () => ({ supabase: { rpc: mock.rpc, functions: { invoke: mock.invoke } } }))
+import { checkCourseJoinEligibility, importCourseRoster, listCourseRoster, saveCourseRosterEntry, joinApprovedCourse, requestCourseActivation } from './courseRosterService'
+beforeEach(() => { mock.rpc.mockReset(); mock.invoke.mockReset() })
+it('sends roster identities to the protected activation function without a client-selected email or redirect', async () => {
+  mock.invoke.mockResolvedValue({ data: { status: 'existing-account' }, error: null })
+  expect(await requestCourseActivation('course', 'entry', 'operation')).toEqual({ status: 'existing-account' })
+  expect(mock.invoke).toHaveBeenCalledWith('course-activation', { body: { courseId: 'course', entryId: 'entry', operationId: 'operation' } })
+  mock.invoke.mockResolvedValue({ data: null, error: null })
+  await expect(requestCourseActivation('course', 'entry', 'operation')).rejects.toThrow(/unavailable/i)
+})
 it('preserves selection and operation identity on import', async () => {
   mock.rpc.mockResolvedValue({ data: { added: 2, skipped: 1 }, error: null })
   expect(await importCourseRoster({ sourceCourseId: 'source', destinationCourseId: 'target', rosterEntryIds: ['entry'], operationId: 'retry-id' })).toEqual({ added: 2, skipped: 1 })

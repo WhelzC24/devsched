@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-const mock = vi.hoisted(() => ({ list: vi.fn(), sources: vi.fn(), save: vi.fn(), remove: vi.fn(), import: vi.fn() }))
-vi.mock('./courseRosterService', () => ({ listCourseRoster: mock.list, listRosterSourceCourses: mock.sources, saveCourseRosterEntry: mock.save, removeCourseRosterEntry: mock.remove, importCourseRoster: mock.import }))
+const mock = vi.hoisted(() => ({ list: vi.fn(), sources: vi.fn(), save: vi.fn(), remove: vi.fn(), import: vi.fn(), activation: vi.fn() }))
+vi.mock('./courseRosterService', () => ({ listCourseRoster: mock.list, listRosterSourceCourses: mock.sources, saveCourseRosterEntry: mock.save, removeCourseRosterEntry: mock.remove, importCourseRoster: mock.import, requestCourseActivation: mock.activation }))
 import { CourseRosterManager } from './CourseRosterManager'
 afterEach(cleanup)
 const row = { id: 'entry', section_id: 'source', email: 'student@bisu.edu.ph', full_name: 'Student One', student_id: '123456', created_at: '' }
@@ -10,6 +10,15 @@ beforeEach(() => {
   vi.clearAllMocks(); mock.list.mockResolvedValue([]); mock.sources.mockResolvedValue([{ id: 'source', name: 'Existing course' }]); mock.save.mockResolvedValue(row); mock.import.mockResolvedValue({ added: 1, skipped: 0 })
 })
 const show = (online = true) => render(<CourseRosterManager courseId="destination" active online={online} />)
+it('requests activation explicitly and never claims an existing account received a new invitation', async () => {
+  mock.list.mockResolvedValue([row]); mock.activation.mockResolvedValue({ status: 'existing-account' })
+  show()
+  const button = await screen.findByRole('button', { name: 'Send activation link to student@bisu.edu.ph' })
+  expect(mock.activation).not.toHaveBeenCalled()
+  fireEvent.click(button)
+  await screen.findByText(/already has an account/)
+  expect(mock.activation).toHaveBeenCalledWith('destination', 'entry', expect.any(String))
+})
 it('shows persistent failure and Retry instead of pretending the roster is empty', async () => {
   mock.list.mockRejectedValueOnce(new Error('Roster unavailable'))
   show()

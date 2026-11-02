@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 
 import { Button } from '../../components/base/buttons/button'
 import { Input } from '../../components/base/input/input'
 import { CourseRosterImport } from './CourseRosterImport'
-import { listCourseRoster, listRosterSourceCourses, removeCourseRosterEntry, saveCourseRosterEntry, type CourseRosterEntry, type RosterSourceCourse } from './courseRosterService'
+import { listCourseRoster, listRosterSourceCourses, removeCourseRosterEntry, requestCourseActivation, saveCourseRosterEntry, type CourseRosterEntry, type RosterSourceCourse } from './courseRosterService'
 
 export function CourseRosterManager({ courseId, active, online, readOnly = false }: { courseId: string; active: boolean; online: boolean; readOnly?: boolean }) {
   const label = useId()
@@ -17,6 +17,7 @@ export function CourseRosterManager({ courseId, active, online, readOnly = false
   const loaded = useRef(false)
   const request = useRef(0)
   const inFlight = useRef(false)
+  const activationOperations = useRef<Record<string, string>>({})
   const writable = online && !readOnly
   useEffect(() => { const lifecycle = request; return () => { ++lifecycle.current } }, [])
   useEffect(() => {
@@ -34,20 +35,30 @@ export function CourseRosterManager({ courseId, active, online, readOnly = false
   const refresh = useCallback(async () => {
     loaded.current = false; setRevision(n => n + 1)
   }, [])
-  async function mutate(action: () => Promise<unknown>, success: string) {
+  async function mutate(action: () => Promise<unknown>, success: string | ((result: unknown) => string)) {
     if (!writable || inFlight.current) return
     inFlight.current = true; setBusy(true); setError(''); setNotice('')
     const id = request.current
     try {
-      await action()
+      const result = await action()
       if (id !== request.current) return
-      setNotice(success); await refresh()
+      setNotice(typeof success === 'string' ? success : success(result)); await refresh()
     } catch (failure) { if (id === request.current) setError(failure instanceof Error ? failure.message : 'Roster change failed.') }
     finally { inFlight.current = false; setBusy(false) }
   }
   async function save(event: FormEvent) {
     event.preventDefault()
     await mutate(() => saveCourseRosterEntry(courseId, draft), 'Student approved to join. Existing enrollment was not changed.')
+  }
+  async function activate(row: CourseRosterEntry) {
+    const operation = activationOperations.current[row.id] ??= crypto.randomUUID()
+    await mutate(() => requestCourseActivation(courseId, row.id, operation), result => {
+      delete activationOperations.current[row.id]
+      const status = (result as { status: string }).status
+      return status === 'sent' ? 'Activation link sent to the BISU inbox.'
+        : status === 'existing-account' ? 'This student already has an account. Ask them to sign in or use account recovery; their password was not changed.'
+          : 'An activation request was already made. Ask the student to check their BISU inbox; wait five minutes before requesting again.'
+    })
   }
   return <section aria-labelledby={`${label}-title`} className="tw:min-w-0 tw:rounded-xl tw:border tw:bg-card tw:p-4 tw:sm:p-6 tw:space-y-4 tw:mb-6">
     <h2 id={`${label}-title`} className="tw:text-lg tw:font-semibold">Approved course roster</h2>
@@ -61,7 +72,7 @@ export function CourseRosterManager({ courseId, active, online, readOnly = false
       {rows.length === 0 ? <p>No approved students yet.</p> : <ul className="tw:list-none tw:p-0 tw:space-y-3">
         {rows.map(row => <li key={row.id} className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3 tw:border-b tw:pb-3">
           <div className="tw:min-w-0 tw:flex-1"><strong className="tw:break-words">{row.full_name || 'Student'}</strong><div className="tw:text-sm tw:text-muted-foreground tw:break-all">{row.email}</div>{row.student_id && <div className="tw:text-sm">ID: {row.student_id}</div>}</div>
-          <Button color="secondary" size="sm" aria-label={`Remove approval for ${row.email}`} isDisabled={!writable || busy} onClick={() => void mutate(() => removeCourseRosterEntry(courseId, row.id), 'Approval removed. Existing enrollment and work remain unchanged.')}>Remove approval</Button>
+          <div className="tw:flex tw:flex-wrap tw:gap-2"><Button color="secondary" size="sm" aria-label={`Send activation link to ${row.email}`} isDisabled={!writable || busy} onClick={() => void activate(row)}>Send activation link</Button><Button color="secondary" size="sm" aria-label={`Remove approval for ${row.email}`} isDisabled={!writable || busy} onClick={() => void mutate(() => removeCourseRosterEntry(courseId, row.id), 'Approval removed. Existing enrollment and work remain unchanged.')}>Remove approval</Button></div>
         </li>)}
       </ul>}
       <Button color="secondary" size="sm" isDisabled={!online || busy} onClick={() => void refresh()}>Refresh roster</Button>

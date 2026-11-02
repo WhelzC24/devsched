@@ -7,7 +7,7 @@ import { getAccountAdmission, submitInstructorRequest, decideInstructorRequest }
 
 beforeEach(() => rpc.mockReset())
 it('never treats a missing or malformed admission as an active account', async () => {
-  for (const data of [null, {}, { state: 'student' }, { state: 'active' }]) {
+  for (const data of [null, {}, { state: 'student' }, { state: 'active' }, { state: 'active', request: null, requiresPassword: 'false' }]) {
     rpc.mockResolvedValueOnce({ data, error: null })
     await expect(getAccountAdmission()).rejects.toThrow()
   }

@@ -16,6 +16,7 @@ export type InstructorRequestSummary = {
 export type AccountAdmissionSnapshot = {
   state: 'setup_required' | 'instructor_pending' | 'active'
   request: InstructorRequestSummary | null
+  requiresPassword?: boolean
 }
 export type InstructorRequestRow = InstructorRequestSummary & {
   userId: string
@@ -30,6 +31,7 @@ export type InstructorRequestRow = InstructorRequestSummary & {
 function snapshot(value: unknown): AccountAdmissionSnapshot {
   if (!value || typeof value !== 'object') throw new Error('Account status is unavailable. Try again online.')
   const data = value as Record<string, unknown>
+  if ('requiresPassword' in data && typeof data.requiresPassword !== 'boolean') throw new Error('Account activation status is unavailable. Try again online.')
   if (!['setup_required', 'instructor_pending', 'active'].includes(String(data.state)) || !('request' in data)) {
     throw new Error('Account status is unavailable. Try again online.')
   }

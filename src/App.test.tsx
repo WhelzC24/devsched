@@ -20,7 +20,7 @@ const auth = vi.hoisted(() => ({
   user: null as { id: string; role: 'student' | 'instructor' | 'admin' } | null,
   loading: false,
   recoveryAccountId: null as string | null,
-  admission: { state: 'active', request: null },
+  admission: { state: 'active', request: null, requiresPassword: false },
 }))
 
 vi.mock('./hooks/useAuth', () => ({
@@ -96,6 +96,15 @@ it('hands legacy auth callbacks to recovery before welcome or dashboard routing'
   const { AppContent } = AppModule
   render(<MemoryRouter initialEntries={['/auth']}><Routes><Route path="/auth" element={<AppContent />} /><Route path="/auth/reset-password" element={<p>Recovery form</p>} /></Routes></MemoryRouter>)
   expect(await screen.findByText('Recovery form')).toBeTruthy()
+})
+
+it('holds an invited account at activation even if its role and admission are already active', async () => {
+  auth.user = { id: 'invited', role: 'student' }; auth.recoveryAccountId = null; auth.admission.requiresPassword = true
+  try {
+    const { AppContent } = AppModule
+    render(<MemoryRouter initialEntries={['/tasks']}><Routes><Route path="/tasks" element={<AppContent />} /><Route path="/auth/activate" element={<p>Activation required</p>} /></Routes></MemoryRouter>)
+    expect(await screen.findByText('Activation required')).toBeTruthy()
+  } finally { auth.admission.requiresPassword = false; auth.user = null }
 })
 
 it('keeps the workspace and worker registrar mounted when the lazy status subtree fails', async () => {

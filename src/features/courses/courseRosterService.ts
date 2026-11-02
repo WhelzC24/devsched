@@ -33,3 +33,9 @@ export function checkCourseJoinEligibility(courseId: string) {
 export function joinApprovedCourse(code: string) {
   return command<string>('join_approved_course', { p_class_code: code.trim() })
 }
+export async function requestCourseActivation(courseId: string, entryId: string, operationId: string): Promise<{ status: 'sent' | 'existing-account' | 'pending' }> {
+  const { data, error } = await supabase.functions.invoke('course-activation', { body: { courseId, entryId, operationId } })
+  if (error) throw new Error('The activation email could not be confirmed. Check your connection and try again later.')
+  if (!data || !['sent', 'existing-account', 'pending'].includes(data.status)) throw new Error('Activation confirmation is unavailable. Please check again.')
+  return data
+}
