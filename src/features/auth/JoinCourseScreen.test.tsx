@@ -2,8 +2,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-const mock = vi.hoisted(() => ({ user: null as { id: string; role: string; email: string } | null, admission: { state: 'active' }, online: true, lookup: vi.fn(), context: vi.fn(), join: vi.fn() }))
-vi.mock('../../hooks/useAuth', () => ({ default: () => ({ user: mock.user, admission: mock.admission, loading: false, profileLoading: false, admissionLoading: false, needsOnboarding: false }) }))
+const mock = vi.hoisted(() => ({ user: null as { id: string; role: string; email: string } | null, admission: { state: 'active' }, admissionLoading: false, online: true, lookup: vi.fn(), context: vi.fn(), join: vi.fn() }))
+vi.mock('../../hooks/useAuth', () => ({ default: () => ({ user: mock.user, admission: mock.admission, loading: false, profileLoading: false, admissionLoading: mock.admissionLoading, needsOnboarding: false }) }))
 vi.mock('../../hooks/useOnlineStatus', () => ({ default: () => mock.online }))
 vi.mock('./courseJoinService', () => ({ lookupCourseForJoining: mock.lookup, getCourseJoinContext: mock.context }))
 vi.mock('../courses/courseRosterService', () => ({ joinApprovedCourse: mock.join }))
@@ -13,11 +13,12 @@ const target = { courseId: '10000000-0000-4000-8000-000000000001', code: 'ABC123
 beforeEach(() => {
   const store = new Map<string, string>()
   vi.stubGlobal('localStorage', { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => store.set(key, value), removeItem: (key: string) => store.delete(key) })
-  vi.clearAllMocks(); mock.user = null; mock.online = true; mock.admission = { state: 'active' }; mock.lookup.mockResolvedValue(target); mock.context.mockResolvedValue(target); mock.join.mockResolvedValue(target.courseId)
+  vi.clearAllMocks(); mock.user = null; mock.online = true; mock.admissionLoading = false; mock.admission = { state: 'active' }; mock.lookup.mockResolvedValue(target); mock.context.mockResolvedValue(target); mock.join.mockResolvedValue(target.courseId)
 })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 const show = (path = '/auth/join-course') => render(<MemoryRouter initialEntries={[path]}><Routes><Route path="/auth/join-course" element={<JoinCourseScreen />} /><Route path="/auth" element={<p>Authentication screen</p>} /><Route path="/courses/:id" element={<p>Exact course workspace</p>} /><Route path="/account-status" element={<p>Student setup</p>} /></Routes></MemoryRouter>)
 it('confirms the course before showing authentication and never enrolls a signed-out visitor', async () => {
+  mock.admissionLoading = true
   show(); fireEvent.change(screen.getByLabelText('Class code'), { target: { value: 'abc123' } }); fireEvent.click(screen.getByRole('button', { name: 'Find course' }))
   await screen.findByText('Capstone'); expect(screen.getByText('Teacher One')).toBeTruthy()
   expect(mock.join).not.toHaveBeenCalled()

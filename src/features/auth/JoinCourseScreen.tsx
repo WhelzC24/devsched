@@ -75,7 +75,7 @@ function JoinCourseForm() {
         <Button type="submit" color="primary" isDisabled={!online || busy || !code.trim()} isLoading={busy}>Find course</Button>
       </form> : <>
         <div className="tw:rounded-lg tw:border tw:p-4 tw:space-y-1 tw:break-words"><h2 className="tw:text-lg tw:font-semibold">{course.name}</h2><p>{course.instructorName}</p><p className="tw:text-sm tw:text-muted-foreground">Sign-in and instructor roster approval are required.</p></div>
-        {loading || admissionLoading || profileLoading ? <p role="status">Checking your account...</p> : !user ? <div className="tw:flex tw:flex-col tw:gap-3">
+        {loading || (user && (admissionLoading || profileLoading)) ? <p role="status">Checking your account...</p> : !user ? <div className="tw:flex tw:flex-col tw:gap-3">
           <Button color="primary" onClick={() => navigate('/auth?view=signin')}>Sign in to join</Button>
           <Button color="secondary" onClick={() => navigate('/auth?view=signup')}>Register to join</Button>
           <p className="tw:text-sm tw:text-muted-foreground">Use BISU Google or your existing email account. If your instructor sent an activation link, open it from your BISU inbox first.</p>
