@@ -70,9 +70,9 @@ export function CourseRosterManager({ courseId, active, online, readOnly = false
     {notice && <p role="status">{notice}</p>}
     {rows && <>
       {rows.length === 0 ? <p>No approved students yet.</p> : <ul className="tw:list-none tw:p-0 tw:space-y-3">
-        {rows.map(row => <li key={row.id} className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3 tw:border-b tw:pb-3">
+        {rows.map(row => <li key={row.id} className="tw:flex tw:flex-col tw:items-stretch tw:gap-3 tw:border-b tw:pb-3 tw:sm:flex-row tw:sm:items-center">
           <div className="tw:min-w-0 tw:flex-1"><strong className="tw:break-words">{row.full_name || 'Student'}</strong><div className="tw:text-sm tw:text-muted-foreground tw:break-all">{row.email}</div>{row.student_id && <div className="tw:text-sm">ID: {row.student_id}</div>}</div>
-          <div className="tw:flex tw:flex-wrap tw:gap-2"><Button color="secondary" size="sm" aria-label={`Send activation link to ${row.email}`} isDisabled={!writable || busy} onClick={() => void activate(row)}>Send activation link</Button><Button color="secondary" size="sm" aria-label={`Remove approval for ${row.email}`} isDisabled={!writable || busy} onClick={() => void mutate(() => removeCourseRosterEntry(courseId, row.id), 'Approval removed. Existing enrollment and work remain unchanged.')}>Remove approval</Button></div>
+          <div className="tw:flex tw:flex-col tw:gap-2 tw:sm:flex-row tw:sm:flex-wrap"><Button color="secondary" size="sm" aria-label={`Send activation link to ${row.email}`} isDisabled={!writable || busy} onClick={() => void activate(row)}>Send activation link</Button><Button color="secondary" size="sm" aria-label={`Remove approval for ${row.email}`} isDisabled={!writable || busy} onClick={() => void mutate(() => removeCourseRosterEntry(courseId, row.id), 'Approval removed. Existing enrollment and work remain unchanged.')}>Remove approval</Button></div>
         </li>)}
       </ul>}
       <Button color="secondary" size="sm" isDisabled={!online || busy} onClick={() => void refresh()}>Refresh roster</Button>
