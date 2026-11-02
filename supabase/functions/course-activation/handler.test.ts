@@ -16,7 +16,7 @@ it('uses only the authorized server roster email and a fixed activation redirect
   const { deps, handle } = setup()
   const response = await handle(request({ ...payload, email: 'attacker@example.test', redirectTo: 'https://attacker.test' }))
   expect(response.status).toBe(200)
-  expect(deps.invite).toHaveBeenCalledWith('student@bisu.edu.ph', 'Student', 'https://example.test/auth/activate')
+  expect(deps.invite).toHaveBeenCalledWith('student@bisu.edu.ph', 'Student', `https://example.test/auth/activate?course=${payload.courseId}`)
   expect(deps.finish).toHaveBeenCalledWith('request', true)
   expect(JSON.stringify(await response.json())).not.toContain('student@bisu.edu.ph')
 })

@@ -14,6 +14,8 @@ export default function ActivateAccountScreen() {
 function ActivateAccountForm() {
   const { user, loading, admission, admissionLoading, refreshAdmission, logout } = useAuth()
   const navigate = useNavigate(), location = useLocation()
+  const requestedCourse = new URLSearchParams(location.search).get('course')
+  const continuation = requestedCourse && /^[a-f0-9-]{36}$/i.test(requestedCourse) ? `?course=${requestedCourse}` : ''
   const online = useOnlineStatus()
   const [token, setToken] = useState(() => {
     const params = new URLSearchParams(location.hash.slice(1) || location.search)
@@ -28,7 +30,7 @@ function ActivateAccountForm() {
   const [passwordSaved, setPasswordSaved] = useState(false)
   const inFlight = useRef(false), mounted = useRef(true)
   useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
-  useEffect(() => { if (token) navigate('/auth/activate', { replace: true }) }, [token, navigate])
+  useEffect(() => { if (token) navigate(`/auth/activate${continuation}`, { replace: true }) }, [token, continuation, navigate])
   async function verify() {
     if (!token || !online || inFlight.current) return
     inFlight.current = true; setBusy(true); setError('')
@@ -73,11 +75,11 @@ function ActivateAccountForm() {
       if (finished.error) throw new Error('Activation confirmation failed. If your password was saved, use Finish activation to retry.')
       if (!mounted.current) return
       await refreshAdmission()
-      if (mounted.current) { window.dispatchEvent(new Event('devsched-profile-updated')); navigate('/account-status', { replace: true }) }
+      if (mounted.current) { window.dispatchEvent(new Event('devsched-profile-updated')); navigate(continuation ? `/auth/join-course${continuation}` : '/account-status', { replace: true }) }
     } catch (failure) { if (mounted.current) setError(failure instanceof Error ? failure.message : 'Activation failed.') }
     finally { inFlight.current = false; if (mounted.current) setBusy(false) }
   }
-  if (!token && !loading && user && !admissionLoading && admission && !admission.requiresPassword) return <Navigate to="/account-status" replace />
+  if (!token && !loading && user && !admissionLoading && admission && !admission.requiresPassword) return <Navigate to={continuation ? `/auth/join-course${continuation}` : '/account-status'} replace />
   return <main data-ds-ui="" className="auth-page tw:min-h-dvh tw:flex tw:items-center tw:justify-center tw:p-4">
     <style>{authPageStyles}</style>
     <section className="auth-mode-card tw:w-full tw:max-w-md tw:rounded-xl tw:border tw:bg-card tw:p-6 tw:space-y-4" aria-labelledby="activate-title">

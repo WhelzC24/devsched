@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh'
 import { CourseManagement, type CourseManagementResult } from '../features/courses/CourseManagement'
+import { joinApprovedCourse } from '../features/courses/courseRosterService'
 import { BookOpen, GraduationCap, Plus, UserPlus, Users } from 'lucide-react'
 import useAuth from '../hooks/useAuth'
 import { useCreationNavigation } from '../hooks/useCreationNavigation'
@@ -179,12 +180,13 @@ export default function Courses() {
     if (!classCode.trim()) return
 
     setJoining(true)
+    const context = creationNavigation.begin(JSON.stringify(['join-course', classCode.trim()]))
     try {
-      const { error } = await supabase.rpc('join_course_by_code', { p_class_code: classCode.trim() })
-      if (error) throw error
+      const id = await joinApprovedCourse(classCode)
+      if (!creationNavigation.isCurrent(context)) return
       toast.success('Course joined')
       setClassCode('')
-      await refresh()
+      creationNavigation.reveal(context, { id, href: `/courses/${id}`, elementId: `course-${id}`, label: 'Course' })
     } catch (error) {
       toast.error('Course was not joined', { description: error instanceof Error ? error.message : 'Check the class code and try again.' })
     } finally {

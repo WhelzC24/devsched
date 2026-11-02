@@ -26,6 +26,11 @@ it('propagates authorization failures without a legacy joining fallback', async 
   expect(mock.rpc).toHaveBeenCalledTimes(1)
   expect(mock.rpc).toHaveBeenCalledWith('join_approved_course', { p_class_code: 'CLASS' })
 })
+it('pins a confirmed course identity on resumed joining', async () => {
+  mock.rpc.mockResolvedValue({ data: 'course', error: null })
+  await joinApprovedCourse('ABC123', 'course')
+  expect(mock.rpc).toHaveBeenCalledWith('join_approved_course', { p_class_code: 'ABC123', p_expected_course_id: 'course' })
+})
 it('normalizes email while leaving identity proof to the server', async () => {
   mock.rpc.mockResolvedValue({ data: { id: 'entry' }, error: null })
   await saveCourseRosterEntry('course', { email: ' STUDENT@BISU.EDU.PH ', fullName: ' Student ', studentId: '123456' })

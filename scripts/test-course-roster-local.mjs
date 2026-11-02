@@ -21,6 +21,7 @@ await sql("notify pgrst,'reload schema';")
 const admin = createClient(values.API_URL, values.SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
 const users = [], clients = [], first = randomUUID(), second = randomUUID()
 const password = `QAa1!${randomUUID()}`
+const originalGate = await sql('select strict_joining from private.course_access_config where id;')
 try {
   for (const role of ['instructor', 'student', 'student']) {
     const email = `roster-qa-${randomUUID()}@bisu.edu.ph`
@@ -33,9 +34,16 @@ try {
   const [teacher, student, stranger] = clients
   await sql(`insert into course_sections(id,name,instructor_id,created_by,source,class_code) values('${first}','Roster QA source','${users[0].id}','${users[0].id}','instructor','R${first.slice(0,7)}'),('${second}','Roster QA destination','${users[0].id}','${users[0].id}','instructor','R${second.slice(0,7)}');`)
   const entry = check(await teacher.rpc('save_course_roster_entry', { p_course_id: first, p_email: users[1].email, p_full_name: 'Roster QA Student', p_student_id: '123456' }))
+  const visitor = createClient(values.API_URL, values.ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
+  const confirmation = check(await visitor.functions.invoke('course-lookup', { body: { code: `R${first.slice(0,7)}` } }))
+  assert.equal(confirmation.courseId, first, 'Anonymous Edge lookup returns only course confirmation')
+  assert.equal(check(await student.rpc('get_course_join_context', { p_course_id: first })).courseId, first)
+  assert.equal(check(await stranger.rpc('get_course_join_context', { p_course_id: first })), null)
   assert.ok(check(await teacher.rpc('list_roster_source_courses')).some(row => row.id === first))
   assert.deepEqual(check(await student.rpc('list_roster_source_courses')), [])
   assert.ok((await stranger.rpc('join_approved_course', { p_class_code: `R${first.slice(0,7)}` })).error)
+  await sql('update private.course_access_config set strict_joining=true where id;')
+  assert.ok((await stranger.rpc('join_course_by_code', { p_class_code: `R${first.slice(0,7)}` })).error, 'Legacy endpoint cannot bypass the active strict-joining gate')
   assert.equal(check(await student.rpc('join_approved_course', { p_class_code: `R${first.slice(0,7)}` })), first)
   assert.equal(check(await student.from('course_roster').select('id').eq('section_id', first)).length, 0, 'Students cannot enumerate roster emails')
   assert.ok((await stranger.rpc('list_course_roster', { p_course_id: first })).error)
@@ -48,6 +56,7 @@ try {
   assert.equal(await sql(`select count(*) from enrollments where section_id='${first}' and student_id='${users[1].id}';`), '1', 'Roster removal does not delete existing enrollment')
   console.log('PASS: real local Auth/PostgREST strict roster joining, independent import/retry, role privacy and enrollment preservation; no mail sent')
 } finally {
+  await sql(`update private.course_access_config set strict_joining=${originalGate === 't' ? 'true' : 'false'} where id;`)
   for (const client of clients) await client.auth.signOut()
   await sql(`delete from course_sections where id in('${first}','${second}');`)
   for (const user of users) check(await admin.auth.admin.deleteUser(user.id))

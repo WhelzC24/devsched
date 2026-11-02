@@ -1,12 +1,13 @@
 import { InputBase } from '@/components/base/input/input'
-import { useState, type FormEvent } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import useAuth from '../../hooks/useAuth'
 import { Button } from '../../components/base/buttons/button'
 import { completeStudentSetup, submitInstructorRequest, requestError } from './accountAdmission'
 import InstructorRequestStatus from './InstructorRequestStatus'
 import { studentIdValidationError } from './onboarding'
 import { readPendingSignup, savePendingSignup, readSetupIntent, saveSetupIntent } from './authView'
+import { postAuthDestination } from './courseJoinIntent'
 
 export default function AccountSetupScreen({ inline = false }: { inline?: boolean }) {
   const { user } = useAuth()
@@ -14,6 +15,9 @@ export default function AccountSetupScreen({ inline = false }: { inline?: boolea
 }
 
 function AccountSetupContent({ inline }: { inline: boolean }) {
+  const navigate = useNavigate()
+  const alive = useRef(true)
+  useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
   const { user, loading, admission, admissionLoading, admissionError, admissionOffline, refreshAdmission, logout } = useAuth()
   const [kind, setKind] = useState<'student' | 'instructor'>(() => {
     const pending = readPendingSignup()
@@ -44,10 +48,13 @@ function AccountSetupContent({ inline }: { inline: boolean }) {
     try {
       if (kind === 'instructor' || isActive || request) await submitInstructorRequest(fullName, department)
       else await completeStudentSetup(studentId)
+      if (!alive.current) return
       savePendingSignup(null)
       saveSetupIntent(null)
       await refreshAdmission()
+      if (!alive.current) return
       window.dispatchEvent(new Event('devsched-profile-updated'))
+      if (kind === 'student' && !isActive && !request && postAuthDestination() !== '/') navigate(postAuthDestination(), { replace: true })
     } catch (failure) { setError(requestError(failure)) }
     finally { setBusy(false) }
   }

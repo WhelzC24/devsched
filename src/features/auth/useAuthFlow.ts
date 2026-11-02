@@ -5,6 +5,7 @@ import useAuth from '../../hooks/useAuth'
 import { consumeOAuthRedirectError } from '../../lib/oauthRedirectError'
 import { authErrorMessage } from './authErrors'
 import { startGoogleSignIn } from './googleOAuth'
+import { postAuthDestination } from './courseJoinIntent'
 import { studentIdValidationError } from './onboarding'
 import { getCurrentProfile } from '../../lib/profilePii'
 import { completeStudentSetup } from './accountAdmission'
@@ -82,12 +83,12 @@ export function useAuthFlow() {
   useEffect(() => {
     if (view !== 'signin' || onboardingParam || params.has('code') || error || notice || recoveryAccountId) return
     if (authLoading !== false || admissionLoading !== false || profileLoading !== false) return
-    if (user && !pendingSignInId && !pendingUserId) navigate('/', { replace: true })
+    if (user && !pendingSignInId && !pendingUserId) navigate(postAuthDestination(), { replace: true })
   }, [view, onboardingParam, params, error, notice, recoveryAccountId, authLoading, admissionLoading, profileLoading, user, pendingSignInId, pendingUserId, navigate])
 
   useEffect(() => {
-    if (pendingSignInId && user?.id === pendingSignInId) navigate('/', { replace: true })
-    if (setupSaved && user?.id === pendingUserId && needsOnboarding === false) navigate('/', { replace: true })
+    if (pendingSignInId && user?.id === pendingSignInId) navigate(postAuthDestination(), { replace: true })
+    if (setupSaved && user?.id === pendingUserId && needsOnboarding === false) navigate(postAuthDestination(), { replace: true })
   }, [navigate, pendingSignInId, user?.id, setupSaved, pendingUserId, needsOnboarding])
 
   function changeView(next: AuthView) {

@@ -30,7 +30,7 @@ export function createActivationHandler(deps: Dependencies) {
     if (reservation.status !== 'reserved') return reply({ status: reservation.status })
     if (!reservation.request_id || !reservation.email || !/^[^@\s]+@bisu\.edu\.ph$/.test(reservation.email)) return reply({ error: 'Activation confirmation unavailable.' }, 503)
     try {
-      await deps.invite(reservation.email, reservation.full_name ?? '', `${allowedOrigin}/auth/activate`)
+      await deps.invite(reservation.email, reservation.full_name ?? '', `${allowedOrigin}/auth/activate?course=${input.courseId}`)
     } catch {
       await deps.finish(reservation.request_id, false).catch(() => {})
       return reply({ error: 'The activation email could not be confirmed. Check again before retrying.' }, 503)

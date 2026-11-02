@@ -30,8 +30,8 @@ export function importCourseRoster(input: { sourceCourseId: string; destinationC
 export function checkCourseJoinEligibility(courseId: string) {
   return command<CourseJoinEligibility>('check_course_join_eligibility', { p_course_id: courseId })
 }
-export function joinApprovedCourse(code: string) {
-  return command<string>('join_approved_course', { p_class_code: code.trim() })
+export function joinApprovedCourse(code: string, expectedCourseId?: string) {
+  return command<string>('join_approved_course', { p_class_code: code.trim(), ...(expectedCourseId ? { p_expected_course_id: expectedCourseId } : {}) })
 }
 export async function requestCourseActivation(courseId: string, entryId: string, operationId: string): Promise<{ status: 'sent' | 'existing-account' | 'pending' }> {
   const { data, error } = await supabase.functions.invoke('course-activation', { body: { courseId, entryId, operationId } })

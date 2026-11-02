@@ -15,6 +15,7 @@ import WelcomeGate from './features/guidance/WelcomeGate'
 import { readWelcomeState } from './features/guidance/guidance'
 import { hasWelcomeCompletionInSession } from './features/guidance/welcomeSession'
 import { toastOffset } from './components/toastOffset'
+import { readCourseJoinIntent } from './features/auth/courseJoinIntent'
 
 // Lazy loaded pages — each becomes its own chunk
 const Layout = lazy(() => import('./features/app-shell/AppShell'))
@@ -28,6 +29,7 @@ const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
 const ResetPasswordScreen = lazy(() => import('./features/auth/ResetPasswordScreen'))
 const ConfirmRecoveryScreen = lazy(() => import('./features/auth/ConfirmRecoveryScreen'))
 const ActivateAccountScreen = lazy(() => import('./features/auth/ActivateAccountScreen'))
+const JoinCourseScreen = lazy(() => import('./features/auth/JoinCourseScreen'))
 const Calendar = lazy(() => import('./features/academic-calendar/AcademicCalendar'))
 const Notifications = lazy(() => import('./pages/Notifications'))
 const Courses = lazy(() => import('./pages/Courses'))
@@ -57,6 +59,8 @@ function IndexRedirect() {
   const { user, loading } = useAuth()
   if (loading) return null
   const role = user?.role || 'student'
+
+  if (readCourseJoinIntent()) return <Navigate to="/auth/join-course" replace />
 
   if (role === 'admin') return <Navigate to="/admin-dashboard" replace />
   if (role === 'instructor') return <Navigate to="/instructor-dashboard" replace />
@@ -141,6 +145,7 @@ export function AppContent() {
         <Route path="/auth/reset-password" element={<RouteErrorBoundary key="/auth/reset-password" surface="password recovery"><Suspense fallback={AuthRouteFallback}><ResetPasswordScreen /></Suspense></RouteErrorBoundary>} />
         <Route path="/auth/confirm-recovery" element={<RouteErrorBoundary key="/auth/confirm-recovery" surface="email recovery"><Suspense fallback={AuthRouteFallback}><ConfirmRecoveryScreen /></Suspense></RouteErrorBoundary>} />
         <Route path="/auth/activate" element={<RouteErrorBoundary surface="account activation"><Suspense fallback={AuthRouteFallback}><ActivateAccountScreen /></Suspense></RouteErrorBoundary>} />
+        <Route path="/auth/join-course" element={<RouteErrorBoundary surface="course entry"><Suspense fallback={AuthRouteFallback}><JoinCourseScreen /></Suspense></RouteErrorBoundary>} />
         <Route path="/offline" element={
           <Suspense fallback={null}>
             <Offline />
