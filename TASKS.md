@@ -8,16 +8,17 @@ separate from local implementation.
 
 ## Current work
 
-### Automatic academic My Tasks - planning
+### Unified course access and academic workflow - planning
 
 - [x] User approved automatic Student/Instructor coursework cards, separate manual personal tasks, and removal of the duplicate review panel while keeping assessment actions in the relevant detail view.
-- [x] Record the [workflow design](docs/superpowers/specs/2026-11-01-automatic-academic-work.md) and [implementation plan](docs/superpowers/plans/2026-11-01-automatic-academic-work.md), including explicit revision-bound project review and desktop/mobile acceptance.
+- [x] Consolidate the [workflow design](docs/superpowers/specs/2026-11-01-automatic-academic-work.md) and single [implementation plan](docs/superpowers/plans/2026-11-01-automatic-academic-work.md) on 2026-11-02: class-code-first authentication, protected initial credentials/BISU Google, independent roster import, automatic academic work, revision-bound project review, grouping, last sign-in and targeted notification/UI verification.
+- [ ] Resolve bounded identity/activation/reset decisions before identity implementation, grouping rules before group allocation, and reminder timing before any new scheduler.
 - [ ] Implement after the planning handoff. No application code, hosted migration or publication is part of this planning step.
 
 ### Oral-defense companion system shortlist
 
 - [x] Add the user-requested inspection shortlist to the automatic-work design and plan, separating confirmed code gaps, verification items and unresolved authentication policy.
-- [ ] Plan roster-checked enrollment, automatic grouping and instructor-visible last login as bounded companion workstreams.
+- [x] Integrate roster-checked enrollment/import, automatic grouping and instructor-visible last login into the single plan with source boundaries, tests and ordered execution.
 - [ ] Verify missing-submission push alerts, targeted UI complaints, deletion permissions and task visibility; clarify the font-size comment and provisioning/reset policy before changing them.
 
 ### Forest + Cream redesign

@@ -1,14 +1,22 @@
-# Automatic Academic Work Implementation Plan
+# Unified Course Access and Academic Workflow Implementation Plan
 
 > **For agentic workers:** Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox syntax for tracking. Use Serena for semantic retrieval and editing; preserve unrelated local changes.
 
-**Goal:** Make Student and Instructor My Tasks reflect coursework automatically, retain separate personal work, and consolidate assessment access without losing grading functionality.
+**Goal:** Deliver code-first authenticated course joining, reusable approved rosters, automatic academic work for students/instructors, project assessment, grouping and activity improvements in one ordered plan.
 
-**Architecture:** Build account-scoped read projections from existing course assignment, submission, project and membership sources. Add a revision-bound project review source for explicit acceptance/return. Keep mutations in the owning workspace services; the board never writes academic card status.
+**Architecture:** Establish server-authorized roster eligibility and credential activation before integrating the new joining UI. Build account-scoped work projections from existing coursework sources, with a revision-bound project review source. Keep source actions authoritative: the board never writes academic status, and course imports never clone student accounts or historical coursework.
 
 **Tech Stack:** Existing React/TypeScript, Supabase/Postgres/RLS/realtime, IndexedDB offline resources, Vitest, Playwright CLI managed Chromium, Mobile MCP and Lighthouse MCP. No new UI dependency.
 
 **Spec:** [Approved workflow and proposed engineering design](../specs/2026-11-01-automatic-academic-work.md).
+
+**Consolidated:** 2026-11-02. This is the single implementation plan for the combined conversation. Its original filename is retained for link stability; the spec records behavior, not a competing implementation plan. No implementation has started.
+
+## Execution order and decision boundaries
+
+Execute R1 -> R2 -> R3 -> Tasks 1-4 -> Task 6 -> Task 7 -> Task 8 -> Task 5 (final integrated verification). Task identifiers 1-5 retain the original academic-plan references. Each unit gets focused tests and a coherent local commit; all contribute to one final acceptance record.
+
+Before R1 identity claims are coded, resolve verified-email/ID matching, existing-account linking, protected initial-credential delivery/activation and teacher reset authority. Before Task 6, settle allocation/leader rules. Before any new reminder scheduler in Task 8, settle timing and recipients. These are bounded decisions, not permission to invent policy or weaken existing access. Unblocked planning/source investigation and pure academic derivation can continue while a decision is pending.
 
 ## Global constraints
 
@@ -18,18 +26,53 @@
 - Do not queue announcements or new grading/review operations.
 - Hosted migration and frontend publication require separate authorization.
 - Planning only is complete; every implementation checkbox below starts unchecked.
+- Join by class code still requires authenticated identity and approved roster eligibility; nickname-only access is superseded.
+- Roster import copies join eligibility only; preserve existing enrollments and all account/coursework data.
+- Keep instructor approval, restricted admin provisioning, Forest + Cream, flip-card motion and existing email opt-in.
 
 ## Review focus
 
-1. Numeric zero is a final grade; missing submissions never disappear behind a completed aggregate (Task 1).
-2. Membership/instructor changes and account switches must not expose stale private cards (Task 3).
-3. A retried or concurrent project review must not accept a different submission revision (Task 2).
+1. Identity spoofing, duplicate activation and shared codes must not claim an existing account or bypass roster eligibility (R1/R3); imports must not copy enrollments or credentials (R2).
+2. Membership/instructor changes and account switches must not expose stale private cards or sign-in history; grouping must not overwrite existing memberships (Tasks 3/6/7).
+3. Numeric zero is a final grade and missing work remains outstanding (Task 1); retried/concurrent project reviews must not accept a different submission revision (Task 2).
 4. Removing a review panel must preserve feedback, return actions, history and stale-draft protection (Task 4).
 5. Small screens, offline data and late realtime responses must not conceal actions or invent empty/completed states (Tasks 3 and 5).
 
 ## File boundaries
 
 New `src/features/workload/` files own projection types, pure derivation, source loading and the academic board. Keep `src/hooks/useTasks.ts` as the existing task/personal mutation source. Existing coursework services/editors remain authoritative for grading. New project-review service/controls sit next to project-submission code. Do not rewrite the large course/project screens wholesale.
+
+### R1: Establish roster eligibility and protected student activation
+
+**Files:** Create timestamped additive migrations for course-roster/activation authority, `src/features/courses/courseRosterService.ts` and tests, `scripts/test-course-roster.mjs`, and a narrowly scoped Supabase Edge Function for privileged credential provisioning if the resolved design requires Auth administration. Modify `src/features/auth/accountAdmission.ts`, existing admission tests and `package.json` database test entry only as needed. Inspect current Auth/admission/RLS and enrollment RPCs before designing contracts.
+
+**Interfaces:** Approved roster entries are distinct from enrollments. Proposed service `checkCourseJoinEligibility(courseId: string): Promise<{ eligible: boolean; reason: 'approved' | 'not-listed' | 'setup-required' }>` uses server-verified identity; client-supplied email or ID is not evidence. Provisioning and account-linking contracts are finalized only after the decision boundary above.
+
+- [ ] Define and document the exact verified identity/activation/reset contracts in the spec, including how an existing Google/email identity is reused. Do not store initial plaintext passwords in roster tables, browser caches or logs; no Auth admin key belongs in frontend code.
+- [ ] Write failing database/integration tests for approved and unlisted accounts, fabricated email/ID, unrelated staff, role/admission restrictions, duplicate activation, existing identities, archived courses and concurrent instructor reassignment. Prove existing enrollments and historical work remain unchanged.
+- [ ] Implement server-only identity matching, roster RLS and retry-safe activation. Apply required initial-password replacement server-side before portal access. Keep responses generic enough to avoid unauthenticated roster/account enumeration. Any protected credential delivery needs its own explicit safe channel, not a public roster listing.
+- [ ] Run the new local Docker suite plus current admission/coursework tests, inspect grants and lifecycle cleanup, then commit passing R1 changes. Do not change hosted data.
+
+### R2: Add independent roster maintenance and course-to-course import
+
+**Files:** Create `src/features/courses/CourseRosterManager.tsx`, `CourseRosterImport.tsx` and their tests. Extend R1's `courseRosterService.ts` and database tests. Modify `src/features/courses/CourseWorkspaceScreen.tsx`, `src/pages/Courses.tsx` and the actual instructor course-creation surface located through Serena.
+
+**Interfaces:** `importCourseRoster(input: { sourceCourseId: string; destinationCourseId: string; rosterEntryIds: string[]; operationId: string }): Promise<{ added: number; skipped: number }>` validates current authority and selected identities server-side. Define preview data separately from the mutation.
+
+- [ ] Write failing tests for select-all/subset import, duplicate skipping, denied source/destination, reassignment during confirm, retry, cancelled preview, partial invalid selections and no copying of passwords/groups/grades/enrollments. Specify atomic rejection of invalid selections rather than silent partial authorization.
+- [ ] Implement individual roster entry, source picker, selection/preview and import in course creation and People. A newly saved course is revealed first; import failure offers retry without creating a second course. Removing imported eligibility does not silently delete existing enrollment or work.
+- [ ] Verify source/destination rosters remain independent and unenrolled roster entries do not inflate assignment requirements. Check desktop/mobile touch, focus and error states; run focused UI and local database suites, then commit R2.
+
+### R3: Implement class-code-first authenticated entry
+
+**Files:** Modify `src/features/auth/AuthIntro.tsx`, `AuthScreen.tsx`, `useAuthFlow.ts`, `googleOAuth.ts` and affected tests; `src/pages/Courses.tsx` and `src/components/ProtectedRoute.tsx` where required. Create `src/features/auth/JoinCourseScreen.tsx`, `courseJoinIntent.ts` and tests; mount the route in the existing application route owner found through Serena.
+
+**Interfaces:** A short-lived local join intent contains a course reference and stage, never a credential or authorization grant. After authentication/setup, call the roster-aware joining RPC and navigate to the confirmed course. Resolve class-code metadata through a rate-limited, minimal server endpoint without exposing the roster.
+
+- [ ] Write failing flow tests for valid/invalid codes, Google callback continuation, initial-account activation, first-password replacement, existing sign-in, setup/admission delays, roster mismatch, expired intent, open-redirect attempts, account switch, duplicate callbacks and interrupted/offline joins.
+- [ ] Implement course confirmation -> authentication/registration -> roster verification -> enrollment -> course navigation. Preserve existing standalone sign-in, password recovery and instructor/admin boundaries. Initial credentials activate the prepared identity rather than silently making a duplicate account. Validate BISU Google identity on the server, not only by frontend email suffix.
+- [ ] Keep Forest + Cream and flip-card/reduced-motion behavior, explicit loading/retry and field focus. A failed join does not falsely show enrollment success or destroy a valid account session.
+- [ ] Run auth, route, admission and course tests plus local real Google-contract/credential flows where controllable. Document provider checks that require real external identity separately. Commit passing R3 work.
 
 ### Task 1: Define and test automatic card states
 
@@ -79,11 +122,39 @@ New `src/features/workload/` files own projection types, pure derivation, source
 - [ ] Add regression tests proving grade zero, returned work, stale draft conflicts and direct/legacy URLs still work. Reconcile related badges/priority-matrix links so summary cards and source-task counts are clearly labelled instead of silently mixing incompatible units.
 - [ ] Run Tasks, board, navigation, coursework, project workspace, priority-matrix and personal-task tests; commit passing Task 4 work as a coherent batch.
 
-### Task 5: Verify complete workflows and document rollout readiness
+### Task 6: Add previewed automatic course-project grouping
+
+**Files:** Create `src/features/courses/automaticGrouping.ts`, `automaticGrouping.test.ts`, `AutomaticGroupingDialog.tsx` and tests. Modify `CourseProjectAdministration.tsx`, `courseProjectRoster.ts` and their tests. Add a tested server RPC/migration for atomic batch creation if existing project-creation contracts cannot safely perform it.
+
+**Interfaces:** Export `EligibleStudent` (student ID/display name), `GroupingSettings` (a discriminated group-count or target-size setting plus an optional seed), and `GroupDraft` (draft key, selected student IDs and eligible student leader ID) from `automaticGrouping.ts`. `previewGroups(students: EligibleStudent[], settings: GroupingSettings): GroupDraft[]` is pure and deterministic for a given input/seed. Finalize validation limits and leader defaults at the decision step below. Persist only after explicit preview confirmation with operation identity and server revision checks.
+
+- [ ] Settle group-count/size behavior, leftovers and leader defaults in the spec. Write failing tests for uneven populations, empty lists, duplicates, invalid sizes, absent leaders, manual adjustment and existing memberships.
+- [ ] Implement selection, preview, adjustment and confirm. Recheck enrollment and course authority at confirm. Prevent duplicate membership/partial group creation on retry or race; never overwrite existing groups or include instructors.
+- [ ] Run pure/UI/database tests and verify every created group is navigable after creation; commit passing Task 6 work.
+
+### Task 7: Show authorized last successful sign-in
+
+**Files:** Modify `src/pages/instructor/StudentsTab.tsx` and tests. Create a timestamped migration/read RPC and `scripts/test-student-signin-visibility.mjs`; add a small source service beside the instructor screen if needed. Consult `src/hooks/useAuth.ts` and its current audit behavior before choosing a timestamp source.
+
+- [ ] Write failing tests for only handled-course student visibility, unrelated student denial, unknown timestamps, successful versus failed login, duplicate auth delivery and course reassignment. Distinguish last sign-in from token refresh and last-seen activity.
+- [ ] Choose an existing authoritative successful-sign-in timestamp if available; otherwise record it server-side without adding another global auth observer. Expose only the required timestamp through a protected interface, not the Auth users table.
+- [ ] Add a clearly labelled, accessible timestamp/unknown display; run UI/auth/database checks and commit Task 7. Do not invent historical timestamps.
+
+### Task 8: Verify follow-up notifications and reproduce remaining UI concerns
+
+**Files:** Inspect existing push/reminder functions and migrations; modify only reproduced failures. Add focused regressions beside the owning module and record evidence in Task 5's unified QA report.
+
+- [ ] Test actual desktop/phone push enablement and delivery with owned fixtures; distinguish unsupported browser push from application failures. Verify email continues to honor opt-in.
+- [ ] Reproduce missing-submission alert behavior. If a new scheduler is needed, define timing, recipients, eligible missing/returned states and suppression after submission/grading before implementation. Test repeated runs, retries, enrollment changes and recipient deduplication; do not send alerts on board refresh.
+- [ ] Check reported deletion permissions, task visibility and specific usability complaints in all affected roles. Clarify the unclear font-size comment; do not apply a global font change without evidence. Fix confirmed defects in bounded commits with regression tests.
+- [ ] Report verified passes, actual fixes and unresolved items separately. Finish with Task 5's integrated gates; do not mark untested complaints resolved.
+
+### Task 5: Verify complete workflows and document rollout readiness (run last)
 
 **Files:** Add `docs/qa/<execution-date>-automatic-academic-work.md`; update `TASKS.md`, relevant `SPEC.md` workload requirements and the plan checkboxes with actual evidence. Add focused regressions to their owning suites when bugs are reproduced.
 
 - [ ] In isolated local Supabase, provision disposable student/member/leader/instructor accounts and a course with missing work. Disable real outbound email for fixtures. Verify actual assignment -> submit -> zero-grade -> return -> resubmit -> final grade and project submit -> return -> resubmit -> accept -> unsubmit across simultaneous sessions. Prove realtime delivery without duplicate cards/notifications, unauthorized writes, teacher reassignment and course archive behavior.
+- [ ] Verify class-code entry -> authentication/activation -> roster check -> enrollment -> exact course, then import selected students into a second course and join without account duplication. Cover grouping, leader permissions, last-sign-in visibility and actual follow-up delivery. Test existing-account migration compatibility and admin boundaries; no real student credentials or mail are used.
 - [ ] Use Playwright CLI with managed Chromium for desktop and narrow responsive layouts of both roles; inspect screenshots at 360, 390, 768, 1024 and 1440 px. Test keyboard focus, long titles, counts, detail navigation and offline/reconnect. Verify Personal still moves manually and academic cards do not. Do not replace real source workflows with mocked authentication for acceptance.
 - [ ] Verify device connectivity through Mobile MCP. Use the connected phone, otherwise existing DevSched_QA emulator; test installed-PWA navigation and the same student/instructor workflows with native taps. Request authorization for temporarily disabling real device networking if needed; emulator offline controls need no physical-phone disruption.
 - [ ] Run Lighthouse MCP in desktop and mobile modes against the built local target; record performance, accessibility, best practices and any unavailable coverage. Fix reproduced UI regressions and rerun only affected checks.
@@ -92,17 +163,4 @@ New `src/features/workload/` files own projection types, pure derivation, source
 
 ## Rollout sequence after separate authorization
 
-Apply the tested additive project-review migration first; verify RPC grants/RLS/realtime and existing project submit/unsubmit compatibility. Publish the frontend only after backend readiness and CI. Verify production role flows using authorized accounts. Roll back the frontend if needed; retain review history and avoid destructive schema rollback. Existing assignments/projects gain derived cards without a task-copy backfill and without fabricating historical project acceptance.
-
-## Companion system workstreams requested for planning
-
-See the spec's additional oral-defense shortlist for the inspection findings. Keep these distinct from Tasks 1-5 so the automatic-work change does not silently redesign enrollment or authentication.
-
-- [ ] Plan roster-checked enrollment: resolve roster identity matching, instructor roster maintenance and treatment of existing enrollments before changing class-code joining. Test authorized joining, shared-code outsiders and roster changes server-side.
-- [ ] Plan automatic grouping: define requested group count/size, balanced allocation, treatment of existing groups and leader selection, while retaining manual adjustment. Do not automatically overwrite existing memberships.
-- [ ] Plan instructor-visible last login: define a successful sign-in timestamp separately from last-seen activity, authorized handled-course visibility and an honest unknown state. Avoid duplicate auth observers/audit writes.
-- [ ] Verify existing phone push and missing-submission instructor alerts end-to-end. Define follow-up timing and deduplication before adding any alert scheduler; task-card refreshes alone must not send reminders.
-- [ ] Perform targeted desktop/mobile checks for reported UI complaints, deletion permissions and task visibility. Record reproduction evidence before treating an item as a bug. Clarify the unclear font-size comment before prescribing typography changes.
-- [ ] Clarify initial-password provisioning and teacher-reset authority before designing authentication changes. Preserve the current recovery flow meanwhile; demonstrated Tinkercad credentials are not a proposed password policy.
-
-Each confirmed independent feature needs a bounded design and implementation plan before coding. This shortlist is recorded work, not evidence of implementation or new runtime testing.
+Apply tested additive roster/activation and project-review migrations first, plus grouping/activity changes and any required Edge Functions. Verify RPC grants/RLS/realtime, admission compatibility, preserved existing enrollments and project submit/unsubmit before frontend publication. New roster restrictions must not break the deployed client's joining contract: use backward-compatible gates and a coordinated activation switch, then retire old bypasses only after frontend readiness. Define rollback behavior for joining restrictions before activating them. Publish only after backend readiness and CI; verify authorized production flows. Retain review history and existing coursework; avoid destructive schema rollback. Do not fabricate historical project acceptance, sign-ins or extra task rows.

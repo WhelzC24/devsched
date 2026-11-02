@@ -1,6 +1,34 @@
-# Automatic academic work in My Tasks
+# Unified course access and academic workflow design
 
-Status: Core workflow approved in conversation on 2026-11-01. This document records that agreement; the implementation details below are proposed. No application changes or hosted activation are included in this planning step.
+Status: Core academic workflow approved in conversation on 2026-11-01; authentication, roster import and companion work consolidated on 2026-11-02 at the user's request. This document records the agreed direction and labels remaining proposals. No application changes or hosted activation are included in this planning step. The original filename is retained to preserve links.
+
+## Course access and authentication
+
+Keep the Forest + Cream introduction and flip-card presentation. Offer existing-account sign-in, student course joining and instructor registration. Instructor access continues to require manual admin approval; admin provisioning remains restricted.
+
+Student course entry: class code -> course name/instructor confirmation -> authentication or registration -> approved-roster check -> enrollment -> exact course workspace. Remember the intended course through email/password, Google callbacks and account setup, without treating a URL parameter as authorization.
+
+Authentication offers instructor-provided initial credentials or the student's verified BISU Google account. This explicitly supersedes nickname-only Class Seat access. Class codes identify courses; they do not authenticate people. A BISU email does not bypass the roster check. Existing accounts, course access, personal work, grades and submissions must be preserved.
+
+Proposed initial-credential behavior: activate an instructor-prepared identity and replace its initial password before portal access. Do not create a second account at activation. Credential issuance and recovery need a server-side design; never expose privileged credentials in the PWA or permit an instructor to view an existing password. Teacher-assisted reset authority remains a decision to resolve.
+
+Proposed matching rule: a verified institutional email can match an approved roster entry; student ID alone, display name or a shared class code cannot prove account ownership. ID-based entries need a protected activation mechanism. Resolve exact identifier and account-linking rules before implementing identity claims. Do not silently link accounts or migrate existing students on a name/ID match.
+
+## Course roster maintenance and import
+
+Instructors can maintain rosters for all courses currently assigned to them. Offer individual entry and Import roster from another course during creation and in People. The source picker includes only courses the instructor is authorized to handle. Preview all or selected students, show duplicates/errors and confirm before importing.
+
+Import copies approved student identities and eligibility to join, not enrollments, passwords, submissions, grades, assignments, projects, group membership or history. Imported students authenticate before accessing the new course. Each roster is independent; later source changes do not silently alter the destination. Existing enrollments remain intact during rollout. Approved but not yet enrolled students do not inflate assignment completion denominators or receive enrolled-only data.
+
+Imports must be retry-safe and enforce source/destination authority on the server, including reassignment/archive races. Archived destinations cannot accept joins or roster mutations. Preserve the existing lifecycle deletion/cleanup contract for new course-owned roster data.
+
+## Grouping, activity and follow-up
+
+Automatic grouping supplements manual course-project grouping. Proposed interaction: select eligible enrolled students -> choose group count or target size -> preview balanced allocation -> adjust members/leaders -> confirm. Exact balancing, unassigned-student handling and leader defaults remain proposals to settle before implementation. Never overwrite existing groups or add instructors as members/leaders.
+
+Show authorized instructors a student's last successful sign-in timestamp, with an honest unknown state. This is account authentication activity, not proof of course attendance, assignment viewing or continuous presence. Avoid introducing duplicate global auth observers or audit writes.
+
+Verify existing phone push and investigate missing-submission alerts before adding a scheduler. Reminder timing/recipients require definition and deduplication. Email delivery retains existing user opt-in; follow-up changes must not enable email for opted-out users. The font-size comment, deletion permissions, task visibility and specific UI complaints require clarification/reproduction rather than speculative fixes.
 
 ## Purpose and agreed behavior
 
@@ -51,7 +79,7 @@ Prove assignment publication -> submission -> zero-grade completion -> return/re
 
 ## Additional oral-defense system shortlist
 
-User requested inclusion on 2026-11-01. These findings came from code inspection, not fresh runtime verification. They are tracked alongside the automatic-work design; inclusion does not mark them implemented or settle the unresolved authentication policy.
+User requested inclusion on 2026-11-01. These findings came from code inspection, not fresh runtime verification. They form the baseline for the unified plan; inclusion does not mark them implemented. Later authentication decisions above supersede the earlier nickname-only proposal.
 
 | Panel topic | Current status |
 | --- | --- |
@@ -60,7 +88,7 @@ User requested inclusion on 2026-11-01. These findings came from code inspection
 | Automatic grouping | Manual grouping exists; automatic class splitting was not found |
 | UI usability and colours | Forest + Cream redesign already delivered; remaining complaints need targeted checks |
 | Roster-restricted course joining | Current joining uses a class code; no pre-approved roster check found |
-| Initial passwords and teacher resets | Requires clarification before changing the existing authentication flow |
+| Initial passwords and teacher resets | Initial-credential entry requested; secure provisioning, activation and teacher reset authority still need definition |
 
 The clearest gaps are roster-checked enrollment, automatic grouping and instructor-visible last login. Deletion permissions, task visibility and the unclear font-size comment remain verification items, not confirmed bugs.
 
