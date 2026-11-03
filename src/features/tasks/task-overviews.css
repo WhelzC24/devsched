@@ -1,4 +1,12 @@
 @layer components {
+.academic-work-region { container-type: inline-size; }
+.academic-work-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@container (min-width: 820px) { .academic-work-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.academic-work-link { color: inherit; text-decoration: none; transition: transform 150ms ease; }
+.academic-work-link:hover { transform: translateY(-1px); }
+.academic-work-link:hover h3 { text-decoration: underline; text-underline-offset: 3px; }
+.academic-work-link:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .academic-work-link { transition: none; } .academic-work-link:hover { transform: none; } }
 .status-edge { border-inline-start:3px solid var(--status-edge-color,var(--border)); }
 .status-edge-late { --status-edge-color:var(--destructive); }
 .status-edge-soon { --status-edge-color:var(--warning-foreground); }

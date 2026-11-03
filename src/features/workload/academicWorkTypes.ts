@@ -19,6 +19,7 @@ type CardBase = {
   key: string; sourceId: string; kind: 'assignment' | 'project'; courseId: string; courseName: string
   title: string; priority: AcademicPriority; dueAt: string | null; href: string
   flags: ('overdue' | 'needs_revision' | 'needs_follow_up')[]; counts: AcademicWorkCounts | null
+  memberCount?: number
 }
 export type AcademicWorkCard = CardBase & (
   { role: 'student'; state: 'todo' | 'submitted' | 'completed' }

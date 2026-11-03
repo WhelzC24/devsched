@@ -57,7 +57,7 @@ export function deriveAcademicWork(snapshot: AcademicWorkSnapshot, now: Date): A
     const accepted = project.submissionState === 'submitted' && review?.outcome === 'accepted'
     const returned = project.submissionState === 'in_progress' && review?.outcome === 'returned'
     const overdue = project.submissionState === 'in_progress' && deadline(project.dueAt) < now.getTime()
-    const base = { key: `project:${project.id}`, sourceId: project.id, kind: 'project' as const, courseId: course.id, courseName: course.name, title: project.title, priority: project.priority, dueAt: project.dueAt, href: `/projects/${encodeURIComponent(project.id)}?section=overview`, counts: null }
+    const base = { key: `project:${project.id}`, sourceId: project.id, kind: 'project' as const, courseId: course.id, courseName: course.name, title: project.title, priority: project.priority, dueAt: project.dueAt, href: `/projects/${encodeURIComponent(project.id)}?section=overview`, counts: null, memberCount: new Set(project.memberIds).size }
     if (actor.role === 'student') {
       const flags: AcademicWorkCard['flags'] = []
       if (returned) flags.push('needs_revision')

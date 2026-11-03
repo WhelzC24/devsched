@@ -1,9 +1,7 @@
-import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react'
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import useAuth from '../../hooks/useAuth'
 import useNotifications from '../../hooks/useNotifications'
-import useTasks from '../../hooks/useTasks'
-import { isTaskInRoleWorkload } from '../tasks/taskScope'
 import { getCurrentProfile } from '../../lib/profilePii'
 import AuthLoading from '../../components/AuthLoading'
 import DevSchedIcon from '../../components/DevSchedIcon'
@@ -36,16 +34,9 @@ export default function Layout() {
   const { isGuidanceVisible } = useGuidance()
   const desktopNavigation = desktopNavigationAccessibility(desktopDrawer.isOpen, desktopDrawerReady)
   const navbarNavigation = navbarAccessibility(sidebarOpen, isGuidanceVisible)
-  const workload = useTasks()
-  const taskCount = workload.tasks.filter(task => isTaskInRoleWorkload(task, { id: user?.id ?? '', role: user?.role ?? 'student' })).length
-  const taskSubtitle = workload.loading && !taskCount ? 'Loading tasks…' : workload.error && !taskCount ? 'Task count unavailable' : `${taskCount} task${taskCount === 1 ? '' : 's'} in your workload`
   const [signingOut, setSigningOut] = useState(false)
   const [missingStudentId, setMissingStudentId] = useState(false)
   const search = location.search
-  const mainLinks = useMemo(
-    () => MAIN_LINKS.map(link => (link.to === '/tasks' ? { ...link, badge: taskCount } : link)),
-    [taskCount],
-  )
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const mobileDrawerTrigger = useRef<HTMLElement | null>(null)
   const openMobileDrawer = useCallback((trigger?: HTMLElement | null) => {
@@ -156,7 +147,7 @@ export default function Layout() {
   const pageTitles: Record<string, { title: string; subtitle?: string }> = {
     '/': { title: role === 'admin' ? 'Admin Dashboard' : role === 'instructor' ? 'Instructor Dashboard' : 'Overview' },
     '/dashboard': { title: 'Overview' },
-    '/tasks': { title: 'Task Board', subtitle: taskSubtitle },
+    '/tasks': { title: 'My Tasks', subtitle: role === 'admin' ? 'Private personal tasks' : 'Automatic coursework and private personal tasks' },
     '/calendar': { title: 'Academic Calendar', subtitle: 'Institutional & personal schedules' },
     '/projects': { title: 'Collaborative Projects', subtitle: 'Team task tracking & milestones' },
     '/notifications': { title: 'Notifications', subtitle: `${unreadCount} unread` },
@@ -187,7 +178,7 @@ export default function Layout() {
     <>
       {role === 'student' && (
         <>
-          <NavigationSection title="Main" links={mainLinks} search={search} currentPathname={location.pathname} onClick={onLinkClick} />
+          <NavigationSection title="Main" links={MAIN_LINKS} search={search} currentPathname={location.pathname} onClick={onLinkClick} />
           <NavigationSection title="Academic" links={ACADEMIC_LINKS} search={search} currentPathname={location.pathname} onClick={onLinkClick} />
         </>
       )}
@@ -275,7 +266,7 @@ export default function Layout() {
           </main>
         </div>
       </div>
-      <BottomNav role={role} taskCount={taskCount} moreOpen={sidebarOpen} onOpenMore={openMobileDrawer} />
+      <BottomNav role={role} taskCount={0} moreOpen={sidebarOpen} onOpenMore={openMobileDrawer} />
       {signingOut && <AuthLoading messages={['Signing you out...', 'Clearing your session...']} />}
     </div>
   )
