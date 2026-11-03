@@ -26,9 +26,11 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
-it('uses the cached workload count rather than an independent network result', () => {
+it('describes the two task views without mixing personal rows with academic aggregate cards', () => {
   render(<MemoryRouter initialEntries={['/tasks']}><Layout /></MemoryRouter>)
-  expect(screen.getByText('3 tasks in your workload')).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'My Tasks' })).toBeTruthy()
+  expect(screen.getByText('Automatic coursework and private personal tasks')).toBeTruthy()
+  expect(screen.queryByText('3 tasks in your workload')).toBeNull()
 })
 
 it('does not report an unavailable first load as a confirmed empty workload', () => {
@@ -36,7 +38,7 @@ it('does not report an unavailable first load as a confirmed empty workload', ()
   mock.error = 'Offline cache unavailable'
   render(<MemoryRouter initialEntries={['/tasks']}><Layout /></MemoryRouter>)
   expect(screen.queryByText('0 tasks in your workload')).toBeNull()
-  expect(screen.getByText('Task count unavailable')).toBeTruthy()
+  expect(screen.getByText('Automatic coursework and private personal tasks')).toBeTruthy()
 })
 
 it('provides a keyboard skip link targeting the main content', () => {
@@ -47,11 +49,12 @@ it('provides a keyboard skip link targeting the main content', () => {
   expect(main.tabIndex).toBe(-1)
 })
 
-it('counts instructor personal tasks without counting visible course or project tasks', () => {
+it('keeps task row counts out of the academic board header', () => {
   mock.tasks[1].section_id = 'course'
   mock.tasks[2].project_id = 'project'
   render(<MemoryRouter initialEntries={['/tasks']}><Layout /></MemoryRouter>)
-  expect(screen.getByText('1 task in your workload')).toBeTruthy()
+  expect(screen.queryByText('1 task in your workload')).toBeNull()
+  expect(screen.getByText('Automatic coursework and private personal tasks')).toBeTruthy()
 })
 
 it('keeps the desktop drawer open across route clicks while the pointer stays inside', async () => {

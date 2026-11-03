@@ -28,6 +28,7 @@ vi.mock('../hooks/useTasks', () => ({ default: () => ({
   discardDraft: mock.discardDraft,
 }) }))
 vi.mock('../hooks/useOnlineStatus', () => ({ default: () => mock.isOnline }))
+vi.mock('../features/workload/useAcademicWork', () => ({ useAcademicWork: () => ({ cards: [], courses: [], loading: false, error: null, available: true, cached: false, offline: false, retry: vi.fn() }) }))
 
 import Tasks from './Tasks'
 
@@ -72,17 +73,17 @@ it('reveals the exact created task despite a search filter and an identical olde
     mock.tasks = [...mock.tasks, created]
     return created
   })
-  render(<MemoryRouter initialEntries={['/tasks?keep=on']}><Tasks /><CurrentTaskLocation /></MemoryRouter>)
+  render(<MemoryRouter initialEntries={['/tasks?keep=on&view=personal']}><Tasks /><CurrentTaskLocation /></MemoryRouter>)
   fireEvent.change(screen.getAllByLabelText('Search tasks')[0], { target: { value: 'unmatched filter' } })
   fireEvent.click(screen.getByRole('button', { name: 'Add Task' }))
   fireEvent.change(await screen.findByPlaceholderText('What needs to be done?'), { target: { value: 'Same title' } })
   fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'completed' } })
   fireEvent.click(screen.getByRole('button', { name: 'Create Task' }))
-  await waitFor(() => expect(screen.getByLabelText('Task URL').textContent).toBe('/tasks?keep=on&task=created-uuid'))
+  await waitFor(() => expect(screen.getByLabelText('Task URL').textContent).toBe('/tasks?keep=on&view=personal&task=created-uuid'))
   expect(screen.getByRole('group', { name: 'Task: Same title' }).id).toBe('task-created-uuid')
   expect(document.getElementById('task-older')).toBeNull()
   fireEvent.change(screen.getAllByLabelText('Search tasks')[0], { target: { value: 'another filter' } })
-  await waitFor(() => expect(screen.getByLabelText('Task URL').textContent).toBe('/tasks?keep=on'))
+  await waitFor(() => expect(screen.getByLabelText('Task URL').textContent).toBe('/tasks?keep=on&view=personal'))
   expect(screen.queryByRole('group', { name: 'Task: Same title' })).toBeNull()
 })
 
@@ -92,7 +93,7 @@ it('creates an instructor personal task and exposes management only for it', asy
     task('Course assignment', { section_id: 'section-1' }),
     task('Student project task', { project_id: 'project-1', created_by: 'student-1', assigned_to: 'student-1' }),
   ]
-  render(<MemoryRouter><Tasks /></MemoryRouter>)
+  render(<MemoryRouter initialEntries={['/tasks?view=personal']}><Tasks /></MemoryRouter>)
 
   expect(screen.getAllByRole('button', { name: /^Edit task:/ })).toHaveLength(1)
   expect(screen.getByRole('button', { name: 'Edit task: Instructor private task' })).toBeTruthy()
@@ -115,7 +116,7 @@ it('creates an instructor personal task and exposes management only for it', asy
   })))
 })
 
-it('labels a student-owned project task assigned to another member as manageable and shows its assignee', () => {
+it('keeps project task management in its source workspace when opening a legacy task link', async () => {
   mock.user = { id: 'student-leader', role: 'student' }
   mock.tasks = [task('Delegate project task', {
     project_id: 'project-1',
@@ -124,26 +125,23 @@ it('labels a student-owned project task assigned to another member as manageable
     assigneeName: 'Student Member',
   })]
 
-  render(<MemoryRouter><Tasks /></MemoryRouter>)
-
-  expect(screen.getByText('Manage')).toBeTruthy()
-  expect(screen.queryByText('Your task')).toBeNull()
-  expect(screen.getByText('Assigned to Student Member')).toBeTruthy()
+  render(<MemoryRouter initialEntries={['/tasks?task=Delegate%20project%20task']}><Tasks /><CurrentTaskLocation /></MemoryRouter>)
+  await waitFor(() => expect(screen.getByLabelText('Task URL').textContent).toBe('/projects/project-1?task=Delegate%20project%20task'))
+  expect(screen.queryByRole('button', { name: 'Edit task: Delegate project task' })).toBeNull()
 })
 
-it('does not offer offline dragging for a course or project task', () => {
+it('separates student personal tasks from course and project task rows', () => {
   mock.isOnline = false
   mock.user = { id: 'student-1', role: 'student' }
   mock.tasks = [task('Online project task', { project_id: 'project-1', created_by: 'student-1', assigned_to: 'student-1' })]
 
-  render(<MemoryRouter><Tasks /></MemoryRouter>)
-
-  expect(screen.getByTitle('Requires an internet connection to move this task.')).toBeTruthy()
+  render(<MemoryRouter initialEntries={['/tasks?view=personal']}><Tasks /></MemoryRouter>)
+  expect(screen.queryByText('Online project task')).toBeNull()
 })
 
 it('shows an explicit create action for a local draft without normal edit or drag controls', async () => {
   mock.tasks = [task('Saved copy', { id: 'local-draft', offlineMutationState: 'draft' })]
-  render(<MemoryRouter initialEntries={['/tasks']}><Tasks /><CurrentTaskLocation /></MemoryRouter>)
+  render(<MemoryRouter initialEntries={['/tasks?view=personal']}><Tasks /><CurrentTaskLocation /></MemoryRouter>)
 
   expect(screen.getByText('Local draft')).toBeTruthy()
   expect(screen.getByTitle('Create this local draft before moving it.')).toBeTruthy()
@@ -151,5 +149,14 @@ it('shows an explicit create action for a local draft without normal edit or dra
   expect(screen.getByRole('button', { name: 'Create task' }).closest('[aria-disabled="true"]')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Create task' }))
   await waitFor(() => expect(mock.publishDraft).toHaveBeenCalledWith('local-draft'))
-  await waitFor(() => expect(screen.getByLabelText('Task URL').textContent).toBe('/tasks?task=local-draft'))
+  await waitFor(() => expect(screen.getByLabelText('Task URL').textContent).toBe('/tasks?view=personal&task=local-draft'))
+})
+it.each(['student', 'instructor'] as const)('opens the automatic board by default for %s and switches to private personal tasks', role => {
+  mock.user = { id: 'instructor-1', role }
+  mock.tasks = [task('Private')]
+  render(<MemoryRouter><Tasks /></MemoryRouter>)
+  expect(screen.getByRole('region', { name: role === 'student' ? 'Coursework' : 'Teaching Work' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Add Task' })).toBeNull()
+  fireEvent.click(screen.getByRole('radio', { name: 'Personal' }))
+  expect(screen.getByRole('button', { name: 'Add Task' })).toBeTruthy()
 })

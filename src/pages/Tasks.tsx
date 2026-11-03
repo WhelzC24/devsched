@@ -1,7 +1,7 @@
 import { Button as UiButton } from '@/components/ui/button'
 import '../features/tasks/task-overviews.css'
 import { useState, useEffect, useRef } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import useTasks from '../hooks/useTasks'
 import useAuth from '../hooks/useAuth'
 import { useCreationNavigation, type CreationContext } from '../hooks/useCreationNavigation'
@@ -40,8 +40,10 @@ import { TaskLoadError } from '../features/tasks/TaskLoadError'
 import { PageLayout } from '../components/PageLayout'
 import { PageSidebar } from '../components/PageSidebar'
 import { TaskAssigneeDetail } from '../features/tasks/TaskAssigneeDetail'
-import { isTaskInRoleWorkload } from '../features/tasks/taskScope'
-import { useLinkedElementFocus } from '../features/tasks/taskNavigation'
+import { useLinkedElementFocus, taskWorkspaceHref } from '../features/tasks/taskNavigation'
+import { AcademicWorkBoard } from '../features/workload/AcademicWorkBoard'
+import { useAcademicWork } from '../features/workload/useAcademicWork'
+import type { AcademicActor } from '../features/workload/academicWorkTypes'
 
 
 const COLUMNS = [
@@ -148,7 +150,7 @@ function DroppableColumn({
   return <>{children({ setNodeRef, isOver })}</>
 }
 
-export default function Tasks() {
+function PersonalTasks() {
   const { tasks, createTask, updateTask, deleteTask, publishDraft, discardDraft, loading, error, refresh } = useTasks(undefined, { includeLocalDrafts: true })
   const [editingTask, setEditingTask] = useState<Task | null>(null)
   const { user } = useAuth()
@@ -159,7 +161,6 @@ export default function Tasks() {
   const linkedTaskId = new URLSearchParams(location.search).get('task')
   const [search, setSearch] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
-  const [filterContext, setFilterContext] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [formData, setFormData] = useState({
@@ -174,6 +175,13 @@ export default function Tasks() {
   const titleRef = useRef<HTMLInputElement>(null)
 
   const sensors = useDragSensors()
+
+  useEffect(() => {
+    const linkedTask = tasks.find(task => task.id === linkedTaskId)
+    if (linkedTask && (linkedTask.project_id || linkedTask.section_id)) {
+      navigate(taskWorkspaceHref(linkedTask), { replace: true })
+    }
+  }, [linkedTaskId, navigate, tasks])
 
   useLinkedElementFocus(
     `${location.key}:${linkedTaskId ?? ''}`,
@@ -201,13 +209,7 @@ export default function Tasks() {
     if (showForm) titleRef.current?.focus()
   }, [showForm])
 
-  const workloadTasks = user
-    ? tasks.filter(task => isTaskInRoleWorkload(task, { id: user.id, role: user.role ?? 'student' }))
-    : []
-  const scopeOptions = user?.role === 'instructor' || user?.role === 'admin'
-    ? ['All Tasks', 'Personal Task']
-    : ['All Tasks', 'Personal Task', 'Course Assignment', 'Project Task']
-  const contextFilterOptions = scopeOptions.map((label) => ({ id: label === 'All Tasks' ? 'all' : label, label }))
+  const workloadTasks = tasks.filter(task => canManagePersonalTask(task, user?.id))
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault()
@@ -266,7 +268,6 @@ export default function Tasks() {
   const filteredTasks = workloadTasks.filter((t) => {
     if (t.id === linkedTaskId) return true
     if (search && !t.title.toLowerCase().includes(search.toLowerCase())) return false
-    if (filterContext && taskContextLabel(t) !== filterContext) return false
     return true
   })
 
@@ -312,7 +313,6 @@ export default function Tasks() {
             <span className="tw:text-sm" style={{ color: 'var(--muted-foreground)' }}>{filteredTasks.length} visible</span>
             <Button color="primary" size="sm" iconLeading={Plus} onClick={() => { setShowForm(true); setFormError(null) }}>Add Task</Button>
           </>}
-          mobileContent={<SegmentedControl aria-label="Filter tasks by context" options={contextFilterOptions} value={filterContext ?? 'all'} onChange={id => { setFilterContext(id === 'all' ? null : String(id)); clearTaskSelection() }} />}
         >
           <div className="tw:flex tw:flex-col tw:gap-4">
             <Card>
@@ -325,15 +325,6 @@ export default function Tasks() {
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); clearTaskSelection() }}
                 className="tw:w-full"
-              />
-            </Card>
-            <Card>
-              <p className="ds-eyebrow tw:mb-2">Task context</p>
-              <SegmentedControl
-                aria-label="Filter tasks by context"
-                options={contextFilterOptions}
-                value={filterContext ?? 'all'}
-                onChange={(id) => { setFilterContext(id === 'all' ? null : String(id)); clearTaskSelection() }}
               />
             </Card>
             <Card>
@@ -552,4 +543,34 @@ export default function Tasks() {
       </div>
     </PageLayout>
   )
+}
+
+function AcademicTasks({ actor }: { actor: AcademicActor }) {
+  const work = useAcademicWork(actor)
+  return <AcademicWorkBoard actorRole={actor.role} {...work} onRetry={work.retry} />
+}
+
+export default function Tasks() {
+  const { user } = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const params = new URLSearchParams(location.search)
+  const academicRole = user?.role === 'student' || user?.role === 'instructor' ? user.role : null
+  const personal = !academicRole || params.get('view') === 'personal' || params.has('new') || params.has('task')
+  const academicLabel = academicRole === 'instructor' ? 'Teaching Work' : 'Coursework'
+  function changeView(id: string | number) {
+    const next = new URLSearchParams(location.search)
+    next.delete('task')
+    next.delete('new')
+    next.delete('focus')
+    next.set('view', String(id))
+    navigate(`${location.pathname}?${next}`)
+  }
+  return <div className="tw:min-w-0 tw:space-y-5">
+    <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3">
+      {academicRole && <SegmentedControl aria-label="My Tasks view" options={[{ id: 'academic', label: academicLabel }, { id: 'personal', label: 'Personal' }]} value={personal ? 'personal' : 'academic'} onChange={changeView} />}
+      <Link className="tw:text-sm tw:font-medium tw:text-primary tw:underline tw:underline-offset-4" to={user?.role === 'instructor' ? '/instructor-dashboard?tab=projects' : '/projects'}>Open project workspaces</Link>
+    </div>
+    {personal ? <PersonalTasks key={user?.id} /> : user && academicRole && <AcademicTasks key={`${user.id}:${academicRole}`} actor={{ id: user.id, role: academicRole }} />}
+  </div>
 }

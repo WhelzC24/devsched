@@ -136,7 +136,7 @@ it('does not claim an offline account without cached data has zero courses', asy
 
 function CourseLocation() {
   const location = useLocation()
-  return <output aria-label="Course URL">{location.pathname}</output>
+  return <output aria-label="Course URL">{location.pathname}{location.search}</output>
 }
 
 it('disables student enrollment while offline', async () => {
@@ -168,4 +168,16 @@ it('opens the exact new instructor course after creation', async () => {
   fireEvent.change(screen.getByLabelText('Section'), { target: { value: 'Block A' } })
   fireEvent.click(screen.getByRole('button', { name: 'Create Course Workspace' }))
   await waitFor(() => expect(screen.getByLabelText('Course URL').textContent).toBe('/courses/00000000-0000-4000-8000-000000000001'))
+})
+
+it('offers roster import during creation and opens the new course People section', async () => {
+  mock.user = { id: 'instructor-1', role: 'instructor' }
+  mock.isOnline = true
+  vi.spyOn(crypto, 'randomUUID').mockReturnValue('00000000-0000-4000-8000-000000000001')
+  render(<MemoryRouter initialEntries={['/courses']}><Courses /><CourseLocation /></MemoryRouter>)
+  fireEvent.change(await screen.findByPlaceholderText('Course name'), { target: { value: 'New course' } })
+  fireEvent.change(screen.getByLabelText('Section'), { target: { value: 'Block A' } })
+  fireEvent.click(screen.getByLabelText('Import a roster after creating this course'))
+  fireEvent.click(screen.getByRole('button', { name: 'Create Course Workspace' }))
+  await waitFor(() => expect(screen.getByLabelText('Course URL').textContent).toBe('/courses/00000000-0000-4000-8000-000000000001?section=people'))
 })

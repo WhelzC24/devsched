@@ -1,0 +1,45 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+const mock = vi.hoisted(() => ({ load: vi.fn(), create: vi.fn() }))
+vi.mock('./courseProjectRoster', () => ({ loadAutomaticGroupingContext: mock.load, createAutomaticCourseGroups: mock.create }))
+import { AutomaticGroupingDialog } from './AutomaticGroupingDialog'
+const students = [{ id: 'a', name: 'Alex' }, { id: 'b', name: 'Bea' }, { id: 'c', name: 'Chris' }]
+const show = (online = true, onCreated = vi.fn()) => render(<AutomaticGroupingDialog courseId="course" accountId="teacher" online={online} onCreated={onCreated} />)
+beforeEach(() => { vi.clearAllMocks(); mock.load.mockResolvedValue({ snapshot: 'roster-v1', students }); mock.create.mockResolvedValue(['group-a', 'group-b']) })
+afterEach(cleanup)
+it('requires a preview and explicit confirmation before creating student groups', async () => {
+  const created = vi.fn()
+  show(true, created)
+  fireEvent.click(screen.getByRole('button', { name: 'Automatic grouping' }))
+  await screen.findByText('3 eligible students')
+  fireEvent.change(screen.getByLabelText('Project name'), { target: { value: 'Capstone' } })
+  fireEvent.change(screen.getByLabelText('Group count'), { target: { value: '2' } })
+  expect(mock.create).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Preview groups' }))
+  expect(screen.getAllByLabelText(/Group Leader/)).toHaveLength(2)
+  fireEvent.click(screen.getByRole('button', { name: 'Create 2 groups' }))
+  await waitFor(() => expect(created).toHaveBeenCalledWith([{ id: 'group-a', name: 'Capstone - Group 1' }, { id: 'group-b', name: 'Capstone - Group 2' }]))
+  expect(mock.create.mock.calls[0][0].snapshot).toBe('roster-v1')
+})
+it('keeps the same operation identity on an ambiguous retry', async () => {
+  mock.create.mockRejectedValueOnce(new Error('Response lost'))
+  show(); fireEvent.click(screen.getByRole('button', { name: 'Automatic grouping' }))
+  await screen.findByText('3 eligible students')
+  fireEvent.change(screen.getByLabelText('Project name'), { target: { value: 'Project' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Preview groups' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Create 1 group' }))
+  await screen.findByText('Response lost')
+  fireEvent.click(screen.getByRole('button', { name: 'Create 1 group' }))
+  await waitFor(() => expect(mock.create).toHaveBeenCalledTimes(2))
+  expect(mock.create.mock.calls[0][0]).toEqual(mock.create.mock.calls[1][0])
+})
+it('keeps grouping disabled offline and offers retry after eligibility loading fails', async () => {
+  const view = show(false)
+  expect((screen.getByRole('button', { name: 'Automatic grouping' }) as HTMLButtonElement).disabled).toBe(true)
+  view.unmount(); mock.load.mockRejectedValueOnce(new Error('Roster unavailable')); show()
+  fireEvent.click(screen.getByRole('button', { name: 'Automatic grouping' }))
+  await screen.findByText('Roster unavailable')
+  fireEvent.click(screen.getByRole('button', { name: 'Reload eligible students' }))
+  await screen.findByText('3 eligible students')
+})

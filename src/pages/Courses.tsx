@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh'
 import { CourseManagement, type CourseManagementResult } from '../features/courses/CourseManagement'
+import { joinApprovedCourse } from '../features/courses/courseRosterService'
 import { BookOpen, GraduationCap, Plus, UserPlus, Users } from 'lucide-react'
 import useAuth from '../hooks/useAuth'
 import { useCreationNavigation } from '../hooks/useCreationNavigation'
@@ -93,6 +94,7 @@ export default function Courses() {
   const [joining, setJoining] = useState(false)
   const [workspaceForm, setWorkspaceForm] = useState<WorkspaceForm>(emptyWorkspaceForm)
   const [creatingWorkspace, setCreatingWorkspace] = useState(false)
+  const [importRosterAfterCreate, setImportRosterAfterCreate] = useState(false)
 
   const loadCourses = useCallback(async (): Promise<Course[]> => {
     if (!user) throw new Error('Sign in to load courses.')
@@ -178,12 +180,13 @@ export default function Courses() {
     if (!classCode.trim()) return
 
     setJoining(true)
+    const context = creationNavigation.begin(JSON.stringify(['join-course', classCode.trim()]))
     try {
-      const { error } = await supabase.rpc('join_course_by_code', { p_class_code: classCode.trim() })
-      if (error) throw error
+      const id = await joinApprovedCourse(classCode)
+      if (!creationNavigation.isCurrent(context)) return
       toast.success('Course joined')
       setClassCode('')
-      await refresh()
+      creationNavigation.reveal(context, { id, href: `/courses/${id}`, elementId: `course-${id}`, label: 'Course' })
     } catch (error) {
       toast.error('Course was not joined', { description: error instanceof Error ? error.message : 'Check the class code and try again.' })
     } finally {
@@ -204,7 +207,7 @@ export default function Courses() {
 
       toast.success('Course workspace created')
       setWorkspaceForm(emptyWorkspaceForm)
-      creationNavigation.reveal(context, { id, href: `/courses/${id}`, elementId: `course-${id}`, label: 'Course' })
+      creationNavigation.reveal(context, { id, href: `/courses/${id}${importRosterAfterCreate ? '?section=people' : ''}`, elementId: `course-${id}`, label: 'Course' })
     } catch (error) {
       toast.error('Course workspace was not created', { description: error instanceof Error ? error.message : 'Please try again.' })
     } finally { setCreatingWorkspace(false) }
@@ -341,6 +344,7 @@ export default function Courses() {
             >
               {creatingWorkspace ? 'Creating...' : 'Create Course Workspace'}
             </Button>
+            <label className="tw:flex tw:items-start tw:gap-2 tw:text-sm"><input className="ds-native-check tw:mt-1" type="checkbox" checked={importRosterAfterCreate} disabled={creatingWorkspace} onChange={e => setImportRosterAfterCreate(e.target.checked)} />Import a roster after creating this course</label>
           </form>
         </Card>
       )}

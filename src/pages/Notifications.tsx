@@ -19,7 +19,7 @@ const TABS = ['All', 'Deadlines', 'Collaborative', 'System', 'Institutional', 'R
 type Tab = typeof TABS[number]
 
 function getTypeGroup(type: string): Tab {
-  if (type === 'task_due_soon') return 'Deadlines'
+  if (type === 'task_due_soon' || type === 'assignment_follow_up') return 'Deadlines'
   if (['task_assigned', 'task_completed', 'project_update', 'project_announcement'].includes(type)) return 'Collaborative'
   if (['system_alert', 'urgent_admin', 'info', 'emergency'].includes(type)) return 'System'
   if (['new_event', 'announcement', 'holiday'].includes(type)) return 'Institutional'

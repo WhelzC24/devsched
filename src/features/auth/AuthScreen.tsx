@@ -56,7 +56,7 @@ export default function Auth() {
       <a className="skip-link" href="#auth-main-content">Skip to main content</a>
 
     {showIntro && signupStep === 'form' ? (
-      <AuthIntro titleRef={focusHeading} onSignIn={() => openAuth('signin')} onRegister={() => openAuth('signup')} />
+      <AuthIntro titleRef={focusHeading} onSignIn={() => openAuth('signin')} onRegister={() => openAuth('signup')} onJoinCourse={() => navigate('/auth/join-course')} />
     ) : (
     <main data-ds-ui="" id="auth-main-content" tabIndex={-1} className="auth-page tw:flex tw:items-stretch" style={{ minHeight: '100vh' }}>
       <div className="auth-layout tw:flex tw:w-full">

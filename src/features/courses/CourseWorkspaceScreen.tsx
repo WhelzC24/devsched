@@ -24,6 +24,8 @@ import { ProgressBar } from '@/components/base/progress-bar/progress-bar'
 import { formatAcademicDate, formatAcademicDateTime } from '../academic/sharedDateFormat'
 import type { AssignmentForm, AssignmentSubmission, CourseMaterial, CoursePost, CourseProject, CourseSection, CourseTask, Enrollment, ProjectActivitySummary, ProjectForm, ProjectMemberSummary, ProjectTaskSummary, StudentProgress } from './courseWorkspaceTypes'
 import { CourseProjectAdministration } from './CourseProjectAdministration'
+import { CourseRosterManager } from './CourseRosterManager'
+import { AutomaticGroupingDialog } from './AutomaticGroupingDialog'
 import { createCourseProjectWithRoster, createIndividualCourseProjects, persistCourseProjectRoster } from './courseProjectRoster'
 import { initialsFromName } from '../academic/sharedDisplay'
 import { assignmentIdFromHash, useLinkedElementFocus } from '../tasks/taskNavigation'
@@ -1037,7 +1039,7 @@ export default function CourseWorkspace() {
           </WorkspaceSection>
           <WorkspaceSection active={activeSection === 'projects'} label="Course projects">
             {createdProjectBatch?.scope === `${user?.id}:${courseId}` && <Card id="course-project-results" tabIndex={-1}>
-              <h2 className="tw:text-base tw:font-semibold">Individual projects created</h2>
+              <h2 className="tw:text-base tw:font-semibold">Project workspaces created</h2>
               <p className="tw:text-sm">Open a newly created workspace below.</p>
               <ul className="tw:mb-0">{createdProjectBatch.items.map(item => <li key={item.id}><Link to={`/projects/${item.id}`}>{item.name}</Link></li>)}</ul>
             </Card>}
@@ -1046,6 +1048,13 @@ export default function CourseWorkspace() {
                 <div>
                   <h2 className="tw:font-semibold tw:mb-0" style={{ fontSize: '14px', color: 'var(--foreground)' }}>Student Project Work</h2>
                   <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>Student-owned individual and group work for this course section.</p>
+                  {canWrite && courseId && user?.id && <div className="tw:mt-3"><AutomaticGroupingDialog accountId={user.id} courseId={courseId} online={isOnline} onCreated={async items => {
+                    setCreatedProjectBatch({ scope: `${user.id}:${courseId}`, items })
+                    toast.success(`${items.length} project groups created`)
+                    await loadWorkspace()
+                    document.getElementById('course-project-results')?.focus()
+                    document.getElementById('course-project-results')?.scrollIntoView({ block: 'start', behavior: 'instant' })
+                  }} /></div>}
                 </div>
                 <Users size={16} className="tw:text-success-foreground" />
               </div>
@@ -1187,6 +1196,7 @@ export default function CourseWorkspace() {
             </Card>
           </WorkspaceSection>
           <WorkspaceSection active={activeSection === 'people'} label="Course people">
+            {canTeach && user && <CourseRosterManager key={`${user.id}:${courseId}`} courseId={course.id} active={activeSection === 'people'} online={isOnline} readOnly={isArchived} />}
             {canTeach && (
               <Card>
                 <div className="tw:mb-6 tw:flex tw:items-center tw:justify-between tw:gap-4">

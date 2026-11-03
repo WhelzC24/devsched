@@ -1,6 +1,6 @@
 import '@/styles/role-pages.css'
 import { Button as UiButton } from '@/components/ui/button'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { Search, Users, AlertTriangle, BookOpen } from 'lucide-react'
 import { toast } from 'sonner'
@@ -15,6 +15,11 @@ import { SegmentedControl } from '../../components/application/tabs/segmented-co
 import { Button } from '../../components/base/buttons/button'
 import { SortableHead } from './sortableColumnHeader'
 import { nextSortState, type SortState } from './sorting'
+import { useStudentSignins } from './useStudentSignins'
+import { formatAcademicDateTime } from '../../features/academic/sharedDateFormat'
+import { useRealtimeRefresh, type RealtimeRefreshSubscription } from '../../hooks/useRealtimeRefresh'
+
+const studentScopeSubscriptions: RealtimeRefreshSubscription[] = [{ table: 'course_sections' }, { table: 'enrollments' }]
 
 type Student = {
   id: string
@@ -43,6 +48,11 @@ type SortColumn = 'full_name' | 'email' | 'section' | 'overdue'
 
 export default function StudentsTab() {
   const { user } = useAuth()
+  return <StudentsTable key={user?.id} />
+}
+
+function StudentsTable() {
+  const { user } = useAuth()
   const [students, setStudents] = useState<Student[]>([])
   const [sectionCount, setSectionCount] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -50,8 +60,12 @@ export default function StudentsTab() {
   const [activeSection, setActiveSection] = useState('All Sections')
 
   const userId = user?.id
+  const studentIds = useMemo(() => students.map(student => student.id).sort(), [students])
+  const signins = useStudentSignins(userId, studentIds)
+  const loadVersion = useRef(0)
 
   const loadStudents = useCallback(async () => {
+    const request = ++loadVersion.current
     try {
       if (!userId) return
 
@@ -60,7 +74,9 @@ export default function StudentsTab() {
         .from('course_sections')
         .select('id, name')
         .eq('instructor_id', userId)
+        .is('archived_at', null)
       const handledSections = (sections ?? []) as SectionRow[]
+      if (request !== loadVersion.current) return
       setSectionCount(handledSections.length)
       if (handledSections.length === 0) { setStudents([]); return }
 
@@ -73,6 +89,7 @@ export default function StudentsTab() {
         .select('student_id, section_id')
         .in('section_id', sectionIds)
       const rows = (enrollments ?? []) as EnrollmentRow[]
+      if (request !== loadVersion.current) return
       const studentIds = Array.from(new Set(rows.map(r => r.student_id)))
       if (studentIds.length === 0) { setStudents([]); return }
 
@@ -98,6 +115,7 @@ export default function StudentsTab() {
       }
 
       const profiles = await getProfiles(studentIds)
+      if (request !== loadVersion.current) return
       setStudents(studentIds.map(id => ({
         id,
         email: profiles.get(id)?.email ?? null,
@@ -107,19 +125,25 @@ export default function StudentsTab() {
         overdue: overdueByStudent[id] ?? 0,
       })))
     } catch (err) {
+      if (request !== loadVersion.current) return
       console.error('Failed to load students:', err)
       toast.error('Failed to load students')
     } finally {
-      setLoading(false)
+      if (request === loadVersion.current) setLoading(false)
     }
   }, [userId])
 
   useEffect(() => {
+    let active = true
+    const version = loadVersion
     queueMicrotask(() => {
+      if (!active) return
       setLoading(true)
       if (userId) void loadStudents()
     })
+    return () => { active = false; version.current++ }
   }, [loadStudents, userId])
+  useRealtimeRefresh({ channelName: userId ? `handled-students:${userId}` : null, subscriptions: studentScopeSubscriptions, enabled: Boolean(userId), onRefresh: loadStudents })
 
   const filtered = students.filter(s =>
     (activeSection === 'All Sections' || s.section === activeSection) &&
@@ -249,6 +273,8 @@ export default function StudentsTab() {
             Export CSV
           </UiButton>
         </div>
+        <p className="tw:mb-3 tw:text-sm tw:text-muted-foreground">Last successful sign-in is account-level authentication time. It refreshes about once a minute while this page is visible.</p>
+        {signins.unavailable && <div role="status" className="tw:mb-3 tw:flex tw:flex-wrap tw:items-center tw:gap-2"><span>Sign-in history is unavailable.</span><Button color="secondary" size="sm" onClick={() => void signins.refresh()}>Retry sign-in history</Button></div>}
         {loading ? (
           <div className="tw:flex tw:flex-col tw:gap-2">
             <Skeleton style={{ height: 40, width: '100%' }} />
@@ -290,6 +316,7 @@ export default function StudentsTab() {
                 <SortableHead column="email" label="Email" sort={sort} onToggle={toggleSort} />
                 <SortableHead column="section" label="Section" sort={sort} onToggle={toggleSort} />
                 <SortableHead column="overdue" label="Status" sort={sort} onToggle={toggleSort} />
+                <Table.Head>Last successful sign-in</Table.Head>
               </Table.Header>
               <Table.Body>
                 {sortedStudents.map(student => (
@@ -309,6 +336,11 @@ export default function StudentsTab() {
                       ) : (
                         <Pill color="success" size="sm" uppercase>Active</Pill>
                       )}
+                    </Table.Cell>
+                    <Table.Cell>
+                      {signins.loading ? 'Loading...' : signins.unavailable ? 'Unavailable' : signins.times.get(student.id)
+                        ? <time dateTime={signins.times.get(student.id)!}>{formatAcademicDateTime(signins.times.get(student.id)!)}</time>
+                        : 'No successful sign-in recorded'}
                     </Table.Cell>
                   </Table.Row>
                 ))}

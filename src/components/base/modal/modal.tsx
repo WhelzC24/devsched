@@ -9,10 +9,11 @@ export interface ModalProps {
   ariaLabel?: string
   ariaLabelledBy?: string
   focusFallbackRef?: RefObject<HTMLElement | null>
+  focusReturnRef?: RefObject<HTMLElement | null>
 }
 
 /** Compatibility boundary for existing controlled editors; Radix owns the focus stack. */
-export const Modal = ({ isOpen, onClose, children, maxWidth = 420, ariaLabel, ariaLabelledBy, focusFallbackRef }: ModalProps) => {
+export const Modal = ({ isOpen, onClose, children, maxWidth = 420, ariaLabel, ariaLabelledBy, focusFallbackRef, focusReturnRef }: ModalProps) => {
   const triggerRef = useRef<HTMLElement | null>(null)
   return (
     <Dialog open={isOpen} onOpenChange={open => { if (!open) onClose() }}>
@@ -30,7 +31,8 @@ export const Modal = ({ isOpen, onClose, children, maxWidth = 420, ariaLabel, ar
         onCloseAutoFocus={event => {
           // There is no DialogTrigger in the old API. A deleted card needs its stable fallback.
           event.preventDefault()
-          if (triggerRef.current?.isConnected) triggerRef.current.focus()
+          if (focusReturnRef?.current?.isConnected) focusReturnRef.current.focus()
+          else if (triggerRef.current?.isConnected) triggerRef.current.focus()
           else focusFallbackRef?.current?.focus()
         }}
       >

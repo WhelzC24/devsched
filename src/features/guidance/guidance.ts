@@ -72,7 +72,7 @@ function step(id: string, title: string, description: string, pathname: string, 
 const tourSteps: Record<Role, readonly TourStep[]> = {
   student: [
     step('navigation', 'Move between your workspaces', 'Use the navigation drawer to reach the parts of DevSched you use most.', '/dashboard', 'global-navigation'),
-    step('tasks', 'Track your tasks', 'Use the task board to see personal, course, and project work in one place.', '/tasks', 'task-board'),
+    step('tasks', 'Track your coursework', 'Coursework updates automatically after submissions and reviews. Switch to Personal to manage your private tasks.', '/tasks', 'task-board'),
     step('courses', 'Stay connected to your courses', 'Course workspaces keep class posts, materials, and assignments together.', '/courses', 'course-list'),
     step('projects', 'Work with your group', 'Project workspaces show shared tasks, progress, and discussion.', '/projects', 'project-list'),
     step('notifications', 'Keep up with updates', 'Notifications collect assignment, project, and course updates.', '/notifications', 'notification-center'),

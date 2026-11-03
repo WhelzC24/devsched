@@ -8,6 +8,28 @@ separate from local implementation.
 
 ## Current work
 
+### Unified course access and academic workflow - implementation
+
+- [x] User approved automatic Student/Instructor coursework cards, separate manual personal tasks, and removal of the duplicate review panel while keeping assessment actions in the relevant detail view.
+- [x] Consolidate the [workflow design](docs/superpowers/specs/2026-11-01-automatic-academic-work.md) and single [implementation plan](docs/superpowers/plans/2026-11-01-automatic-academic-work.md) on 2026-11-02: class-code-first authentication, protected initial credentials/BISU Google, independent roster import, automatic academic work, revision-bound project review, grouping, last sign-in and targeted notification/UI verification.
+- [x] Resolve identity and activation. Use confirmed BISU email, instructor-requested activation links, independent approved rosters, and owner-controlled recovery for existing accounts. Imports do not enroll students or send mail.
+- [x] Implement R1-R3 roster approval/import, protected activation and class-code-first authenticated joining. Focused tests and isolated local Auth/mail/database checks pass. Desktop and Android joining have passed.
+- [x] Implement Tasks 1-4 automatic academic derivation, revision-safe project assessment, paged account-scoped loading/cache/realtime, and separate academic/personal My Tasks views. Focused checks pass. Final integrated realtime/device acceptance remains below.
+- [x] Settle grouping defaults on 2026-11-03. Include currently ungrouped enrolled students, balance sizes and allow leader/member adjustments before atomic confirmation.
+- [x] Implement Task 6 automatic grouping. Pure/UI/database checks pass, live local creation opens the correct workspace, and the preview fits 360-1440 px. Post-creation focus now survives dialog closure. Integrated native checks remain in Task 5.
+- [x] Implement Task 7 authorized last successful sign-in display. Database permission checks, service/hook/UI/auth regressions and local real-Auth successful/failed-login/token-refresh checks pass. Current handled-student timestamps render without page overflow at 360-1440 px.
+- [x] Implement Task 8 missing-submission follow-ups. User selected one summary within 15 minutes after each eligible deadline. Scheduler/cutoff/deduplication and opt-in email category tests pass. Actual local concurrent runs emitted one notice. Native Android student project and instructor Assignment Follow-up push delivery and exact source navigation passed.
+- [ ] Complete positive desktop OS push verification and remaining evidence-backed UI checks. Ambiguous font-size feedback remains unresolved. See the [acceptance record](docs/qa/2026-11-03-automatic-academic-work.md).
+- [x] Run Task 5 final application/configuration gates. `npm run gate` passed 933 tests in 152 files, all 22 database suites, build/PWA/contrast checks with process-local `VITEST_MAX_WORKERS=2`; configuration validation passed 11 skills. Student/instructor realtime, installed Android offline/reconnect and Android push passed. Lighthouse public join-course scores are recorded in the [QA evidence](docs/qa/2026-11-03-automatic-academic-work.md).
+- [x] Finalize the documentation review and acceptance record. CLI review reports no actionable documentation findings after correcting cron/activation/gate-tracking wording. Application review's archived-student finding is fixed and confirmed. Positive desktop OS push, external BISU Google consent and hosted rollout remain separately tracked. Hosted migrations and publication require separate authorization.
+
+### Oral-defense companion system shortlist
+
+- [x] Add the user-requested inspection shortlist to the automatic-work design and plan, separating confirmed code gaps, verification items and unresolved authentication policy.
+- [x] Integrate roster-checked enrollment/import, automatic grouping and instructor-visible last login into the single plan with source boundaries, tests and ordered execution.
+- [x] Verify the new missing-submission scheduler and Android push transport with isolated fixtures. Resolve provisioning as BISU activation links and owner-controlled existing-account recovery. Preserve private personal tasks and test role/course visibility and write authority.
+- [ ] Finish positive desktop push and clarify the ambiguous font-size/general UI comments before applying further visual changes.
+
 ### Forest + Cream redesign
 
 - [x] Retire the old DESIGN.md and its validator without breaking the build; commit `25032db` is local and unpublished.

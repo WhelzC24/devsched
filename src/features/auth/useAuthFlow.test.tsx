@@ -19,6 +19,7 @@ vi.mock('../../hooks/useAuth', () => ({ default: () => ({ user: mock.user, loadi
 vi.mock('../../lib/oauthRedirectError', () => ({ consumeOAuthRedirectError: () => null }))
 
 import { useAuthFlow } from './useAuthFlow'
+import { saveCourseJoinIntent } from './courseJoinIntent'
 
 function SignInHarness() {
   const flow = useAuthFlow()
@@ -103,6 +104,14 @@ it('resumes a restored session after a document reload without a second password
   view.rerender(restoredSignIn())
   await waitFor(() => expect(screen.getByTestId('workspace')).toBeTruthy())
   expect(mock.signInWithPassword).not.toHaveBeenCalled()
+})
+it('returns a signed-in student to the remembered course entry rather than losing it at the dashboard', async () => {
+  const store = new Map<string, string>()
+  vi.stubGlobal('localStorage', { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => store.set(key, value), removeItem: (key: string) => store.delete(key) })
+  saveCourseJoinIntent({ courseId: '10000000-0000-4000-8000-000000000001', name: 'Capstone', instructorName: 'Teacher', code: 'ABC123' })
+  mock.user = { id: 'student-a' }
+  render(<MemoryRouter initialEntries={['/auth?view=signin']}><Routes><Route path="/auth" element={<SignInHarness />} /><Route path="/auth/join-course" element={<p>Remembered course entry</p>} /></Routes></MemoryRouter>)
+  await screen.findByText('Remembered course entry')
 })
 
 it.each(['intro', 'signup', 'confirm-email'])('preserves explicit %s intent with a restored session', view => {

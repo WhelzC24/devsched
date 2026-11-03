@@ -7,9 +7,10 @@ type AuthIntroProps = {
   titleRef?: Ref<HTMLHeadingElement>
   onSignIn: () => void
   onRegister: () => void
+  onJoinCourse?: () => void
 }
 
-export default function AuthIntro({ onSignIn, onRegister, titleRef }: AuthIntroProps) {
+export default function AuthIntro({ onSignIn, onRegister, onJoinCourse, titleRef }: AuthIntroProps) {
   return (
     <main data-ds-ui="" id="auth-main-content" tabIndex={-1} className="auth-intro auth-page">
       <header className="auth-intro-header">
@@ -38,6 +39,7 @@ export default function AuthIntro({ onSignIn, onRegister, titleRef }: AuthIntroP
               <Button type="button" color="secondary" size="lg" onClick={onRegister}>
                 Create an account
               </Button>
+              {onJoinCourse && <Button type="button" color="secondary" size="lg" onClick={onJoinCourse}>Join a course</Button>}
             </div>
             <p className="auth-intro-access">Students can register. Instructors can request access for school approval.</p>
           </div>

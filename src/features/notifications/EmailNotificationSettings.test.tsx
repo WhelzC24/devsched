@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { NOTIFICATION_TYPE_META } from '@/lib/notificationTypeMeta'
+import { MemoryRouter } from 'react-router-dom'
 // Exercise the route composition without giving production features a route dependency.
 // eslint-disable-next-line no-restricted-imports
 import Preferences from '@/pages/Preferences'
@@ -19,14 +20,15 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
-it('exposes independent email controls with all 13 types when push is unsupported and denied', async () => {
-  render(<Preferences />)
+it('exposes independent email controls with every type when push is unsupported and denied', async () => {
+  render(<MemoryRouter><Preferences /></MemoryRouter>)
   await screen.findByText('recipient@example.test')
   expect((screen.getByRole('switch', { name: 'Push notifications' }) as HTMLInputElement).disabled).toBe(true)
   const master = screen.getByRole('switch', { name: 'Email notifications' }) as HTMLInputElement
   expect(master.checked).toBe(false)
   expect(master.disabled).toBe(false)
-  expect(screen.getAllByRole('switch', { name: /^Email / })).toHaveLength(14)
+  expect(screen.getAllByRole('switch', { name: /^Email / })).toHaveLength(15)
+  expect(screen.getByRole('switch', { name: 'Email Assignment Follow-up' })).toBeTruthy()
   mock.rpc.mockResolvedValueOnce({ data: settings({ enabled: true }), error: null })
   fireEvent.click(master)
   await screen.findByText('Email preferences saved')

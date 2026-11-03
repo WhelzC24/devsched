@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useId, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 
-export type NotificationType = 'task_assigned' | 'task_completed' | 'task_due_soon' | 'project_update' | 'project_announcement' | 'new_enrollment' | 'new_event' | 'system_alert' | 'urgent_admin' | 'info' | 'announcement' | 'emergency' | 'holiday'
+export type NotificationType = 'task_assigned' | 'task_completed' | 'task_due_soon' | 'assignment_follow_up' | 'project_update' | 'project_announcement' | 'new_enrollment' | 'new_event' | 'system_alert' | 'urgent_admin' | 'info' | 'announcement' | 'emergency' | 'holiday'
 
 export type AppNotification = {
   id: string

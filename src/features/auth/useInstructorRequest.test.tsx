@@ -13,6 +13,12 @@ beforeEach(() => {
   vi.stubGlobal('localStorage', { getItem: (key: string) => store.get(key), setItem: (key: string, value: string) => store.set(key, value), removeItem: (key: string) => store.delete(key) })
 })
 afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals() })
+it('does not cache active portal access for an invited account that still needs a password', async () => {
+  mock.get.mockResolvedValue({ state: 'active', request: null, requiresPassword: true })
+  const { result } = renderHook(() => useInstructorRequest('invited'))
+  await waitFor(() => expect(result.current.admissionLoading).toBe(false))
+  expect(localStorage.getItem('devsched.admission.v1.invited')).toBeUndefined()
+})
 it('fails closed on unavailable admission instead of activating an account', async () => {
   mock.get.mockRejectedValue(new Error('Unavailable'))
   const { result } = renderHook(() => useInstructorRequest('applicant'))

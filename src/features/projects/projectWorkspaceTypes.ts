@@ -6,7 +6,14 @@ export type ProjectSubmissionSnapshot = {
   submitted_by?: string | null
   submitted_at?: string | null
   submitted_by_name?: string | null
+  review_outcome?: 'accepted' | 'returned' | null
+  review_revision?: number | null
+  review_feedback?: string | null
+  reviewed_by?: string | null
+  reviewed_at?: string | null
 }
+export type ProjectReviewEvent = { id: string; project_id: string; operation_id: string; actor_id: string | null; outcome: 'accepted' | 'returned'; reviewed_revision: number; applied_revision: number; feedback: string; created_at: string }
+export type ProjectReviewResult = ProjectSubmissionSnapshot & { project_id: string; submission_state: ProjectSubmissionState; submission_revision: number; review_outcome: 'accepted' | 'returned'; review_revision: number; replayed: boolean; outcome: ProjectReviewEvent }
 export type ProjectSubmissionEvent = {
   id: string; project_id: string; operation_id: string; actor_id: string | null
   action: 'submit' | 'unsubmit'; expected_revision: number; submission_revision: number

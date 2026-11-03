@@ -23,6 +23,7 @@ export const NOTIFICATION_TYPE_META: Record<NotificationType, NotificationTypeMe
   task_assigned: { label: 'Task Assigned', icon: CheckSquare, iconBg: 'tw:bg-secondary', iconColor: 'tw:text-primary', pillColor: 'coral' },
   task_completed: { label: 'Task Completed', icon: CheckSquare, iconBg: 'tw:bg-success', iconColor: 'tw:text-success-foreground', pillColor: 'success' },
   task_due_soon: { label: 'Task Due Soon', icon: AlertTriangle, iconBg: 'tw:bg-destructive/10', iconColor: 'tw:text-destructive', pillColor: 'error' },
+  assignment_follow_up: { label: 'Assignment Follow-up', icon: CheckSquare, iconBg: 'tw:bg-warning', iconColor: 'tw:text-warning-foreground', pillColor: 'warning' },
   project_update: { label: 'Project Update', icon: Bell, iconBg: 'tw:bg-secondary', iconColor: 'tw:text-primary', pillColor: 'coral' },
   project_announcement: { label: 'Project Announcement', icon: Megaphone, iconBg: 'tw:bg-info', iconColor: 'tw:text-info-foreground', pillColor: 'info' },
   new_enrollment: { label: 'New Enrollment', icon: UserPlus, iconBg: 'tw:bg-info', iconColor: 'tw:text-info-foreground', pillColor: 'purple' },

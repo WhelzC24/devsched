@@ -240,6 +240,7 @@ export default function PriorityMatrix() {
             {loading ? 'Loading tasks...' : `${filteredTasks.length} open task${filteredTasks.length === 1 ? '' : 's'}`}
           </p>
           <p className="tw:mb-0 tw:text-sm tw:text-muted-foreground">Choose a task to open it in its workspace.</p>
+          <p className="tw:mt-1 tw:mb-0 tw:text-sm tw:text-muted-foreground">This matrix counts individual tasks. My Tasks groups course assignments and projects into automatic academic cards.</p>
         </div>
         <div className="priority-matrix-filter">
           <label htmlFor="matrix-context" className="tw:block tw:text-sm tw:font-semibold tw:mb-1">Task context</label>

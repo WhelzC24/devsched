@@ -44,6 +44,11 @@ try {
     await query(`insert into profiles(id,role) values($1,$2)`, [uid(n), n === 2 ? 'instructor' : n === 3 ? 'admin' : 'student'])
   }
   await db.exec(await readFile(new URL('../supabase/migrations/20261023091542_email_notification_delivery.sql', import.meta.url), 'utf8'))
+  await db.exec(`alter table course_sections add archived_at timestamptz;
+    create table assignment_submissions(task_id uuid,student_id uuid,status text,grade numeric);
+    create function private.is_active_account(u uuid) returns boolean language sql stable as $$select u is not null$$;
+    create schema cron; create function cron.schedule(text,text,text) returns bigint language sql as $$select 1::bigint$$;`)
+  await db.exec(await readFile(new URL('../supabase/migrations/20261103030000_assignment_followups.sql', import.meta.url), 'utf8'))
   await asUser(uid(1))
   assert.equal((await scalar('select get_email_notification_settings()')).enabled, false)
   await query(`insert into notification_settings(user_id,push_enabled,prefs) values($1,true,'{"info":false}') on conflict(user_id) do update set push_enabled=true,prefs=excluded.prefs`, [uid(1)])
@@ -234,6 +239,21 @@ try {
     assert.deepEqual(await claim(),[],'re-enabling must retain suppression for cancelled in-flight sends')
   }
   await verifyGmailQueue(db, uid(1))
+  await db.exec('update private.email_delivery_config set enabled=true,recipient_allowlist=null')
+  await query('insert into course_sections(id,instructor_id) values($1,$2)', [uid(9001),uid(2)])
+  const followupLink = `/courses/${uid(9001)}#assignment-${uid(9002)}`
+  await asUser(uid(2)); await scalar('select set_email_notification_preference(false)')
+  await insert(9003,uid(2),null,'assignment_follow_up',followupLink)
+  assert.equal(await scalar('select count(*)::int from private.email_deliveries where notification_id=$1',[uid(9003)]),0,'follow-up email requires master opt-in')
+  await scalar('select set_email_notification_preference(true)')
+  await scalar("select set_email_notification_preference(false,'assignment_follow_up')")
+  await insert(9004,uid(2),null,'assignment_follow_up',followupLink)
+  assert.equal(await scalar('select count(*)::int from private.email_deliveries where notification_id=$1',[uid(9004)]),0,'per-type follow-up opt-out is honored')
+  await scalar("select set_email_notification_preference(true,'assignment_follow_up')")
+  await insert(9005,uid(2),null,'assignment_follow_up',followupLink)
+  assert.equal(await scalar('select count(*)::int from private.email_deliveries where notification_id=$1',[uid(9005)]),1,'opted-in follow-up enters the existing outbox once')
+  await query('update course_sections set instructor_id=$1 where id=$2',[uid(3),uid(9001)])
+  assert.equal(await scalar('select private.email_can_access($1,$2)',[uid(2),followupLink]),false,'reassignment removes delivery access')
   await query(`set role authenticated`)
   await assert.rejects(query('select claim_email_deliveries(10)'), /permission denied/)
   await assert.rejects(query('select * from private.email_deliveries'), /permission denied/)

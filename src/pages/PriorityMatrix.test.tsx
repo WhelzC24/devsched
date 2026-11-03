@@ -7,6 +7,7 @@ import type { Task } from '../hooks/useTasks'
 const mock = vi.hoisted(() => ({ role: 'student', tasks: [] as Task[], loading: false }))
 vi.mock('../hooks/useAuth', () => ({ default: () => ({ user: { id: 'demo', role: mock.role } }) }))
 vi.mock('../hooks/useTasks', () => ({ default: () => ({ tasks: mock.tasks, loading: mock.loading, error: null, refresh: vi.fn() }) }))
+vi.mock('../features/workload/useAcademicWork', () => ({ useAcademicWork: () => ({ cards: [], courses: [], loading: false, error: null, available: true, cached: false, offline: false, retry: vi.fn() }) }))
 import PriorityMatrix from './PriorityMatrix'
 import Tasks from './Tasks'
 
@@ -49,10 +50,7 @@ it('waits for tasks to load before focusing a direct link', async () => {
   expect(scroll).toHaveBeenCalledOnce()
 })
 
-it.each([
-  ['task board', <MemoryRouter><Tasks /></MemoryRouter>],
-  ['priority matrix', <MemoryRouter><PriorityMatrix /></MemoryRouter>],
-])('shows project-task assignees when another member owns the work in the %s', (_surface, tree) => {
+it('shows individual project-task assignees in the priority matrix', () => {
   mock.tasks = [
     task('course-project-task', { project_id: 'course-project', projectSectionId: 'section-1', assigned_to: 'demo', assigneeName: 'Alex Student' }),
     task('personal-project-task', { project_id: 'personal-project', projectSectionId: null, assigned_to: 'demo', assigneeName: 'Hidden Student' }),
@@ -60,14 +58,14 @@ it.each([
   ]
   mock.loading = false
 
-  render(tree)
+  render(<MemoryRouter><PriorityMatrix /></MemoryRouter>)
 
   expect(screen.getByText('Assigned to Alex Student')).toBeTruthy()
   expect(screen.queryByText('Assigned to Hidden Student')).toBeNull()
   expect(screen.getByText('Assigned to Student Member')).toBeTruthy()
 })
 
-it('shows the class recipient on a view-only course assignment card', () => {
+it('shows the class recipient on an individual course assignment in the priority matrix', () => {
   mock.tasks = [task('course-assignment', {
     section_id: 'section-1',
     created_by: 'instructor-1',
@@ -75,9 +73,7 @@ it('shows the class recipient on a view-only course assignment card', () => {
   })]
   mock.loading = false
 
-  render(<MemoryRouter><Tasks /></MemoryRouter>)
-
-  expect(screen.getByText('View only')).toBeTruthy()
+  render(<MemoryRouter><PriorityMatrix /></MemoryRouter>)
   expect(screen.getByText('Assigned to class')).toBeTruthy()
 })
 
