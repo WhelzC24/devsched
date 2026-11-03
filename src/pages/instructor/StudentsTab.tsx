@@ -1,6 +1,6 @@
 import '@/styles/role-pages.css'
 import { Button as UiButton } from '@/components/ui/button'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { Search, Users, AlertTriangle, BookOpen } from 'lucide-react'
 import { toast } from 'sonner'
@@ -17,6 +17,9 @@ import { SortableHead } from './sortableColumnHeader'
 import { nextSortState, type SortState } from './sorting'
 import { useStudentSignins } from './useStudentSignins'
 import { formatAcademicDateTime } from '../../features/academic/sharedDateFormat'
+import { useRealtimeRefresh, type RealtimeRefreshSubscription } from '../../hooks/useRealtimeRefresh'
+
+const studentScopeSubscriptions: RealtimeRefreshSubscription[] = [{ table: 'course_sections' }, { table: 'enrollments' }]
 
 type Student = {
   id: string
@@ -59,8 +62,10 @@ function StudentsTable() {
   const userId = user?.id
   const studentIds = useMemo(() => students.map(student => student.id).sort(), [students])
   const signins = useStudentSignins(userId, studentIds)
+  const loadVersion = useRef(0)
 
   const loadStudents = useCallback(async () => {
+    const request = ++loadVersion.current
     try {
       if (!userId) return
 
@@ -69,7 +74,9 @@ function StudentsTable() {
         .from('course_sections')
         .select('id, name')
         .eq('instructor_id', userId)
+        .is('archived_at', null)
       const handledSections = (sections ?? []) as SectionRow[]
+      if (request !== loadVersion.current) return
       setSectionCount(handledSections.length)
       if (handledSections.length === 0) { setStudents([]); return }
 
@@ -82,6 +89,7 @@ function StudentsTable() {
         .select('student_id, section_id')
         .in('section_id', sectionIds)
       const rows = (enrollments ?? []) as EnrollmentRow[]
+      if (request !== loadVersion.current) return
       const studentIds = Array.from(new Set(rows.map(r => r.student_id)))
       if (studentIds.length === 0) { setStudents([]); return }
 
@@ -107,6 +115,7 @@ function StudentsTable() {
       }
 
       const profiles = await getProfiles(studentIds)
+      if (request !== loadVersion.current) return
       setStudents(studentIds.map(id => ({
         id,
         email: profiles.get(id)?.email ?? null,
@@ -116,19 +125,25 @@ function StudentsTable() {
         overdue: overdueByStudent[id] ?? 0,
       })))
     } catch (err) {
+      if (request !== loadVersion.current) return
       console.error('Failed to load students:', err)
       toast.error('Failed to load students')
     } finally {
-      setLoading(false)
+      if (request === loadVersion.current) setLoading(false)
     }
   }, [userId])
 
   useEffect(() => {
+    let active = true
+    const version = loadVersion
     queueMicrotask(() => {
+      if (!active) return
       setLoading(true)
       if (userId) void loadStudents()
     })
+    return () => { active = false; version.current++ }
   }, [loadStudents, userId])
+  useRealtimeRefresh({ channelName: userId ? `handled-students:${userId}` : null, subscriptions: studentScopeSubscriptions, enabled: Boolean(userId), onRefresh: loadStudents })
 
   const filtered = students.filter(s =>
     (activeSection === 'All Sections' || s.section === activeSection) &&
