@@ -24,7 +24,9 @@ Imports must be retry-safe and enforce source/destination authority on the serve
 
 ## Grouping, activity and follow-up
 
-Automatic grouping supplements manual course-project grouping. Proposed interaction: select eligible enrolled students -> choose group count or target size -> preview balanced allocation -> adjust members/leaders -> confirm. Exact balancing, unassigned-student handling and leader defaults remain proposals to settle before implementation. Never overwrite existing groups or add instructors as members/leaders.
+Automatic grouping supplements manual course-project grouping. The user selected currently ungrouped students on 2026-11-03. Eligibility includes active enrolled students outside active, unarchived group projects in the same course. Existing group memberships are preserved.
+
+Select eligible students, choose group count or target size, preview balanced allocation, adjust members/leaders, then confirm. A target size is an upper bound. Group sizes initially differ by at most one, with no empty groups. Each preview uses a fresh seed and is deterministic for that seed. The first allocated member is the proposed leader and the instructor can change it before confirmation. Limits are 1,000 students and 100 groups per batch. A server eligibility snapshot rejects stale previews. Atomic, operation-keyed creation prevents partial batches and duplicate retries. Instructors are excluded from student membership and leadership.
 
 Show authorized instructors a student's last successful sign-in timestamp, with an honest unknown state. This is account authentication activity, not proof of course attendance, assignment viewing or continuous presence. Avoid introducing duplicate global auth observers or audit writes.
 

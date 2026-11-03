@@ -8,12 +8,18 @@ separate from local implementation.
 
 ## Current work
 
-### Unified course access and academic workflow - planning
+### Unified course access and academic workflow - implementation
 
 - [x] User approved automatic Student/Instructor coursework cards, separate manual personal tasks, and removal of the duplicate review panel while keeping assessment actions in the relevant detail view.
 - [x] Consolidate the [workflow design](docs/superpowers/specs/2026-11-01-automatic-academic-work.md) and single [implementation plan](docs/superpowers/plans/2026-11-01-automatic-academic-work.md) on 2026-11-02: class-code-first authentication, protected initial credentials/BISU Google, independent roster import, automatic academic work, revision-bound project review, grouping, last sign-in and targeted notification/UI verification.
-- [ ] Resolve bounded identity/activation/reset decisions before identity implementation, grouping rules before group allocation, and reminder timing before any new scheduler.
-- [ ] Implement after the planning handoff. No application code, hosted migration or publication is part of this planning step.
+- [x] Resolve identity and activation. Use confirmed BISU email, instructor-requested activation links, independent approved rosters, and owner-controlled recovery for existing accounts. Imports do not enroll students or send mail.
+- [x] Implement R1-R3 roster approval/import, protected activation and class-code-first authenticated joining. Focused tests and isolated local Auth/mail/database checks pass. Desktop and Android joining have passed.
+- [x] Implement Tasks 1-4 automatic academic derivation, revision-safe project assessment, paged account-scoped loading/cache/realtime, and separate academic/personal My Tasks views. Focused checks pass. Final integrated realtime/device acceptance remains below.
+- [x] Settle grouping defaults on 2026-11-03. Include currently ungrouped enrolled students, balance sizes and allow leader/member adjustments before atomic confirmation.
+- [x] Implement Task 6 automatic grouping. Pure/UI/database checks pass, live local creation opens the correct workspace, and the preview fits 360-1440 px. Post-creation focus now survives dialog closure. Integrated native checks remain in Task 5.
+- [ ] Implement Task 7 authorized last successful sign-in display.
+- [ ] Complete Task 8 targeted notification/permission/UI checks. Define timing and recipients before adding any new missing-submission scheduler.
+- [ ] Complete Task 5 full gates, desktop/mobile/Lighthouse acceptance, final review and QA evidence. Hosted migrations and publication require separate authorization.
 
 ### Oral-defense companion system shortlist
 

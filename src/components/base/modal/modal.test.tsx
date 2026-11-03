@@ -66,3 +66,16 @@ it('does not move focus for a dialog that has never opened', () => {
   trigger.remove()
   fallback.remove()
 })
+it('can return focus to the created item instead of the still-connected trigger', () => {
+  const trigger = document.createElement('button')
+  const created = document.createElement('button')
+  document.body.append(trigger, created)
+  trigger.focus()
+  const target = createRef<HTMLButtonElement>()
+  target.current = created
+  const { rerender } = render(<Modal isOpen onClose={() => {}} ariaLabel="Create" focusReturnRef={target}>Create</Modal>)
+  rerender(<Modal isOpen={false} onClose={() => {}} ariaLabel="Create" focusReturnRef={target}>Create</Modal>)
+  act(() => vi.advanceTimersByTime(200))
+  expect(document.activeElement).toBe(created)
+  trigger.remove(); created.remove()
+})
