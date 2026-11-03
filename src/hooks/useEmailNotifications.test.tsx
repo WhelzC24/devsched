@@ -21,7 +21,7 @@ it('loads off by default and all selected types independently of browser push', 
   const { result } = renderHook(useEmailNotifications)
   await waitFor(() => expect(result.current.loading).toBe(false))
   expect(result.current.settings?.enabled).toBe(false)
-  expect(Object.values(result.current.settings!.prefs)).toEqual(Array(13).fill(true))
+  expect(Object.values(result.current.settings!.prefs)).toEqual(Array(14).fill(true))
 })
 
 it('saves master and type separately using the atomic RPC and server-confirmed values', async () => {
