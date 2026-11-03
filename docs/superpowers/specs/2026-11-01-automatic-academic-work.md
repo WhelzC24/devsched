@@ -34,7 +34,7 @@ Verify existing phone push and investigate missing-submission alerts before addi
 
 The user selected instructor assignment follow-up within 15 minutes after the deadline on 2026-11-03. Send one summary per assignment/deadline/current instructor when enrolled students have missing or returned work. Submitted and graded work, including zero grades, are excluded. Archived courses, cancelled assignments and project subtasks are excluded. The summary describes the deadline check and links to the latest assignment status. Repeated/concurrent runs claim one notification through a private deduplication log. A newly assigned instructor can receive their own summary. Reuse existing in-app/push delivery and independently opted-in email through the Assignment Follow-up category.
 
-Hosted activation remains separate. The new scheduler starts disabled and must be enabled with a current activation cutoff during authorized rollout. Deadlines before that cutoff do not generate historical catch-up alerts. Deadline changes can generate a new summary after the new eligible deadline, with the same duplicate protection.
+Hosted activation remains separate. The cron job is registered to run every 15 minutes, but follow-up generation starts disabled by private configuration. Enable generation with a current activation cutoff during authorized rollout. Deadlines before that cutoff do not generate historical catch-up alerts. Deadline changes can generate a new summary after the new eligible deadline, with the same duplicate protection.
 
 ## Purpose and agreed behavior
 
