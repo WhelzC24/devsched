@@ -3,6 +3,8 @@ import { Input as UiInput } from '@/components/ui/input'
 import { Button as UiButton } from '@/components/ui/button'
 import { ChatWorkspace } from '../chat/ChatWorkspace'
 import { ProjectSubmissionControls } from './ProjectSubmissionControls'
+import { ProjectReviewControls } from './ProjectReviewControls'
+import type { ProjectReviewResult } from './projectWorkspaceTypes'
 import { insertCreatedRecord } from '../../lib/createRecord'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -128,9 +130,11 @@ export default function ProjectWorkspace() {
   const loadVersion = useRef(0)
   const boardHeading = useRef<HTMLHeadingElement>(null)
   const confirmedSubmission = useRef<{ accountId: string; result: ProjectSubmissionResult; actorName: string | null; outcomeActorName: string | null } | null>(null)
+  const confirmedReview = useRef<{ accountId: string; result: ProjectReviewResult } | null>(null)
   useLayoutEffect(() => {
     activeAccountId.current = userId
     confirmedSubmission.current = null
+    confirmedReview.current = null
   }, [userId, projectId])
   const isOnline = useOnlineStatus()
   const [loading, setLoading] = useState(true)
@@ -218,6 +222,13 @@ export default function ProjectWorkspace() {
   )
 
   const preserveConfirmedSubmission = useCallback((snapshot: ProjectWorkspaceCache): ProjectWorkspaceCache => {
+    const review = confirmedReview.current
+    if (review && review.accountId === userId && review.result.project_id === snapshot.project.id && review.result.submission_revision >= (snapshot.project.submission_revision ?? 0)) {
+      const result = review.result
+      snapshot = { ...snapshot, project: { ...snapshot.project, submission_state: result.submission_state, submission_revision: result.submission_revision,
+        submitted_by: result.submitted_by, submitted_at: result.submitted_at, review_outcome: result.review_outcome, review_revision: result.review_revision,
+        review_feedback: result.review_feedback, reviewed_by: result.reviewed_by, reviewed_at: result.reviewed_at } }
+    }
     const confirmed = confirmedSubmission.current
     if (!confirmed || confirmed.accountId !== userId || confirmed.result.project_id !== snapshot.project.id) return snapshot
     const { result, actorName } = confirmed
@@ -254,7 +265,7 @@ export default function ProjectWorkspace() {
     try {
       const { data: projectData, error: projectError, status: projectStatus } = await supabase
         .from('projects')
-        .select('id, name, description, status, due_date, archived_at, project_type, section_id, created_by, submission_state, submission_revision, submitted_by, submitted_at, course_sections(id, name, code, year_level, section, instructor_id, archived_at)')
+        .select('id, name, description, status, due_date, archived_at, project_type, section_id, created_by, submission_state, submission_revision, submitted_by, submitted_at, review_outcome, review_revision, review_feedback, reviewed_by, reviewed_at, course_sections(id, name, code, year_level, section, instructor_id, archived_at)')
         .eq('id', projectId)
         .single()
 
@@ -438,6 +449,7 @@ export default function ProjectWorkspace() {
     { table: 'projects', filter: `id=eq.${projectId}` },
     ...(courseSectionId ? [{ table: 'course_sections', filter: `id=eq.${courseSectionId}` }] : []),
     { table: 'project_submission_events', filter: `project_id=eq.${projectId}` },
+    { table: 'project_review_events', filter: `project_id=eq.${projectId}` },
     { table: 'project_members', filter: `project_id=eq.${projectId}` },
     { table: 'tasks', filter: `project_id=eq.${projectId}` },
     { table: 'project_comments', filter: `project_id=eq.${projectId}` },
@@ -781,6 +793,21 @@ export default function ProjectWorkspace() {
     }
   }
 
+  async function acceptReview(result: ProjectReviewResult) {
+    if (!userId || activeAccountId.current !== userId || result.project_id !== projectId) return
+    loadVersion.current++
+    if (!confirmedReview.current || confirmedReview.current.result.submission_revision <= result.submission_revision) confirmedReview.current = { accountId: userId, result }
+    const snapshot = preserveConfirmedSubmission(workspaceSnapshot())
+    setProject(snapshot.project)
+    try {
+      await offlineStore.saveResourceWithMutations(userId, projectWorkspaceResourceKey(result.project_id), snapshot,
+        (value, _mutations, cached) => preserveConfirmedSubmission(cached ?? value))
+    } catch { /* A saved review remains authoritative if optional local caching fails. */ }
+    if (activeAccountId.current !== userId || confirmedReview.current?.result.project_id !== projectId) return
+    toast.success(result.replayed ? 'Review was already saved; current project state refreshed' : result.review_outcome === 'accepted' ? 'Project accepted' : 'Project returned for revision')
+    await loadWorkspace(true)
+  }
+
   async function acceptSubmission(result: ProjectSubmissionResult) {
     if (!userId || activeAccountId.current !== userId || result.project_id !== projectId) return
     loadVersion.current++
@@ -896,6 +923,8 @@ export default function ProjectWorkspace() {
         canSubmit={capabilities.canSubmit && studentMembers.filter(isGroupLeader).length === 1}
         canUnsubmit={capabilities.canUnsubmit && studentMembers.filter(isGroupLeader).length === 1}
         onTransition={acceptSubmission} history={submissionEvents ?? undefined} historyUnavailable={submissionEvents === null} onRefreshHistory={() => loadWorkspace(true)} />}
+      {userId && project.section_id && <ProjectReviewControls key={`review:${userId}:${project.id}`} accountId={userId} project={project}
+        canReview={capabilities.canAdministerFromCourse && !isArchived && project.status !== 'inactive'} onReviewed={acceptReview} onRefresh={() => loadWorkspace(true)} />}
 
       {isArchived && (
         <Card variant="gold" noPadding className="tw:px-6 tw:py-4" style={{ fontSize: '0.75rem', color: 'var(--warning-foreground)' }}>

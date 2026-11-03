@@ -83,6 +83,20 @@ function renderWorkspace(url?: string) {
   return render(workspaceTree(url))
 }
 
+it('keeps a confirmed review over a late older snapshot and allows a newer unsubmit to reopen it', async () => {
+  mock.project = { ...mock.project, submission_state: 'submitted', submission_revision: 1, submitted_by: 'leader', submitted_at: '2026-11-02T08:00:00Z' }
+  mock.rpc.mockImplementation(async (name: string) => name === 'review_course_project' ? { data: { project_id: 'project-1', submission_state: 'submitted', submission_revision: 2, submitted_by: 'leader', submitted_at: '2026-11-02T08:00:00Z', review_outcome: 'accepted', review_revision: 2, review_feedback: 'Accepted work', reviewed_by: 'teacher', reviewed_at: '2026-11-02T09:00:00Z', replayed: false, outcome: { id: 'review-1', applied_revision: 2 } }, error: null } : { data: null, error: null })
+  renderWorkspace('/projects/project-1?section=overview')
+  fireEvent.click(await screen.findByRole('button', { name: 'Accept project' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save acceptance' }))
+  await screen.findByText('Accepted by course staff')
+  await waitFor(async () => expect((await offlineStore.loadResource<{ project: { review_revision: number } }>('teacher', 'project-workspace:project-1'))?.value.project.review_revision).toBe(2))
+  mock.project = { ...mock.project, submission_state: 'in_progress', submission_revision: 3, review_outcome: 'accepted', review_revision: 2 }
+  await act(async () => mock.refresh?.())
+  await screen.findByText('Not submitted for review')
+  expect(screen.queryByText('Accepted by course staff')).toBeNull()
+})
+
 it('updates submission controls through realtime and freezes task controls while retaining comments', async () => {
   mock.user = { id: 'leader', role: 'student' }
   renderWorkspace()
