@@ -28,7 +28,7 @@ export function AcademicWorkBoard({ actorRole, cards, courses, loading, availabl
   const filtered = cards.filter(card => (courseId === 'all' || courseId === card.courseId)
     && `${card.title} ${card.courseName}`.toLowerCase().includes(search.toLowerCase()))
   const columns = actorRole === 'student' ? studentColumns : instructorColumns
-  return <section className="academic-work-region tw:space-y-5" aria-label={actorRole === 'student' ? 'Coursework' : 'Teaching Work'}>
+  return <section data-tour-target="task-board" className="academic-work-region tw:space-y-5" aria-label={actorRole === 'student' ? 'Coursework' : 'Teaching Work'}>
     <p className="tw:text-sm tw:text-muted-foreground">{actorRole === 'student'
       ? 'Assignments and course projects move automatically when you submit work and your instructor reviews it.'
       : 'One card per assignment or course project. Submission and assessment activity updates this board automatically.'}</p>
