@@ -17,7 +17,7 @@ separate from local implementation.
 - [x] Implement Tasks 1-4 automatic academic derivation, revision-safe project assessment, paged account-scoped loading/cache/realtime, and separate academic/personal My Tasks views. Focused checks pass. Final integrated realtime/device acceptance remains below.
 - [x] Settle grouping defaults on 2026-11-03. Include currently ungrouped enrolled students, balance sizes and allow leader/member adjustments before atomic confirmation.
 - [x] Implement Task 6 automatic grouping. Pure/UI/database checks pass, live local creation opens the correct workspace, and the preview fits 360-1440 px. Post-creation focus now survives dialog closure. Integrated native checks remain in Task 5.
-- [ ] Implement Task 7 authorized last successful sign-in display.
+- [x] Implement Task 7 authorized last successful sign-in display. Database permission checks, service/hook/UI/auth regressions and local real-Auth successful/failed-login/token-refresh checks pass. Current handled-student timestamps render without page overflow at 360-1440 px.
 - [ ] Complete Task 8 targeted notification/permission/UI checks. Define timing and recipients before adding any new missing-submission scheduler.
 - [ ] Complete Task 5 full gates, desktop/mobile/Lighthouse acceptance, final review and QA evidence. Hosted migrations and publication require separate authorization.
 

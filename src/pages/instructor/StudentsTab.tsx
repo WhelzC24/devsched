@@ -15,6 +15,8 @@ import { SegmentedControl } from '../../components/application/tabs/segmented-co
 import { Button } from '../../components/base/buttons/button'
 import { SortableHead } from './sortableColumnHeader'
 import { nextSortState, type SortState } from './sorting'
+import { useStudentSignins } from './useStudentSignins'
+import { formatAcademicDateTime } from '../../features/academic/sharedDateFormat'
 
 type Student = {
   id: string
@@ -43,6 +45,11 @@ type SortColumn = 'full_name' | 'email' | 'section' | 'overdue'
 
 export default function StudentsTab() {
   const { user } = useAuth()
+  return <StudentsTable key={user?.id} />
+}
+
+function StudentsTable() {
+  const { user } = useAuth()
   const [students, setStudents] = useState<Student[]>([])
   const [sectionCount, setSectionCount] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -50,6 +57,8 @@ export default function StudentsTab() {
   const [activeSection, setActiveSection] = useState('All Sections')
 
   const userId = user?.id
+  const studentIds = useMemo(() => students.map(student => student.id).sort(), [students])
+  const signins = useStudentSignins(userId, studentIds)
 
   const loadStudents = useCallback(async () => {
     try {
@@ -249,6 +258,8 @@ export default function StudentsTab() {
             Export CSV
           </UiButton>
         </div>
+        <p className="tw:mb-3 tw:text-sm tw:text-muted-foreground">Last successful sign-in is account-level authentication time. It refreshes about once a minute while this page is visible.</p>
+        {signins.unavailable && <div role="status" className="tw:mb-3 tw:flex tw:flex-wrap tw:items-center tw:gap-2"><span>Sign-in history is unavailable.</span><Button color="secondary" size="sm" onClick={() => void signins.refresh()}>Retry sign-in history</Button></div>}
         {loading ? (
           <div className="tw:flex tw:flex-col tw:gap-2">
             <Skeleton style={{ height: 40, width: '100%' }} />
@@ -290,6 +301,7 @@ export default function StudentsTab() {
                 <SortableHead column="email" label="Email" sort={sort} onToggle={toggleSort} />
                 <SortableHead column="section" label="Section" sort={sort} onToggle={toggleSort} />
                 <SortableHead column="overdue" label="Status" sort={sort} onToggle={toggleSort} />
+                <Table.Head>Last successful sign-in</Table.Head>
               </Table.Header>
               <Table.Body>
                 {sortedStudents.map(student => (
@@ -309,6 +321,11 @@ export default function StudentsTab() {
                       ) : (
                         <Pill color="success" size="sm" uppercase>Active</Pill>
                       )}
+                    </Table.Cell>
+                    <Table.Cell>
+                      {signins.loading ? 'Loading...' : signins.unavailable ? 'Unavailable' : signins.times.get(student.id)
+                        ? <time dateTime={signins.times.get(student.id)!}>{formatAcademicDateTime(signins.times.get(student.id)!)}</time>
+                        : 'No successful sign-in recorded'}
                     </Table.Cell>
                   </Table.Row>
                 ))}
