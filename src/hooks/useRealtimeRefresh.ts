@@ -63,6 +63,12 @@ export function useRealtimeRefresh({
       )
     }, supabase.channel(topic))
 
+    // A websocket join can precede PostgreSQL replication readiness. Re-read
+    // persisted changes from that gap, including after a reconnect.
+    channel.on('system', {}, (payload) => {
+      if (payload.extension === 'postgres_changes' && payload.status === 'ok') scheduleRefresh()
+    })
+
     channel.subscribe((status) => {
       if (status === 'SUBSCRIBED') scheduleRefresh()
     })

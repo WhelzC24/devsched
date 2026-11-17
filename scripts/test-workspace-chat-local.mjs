@@ -5,6 +5,8 @@ import { createHash, randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { createClient } from '@supabase/supabase-js'
 
+const started = Date.now()
+const trace = (event, detail = {}) => { if (process.env.DEVSCHED_REALTIME_TRACE === '1') console.log(JSON.stringify({ ms: Date.now() - started, event, ...detail })) }
 const backend = process.env.SUPABASE_LOCAL_WORKDIR
 assert.ok(backend, 'Set SUPABASE_LOCAL_WORKDIR to the dedicated local Docker project')
 const container = 'supabase_db_devsched-agent-qa'
@@ -58,6 +60,8 @@ try {
     await sql(`update public.profiles set role='${role}',onboarding_completed=true where id='${user.id}'; insert into private.account_admissions(user_id,state) values('${user.id}','active') on conflict(user_id) do update set state='active';`)
     const client = createClient(env.API_URL, env.ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
     checked(await client.auth.signInWithPassword({ email: user.email, password }))
+    assert.equal(checked(await client.auth.getUser()).user.id, user.id)
+    trace('authenticated', { role })
     clients.push(client)
   }
   const [teacher, leader, member, classmate] = users
@@ -74,13 +78,25 @@ try {
   const messages = (client, after = null, before = null) => rpc(client, 'list_chat_messages', { p_room_id: roomId, p_after_sequence: after, p_before_sequence: before })
   const state = client => rpc(client, 'get_chat_room_state', { p_room_id: roomId })
   const acknowledge = (client, cursor) => rpc(client, 'update_chat_room_read', { p_room_id: roomId, p_through_sequence: cursor, p_muted: null, p_operation_id: randomUUID() })
-  const subscribe = async (client, log) => {
+  const subscribe = async (client, log, { onJoined, table = 'chat_messages', event = '*' } = {}) => {
     const ch = client.channel('qa-chat-' + randomUUID())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_messages' }, payload => log.push(payload))
+      .on('postgres_changes', { event, schema: 'public', table }, payload => log.push(payload))
     channels.push([client, ch])
     await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('Realtime subscription timed out')), 15000)
-      ch.subscribe(status => { if (status === 'SUBSCRIBED') { clearTimeout(timer); resolve() } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') { clearTimeout(timer); reject(new Error('Realtime subscription failed: ' + status)) } })
+      let joined = false, postgresReady = false
+      const timer = setTimeout(() => reject(new Error('PostgreSQL subscription readiness timed out')), 15000)
+      const ready = () => { if (joined && postgresReady) { clearTimeout(timer); resolve() } }
+      ch.on('system', {}, payload => {
+        trace('postgres-status', { table, extension: payload.extension, status: payload.status })
+        if (payload.extension !== 'postgres_changes') return
+        if (payload.status === 'ok') { postgresReady = true; ready() }
+        else if (payload.status === 'error') { clearTimeout(timer); reject(new Error('PostgreSQL subscription failed')) }
+      })
+      ch.subscribe(status => {
+        trace('subscription-status', { table, status })
+        if (status === 'SUBSCRIBED') { joined = true; onJoined?.(); ready() }
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') { clearTimeout(timer); reject(new Error('Realtime subscription failed: ' + status)) }
+      })
     })
     return ch
   }
@@ -90,12 +106,35 @@ try {
     assert.equal((await send(client, 'Guessed room')).error?.code, '42501')
   }
   for (const body of ['\u00a0', '\u2003', '\ufeff', '😀'.repeat(4001)]) assert.equal((await send(lc, body)).error?.code, '22023')
+  const realtimeContainer = 'supabase_realtime_devsched-agent-qa'
+  const health = () => JSON.parse(execFileSync('docker', ['inspect', realtimeContainer], { encoding: 'utf8' }))[0].State
+  let startupMessage
+  if (process.argv.includes('--cold-start')) {
+    assert.equal(execFileSync('docker', ['inspect', realtimeContainer, '--format', '{{index .Config.Labels "com.supabase.cli.project"}}'], { encoding: 'utf8' }).trim(), 'devsched-agent-qa')
+    execFileSync('docker', ['restart', realtimeContainer], { stdio: 'pipe' })
+    trace('realtime-restarted', { health: health().Health?.Status })
+    startupMessage = checked(await send(lc, 'Persisted while realtime starts'))
+    assert.equal(checked(await messages(mc)).filter(row => row.id === startupMessage.id).length, 1)
+    trace('startup-message-persisted', { count: 1 })
+  }
+  await until(() => { const state = health(); return state.Running && state.Health?.Status === 'healthy' }, 'realtime service health', 60000)
+  trace('service-healthy')
   const memberEvents = [], teacherEvents = []
-  const memberChannel = await subscribe(mc, memberEvents)
+  let joiningMessage
+  const memberChannel = await subscribe(mc, memberEvents, { onJoined: () => {
+    joiningMessage = Promise.resolve(send(lc, 'Persisted during websocket join')).then(checked)
+    joiningMessage.catch(() => {})
+  } })
+  const joinedMessage = await joiningMessage
+  const startupHistory = checked(await messages(mc))
+  for (const row of [startupMessage, joinedMessage].filter(Boolean)) assert.equal(startupHistory.filter(message => message.id === row.id).length, 1, 'Startup catch-up preserves each persisted message exactly once')
+  trace('startup-catchup', { count: [startupMessage, joinedMessage].filter(Boolean).length })
   await subscribe(tc, teacherEvents)
   const firstId = randomUUID()
   const same = await Promise.all([send(lc, 'One accepted message', firstId), send(lc, 'One accepted message', firstId)])
   assert.equal(checked(same[0]).id, checked(same[1]).id)
+  assert.equal(checked(await messages(mc)).filter(row => row.id === firstId).length, 1, 'First live message must persist exactly once')
+  trace('first-live-message-persisted', { count: 1 })
   await until(() => memberEvents.some(e => e.new.id === firstId), 'member message delivery')
   assert.equal(memberEvents.filter(e => e.new.id === firstId && e.eventType === 'INSERT').length, 1)
   assert.equal((await send(lc, 'Changed retry', firstId)).error?.code, '22023')
@@ -144,8 +183,16 @@ try {
   const cursor = checked(await state(mc)).last_sequence
   await mc.removeChannel(memberChannel)
   const gap = [checked(await send(lc, 'Disconnected A')), checked(await send(tc, 'Disconnected B'))]
-  await subscribe(mc, memberEvents)
-  assert.deepEqual(checked(await messages(mc, cursor)).map(m => m.id), gap.map(m => m.id))
+  let reconnectingMessage
+  await subscribe(mc, memberEvents, { onJoined: () => {
+    reconnectingMessage = Promise.resolve(send(lc, 'Persisted during reconnect')).then(checked)
+    reconnectingMessage.catch(() => {})
+  } })
+  gap.push(await reconnectingMessage)
+  const reconnectHistory = checked(await messages(mc, cursor))
+  assert.deepEqual(reconnectHistory.map(m => m.id), gap.map(m => m.id))
+  assert.equal(new Set(reconnectHistory.map(m => m.id)).size, gap.length, 'Reconnect catch-up must not duplicate messages')
+  trace('reconnect-catchup', { count: reconnectHistory.length })
   const reportId = randomUUID()
   const report = checked(await rpc(mc, 'report_chat_message', { p_room_id: roomId, p_message_id: firstId, p_reason: 'Review this message', p_operation_id: reportId }))
   assert.equal(checked(await rpc(mc, 'report_chat_message', { p_room_id: roomId, p_message_id: firstId, p_reason: 'Repeated report', p_operation_id: randomUUID() })).id, report.id)
@@ -181,13 +228,7 @@ try {
   // DELETE bypasses Realtime RLS. Only an opaque row identity may be emitted;
   // an unrelated subscriber must not learn room/account participation keys.
   const readDeletes = []
-  const readChannel = cc.channel('qa-read-deletes-' + randomUUID())
-    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'chat_room_reads' }, event => readDeletes.push(event))
-  channels.push([cc, readChannel])
-  await new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('Read-state subscription timed out')), 15000)
-    readChannel.subscribe(status => { if (status === 'SUBSCRIBED') { clearTimeout(timer); resolve() } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') { clearTimeout(timer); reject(new Error('Read-state subscription failed')) } })
-  })
+  await subscribe(cc, readDeletes, { table: 'chat_room_reads', event: 'DELETE' })
   await sql(`insert into chat_room_reads(room_id,user_id) values('${roomId}','${member.id}') on conflict(room_id,user_id) do nothing; delete from chat_room_reads where room_id='${roomId}' and user_id='${member.id}';`)
   await until(() => readDeletes.length > 0, 'read-state deletion delivery')
   assert.deepEqual(Object.keys(readDeletes[0].old), ['id'], 'Read-state deletes must not expose room_id or user_id')

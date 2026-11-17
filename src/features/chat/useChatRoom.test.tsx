@@ -2,9 +2,9 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { ChatMessageRecord } from './chatTypes'
-const mock = vi.hoisted(() => ({ online: true, refresh: null as null | (() => unknown), room: vi.fn(), state: vi.fn(), messages: vi.fn(), send: vi.fn(), edit: vi.fn(), remove: vi.fn(), read: vi.fn(), mute: vi.fn(), report: vi.fn(), reports: vi.fn(), resolve: vi.fn() }))
+const mock = vi.hoisted(() => ({ online: true, tables: [] as string[], refresh: null as null | (() => unknown), room: vi.fn(), state: vi.fn(), messages: vi.fn(), send: vi.fn(), edit: vi.fn(), remove: vi.fn(), read: vi.fn(), mute: vi.fn(), report: vi.fn(), reports: vi.fn(), resolve: vi.fn() }))
 vi.mock('../../hooks/useOnlineStatus', () => ({ default: () => mock.online }))
-vi.mock('../../hooks/useRealtimeRefresh', () => ({ useRealtimeRefresh: (options: { onRefresh: () => unknown }) => { mock.refresh = options.onRefresh } }))
+vi.mock('../../hooks/useRealtimeRefresh', () => ({ useRealtimeRefresh: (options: { onRefresh: () => unknown; subscriptions: { table: string }[] }) => { mock.refresh = options.onRefresh; mock.tables = options.subscriptions.map(item => item.table) } }))
 vi.mock('../../lib/profilePii', () => ({ getProfiles: async () => new Map() }))
 vi.mock('./chatService', () => ({ getChatRoom: mock.room, getChatRoomState: mock.state, loadChatMessages: mock.messages, sendChatMessage: mock.send, editChatMessage: mock.edit, deleteChatMessage: mock.remove, acknowledgeChatRead: mock.read, setChatMuted: mock.mute, reportChatMessage: mock.report, loadChatReports: mock.reports, resolveChatReport: mock.resolve }))
 import { useChatRoom } from './useChatRoom'
@@ -155,4 +155,12 @@ it('ignores a mutation response from the access generation that was revoked', as
   await act(async () => { finish(message(2, { body: 'Private pending send' })); await pending })
   expect(result.current.messages).toEqual([])
   expect(result.current.draft).toBe('')
+})
+
+it('uses the published account signal without adding an unpublished profiles binding', async () => {
+  const { result } = renderHook(() => useChatRoom(props))
+  await waitFor(() => expect(result.current.room?.id).toBe('room'))
+  expect(mock.tables).toContain('chat_messages')
+  expect(mock.tables).toContain('account_admission_signals')
+  expect(mock.tables).not.toContain('profiles')
 })
