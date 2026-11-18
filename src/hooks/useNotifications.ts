@@ -21,9 +21,18 @@ export type AppNotification = {
 // refetch so its optimistic update isn't overwritten.
 type ChangeListener = () => void
 type NotificationReadRow = { notification_id: string }
-type NotificationInsertPayload = { new: AppNotification }
 const changeListeners = new Set<ChangeListener>()
 let mutationSourceId: string | null = null
+const deliveredIdsByUser = new Map<string, Set<string>>()
+
+function deliveredIdsFor(userId: string) {
+  let ids = deliveredIdsByUser.get(userId)
+  if (!ids) {
+    ids = new Set<string>()
+    deliveredIdsByUser.set(userId, ids)
+  }
+  return ids
+}
 
 function subscribeToChanges(fn: ChangeListener) {
   changeListeners.add(fn)
@@ -41,36 +50,36 @@ function notifyOthers(sourceId: string) {
 }
 
 async function getCurrentUserId() {
-  try {
-    const { data: { session } } = await supabase.auth.getSession()
-    return session?.user?.id || null
-  } catch {
-    return null
-  }
+  const { data: { session }, error } = await supabase.auth.getSession()
+  if (error) throw error
+  return session?.user?.id || null
 }
 // ──────────────────────────────────────────────────────────────────
 
 export default function useNotifications() {
   const [notifications, setNotifications] = useState<AppNotification[]>([])
-  const [unreadCount, setUnreadCount] = useState(0)
+  const unreadCount = notifications.filter(notification => !notification.read).length
   const [loading, setLoading] = useState(true)
+  const [loadFailed, setLoadFailed] = useState(false)
   const userIdRef = useRef<string | null>(null)
+  const fetchVersionRef = useRef(0)
   const instanceId = useId()
-
-  // Get current user ID once
-  useEffect(() => {
-    void getCurrentUserId().then(userId => {
-      userIdRef.current = userId
-    })
-  }, [])
 
   // Fetch notifications with per-user read state for broadcasts.
   // Personal notifications use the `read` column on the row itself.
   // Broadcasts (user_id=null) use the `notification_reads` junction table.
   const fetch = useCallback(async () => {
+    const version = ++fetchVersionRef.current
     try {
       const userId = await getCurrentUserId()
-      if (!userId) return
+      if (version !== fetchVersionRef.current) return false
+      userIdRef.current = userId
+      if (!userId) {
+        if (version === fetchVersionRef.current) setLoadFailed(false)
+        return true
+      }
+      // Badge and inbox instances share unread deliveries across navigation.
+      const deliveredIds = deliveredIdsFor(userId)
 
       // 1. Fetch personal notifications (user_id = current user)
       const personalPromise = supabase
@@ -88,31 +97,57 @@ export default function useNotifications() {
         .order('created_at', { ascending: false })
         .limit(50)
 
-      // 3. Fetch which broadcasts the current user has read
-      const readsPromise = supabase
-        .from('notification_reads')
-        .select('notification_id')
-        .eq('user_id', userId)
-
-      const [personalResult, broadcastResult, readsResult] = await Promise.all([
-        personalPromise, broadcastPromise, readsPromise,
+      const [personalResult, broadcastResult] = await Promise.all([
+        personalPromise, broadcastPromise,
       ])
+      // A superseded read cannot confirm that the inbox was reconciled.
+      if (version !== fetchVersionRef.current) return false
+      const error = personalResult.error ?? broadcastResult.error
+      if (error) throw error
 
       const personal = (personalResult.data || []) as AppNotification[]
       const broadcasts = (broadcastResult.data || []) as AppNotification[]
-      const readBroadcastIds = new Set(((readsResult.data || []) as NotificationReadRow[]).map(r => r.notification_id))
 
-      // Merge: personal notifications keep their `read` column,
-      // broadcasts get read state from the junction table
-      const all: AppNotification[] = [
-        ...personal,
-        ...broadcasts.map(b => ({ ...b, read: readBroadcastIds.has(b.id) })),
-      ].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+      // Delivered rows can fall outside the bounded history during a burst.
+      // Re-read those IDs under current RLS instead of trusting cached payloads.
+      const historyIds = new Set([...personal, ...broadcasts].map(row => row.id))
+      const missingIds = [...deliveredIds].filter(id => !historyIds.has(id))
+      const delivered: AppNotification[] = []
+      for (let offset = 0; offset < missingIds.length; offset += 200) {
+        const { data, error } = await supabase.from('notifications').select('*').in('id', missingIds.slice(offset, offset + 200))
+        if (error) throw error
+        if (version !== fetchVersionRef.current) return false
+        delivered.push(...((data || []) as AppNotification[]).filter(row => row.user_id === userId || row.user_id === null))
+      }
+      const confirmed = new Map([...personal, ...broadcasts, ...delivered].map(row => [row.id, row]))
+      const broadcastIds = [...confirmed.values()].filter(row => row.user_id === null).map(row => row.id)
+      const readBroadcastIds = new Set<string>()
+      for (let offset = 0; offset < broadcastIds.length; offset += 200) {
+        const { data, error } = await supabase.from('notification_reads').select('notification_id')
+          .eq('user_id', userId).in('notification_id', broadcastIds.slice(offset, offset + 200))
+        if (error) throw error
+        if (version !== fetchVersionRef.current) return false
+        for (const row of (data || []) as NotificationReadRow[]) readBroadcastIds.add(row.notification_id)
+      }
+      for (const id of missingIds) {
+        if (!confirmed.has(id)) deliveredIds.delete(id)
+      }
+      const all: AppNotification[] = [...confirmed.values()]
+        .map(row => row.user_id === null ? { ...row, read: readBroadcastIds.has(row.id) } : row)
+        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
 
+      for (const row of all) {
+        if (row.read) deliveredIds.delete(row.id)
+        else deliveredIds.add(row.id)
+      }
       setNotifications(all)
-      setUnreadCount(all.filter(n => !n.read).length)
-    } catch { /* silent */ }
-    finally { setLoading(false) }
+      setLoadFailed(false)
+      return true
+    } catch {
+      if (version === fetchVersionRef.current) setLoadFailed(true)
+      return false
+    }
+    finally { if (version === fetchVersionRef.current) setLoading(false) }
   }, [])
 
   useEffect(() => { queueMicrotask(() => void fetch()) }, [fetch])
@@ -142,67 +177,76 @@ export default function useNotifications() {
   useEffect(() => {
     let cancelled = false
     let subscriptionStarted = false
+    let refreshTimer: number | null = null
+    let refreshing = false
+    let refreshPending = false
+    let retryCount = 0
+    const queueRefresh = (delay: number) => {
+      if (cancelled || refreshing || refreshTimer !== null) return
+      refreshTimer = window.setTimeout(() => {
+        refreshTimer = null
+        refreshPending = false
+        refreshing = true
+        void fetch().then(success => {
+          refreshing = false
+          if (cancelled) return
+          if (refreshPending) {
+            retryCount = 0
+            queueRefresh(250)
+          } else if (!success && retryCount < 3) {
+            queueRefresh(1000 * 2 ** retryCount)
+            retryCount++
+          } else retryCount = 0
+        })
+      }, delay)
+    }
+    const scheduleRefresh = () => {
+      if (cancelled) return
+      if (retryCount > 0 && refreshTimer !== null) {
+        window.clearTimeout(refreshTimer)
+        refreshTimer = null
+      }
+      retryCount = 0
+      refreshPending = true
+      queueRefresh(250)
+    }
 
     const channelName = `ntf-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
     const channel = supabase.channel(channelName)
 
     const startSubscription = async () => {
       if (subscriptionStarted || cancelled) return
-      const userId = await getCurrentUserId()
+      const userId = await getCurrentUserId().catch(() => null)
       if (!userId || cancelled || subscriptionStarted) return
       subscriptionStarted = true
 
-      // Listen for personal notifications INSERT
-      channel.on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'notifications',
-          filter: `user_id=eq.${userId}`,
-        },
-        (payload: NotificationInsertPayload) => {
-          if (cancelled) return
-          const newNotif = payload.new as AppNotification
-          if (newNotif?.id) {
-            setNotifications(prev => [newNotif, ...prev])
-            if (!newNotif.read) setUnreadCount(c => c + 1)
-          }
-        }
-      )
-
-      // Listen for broadcast notifications INSERT (user_id IS NULL)
-      channel.on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'notifications',
-          filter: 'user_id=is.null',
-        },
-        (payload: NotificationInsertPayload) => {
-          if (cancelled) return
-          const newNotif = payload.new as AppNotification
-          if (newNotif?.id) {
-            setNotifications(prev => [newNotif, ...prev])
-            setUnreadCount(c => c + 1)
-          }
-        }
-      )
+      // Realtime does not support an IS NULL filter. RLS scopes this single
+      // insert feed; authoritative reads merge personal and broadcast read state.
+      channel.on('postgres_changes', {
+        event: 'INSERT', schema: 'public', table: 'notifications',
+      }, payload => {
+        if (cancelled) return
+        if (typeof payload.new.id === 'string') deliveredIdsFor(userId).add(payload.new.id)
+        scheduleRefresh()
+      })
 
       // Read changes made in another tab/device must also update this inbox.
       channel.on('postgres_changes', {
         event: 'UPDATE', schema: 'public', table: 'notifications',
         filter: `user_id=eq.${userId}`,
-      }, () => { if (!cancelled) void fetch() })
+      }, scheduleRefresh)
       channel.on('postgres_changes', {
         event: '*', schema: 'public', table: 'notification_reads',
         filter: `user_id=eq.${userId}`,
-      }, () => { if (!cancelled) void fetch() })
+      }, scheduleRefresh)
+
+      channel.on('system', {}, payload => {
+        if (payload.extension === 'postgres_changes' && payload.status === 'ok') scheduleRefresh()
+      })
 
       channel.subscribe(status => {
         // Reconcile inserts missed while disconnected or before subscription.
-        if (status === 'SUBSCRIBED' && !cancelled) void fetch()
+        if (status === 'SUBSCRIBED') scheduleRefresh()
       })
     }
 
@@ -212,12 +256,16 @@ export default function useNotifications() {
     void startSubscription()
     const authSubscription = typeof supabase.auth.onAuthStateChange === 'function'
       ? supabase.auth.onAuthStateChange(
-        (_event, session) => { if (session?.user) void startSubscription() }
+        (event, session) => {
+          if (event === 'SIGNED_OUT') deliveredIdsByUser.clear()
+          if (session?.user) void startSubscription()
+        }
       ).data.subscription
       : null
 
     return () => {
       cancelled = true
+      if (refreshTimer !== null) window.clearTimeout(refreshTimer)
       authSubscription?.unsubscribe()
       supabase.removeChannel(channel).catch(() => {})
     }
@@ -235,10 +283,10 @@ export default function useNotifications() {
     if (!current || current.read) return
 
     const isBroadcast = current.user_id === null
+    fetchVersionRef.current++
 
     // Optimistic update
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n))
-    setUnreadCount(c => Math.max(0, c - 1))
 
     try {
       if (isBroadcast) {
@@ -246,7 +294,7 @@ export default function useNotifications() {
         if (!userId) throw new Error('No user')
         const { error } = await supabase
           .from('notification_reads')
-          .insert({ notification_id: id, user_id: userId })
+          .upsert({ notification_id: id, user_id: userId }, { onConflict: 'notification_id,user_id', ignoreDuplicates: true })
         if (error) throw error
       } else {
         const { error } = await supabase
@@ -255,13 +303,19 @@ export default function useNotifications() {
           .eq('id', id)
         if (error) throw error
       }
+      fetchVersionRef.current++
+      setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n))
+      if (userIdRef.current) deliveredIdsFor(userIdRef.current).delete(id)
       notifyOthers(instanceId)
+      await fetch()
     } catch {
       // Rollback on failure
+      fetchVersionRef.current++
       setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: false } : n))
-      setUnreadCount(c => c + 1)
+      notifyOthers(instanceId)
+      await fetch()
     }
-  }, [instanceId])
+  }, [fetch, instanceId])
 
   // Mark all notifications as read.
   // Personal: batch UPDATE. Broadcasts: batch INSERT into notification_reads.
@@ -271,39 +325,55 @@ export default function useNotifications() {
 
     const personalUnread = unread.filter(n => n.user_id !== null)
     const broadcastUnread = unread.filter(n => n.user_id === null)
-    const snapshot = notificationsRef.current
+    const snapshot = new Map(unread.map(row => [row.id, row]))
+    const committedIds = new Set<string>()
+    fetchVersionRef.current++
 
     // Optimistic update
-    setNotifications(prev => prev.map(n => ({ ...n, read: true })))
-    setUnreadCount(0)
+    setNotifications(prev => prev.map(n => snapshot.has(n.id) ? { ...n, read: true } : n))
 
     try {
       // Update personal notifications
-      if (personalUnread.length > 0) {
+      for (let offset = 0; offset < personalUnread.length; offset += 100) {
+        const batch = personalUnread.slice(offset, offset + 100)
         const { error } = await supabase
           .from('notifications')
           .update({ read: true })
-          .in('id', personalUnread.map(n => n.id))
+          .in('id', batch.map(n => n.id))
         if (error) throw error
+        batch.forEach(row => committedIds.add(row.id))
       }
 
       // Insert broadcast read records
       if (broadcastUnread.length > 0) {
         const userId = userIdRef.current
         if (!userId) throw new Error('No user')
-        const { error } = await supabase
-          .from('notification_reads')
-          .insert(broadcastUnread.map(n => ({ notification_id: n.id, user_id: userId })))
-        if (error) throw error
+        for (let offset = 0; offset < broadcastUnread.length; offset += 100) {
+          const batch = broadcastUnread.slice(offset, offset + 100)
+          const { error } = await supabase.from('notification_reads').upsert(
+            batch.map(n => ({ notification_id: n.id, user_id: userId })),
+            { onConflict: 'notification_id,user_id', ignoreDuplicates: true }
+          )
+          if (error) throw error
+          batch.forEach(row => committedIds.add(row.id))
+        }
       }
 
+      fetchVersionRef.current++
+      setNotifications(prev => prev.map(row => committedIds.has(row.id) ? { ...row, read: true } : row))
+      const deliveredIds = userIdRef.current ? deliveredIdsFor(userIdRef.current) : null
+      committedIds.forEach(id => deliveredIds?.delete(id))
       notifyOthers(instanceId)
+      await fetch()
     } catch {
-      // Rollback
-      setNotifications(snapshot)
-      setUnreadCount(snapshot.filter(n => !n.read).length)
+      // Preserve acknowledged batches and notifications received during the action.
+      fetchVersionRef.current++
+      setNotifications(prev => prev.map(row => committedIds.has(row.id) ? { ...row, read: true }
+        : snapshot.has(row.id) ? { ...row, read: snapshot.get(row.id)!.read } : row))
+      notifyOthers(instanceId)
+      await fetch()
     }
-  }, [instanceId])
+  }, [fetch, instanceId])
 
   // Create notification for current user
   const createNotification = useCallback(async (notif: {
@@ -325,5 +395,6 @@ export default function useNotifications() {
     return data as AppNotification
   }, [])
 
-  return { notifications, unreadCount, loading, markRead, markAllRead, createNotification, refresh: fetch }
+  const refresh = useCallback(async () => { await fetch() }, [fetch])
+  return { notifications, unreadCount, loading, loadFailed, markRead, markAllRead, createNotification, refresh }
 }

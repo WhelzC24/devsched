@@ -104,7 +104,6 @@ export function useChatRoom({ accountId, scope, active }: { accountId: string; s
     { table: 'chat_messages', filter: `room_id=eq.${view.room.id}` },
     { table: 'chat_room_reads', filter: `room_id=eq.${view.room.id}` },
     { table: 'enrollments' }, { table: 'project_members' }, { table: 'course_sections' },
-    { table: 'profiles', filter: `id=eq.${accountId}` },
     { table: 'account_admission_signals', filter: `user_id=eq.${accountId}` },
     ...(scope.kind === 'project' ? [{ table: 'projects', filter: `id=eq.${scope.id}` }] : []),
   ] : [], [view.room, accountId, scope.kind, scope.id])

@@ -52,7 +52,7 @@ export function DashboardSummary({
         <AlertTriangle className="tw:shrink-0 tw:mt-1" style={{ width: 20, height: 20, color: 'var(--warning-foreground)' }} />
         <div className="tw:flex tw:flex-col tw:gap-1">
           <p className="tw:mb-0 tw:text-sm tw:font-semibold" style={{ color: 'var(--warning-foreground)' }}>Complete your profile</p>
-          <p className="tw:mb-0" style={{ fontSize: '0.75rem', color: 'var(--warning-foreground)', opacity: 0.8, lineHeight: 1.625 }}>Your profile is missing some information. <span className="tw:underline">Update it here</span> to get the most out of DevSched.</p>
+          <p className="tw:mb-0" style={{ fontSize: '0.75rem', color: 'var(--warning-foreground)', lineHeight: 1.625 }}>Your profile is missing some information. <span className="tw:underline">Update it here</span> to get the most out of DevSched.</p>
         </div>
       </Link>
     )}

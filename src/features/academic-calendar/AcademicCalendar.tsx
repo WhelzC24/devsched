@@ -950,7 +950,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
           <section className="tw:flex tw:flex-col tw:gap-4 tw:order-3 tw:xl:order-2">
             <div className="tw:rounded-lg tw:border tw:p-4 tw:shadow-sm" style={{ borderColor: 'color-mix(in srgb, var(--primary) 28%, transparent)', backgroundColor: 'color-mix(in srgb, var(--primary) 9%, transparent)' }}>
               <div className="tw:text-2xl tw:font-semibold" style={{ color: 'var(--primary)' }}>{tasksThisMonth}</div>
-              <div className="tw:font-medium tw:uppercase" style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>Tasks This Month</div>
+              <div className="tw:font-medium tw:uppercase" style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: 'var(--foreground)' }}>Tasks This Month</div>
             </div>
             <div className="tw:rounded-lg tw:border tw:p-4 tw:shadow-sm" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
               <div className="tw:text-2xl tw:font-semibold" style={{ color: 'var(--destructive)' }}>{examsThisMonth}</div>
@@ -958,7 +958,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
             </div>
             <div className="tw:rounded-lg tw:border tw:p-4 tw:shadow-sm" style={{ borderColor: 'color-mix(in srgb, var(--info-foreground) 28%, transparent)', backgroundColor: 'color-mix(in srgb, var(--info-foreground) 11%, transparent)' }}>
               <div className="tw:text-2xl tw:font-semibold" style={{ color: 'var(--info-foreground)' }}>{totalEventsThisMonth}</div>
-              <div className="tw:font-medium tw:uppercase" style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>Events This Month</div>
+              <div className="tw:font-medium tw:uppercase" style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: 'var(--foreground)' }}>Events This Month</div>
             </div>
           </section>
 

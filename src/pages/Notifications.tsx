@@ -39,7 +39,7 @@ function formatTime(ts: string) {
 }
 
 export default function Notifications() {
-  const { notifications, loading, markRead, markAllRead } = useNotifications()
+  const { notifications, loading, loadFailed, markRead, markAllRead, refresh } = useNotifications()
   const [tab, setTab] = useState<Tab>('All')
 
   const filtered = tab === 'All' ? notifications
@@ -68,11 +68,17 @@ export default function Notifications() {
     >
       <div>
       <div className="tw:md:hidden tw:mb-4"><NotificationPermissionPrompt inline /></div>
+      {loadFailed && (
+        <Card className="tw:mb-4">
+          <p role="status">Notifications couldn’t refresh. {notifications.length > 0 && 'Showing the last loaded notifications.'}</p>
+          <Button size="sm" color="secondary" onClick={() => void refresh()}>Retry</Button>
+        </Card>
+      )}
       {/* Notification list */}
       <TabTransition tabKey={tab}>
       {loading ? (
         <ListSkeleton items={5} />
-      ) : filtered.length === 0 ? (
+      ) : filtered.length === 0 && loadFailed ? null : filtered.length === 0 ? (
         <Card className="border-2 tw:border-dashed tw:text-center tw:py-8" style={{ borderColor: 'var(--border)' }}>
           <Bell size={40} className="tw:mx-auto tw:mb-4" style={{ color: 'var(--muted-foreground)', opacity: 0.5 }} />
           <p className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>No notifications{tab !== 'All' ? ` in ${tab}` : ''}</p>
