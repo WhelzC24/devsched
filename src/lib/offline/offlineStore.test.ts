@@ -111,6 +111,22 @@ describe('OfflineStore', () => {
     ).rejects.toThrow('account scope')
   })
 
+  it('rolls back a resource transaction that collides with another accounts mutation ID', async () => {
+    const store = createStore()
+    await store.enqueueMutation('student-b', mutation({ id: 'owned-by-b', accountId: 'student-b' }))
+    await store.saveResource('student-a', 'tasks', { title: 'Original' })
+
+    await expect(store.transactResourceAndMutations('student-a', 'tasks', (_cached, _mutations, createMutation) => ({
+      value: { title: 'Must not commit' },
+      putMutations: [createMutation(mutation({ id: 'owned-by-b' }))],
+      result: undefined,
+    }))).rejects.toThrow('account scope')
+
+    expect(await store.loadResource('student-a', 'tasks')).toMatchObject({ value: { title: 'Original' } })
+    expect(await store.listMutations('student-a')).toEqual([])
+    expect(await store.listMutations('student-b')).toMatchObject([{ id: 'owned-by-b', accountId: 'student-b' }])
+  })
+
   it('persists an optimistic resource snapshot and its mutation together', async () => {
     const databaseName = `devsched-offline-test-${crypto.randomUUID()}`
     databaseNames.push(databaseName)

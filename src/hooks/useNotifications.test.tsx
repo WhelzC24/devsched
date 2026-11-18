@@ -6,8 +6,9 @@ type TestNotification = { id: string; user_id: string | null; read: boolean; tit
 type Binding = { type: string; filter: { event?: string; table?: string; filter?: string }; callback: (payload?: unknown) => unknown }
 const state = vi.hoisted(() => ({ read: false, queryCount: 0, failure: null as null | 'personal' | 'broadcast' | 'reads', deferBroadcastOnce: false, release: null as null | (() => void), extras: [] as TestNotification[], broadcasts: [] as TestNotification[], readBroadcasts: [] as { notification_id: string }[], bindings: [] as Binding[], status: (_status: string) => { void _status } }))
 const writes = vi.hoisted(() => ({ batches: [] as string[][], readBatches: [] as string[][], failBatch: 0, defer: false, release: null as null | (() => void) }))
+const sessionLookup = vi.hoisted(() => ({ error: null as Error | null }))
 vi.mock('../lib/supabase', () => ({ supabase: {
-  auth: { getSession: async () => ({ data: { session: { user: { id: 'student' } } } }) },
+  auth: { getSession: async () => ({ data: { session: { user: { id: 'student' } } }, error: sessionLookup.error }) },
   from: (table: string) => {
     let broadcast = false
     let limit = Infinity
@@ -89,11 +90,37 @@ class TestBroadcastChannel {
   close() { TestBroadcastChannel.receivers = TestBroadcastChannel.receivers.filter(c => c !== this) }
 }
 beforeEach(() => {
+  sessionLookup.error = null
   writes.batches = []; writes.readBatches = []; writes.failBatch = 0; writes.defer = false; writes.release = null
   state.read = false; state.queryCount = 0; state.failure = null; state.deferBroadcastOnce = false; state.release = null; state.extras = []; state.broadcasts = []; state.readBroadcasts = []; state.bindings = []
   vi.stubGlobal('BroadcastChannel', TestBroadcastChannel)
 })
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals() })
+
+it('reports an unsuccessful initial load and clears it on retry', async () => {
+  state.failure = 'broadcast'
+  const { result } = renderHook(() => useNotifications())
+  await waitFor(() => expect(result.current.loading).toBe(false))
+  expect(result.current.loadFailed).toBe(true)
+  state.failure = null
+  await act(async () => { await result.current.refresh() })
+  expect(result.current.loadFailed).toBe(false)
+  expect(result.current.unreadCount).toBe(1)
+})
+
+it('keeps a session lookup failure distinct from a signed-out inbox', async () => {
+  sessionLookup.error = new Error('Temporary session lookup error')
+  const { result } = renderHook(() => useNotifications())
+  await waitFor(() => expect(result.current.loading).toBe(false))
+  expect(result.current.loadFailed).toBe(true)
+  expect(state.queryCount).toBe(0)
+  state.broadcasts = [{ id: 'retry-broadcast', user_id: null, read: false, title: 'Shared', created_at: '2026-09-15T00:00:00Z' }]
+  sessionLookup.error = null
+  await act(async () => { await result.current.refresh() })
+  expect(result.current.loadFailed).toBe(false)
+  await act(async () => { await result.current.markRead('retry-broadcast') })
+  expect(state.readBroadcasts).toContainEqual({ notification_id: 'retry-broadcast' })
+})
 
 it('reconciles the inbox and unread badge when another tab marks a notification read', async () => {
   const { result } = renderHook(() => useNotifications())

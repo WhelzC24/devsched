@@ -18,12 +18,12 @@ type CommandResult<T> = { data: T | null; error: unknown | null };
 
 export type PersonalTaskSyncClient = {
   getTask?: (taskId: string) => Promise<CommandResult<Task>>;
-  insertTask: (task: Task) => Promise<CommandResult<Task>>;
+  insertTask: (task: Task) => Promise<CommandResult<Task> & { recoveredExisting?: boolean }>;
   updateTask: (
     taskId: string,
     updates: TaskUpdateInput,
     baseUpdatedAt: string | null | undefined,
-  ) => Promise<CommandResult<Task>>;
+  ) => Promise<CommandResult<Task> & { recoveredExisting?: boolean }>;
   deleteTask: (
     taskId: string,
     baseUpdatedAt: string | null | undefined,
@@ -113,18 +113,6 @@ export function isStalePersonalTaskMutation(
     /^Task changed or was deleted before this (update|deletion) could sync\.$/.test(
       mutation.lastError ?? "",
     )
-  );
-}
-
-async function pendingPersonalTaskMutation(
-  store: OfflineStore,
-  accountId: string,
-  taskId: string,
-) {
-  const mutations = await store.listMutations(accountId, "pending");
-  return mutations.find(
-    (mutation) =>
-      mutation.kind === "personal-task" && mutation.resourceId === taskId,
   );
 }
 
@@ -246,56 +234,59 @@ async function laterPendingPersonalTaskMutations(
     .sort((left, right) => left.queueOrder - right.queueOrder);
 }
 
+function personalTaskCommandKey(taskId: string, resourceKey?: string) {
+  return resourceKey ?? `__personal-task-command:${taskId}`;
+}
+
 async function reconcileSyncedTaskSnapshot(
   store: OfflineStore,
   accountId: string,
   mutation: PendingMutation,
   syncedTask: Task | null,
+  confirmedWrite = false,
 ) {
-  if (!mutation.resourceKey) {
-    await store.removeMutation(accountId, mutation.id);
-    return;
-  }
-
-  const cached = await store.loadResource(accountId, mutation.resourceKey);
-  if (!cached || !hasTaskSnapshot(cached.value)) {
-    await store.removeMutation(accountId, mutation.id);
-    return;
-  }
-
-  const authoritativeTask = syncedTask && { ...syncedTask };
-  if (authoritativeTask) delete authoritativeTask.offlineMutationState;
-  const laterMutations = await laterPendingPersonalTaskMutations(
-    store,
-    accountId,
-    mutation,
-  );
-  const reconciledTask = laterMutations.reduce(
-    (task, laterMutation) =>
-      applyPendingPersonalTaskOverlay(task, laterMutation),
-    authoritativeTask,
-  );
-  const currentIndex = cached.value.tasks.findIndex(
-    (task) => task.id === mutation.resourceId,
-  );
-  const tasks = reconciledTask
-    ? currentIndex === -1
-      ? [...cached.value.tasks, reconciledTask]
-      : cached.value.tasks.map((task) =>
-          task.id === mutation.resourceId ? reconciledTask : task,
-        )
-    : cached.value.tasks.filter((task) => task.id !== mutation.resourceId);
-
-  await store.saveResourceAndRemoveMutation(
-    accountId,
-    mutation.resourceKey,
-    { ...cached.value, tasks },
-    syncedTask
-      ? mutation.id
-      : [
-          mutation.id,
-          ...laterMutations.map((laterMutation) => laterMutation.id),
-        ],
+  await store.transactResourceAndMutations<unknown, void>(
+    accountId, personalTaskCommandKey(mutation.resourceId, mutation.resourceKey),
+    (cached, mutations) => {
+      if (!mutations.some(candidate => candidate.id === mutation.id)) return { result: undefined };
+      const later = mutations.filter(candidate =>
+        candidate.kind === "personal-task" && candidate.resourceId === mutation.resourceId &&
+        candidate.queueOrder > mutation.queueOrder &&
+        (candidate.state === "pending" || candidate.state === "needs-attention"),
+      );
+      const authoritative = syncedTask && { ...syncedTask };
+      if (authoritative) {
+        delete authoritative.offlineMutationState;
+        const previousRevision = mutation.operation === "create"
+          ? (mutation.payload as { task: Task }).task.updated_at
+          : mutation.baseUpdatedAt;
+        if (confirmedWrite && previousRevision) {
+          authoritative.confirmedLocalRevision = {
+            previousRevision,
+            serverRevision: authoritative.updated_at,
+          };
+        }
+      }
+      const reconciled = later.reduce(applyPendingPersonalTaskOverlay, authoritative);
+      let value: unknown;
+      if (mutation.resourceKey && hasTaskSnapshot(cached)) {
+        const found = cached.tasks.some(task => task.id === mutation.resourceId);
+        value = {
+          ...cached,
+          tasks: reconciled
+            ? found ? cached.tasks.map(task => task.id === mutation.resourceId ? reconciled : task) : [...cached.tasks, reconciled]
+            : cached.tasks.filter(task => task.id !== mutation.resourceId),
+        };
+      }
+      return {
+        value,
+        putMutations: confirmedWrite && syncedTask?.updated_at
+          ? later.filter(candidate => candidate.state === "pending").map(candidate => ({ ...candidate, baseUpdatedAt: syncedTask.updated_at }))
+          : [],
+        removeMutationIds: syncedTask ? [mutation.id] : [mutation.id, ...later.map(candidate => candidate.id)],
+        result: undefined,
+      };
+    },
   );
 }
 
@@ -306,6 +297,7 @@ function taskSnapshot(task: Task): Task {
   delete snapshot.effectiveStatus;
   delete snapshot.submissionStatus;
   delete snapshot.offlineMutationState;
+  delete snapshot.confirmedLocalRevision;
   return snapshot;
 }
 
@@ -347,25 +339,6 @@ async function enqueuePersonalTaskMutation(
   return mutation;
 }
 
-async function updatePersonalTaskMutation(
-  store: OfflineStore,
-  accountId: string,
-  task: Task,
-  persistence: PersonalTaskPersistence | undefined,
-  mutation: PendingMutation,
-  update: Parameters<OfflineStore["updateMutation"]>[2],
-) {
-  if (persistence) {
-    return store.saveResourceAndUpdateMutation(
-      accountId,
-      persistence.resourceKey,
-      persistenceValue(persistence, task),
-      mutation.id,
-      { ...update, resourceKey: persistence.resourceKey },
-    );
-  }
-  return store.updateMutation(accountId, mutation.id, update);
-}
 
 export const personalTaskSyncClient: PersonalTaskSyncClient = {
   async getTask(taskId) {
@@ -389,7 +362,7 @@ export const personalTaskSyncClient: PersonalTaskSyncClient = {
         .eq("id", task.id)
         .maybeSingle();
       if (confirmed.data) {
-        return { data: confirmed.data as Task, error: null };
+        return { data: confirmed.data as Task, error: null, recoveredExisting: true };
       }
     }
     return { data: data as Task | null, error };
@@ -413,7 +386,7 @@ export const personalTaskSyncClient: PersonalTaskSyncClient = {
         confirmed.data &&
         taskMatchesUpdates(confirmed.data as Task, updates)
       ) {
-        return { data: confirmed.data as Task, error: null };
+        return { data: confirmed.data as Task, error: null, recoveredExisting: true };
       }
     }
     return { data: data as Task | null, error };
@@ -772,140 +745,102 @@ export async function discardPersonalTaskDraft(
   return true;
 }
 
+// Accept our own sync's authoritative timestamp only when no editable content
+// changed since this caller's baseline. A genuinely competing edit must conflict.
+function samePersonalTaskContent(left: Task, right: Task) {
+  const fields: (keyof Task)[] = ["id", "title", "description", "status", "priority", "due_date", "assigned_to", "created_by", "course", "section_id", "project_id"];
+  return fields.every(field => left[field] === right[field]);
+}
+
+function personalTaskBaseRevision(task: Task, cached: unknown) {
+  const current = hasTaskSnapshot(cached) ? cached.tasks.find(candidate => candidate.id === task.id) : undefined;
+  const confirmation = current?.confirmedLocalRevision;
+  return current && task.offlineMutationState === "pending" &&
+    confirmation?.previousRevision === task.updated_at &&
+    confirmation.serverRevision === current.updated_at &&
+    samePersonalTaskContent(current, task)
+    ? current.updated_at
+    : task.updated_at;
+}
+
 export async function queuePersonalTaskUpdate({
-  accountId,
-  task,
-  updates,
-  store = offlineStore,
-  persistence,
+  accountId, task, updates, store = offlineStore, persistence,
 }: PersonalTaskUpdateInput): Promise<QueuedCommand> {
   const generation = store.getAccountWriteGeneration(accountId);
-  const localTask = {
-    ...task,
-    ...updates,
-    offlineMutationState: "pending" as const,
-  };
-  const existing = await pendingPersonalTaskMutation(store, accountId, task.id);
-  store.assertAccountWriteGeneration(accountId, generation);
-  if (existing?.operation === "create") {
-    const createdTask = {
-      ...(existing.payload as { task: Task }).task,
-      ...updates,
-      offlineMutationState: "pending" as const,
-    };
-    const nextTask = { ...localTask, ...createdTask };
-    const mutation = await updatePersonalTaskMutation(
-      store,
-      accountId,
-      nextTask,
-      persistence,
-      existing,
-      { payload: { task: taskSnapshot(createdTask) } },
-    );
-    return { task: nextTask, mutation: mutation ?? existing };
-  }
-  if (existing?.operation === "update") {
-    const priorPayload = existing.payload as {
-      updates: TaskUpdateInput;
-      previousTask?: Task;
-    };
-    const mutation = await updatePersonalTaskMutation(
-      store,
-      accountId,
-      localTask,
-      persistence,
-      existing,
-      {
-        payload: {
-          updates: { ...priorPayload.updates, ...updates },
-          previousTask: taskSnapshot(priorPayload.previousTask ?? task),
-        },
-      },
-    );
-    return { task: localTask, mutation: mutation ?? existing };
-  }
-  if (existing?.operation === "delete") {
-    throw new Error("This task is already queued for deletion.");
-  }
-  const mutation = await enqueuePersonalTaskMutation(
-    store,
-    accountId,
-    localTask,
-    persistence,
-    {
-      id: mutationId(),
-      accountId,
-      kind: "personal-task",
-      operation: "update",
-      resourceId: task.id,
-      payload: { updates, previousTask: taskSnapshot(task) },
-      baseUpdatedAt: task.updated_at,
+  return store.transactResourceAndMutations<unknown, QueuedCommand>(
+    accountId, personalTaskCommandKey(task.id, persistence?.resourceKey),
+    (cached, mutations, createMutation) => {
+      store.assertAccountWriteGeneration(accountId, generation);
+      // An earlier request can return to pending behind a later local edit.
+      // Coalesce at the tail so replay cannot overwrite the newest intent.
+      const pending = mutations.filter(candidate => candidate.state === "pending" && candidate.kind === "personal-task" && candidate.resourceId === task.id);
+      const latest = pending.at(-1);
+      // Retrying a create can confirm an earlier server write without applying
+      // a changed create payload. Preserve later edits as dependent updates.
+      const existing = latest?.operation === "create" && (latest.retryCount > 0 || latest.lastError)
+        ? undefined : latest;
+      if (existing?.operation === "delete") throw new Error("This task is already queued for deletion.");
+      const prior = existing?.operation === "update"
+        ? existing.payload as { updates: TaskUpdateInput; previousTask?: Task }
+        : undefined;
+      const localTask: Task = {
+        ...task,
+        ...(existing?.operation === "create" ? (existing.payload as { task: Task }).task : prior?.updates),
+        ...updates,
+        updated_at: existing ? task.updated_at : personalTaskBaseRevision(task, cached),
+        offlineMutationState: "pending",
+      };
+      const mutation = existing
+        ? { ...existing, resourceKey: persistence?.resourceKey ?? existing.resourceKey, updatedAt: Date.now(), payload: existing.operation === "create"
+          ? { task: taskSnapshot(localTask) }
+          : { updates: { ...prior?.updates, ...updates }, previousTask: taskSnapshot(prior?.previousTask ?? task) } }
+        : createMutation({
+          id: mutationId(), accountId, kind: "personal-task", operation: "update", resourceId: task.id,
+          resourceKey: persistence?.resourceKey,
+          payload: { updates, previousTask: taskSnapshot(task) },
+          baseUpdatedAt: personalTaskBaseRevision(task, cached),
+        });
+      return {
+        value: persistence ? persistenceValue(persistence, localTask) : undefined,
+        putMutations: [mutation], result: { task: localTask, mutation },
+      };
     },
   );
-  return { task: localTask, mutation };
 }
 
 export async function queuePersonalTaskDelete({
-  accountId,
-  task,
-  store = offlineStore,
-  persistence,
+  accountId, task, store = offlineStore, persistence,
 }: PersonalTaskDeleteInput): Promise<QueuedCommand> {
   const generation = store.getAccountWriteGeneration(accountId);
-  const pendingDeleteTask = {
-    ...task,
-    offlineMutationState: "pending-delete" as const,
-  };
-  const existing = await pendingPersonalTaskMutation(store, accountId, task.id);
-  store.assertAccountWriteGeneration(accountId, generation);
-  if (existing?.operation === "create") {
-    if (persistence) {
-      await store.saveResourceAndRemoveMutation(
-        accountId,
-        persistence.resourceKey,
-        persistenceValue(persistence, pendingDeleteTask),
-        existing.id,
-      );
-    } else {
-      await store.removeMutation(accountId, existing.id);
-    }
-    return { task: pendingDeleteTask };
-  }
-  if (existing) {
-    const priorTask =
-      existing.operation === "update"
-        ? ((existing.payload as { previousTask?: Task }).previousTask ?? task)
-        : task;
-    const mutation = await updatePersonalTaskMutation(
-      store,
-      accountId,
-      pendingDeleteTask,
-      persistence,
-      existing,
-      {
-        operation: "delete",
-        payload: { task: taskSnapshot(priorTask) },
-        baseUpdatedAt: existing.baseUpdatedAt ?? task.updated_at,
-      },
-    );
-    return { task: pendingDeleteTask, mutation: mutation ?? existing };
-  }
-  const mutation = await enqueuePersonalTaskMutation(
-    store,
-    accountId,
-    pendingDeleteTask,
-    persistence,
-    {
-      id: mutationId(),
-      accountId,
-      kind: "personal-task",
-      operation: "delete",
-      resourceId: task.id,
-      payload: { task: taskSnapshot(task) },
-      baseUpdatedAt: task.updated_at,
+  return store.transactResourceAndMutations<unknown, QueuedCommand>(
+    accountId, personalTaskCommandKey(task.id, persistence?.resourceKey),
+    (cached, mutations, createMutation) => {
+      store.assertAccountWriteGeneration(accountId, generation);
+      const pending = mutations.filter(candidate => candidate.state === "pending" && candidate.kind === "personal-task" && candidate.resourceId === task.id);
+      let existing = pending.at(-1);
+      const pendingDeleteTask: Task = { ...task, offlineMutationState: "pending-delete" };
+      const value = persistence ? persistenceValue(persistence, pendingDeleteTask) : undefined;
+      if (existing?.operation === "create") {
+        if (pending.length === 1 && existing.retryCount === 0 && !existing.lastError) return {
+          value, removeMutationIds: [existing.id], result: { task: pendingDeleteTask },
+        };
+        // A failed/interrupted create may already exist remotely. Keep its
+        // retry before a separate delete; never strand dependent updates.
+        existing = undefined;
+      }
+      const priorTask = existing?.operation === "update"
+        ? (existing.payload as { previousTask?: Task }).previousTask ?? task : task;
+      const payload = { task: taskSnapshot(priorTask) };
+      const mutation = existing
+        ? { ...existing, resourceKey: persistence?.resourceKey ?? existing.resourceKey, updatedAt: Date.now(), operation: "delete", payload }
+        : createMutation({
+          id: mutationId(), accountId, kind: "personal-task", operation: "delete", resourceId: task.id,
+          resourceKey: persistence?.resourceKey, payload,
+          baseUpdatedAt: personalTaskBaseRevision(task, cached),
+        });
+      return { value, putMutations: [mutation], result: { task: pendingDeleteTask, mutation } };
     },
   );
-  return { task: pendingDeleteTask, mutation };
 }
 
 async function syncPendingMutationsWithLease(
@@ -947,15 +882,19 @@ async function syncPendingMutationsWithLease(
 
   for (const queuedMutation of mutations) {
     if (!isAccountActive()) return result;
-    const mutation = (await store.listMutations(accountId)).find(
-      (candidate) => candidate.id === queuedMutation.id && candidate.state === "pending",
+    // Claim and read the payload together; an edit may coalesce while this
+    // loop is awaiting storage, so its earlier queue snapshot is not a claim.
+    const mutation = await store.transactResourceAndMutations<unknown, PendingMutation | undefined>(
+      accountId, personalTaskCommandKey(queuedMutation.resourceId, queuedMutation.resourceKey),
+      (_cached, mutations) => {
+        const current = mutations.find(candidate => candidate.id === queuedMutation.id && candidate.state === "pending");
+        if (!current) return { result: undefined };
+        const claimed = { ...current, state: "syncing" as const, lastError: undefined };
+        return { putMutations: [claimed], result: claimed };
+      },
     );
     if (!isAccountActive()) return result;
     if (!mutation) continue;
-    await store.updateMutation(accountId, mutation.id, {
-      state: "syncing",
-      lastError: undefined,
-    });
     if (!isAccountActive()) return result;
 
     try {
@@ -977,18 +916,21 @@ async function syncPendingMutationsWithLease(
         );
       }
       let syncedTask: Task | null = null;
+      let confirmedWrite = true;
       if (mutation.operation === "create") {
-        const response = await client.insertTask(
-          (mutation.payload as { task: Task }).task,
-        );
+        const requested = (mutation.payload as { task: Task }).task;
+        const response = await client.insertTask(requested);
         if (response.error) throw response.error;
         if (!response.data)
           throw new MutationRejectedError("Task could not be created.");
         syncedTask = response.data;
+        // A recovered row can contain edits made since the original insert.
+        confirmedWrite = !response.recoveredExisting || samePersonalTaskContent(syncedTask, requested);
       } else if (mutation.operation === "update") {
+        const { updates, previousTask } = mutation.payload as { updates: TaskUpdateInput; previousTask?: Task };
         const response = await client.updateTask(
           mutation.resourceId,
-          (mutation.payload as { updates: TaskUpdateInput }).updates,
+          updates,
           syncedRevisions.get(mutation.resourceId) ?? mutation.baseUpdatedAt,
         );
         if (response.error) throw response.error;
@@ -997,6 +939,11 @@ async function syncPendingMutationsWithLease(
             "Task changed or was deleted before this update could sync.",
           );
         syncedTask = response.data;
+        // A retry can recover a lost response. Require the entire expected row
+        // before advancing dependent commands to the recovered revision.
+        confirmedWrite = !response.recoveredExisting ||
+          (mutation.retryCount > 0 && previousTask !== undefined &&
+            samePersonalTaskContent(syncedTask, { ...previousTask, ...updates }));
       } else if (mutation.operation === "delete") {
         const response = await client.deleteTask(
           mutation.resourceId,
@@ -1014,16 +961,12 @@ async function syncPendingMutationsWithLease(
       }
 
       if (!isAccountActive()) return result;
-      if (syncedTask?.updated_at) {
+      if (confirmedWrite && syncedTask?.updated_at) {
         syncedRevisions.set(mutation.resourceId, syncedTask.updated_at);
-        await rebasePendingPersonalTaskMutations(
-          store,
-          accountId,
-          mutation.resourceId,
-          syncedTask.updated_at,
-        );
+      } else if (!confirmedWrite) {
+        syncedRevisions.delete(mutation.resourceId);
       }
-      await reconcileSyncedTaskSnapshot(store, accountId, mutation, syncedTask);
+      await reconcileSyncedTaskSnapshot(store, accountId, mutation, syncedTask, confirmedWrite);
       if (!isAccountActive()) return result;
       result.completed++;
     } catch (error) {

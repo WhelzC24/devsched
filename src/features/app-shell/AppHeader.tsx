@@ -42,9 +42,9 @@ export function AppHeader({ displayName, roleSubtitle, avatarUrl, email, unreadC
         {unreadCount > 0 && <span className="ds-notification-count">{unreadCount > 99 ? '99+' : unreadCount}</span>}
       </button>
       <Dropdown.Root>
-        <Dropdown.Trigger className="ds-profile-trigger" aria-label={`Open profile menu - ${displayName}, ${roleSubtitle}`}>
-          <Avatar size="sm" src={avatarUrl} alt="" initials={initials} />
-          <span className="ds-profile-label"><span>{displayName}</span><small>{roleSubtitle}</small></span>
+        <Dropdown.Trigger className="ds-profile-trigger" aria-label={`Open profile menu - ${initials} ${displayName}, ${roleSubtitle}`}>
+          <Avatar size="sm" src={avatarUrl} alt="" initials={initials} />{' '}
+          <span className="ds-profile-label"><span>{displayName}</span>{' '}<small>{roleSubtitle}</small></span>
         </Dropdown.Trigger>
         <Dropdown.Popover placement="bottom right">
           <div className="ds-profile-summary"><strong>{displayName}</strong><span>{email}</span></div>

@@ -38,6 +38,8 @@ export type Task = {
   assigneeName?: string | null
   projectSectionId?: string | null
   offlineMutationState?: 'pending' | 'pending-delete' | 'needs-attention' | 'draft'
+  /** Cache-only provenance for the server revision returned by a local write. */
+  confirmedLocalRevision?: { previousRevision: string; serverRevision: string }
 }
 
 type TasksState = {
@@ -142,9 +144,18 @@ function mergePendingPersonalTaskSnapshot(
   const localById = new Map((cached?.tasks ?? [])
     .filter(task => (task.offlineMutationState === 'draft' || localIds.has(task.id)) && !pendingDeleteIds.has(task.id))
     .map(task => [task.id, task]))
+  const confirmedRevisions = new Map((cached?.tasks ?? [])
+    .filter(task => task.confirmedLocalRevision)
+    .map(task => [task.id, task.confirmedLocalRevision]))
 
   let tasks = fresh.tasks
     .filter(task => !pendingDeleteIds.has(task.id))
+    .map(task => {
+      const confirmation = confirmedRevisions.get(task.id)
+      return confirmation?.serverRevision === task.updated_at
+        ? { ...task, confirmedLocalRevision: confirmation }
+        : task
+    })
     .map(task => localById.get(task.id)
       ?? (needsAttentionIds.has(task.id) ? { ...task, offlineMutationState: 'needs-attention' as const } : task))
   for (const task of localById.values()) {

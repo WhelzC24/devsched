@@ -25,6 +25,23 @@ const mock = vi.hoisted(() => ({
 vi.mock('./useAuth', () => ({ default: () => ({ user: mock.user, loading: false }) }))
 vi.mock('./useRealtimeRefresh', () => ({ useRealtimeRefresh: (options: { onRefresh: () => void }) => { mock.refresh = options.onRefresh } }))
 vi.mock('../lib/offline/offlineStore', () => ({ offlineStore: {
+  transactResourceAndMutations: async (accountId: string, resourceKey: string, apply: (
+    cached: unknown, mutations: Record<string, unknown>[], createMutation: (input: Record<string, unknown>) => Record<string, unknown>,
+  ) => { value?: unknown; putMutations?: Record<string, unknown>[]; removeMutationIds?: string[]; result: unknown }) => {
+    if (mock.offlinePersistenceError) throw new Error('IndexedDB unavailable')
+    const cached = mock.offlineResources.get(`${accountId}:${resourceKey}`)?.value
+    const change = apply(cached, mock.offlineMutations.filter(mutation => mutation.accountId === accountId), input => ({
+      ...input, state: 'pending', retryCount: 0, createdAt: Date.now(), updatedAt: Date.now(), queueOrder: mock.offlineMutations.length,
+    }))
+    if (change.value !== undefined) mock.offlineResources.set(`${accountId}:${resourceKey}`, { value: change.value })
+    mock.offlineMutations = mock.offlineMutations.filter(mutation => !change.removeMutationIds?.includes(mutation.id as string))
+    for (const mutation of change.putMutations ?? []) {
+      mock.offlineMutations = mock.offlineMutations.filter(existing => existing.id !== mutation.id)
+      mock.offlineMutations.push(mutation)
+      mock.atomicWrites.push({ accountId, resourceKey, value: change.value, mutation })
+    }
+    return change.result
+  },
   getAccountWriteGeneration: () => 0,
   assertAccountWriteGeneration: () => {},
   loadResource: async (accountId: string, resourceKey: string) => mock.offlineResources.get(`${accountId}:${resourceKey}`),

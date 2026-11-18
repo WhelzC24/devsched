@@ -37,7 +37,25 @@ export interface MutationUpdate {
 export class AccountRoleFenceError extends Error {}
 const ROLE_FENCE_KEY = "__offline-role-fence__";
 
+// The synchronous transform runs inside one read/write transaction. Do not await
+// network work here: queue decisions and cache overlays must share its snapshot.
+export type ResourceMutationChange<T, R> = {
+  value?: T;
+  putMutations?: PendingMutation[];
+  removeMutationIds?: string[];
+  result: R;
+};
+
 export interface OfflineStore {
+  transactResourceAndMutations<T, R>(
+    accountId: string,
+    resourceKey: string,
+    apply: (
+      cached: T | undefined,
+      mutations: PendingMutation[],
+      createMutation: (input: PendingMutationInput) => PendingMutation,
+    ) => ResourceMutationChange<T, R>,
+  ): Promise<R>;
   withAccountRoleFence(accountId: string): Promise<OfflineStore>;
   blockAccountWrites(accountId: string): void;
   allowAccountWrites(accountId: string): void;
@@ -220,6 +238,40 @@ export function createOfflineStore({
       return transaction;
     }
     return {
+    async transactResourceAndMutations<T, R>(accountId: string, resourceKey: string,
+      apply: (cached: T | undefined, mutations: PendingMutation[], createMutation: (input: PendingMutationInput) => PendingMutation) => ResourceMutationChange<T, R>,
+    ): Promise<R> {
+      const transaction = await writeTransaction(accountId, writeGeneration(accountId));
+      try {
+        const resources = transaction.objectStore("cachedResources");
+        const mutations = transaction.objectStore("pendingMutations");
+        const cached = await resources.get(accountResourceId(accountId, resourceKey)) as CachedResource<T> | undefined;
+        const pending = await mutations.index("by-account-queue-order").getAll(IDBKeyRange.bound(
+          [accountId, Number.NEGATIVE_INFINITY], [accountId, Number.POSITIVE_INFINITY],
+        ));
+        const change = apply(cached?.value, pending, input => {
+          lastQueueOrder = pending.reduce((latest, candidate) => Math.max(latest, candidate.queueOrder), lastQueueOrder);
+          return mutation(accountId, input);
+        });
+        const writes = change.putMutations ?? [];
+        const removals = change.removeMutationIds ?? [];
+        for (const candidate of writes) assertMutationScope(accountId, candidate);
+        for (const id of [...writes.map(candidate => candidate.id), ...removals]) {
+          const existing = await mutations.get(id);
+          if (existing && existing.accountId !== accountId) throw new Error("The mutation account scope does not match the caller.");
+        }
+        if (change.value !== undefined) await resources.put(resource(accountId, resourceKey, change.value));
+        for (const id of removals) await mutations.delete(id);
+        for (const candidate of writes) await mutations.put(candidate);
+        await transaction.done;
+        return change.result;
+      } catch (error) {
+        try { transaction.abort(); } catch { /* Already completed or aborted. */ }
+        await transaction.done.catch(() => undefined);
+        throw error;
+      }
+    },
+
     async withAccountRoleFence(accountId) {
       requireAccountId(accountId);
       const databaseInstance = await getDatabase();

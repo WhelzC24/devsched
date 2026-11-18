@@ -50,12 +50,9 @@ function notifyOthers(sourceId: string) {
 }
 
 async function getCurrentUserId() {
-  try {
-    const { data: { session } } = await supabase.auth.getSession()
-    return session?.user?.id || null
-  } catch {
-    return null
-  }
+  const { data: { session }, error } = await supabase.auth.getSession()
+  if (error) throw error
+  return session?.user?.id || null
 }
 // ──────────────────────────────────────────────────────────────────
 
@@ -63,16 +60,10 @@ export default function useNotifications() {
   const [notifications, setNotifications] = useState<AppNotification[]>([])
   const unreadCount = notifications.filter(notification => !notification.read).length
   const [loading, setLoading] = useState(true)
+  const [loadFailed, setLoadFailed] = useState(false)
   const userIdRef = useRef<string | null>(null)
   const fetchVersionRef = useRef(0)
   const instanceId = useId()
-
-  // Get current user ID once
-  useEffect(() => {
-    void getCurrentUserId().then(userId => {
-      userIdRef.current = userId
-    })
-  }, [])
 
   // Fetch notifications with per-user read state for broadcasts.
   // Personal notifications use the `read` column on the row itself.
@@ -81,7 +72,12 @@ export default function useNotifications() {
     const version = ++fetchVersionRef.current
     try {
       const userId = await getCurrentUserId()
-      if (!userId) return true
+      if (version !== fetchVersionRef.current) return false
+      userIdRef.current = userId
+      if (!userId) {
+        if (version === fetchVersionRef.current) setLoadFailed(false)
+        return true
+      }
       // Badge and inbox instances share unread deliveries across navigation.
       const deliveredIds = deliveredIdsFor(userId)
 
@@ -145,8 +141,12 @@ export default function useNotifications() {
         else deliveredIds.add(row.id)
       }
       setNotifications(all)
+      setLoadFailed(false)
       return true
-    } catch { return false }
+    } catch {
+      if (version === fetchVersionRef.current) setLoadFailed(true)
+      return false
+    }
     finally { if (version === fetchVersionRef.current) setLoading(false) }
   }, [])
 
@@ -216,7 +216,7 @@ export default function useNotifications() {
 
     const startSubscription = async () => {
       if (subscriptionStarted || cancelled) return
-      const userId = await getCurrentUserId()
+      const userId = await getCurrentUserId().catch(() => null)
       if (!userId || cancelled || subscriptionStarted) return
       subscriptionStarted = true
 
@@ -396,5 +396,5 @@ export default function useNotifications() {
   }, [])
 
   const refresh = useCallback(async () => { await fetch() }, [fetch])
-  return { notifications, unreadCount, loading, markRead, markAllRead, createNotification, refresh }
+  return { notifications, unreadCount, loading, loadFailed, markRead, markAllRead, createNotification, refresh }
 }
