@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import { Card } from '../../components/base/card/card'
@@ -23,6 +23,7 @@ export function AcademicWorkBoard({ actorRole, cards, courses, loading, availabl
   error: Error | null
   onRetry: () => void | Promise<unknown>
 }) {
+  const searchInput = useRef<HTMLInputElement>(null)
   const [search, setSearch] = useState('')
   const [courseId, setCourseId] = useState('all')
   const filtered = cards.filter(card => (courseId === 'all' || courseId === card.courseId)
@@ -33,7 +34,7 @@ export function AcademicWorkBoard({ actorRole, cards, courses, loading, availabl
       ? 'Assignments and course projects move automatically when you submit work and your instructor reviews it.'
       : 'One card per assignment or course project. Submission and assessment activity updates this board automatically.'}</p>
     <div className="tw:grid tw:gap-3 tw:sm:grid-cols-2">
-      <Input label="Search coursework" value={search} onChange={event => setSearch(event.target.value)} placeholder="Assignment, project or course" />
+      <Input ref={searchInput} label="Search coursework" value={search} onChange={event => setSearch(event.target.value)} placeholder="Assignment, project or course" />
       <Select label="Filter by course" value={courseId} onChange={event => setCourseId(event.target.value)}>
         <SelectItem id="all" label="All courses" />
         {courses.map(course => <SelectItem key={course.id} id={course.id} label={course.name} />)}
@@ -47,10 +48,17 @@ export function AcademicWorkBoard({ actorRole, cards, courses, loading, availabl
     {loading && <p role="status">Loading coursework...</p>}
     {!available && !loading && !error && <p role="status">{offline ? 'Connect to load coursework on this device.' : 'Coursework has not loaded yet.'}</p>}
     {available && <>
-      <p className="tw:text-sm tw:text-muted-foreground">{filtered.length} academic {filtered.length === 1 ? 'item' : 'items'} shown. Project subtasks stay in their project workspace.</p>
+      {filtered.length > 0 && <p className="tw:text-sm tw:text-muted-foreground">{filtered.length} academic {filtered.length === 1 ? 'item' : 'items'} shown. Project subtasks stay in their project workspace.</p>}
       {cards.length === 0 && <p>No coursework yet.</p>}
-      {cards.length > 0 && filtered.length === 0 && <p>No coursework matches these filters.</p>}
-      <div className="academic-work-grid">
+      {cards.length > 0 && filtered.length === 0 && <Card className="tw:space-y-3">
+        <p role="status">No coursework matches these filters.</p>
+        <Button color="secondary" className="tw:min-h-11" onClick={() => {
+          setSearch('')
+          setCourseId('all')
+          searchInput.current?.focus()
+        }}>Clear filters</Button>
+      </Card>}
+      {filtered.length > 0 && <div className="academic-work-grid">
         {columns.map(column => {
           const items = filtered.filter(card => card.state === column.id)
           return <section key={column.id} aria-label={`${column.title}, ${items.length} ${items.length === 1 ? 'item' : 'items'}`} className="tw:min-w-0 tw:rounded-xl tw:bg-muted tw:p-3 tw:space-y-3">
@@ -81,7 +89,7 @@ export function AcademicWorkBoard({ actorRole, cards, courses, loading, availabl
             {items.length === 0 && <p className="tw:py-4 tw:text-sm tw:text-muted-foreground">No items in this stage.</p>}
           </section>
         })}
-      </div>
+      </div>}
     </>}
   </section>
 }

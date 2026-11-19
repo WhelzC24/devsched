@@ -42,7 +42,10 @@ function CourseScopedWorkNotice() {
 export default function InstructorDashboard() {
   const [searchParams] = useSearchParams()
   const { user } = useAuth()
-  const tab = searchParams.get('tab') || 'dashboard'
+  const requestedTab = searchParams.get('tab') ?? ''
+  const tab = ['students', 'assignments', 'projects', 'calendar', 'schedule'].includes(requestedTab)
+    ? requestedTab
+    : 'dashboard'
 
   const metrics = useDashboardMetric(user?.id, `instructor-metrics:${currentMonthRange().from}`, () => loadInstructorMetrics(user!.id), metricSubscriptions)
   const stats = metrics.data ?? { students: '—', sections: '—', tasks: '—', events: '—' }

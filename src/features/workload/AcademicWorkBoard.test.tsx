@@ -38,3 +38,18 @@ it('labels saved offline data and filters without hiding the saved-data notice',
   expect(screen.queryByRole('link', { name: /Final assignment/ })).toBeNull()
   expect(screen.getByText(/Saved coursework/)).toBeTruthy()
 })
+
+it('clears both coursework filters and restores focus and results', () => {
+  show({ courses: [{ id: 'course', name: 'Data structures' }, { id: 'other', name: 'Other course' }] })
+  const search = screen.getByLabelText<HTMLInputElement>('Search coursework')
+  const course = screen.getByLabelText<HTMLSelectElement>('Filter by course')
+  fireEvent.change(search, { target: { value: 'unmatched' } })
+  fireEvent.change(course, { target: { value: 'other' } })
+
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+
+  expect(search.value).toBe('')
+  expect(course.value).toBe('all')
+  expect(document.activeElement).toBe(search)
+  expect(screen.getByRole('link', { name: /Final assignment/ })).toBeTruthy()
+})
