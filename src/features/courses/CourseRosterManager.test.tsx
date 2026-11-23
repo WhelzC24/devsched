@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 const mock = vi.hoisted(() => ({ list: vi.fn(), sources: vi.fn(), save: vi.fn(), remove: vi.fn(), import: vi.fn(), activation: vi.fn() }))
 vi.mock('./courseRosterService', () => ({ listCourseRoster: mock.list, listRosterSourceCourses: mock.sources, saveCourseRosterEntry: mock.save, removeCourseRosterEntry: mock.remove, importCourseRoster: mock.import, requestCourseActivation: mock.activation }))
@@ -10,14 +10,25 @@ beforeEach(() => {
   vi.clearAllMocks(); mock.list.mockResolvedValue([]); mock.sources.mockResolvedValue([{ id: 'source', name: 'Existing course' }]); mock.save.mockResolvedValue(row); mock.import.mockResolvedValue({ added: 1, skipped: 0 })
 })
 const show = (online = true) => render(<CourseRosterManager courseId="destination" active online={online} />)
-it('requests activation explicitly and never claims an existing account received a new invitation', async () => {
-  mock.list.mockResolvedValue([row]); mock.activation.mockResolvedValue({ status: 'existing-account' })
+it('briefly replaces only the selected activation button for an existing account', async () => {
+  const other = { ...row, id: 'other', email: 'other@bisu.edu.ph' }
+  mock.list.mockResolvedValue([row, other]); mock.activation.mockResolvedValue({ status: 'existing-account' })
   show()
   const button = await screen.findByRole('button', { name: 'Send activation link to student@bisu.edu.ph' })
-  expect(mock.activation).not.toHaveBeenCalled()
-  fireEvent.click(button)
-  await screen.findByText(/already has an account/)
-  expect(mock.activation).toHaveBeenCalledWith('destination', 'entry', expect.any(String))
+  vi.useFakeTimers()
+  try {
+    await act(async () => { fireEvent.click(button) })
+    expect(button.textContent).toBe('Already has an account')
+    expect(button.getAttribute('aria-disabled')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Send activation link to other@bisu.edu.ph' })).toBeTruthy()
+    fireEvent.click(button)
+    expect(mock.activation).toHaveBeenCalledExactlyOnceWith('destination', 'entry', expect.any(String))
+    await act(async () => { vi.advanceTimersByTime(4000) })
+    expect(button.textContent).toBe('Send activation link')
+    expect(button.hasAttribute('aria-disabled')).toBe(false)
+  } finally {
+    vi.useRealTimers()
+  }
 })
 it('shows persistent failure and Retry instead of pretending the roster is empty', async () => {
   mock.list.mockRejectedValueOnce(new Error('Roster unavailable'))
