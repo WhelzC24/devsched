@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh'
 import { CourseManagement, type CourseManagementResult } from '../features/courses/CourseManagement'
 import { joinApprovedCourse } from '../features/courses/courseRosterService'
-import { BookOpen, GraduationCap, Plus, UserPlus, Users } from 'lucide-react'
+import { BookOpen, GraduationCap, KeyRound, Plus, UserPlus, Users } from 'lucide-react'
 import useAuth from '../hooks/useAuth'
 import { useCreationNavigation } from '../hooks/useCreationNavigation'
 import useOnlineStatus from '../hooks/useOnlineStatus'
@@ -277,24 +277,37 @@ export default function Courses() {
 
       {user?.role === 'student' && (
         <Card>
-          <form onSubmit={joinCourse} className="tw:flex tw:flex-col tw:gap-1">
-            <Label htmlFor="join-course-code">Join Course</Label>
-            <div className="tw:flex tw:flex-col tw:sm:flex-row tw:sm:items-stretch tw:gap-4">
-              <Input
-                id="join-course-code"
-                aria-describedby="join-course-hint"
-                placeholder="Class code"
-                value={classCode}
-                onChange={e => setClassCode(e.target.value.toUpperCase())}
-                inputClassName="tw:uppercase"
-                style={{ letterSpacing: '0.05em' }}
-              />
-              <Button type="submit" color="primary" iconLeading={UserPlus} className="tw:shrink-0 tw:whitespace-nowrap" isDisabled={!isOnline || joining || !classCode.trim()} isLoading={joining} title={!isOnline ? 'Requires an internet connection to join a course.' : undefined}>
-                {joining ? 'Joining...' : 'Join Course'}
-              </Button>
+          <section aria-labelledby="join-course-heading" className="tw:space-y-4">
+            <div className="tw:flex tw:items-start tw:gap-3">
+              <div className="tw:flex tw:size-10 tw:shrink-0 tw:items-center tw:justify-center tw:rounded-lg tw:bg-accent tw:text-accent-foreground">
+                <BookOpen size={20} aria-hidden="true" />
+              </div>
+              <div>
+                <h2 id="join-course-heading" className="tw:mb-1 tw:text-base tw:font-semibold">Join a course</h2>
+                <HintText id="join-course-hint">Use the class code shared by your instructor or administrator.</HintText>
+              </div>
             </div>
-            <HintText id="join-course-hint">Enter the class code shared by your instructor or administrator.</HintText>
-          </form>
+            <form onSubmit={joinCourse} className="tw:space-y-2">
+              <Label htmlFor="join-course-code">Class code</Label>
+              <div className="tw:flex tw:min-w-0 tw:flex-col tw:gap-3 tw:sm:flex-row tw:sm:items-center">
+                <Input
+                  id="join-course-code"
+                  aria-describedby="join-course-hint"
+                  icon={KeyRound}
+                  placeholder="Enter class code"
+                  value={classCode}
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  onChange={e => setClassCode(e.target.value.toUpperCase())}
+                  inputClassName="tw:tracking-wider"
+                />
+                <Button type="submit" color="primary" iconLeading={UserPlus} className="tw:w-full tw:shrink-0 tw:sm:w-auto" isDisabled={!isOnline || joining || !classCode.trim()} isLoading={joining} title={!isOnline ? 'Requires an internet connection to join a course.' : undefined}>
+                  {joining ? 'Joining...' : 'Join Course'}
+                </Button>
+              </div>
+            </form>
+          </section>
         </Card>
       )}
 
