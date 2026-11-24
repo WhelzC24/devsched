@@ -2,7 +2,7 @@
 import 'fake-indexeddb/auto'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { offlineStore } from '../../lib/offline/offlineStore'
 
 const mock = vi.hoisted(() => ({
@@ -28,15 +28,6 @@ vi.mock('../../hooks/useOnlineStatus', () => ({ default: () => mock.isOnline }))
 vi.mock('../../hooks/useRealtimeRefresh', () => ({ useRealtimeRefresh: (options: { onRefresh: () => Promise<void> }) => { mock.refresh = options.onRefresh } }))
 vi.mock('../../lib/profilePii', () => ({ getProfiles: async () => mock.profiles }))
 vi.mock('sonner', () => ({ toast: { error: mock.toastError, success: vi.fn() } }))
-vi.mock('../../components/ProjectBoard', () => ({ default: (props: {
-  tasks: Array<{ id: string; title: string }>
-  canDragTask: (task: { id: string; title: string; created_by: string | null; assigned_to: string | null }) => boolean
-  onStatusChange: (taskId: string, status: string) => void
-  renderTaskDetails: (task: { id: string; title: string }) => React.ReactNode
-}) => <div data-testid="project-board">
-  {props.tasks.map(task => <div key={task.id} data-testid={`board-${task.id}`} data-draggable={String(props.canDragTask(task as never))}>{props.renderTaskDetails(task)}</div>)}
-  <button onClick={() => props.onStatusChange(props.tasks[0]!.id, 'in_progress')}>Move first task to doing</button>
-</div> }))
 vi.mock('../../lib/supabase', () => ({ supabase: { rpc: mock.rpc, from: (table: string) => {
   let head = false
   let status = 'open'
@@ -108,7 +99,7 @@ it('updates submission controls through realtime and freezes task controls while
   expect(screen.getByRole('button', { name: 'Unsubmit Project' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Add Task' })).toBeNull()
   expect(screen.queryByRole('button', { name: /^Edit task:/ })).toBeNull()
-  expect(screen.getByTestId('board-owned').getAttribute('data-draggable')).toBe('false')
+  expect(screen.queryByRole('combobox', { name: /^Status for / })).toBeNull()
   expect(screen.getByText('Submission history')).toBeTruthy()
   fireEvent.click(screen.getByRole('link', { name: /^Comments/ }))
   expect(screen.getByRole('textbox', { name: 'Project comment' })).toBeTruthy()
@@ -126,7 +117,7 @@ it('retains an open edit draft but disables saving while another session submits
   mock.user = { id: 'leader', role: 'student' }
   renderWorkspace()
   await screen.findByRole('heading', { name: 'Capstone' })
-  fireEvent.click(within(screen.getByTestId('board-owned')).getByRole('button', { name: 'Edit task: Leader task' }))
+  fireEvent.click(within(screen.getByRole('article', { name: 'Leader task' })).getByRole('button', { name: 'Edit task: Leader task' }))
   fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Preserve this edit draft' } })
   mock.project = { ...mock.project, submission_state: 'submitted', submission_revision: 1 }
   await act(async () => { await mock.refresh!() })
@@ -176,29 +167,44 @@ it('keeps project task and comment drafts in separate focused sections', async (
   renderWorkspace('/projects/project-1')
   await screen.findByRole('heading', { name: 'Capstone' })
   expect(screen.getByRole('navigation', { name: 'Project sections' })).toBeTruthy()
-  expect(screen.queryByRole('heading', { name: 'Project Board' })).toBeNull()
-  fireEvent.click(screen.getByRole('link', { name: /^Board/ }))
+  expect(screen.queryByRole('heading', { name: 'Project tasks' })).toBeNull()
+  fireEvent.click(screen.getByRole('link', { name: /^Tasks/ }))
   fireEvent.click(await screen.findByRole('button', { name: 'Add Task' }))
   fireEvent.change(screen.getByLabelText('Task title'), { target: { value: 'Keep task draft' } })
   fireEvent.click(screen.getByRole('link', { name: /^Comments/ }))
   fireEvent.change(await screen.findByRole('textbox', { name: 'Project comment' }), { target: { value: 'Keep discussion draft' } })
   expect(screen.queryByRole('button', { name: 'Save Task' })).toBeNull()
-  fireEvent.click(screen.getByRole('link', { name: /^Board/ }))
+  fireEvent.click(screen.getByRole('link', { name: /^Tasks/ }))
   expect((screen.getByLabelText('Task title') as HTMLInputElement).value).toBe('Keep task draft')
   fireEvent.click(screen.getByRole('link', { name: /^Comments/ }))
   expect((screen.getByRole('textbox', { name: 'Project comment' }) as HTMLTextAreaElement).value).toBe('Keep discussion draft')
 })
 
-it('selects Board for existing task links even if another section is in the query', async () => {
-  renderWorkspace('/projects/project-1?section=comments&task=owned')
-  await screen.findByRole('heading', { name: 'Project Board' })
-  expect(screen.getByRole('link', { name: /^Board/ }).getAttribute('aria-current')).toBe('page')
+it('opens and focuses a linked task outside the default filter', async () => {
+  mock.user = { id: 'member', role: 'student' }
+  mock.rows.tasks.push({ id: 'other', title: 'Unassigned task', status: 'todo', priority: 'medium', assigned_to: null, due_date: null })
+  function WorkspaceUrl() {
+    return <output aria-label="Workspace URL">{useLocation().search}</output>
+  }
+  render(<MemoryRouter initialEntries={['/projects/project-1?section=comments&task=other']}>
+    <Routes><Route path="/projects/:projectId" element={<ProjectWorkspace />} /></Routes>
+    <WorkspaceUrl />
+  </MemoryRouter>)
+  const linkedTask = await screen.findByRole('article', { name: 'Unassigned task' })
+  expect(linkedTask.id).toBe('project-task-other')
+  expect(document.activeElement).toBe(linkedTask)
+  expect(screen.getByRole('link', { name: /^Tasks/ }).getAttribute('aria-current')).toBe('page')
   expect(screen.queryByRole('textbox', { name: 'Project comment' })).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'My tasks' }))
+  expect(screen.queryByRole('article', { name: 'Unassigned task' })).toBeNull()
+  expect(screen.getByLabelText('Workspace URL').textContent).toBe('?section=board')
+  expect(screen.getByRole('link', { name: /^Tasks/ }).getAttribute('aria-current')).toBe('page')
 })
 
 it('retains one main landmark when composed within the application shell target', async () => {
   render(<><a href="#main-content">Skip to main content</a><main id="main-content" tabIndex={-1}>{workspaceTree()}</main></>)
-  await screen.findByRole('heading', { name: 'Project Board' })
+  await screen.findByRole('heading', { name: 'Project tasks' })
   expect(screen.getAllByRole('main')).toHaveLength(1)
   expect(screen.getByRole('link', { name: 'Skip to main content' }).getAttribute('href')).toBe(`#${screen.getByRole('main').id}`)
 })
@@ -240,6 +246,7 @@ beforeEach(() => {
   ])
 })
 afterEach(async () => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
   cleanup()
   await Promise.all(['teacher', 'leader', 'member', 'admin'].map(accountId => offlineStore.purgeAccount(accountId)))
@@ -247,13 +254,13 @@ afterEach(async () => {
 
 it('gives a responsible instructor view-only oversight and comments', async () => {
   renderWorkspace()
-  expect(await screen.findByRole('heading', { name: 'Project Board' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Project tasks' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Add Task' })).toBeNull()
   expect(screen.queryByRole('button', { name: /group leader/i })).toBeNull()
   expect(screen.queryByRole('button', { name: /invite/i })).toBeNull()
   expect(screen.queryByRole('button', { name: /archive project/i })).toBeNull()
   expect(screen.queryByRole('button', { name: /delete project/i })).toBeNull()
-  expect(screen.getByTestId('board-owned').getAttribute('data-draggable')).toBe('false')
+  expect(screen.queryByRole('combobox', { name: /^Status for / })).toBeNull()
   expect(screen.getByText('Instructor: Teacher')).toBeTruthy()
   fireEvent.click(screen.getByRole('link', { name: /^Comments/ }))
   expect(screen.getByRole('textbox', { name: 'Project comment' }).hasAttribute('disabled')).toBe(false)
@@ -268,8 +275,8 @@ it('lets a student leader create, edit, assign to students, and request transfer
   expect(screen.getByRole('button', { name: 'Edit task: Leader task' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Edit task: Historical instructor task' })).toBeNull()
   expect(screen.queryByRole('button', { name: /invite/i })).toBeNull()
-  expect(screen.getByTestId('board-owned').getAttribute('data-draggable')).toBe('true')
-  expect(screen.getByTestId('board-historical').getAttribute('data-draggable')).toBe('false')
+  expect(screen.getByRole('combobox', { name: 'Status for Leader task' })).toBeTruthy()
+  expect(screen.queryByRole('combobox', { name: 'Status for Historical instructor task' })).toBeNull()
   fireEvent.click(screen.getByRole('link', { name: /^Members/ }))
   expect(screen.getByRole('button', { name: 'Request Transfer' })).toBeTruthy()
 })
@@ -306,10 +313,82 @@ it('lets an administrator repair standalone project lifecycle', async () => {
 it('lets a regular member move only their assigned tasks without creation controls', async () => {
   mock.user = { id: 'member', role: 'student' }
   renderWorkspace()
-  await waitFor(() => expect(screen.getByTestId('project-board')).toBeTruthy())
+  await screen.findByRole('heading', { name: 'Project tasks' })
   expect(screen.queryByRole('button', { name: 'Add Task' })).toBeNull()
-  expect(screen.getByTestId('board-owned').getAttribute('data-draggable')).toBe('true')
-  expect(screen.getByTestId('board-historical').getAttribute('data-draggable')).toBe('true')
+  expect(screen.getByRole('combobox', { name: 'Status for Leader task' })).toBeTruthy()
+  expect(screen.getByRole('combobox', { name: 'Status for Historical instructor task' })).toBeTruthy()
+})
+
+
+it('defaults a student member to their tasks and filters open work by deadlines', async () => {
+  mock.user = { id: 'member', role: 'student' }
+  vi.setSystemTime(new Date('2026-11-23T04:00:00Z'))
+  mock.rows.tasks.push(
+    { id: 'soon', title: 'Upcoming task', assigned_to: null, status: 'in_progress', priority: 'medium', due_date: '2026-11-24' },
+    { id: 'late', title: 'Overdue task', assigned_to: null, status: 'todo', priority: 'medium', due_date: '2026-11-22' },
+    { id: 'done', title: 'Finished task', assigned_to: null, status: 'completed', priority: 'medium', due_date: '2026-11-22' },
+  )
+  renderWorkspace()
+
+  expect((await screen.findByRole('button', { name: 'My tasks' })).getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getByRole('article', { name: 'Leader task' })).toBeTruthy()
+  expect(screen.queryByRole('article', { name: 'Upcoming task' })).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Due soon' }))
+  expect(screen.getByRole('article', { name: 'Upcoming task' })).toBeTruthy()
+  expect(screen.queryByRole('article', { name: 'Overdue task' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Overdue' }))
+  expect(screen.getByRole('article', { name: 'Overdue task' })).toBeTruthy()
+  expect(screen.queryByRole('article', { name: 'Finished task' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'All tasks' }))
+  expect(screen.getAllByRole('article')).toHaveLength(5)
+  expect(screen.queryByRole('combobox', { name: 'Status for Upcoming task' })).toBeNull()
+})
+
+it('lets the assignee start, finish and reopen their task without submitting the project', async () => {
+  mock.user = { id: 'member', role: 'student' }
+  mock.isOnline = false
+  renderWorkspace()
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Start task: Leader task' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Mark done: Leader task' }))
+  await waitFor(() => expect((screen.getByRole('combobox', { name: 'Status for Leader task' }) as HTMLSelectElement).value).toBe('completed'))
+  const statusPicker = screen.getByRole('combobox', { name: 'Status for Leader task' })
+  statusPicker.focus()
+  fireEvent.change(statusPicker, { target: { value: 'under_review' } })
+  await waitFor(() => {
+    expect(statusPicker).toHaveProperty('value', 'under_review')
+    expect(document.activeElement).toBe(statusPicker)
+  })
+  expect(mock.rpc).not.toHaveBeenCalled()
+})
+
+it('shows upcoming deadlines and unassigned open work in the instructor overview', async () => {
+  vi.setSystemTime(new Date('2026-11-23T04:00:00Z'))
+  mock.project.due_date = '2026-11-28'
+  mock.rows.tasks = [
+    { id: 'next', title: 'Finalize notes', assigned_to: null, status: 'todo', priority: 'medium', due_date: '2026-11-24' },
+    { id: 'late', title: 'Late work', assigned_to: null, status: 'in_progress', priority: 'medium', due_date: '2026-11-22' },
+    { id: 'closed', title: 'Finished work', assigned_to: null, status: 'completed', priority: 'medium', due_date: '2026-11-22' },
+  ]
+  renderWorkspace('/projects/project-1')
+
+  const overview = await screen.findByRole('region', { name: 'Project overview' })
+  expect(within(overview).getByText('Finalize notes')).toBeTruthy()
+  expect(within(overview).getByText('Overdue').nextElementSibling?.textContent).toBe('1')
+  expect(within(overview).getByText('Unassigned').nextElementSibling?.textContent).toBe('2')
+  expect(within(overview).getByText('Completed').nextElementSibling?.textContent).toBe('1')
+})
+
+it('omits the project deadline from upcoming work after submission', async () => {
+  vi.setSystemTime(new Date('2026-11-23T04:00:00Z'))
+  mock.project.due_date = '2026-11-28'
+  mock.project.submission_state = 'submitted'
+  mock.rows.tasks = []
+  renderWorkspace('/projects/project-1')
+
+  const overview = await screen.findByRole('region', { name: 'Project overview' })
+  expect(within(overview).getByText('No upcoming deadlines')).toBeTruthy()
 })
 
 it('saves supported project workspace writes locally while offline', async () => {
@@ -319,8 +398,8 @@ it('saves supported project workspace writes locally while offline', async () =>
 
   expect(await screen.findByText(/Project task and comment changes will be saved locally/)).toBeTruthy()
   expect((screen.getByRole('button', { name: 'Add Task' }) as HTMLButtonElement).disabled).toBe(false)
-  expect(screen.getByTestId('board-owned').getAttribute('data-draggable')).toBe('true')
-  fireEvent.click(screen.getByRole('button', { name: 'Move first task to doing' }))
+  expect(screen.getByRole('combobox', { name: 'Status for Leader task' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Start task: Leader task' }))
   await waitFor(() => expect(offlineStore.listMutations('leader')).resolves.toMatchObject([{ kind: 'project-task', operation: 'status' }]))
   expect(mock.updates).toEqual([])
 })
@@ -335,11 +414,41 @@ it('limits an individual owner assignee choices to the owner and hides transfer'
   expect(screen.queryByRole('button', { name: 'Request Transfer' })).toBeNull()
 })
 
+it('does not queue a duplicate status change when a pending task is filtered out and back in', async () => {
+  mock.user = { id: 'leader', role: 'student' }
+  mock.isOnline = false
+  const save = offlineStore.saveResourceAndEnqueueMutation.bind(offlineStore)
+  let resume = () => {}
+  const pending = new Promise<void>(resolve => { resume = resolve })
+  const saveSpy = vi.spyOn(offlineStore, 'saveResourceAndEnqueueMutation')
+    .mockImplementationOnce(async (...args) => {
+      await pending
+      return save(...args)
+    })
+
+  try {
+    renderWorkspace()
+    fireEvent.click(await screen.findByRole('button', { name: 'Start task: Leader task' }))
+    await waitFor(() => expect(saveSpy).toHaveBeenCalledTimes(1))
+    fireEvent.click(screen.getByRole('button', { name: 'Overdue' }))
+    expect(screen.queryByRole('article', { name: 'Leader task' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'All tasks' }))
+    const start = screen.getByRole('button', { name: 'Start task: Leader task' })
+    expect(start.getAttribute('aria-disabled')).toBe('true')
+    expect(screen.getByRole('combobox', { name: 'Status for Leader task' })).toHaveProperty('disabled', true)
+    fireEvent.click(start)
+    expect(saveSpy).toHaveBeenCalledTimes(1)
+  } finally {
+    resume()
+  }
+  await waitFor(() => expect(offlineStore.listMutations('leader')).resolves.toHaveLength(1))
+})
+
 it('persists permitted task moves and edits through the offline queue', async () => {
   mock.user = { id: 'leader', role: 'student' }
   renderWorkspace()
 
-  fireEvent.click(await screen.findByRole('button', { name: 'Move first task to doing' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Start task: Leader task' }))
   await waitFor(() => expect(offlineStore.listMutations('leader')).resolves.toMatchObject([{ kind: 'project-task', operation: 'status' }]))
   await new Promise(resolve => setTimeout(resolve, 25))
   expect(mock.toastError).not.toHaveBeenCalled()
@@ -434,7 +543,7 @@ it('keeps the task revision predicate when an online status fallback bypasses In
   vi.spyOn(offlineStore, 'saveResourceAndEnqueueMutation').mockRejectedValueOnce(new DOMException('Storage is unavailable', 'QuotaExceededError'))
   renderWorkspace()
 
-  fireEvent.click(await screen.findByRole('button', { name: 'Move first task to doing' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Start task: Leader task' }))
 
   await waitFor(() => expect(mock.filters).toContainEqual({
     table: 'tasks', column: 'updated_at', value: '2026-10-11T00:00:00.000Z',

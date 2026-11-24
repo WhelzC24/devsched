@@ -8,7 +8,7 @@ import type { ProjectReviewResult } from './projectWorkspaceTypes'
 import { insertCreatedRecord } from '../../lib/createRecord'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { Activity, Archive, ArrowLeft, CalendarDays, CheckCircle2, Clock, Loader2, Plus, RotateCcw, Trash2, Users, BookOpen, MessageSquare, Megaphone, LayoutGrid } from 'lucide-react'
+import { Activity, Archive, ArrowLeft, CheckCircle2, Clock, ListChecks, Loader2, Plus, RotateCcw, Trash2, Users, BookOpen, MessageSquare, Megaphone } from 'lucide-react'
 import { toast } from 'sonner'
 import useAuth from '../../hooks/useAuth'
 import useOnlineStatus from '../../hooks/useOnlineStatus'
@@ -16,30 +16,29 @@ import { useRealtimeRefresh } from '../../hooks/useRealtimeRefresh'
 import { supabase } from '../../lib/supabase'
 import { offlineStore } from '../../lib/offline/offlineStore'
 import { getProfiles } from '../../lib/profilePii'
-import ProjectBoard from '../../components/ProjectBoard'
 import { Card } from '../../components/base/card/card'
-import { Pill, type PillColor } from '../../components/base/badges/pill'
+import { Pill } from '../../components/base/badges/pill'
 import { Button } from '../../components/base/buttons/button'
 import { Input } from '../../components/base/input/input'
 import { Textarea } from '../../components/base/textarea/textarea'
 import { Select, SelectItem } from '../../components/base/select/select'
 import { Label } from '../../components/base/input/label'
 import { Avatar } from '../../components/base/avatar/avatar'
-import { ProgressBar } from '../../components/base/progress-bar/progress-bar'
 import { ROLE_ACCENT, type Role } from '../../components/navConfig'
-import { deriveProjectStatus } from './projectStatus'
+import { deriveProjectStatus, formatProjectDeadline, projectTaskDeadlineFromDate } from './projectStatus'
 import { useProjectHealthClock } from './useProjectHealthClock'
 import WorkspaceNavigation, { WorkspaceSection } from '../../components/WorkspaceNavigation'
 import { projectSectionFromLocation, workspaceSectionHref } from '../courses/courseNavigation'
 import { useCreationNavigation } from '../../hooks/useCreationNavigation'
-import { formatAcademicDate, formatAcademicDateTime } from '../academic/sharedDateFormat'
+import { formatAcademicDateTime } from '../academic/sharedDateFormat'
 import type { CourseSection, InviteForm, LeaderTransferRequest, Profile, Project, ProjectActivity, ProjectAnnouncement, ProjectComment, ProjectMember, ProjectQueryRow, ProjectSubmissionEvent, ProjectSubmissionResult, ProjectTask, TaskForm } from './projectWorkspaceTypes'
 import { initialsFromName } from '../academic/sharedDisplay'
-import { TaskAssigneeDetail } from '../tasks/TaskAssigneeDetail'
 import { canEditProjectTask, canMoveProjectTask, projectCapabilities } from './projectPermissions'
 import { ProjectTaskEditor, type ProjectTaskUpdate } from './ProjectTaskEditor'
 import { ProjectComments } from './ProjectComments'
 import { ProjectAnnouncements } from './ProjectAnnouncements'
+import { ProjectTaskList } from './ProjectTaskList'
+import { ProjectOverview } from './ProjectOverview'
 import { useLinkedElementFocus } from '../tasks/taskNavigation'
 import {
   cacheProjectWorkspaceSnapshot,
@@ -53,23 +52,6 @@ import {
   type ProjectWorkspaceOfflineSnapshot,
 } from './offlineProjectCommands'
 
-
-const boardColumns: Array<{ id: ProjectTask['status']; label: string; hint: string }> = [
-  { id: 'todo', label: 'Backlog', hint: 'Planned work' },
-  { id: 'in_progress', label: 'Doing', hint: 'In progress' },
-  { id: 'under_review', label: 'Review', hint: 'Needs checking' },
-  { id: 'completed', label: 'Done', hint: 'Completed' },
-]
-
-const priorityPillColor: Record<ProjectTask['priority'], Extract<PillColor, 'success' | 'warning' | 'error'>> = {
-  low: 'success',
-  medium: 'warning',
-  high: 'error',
-  critical: 'error',
-}
-
-/** Clamp long text to two lines — no Bootstrap utility for this, so it's a small shared inline style. */
-const clamp2: React.CSSProperties = { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }
 
 type ProjectWorkspaceCache = ProjectWorkspaceOfflineSnapshot & {
   project: Project
@@ -128,7 +110,7 @@ export default function ProjectWorkspace() {
   const userId = user?.id
   const activeAccountId = useRef(userId)
   const loadVersion = useRef(0)
-  const boardHeading = useRef<HTMLHeadingElement>(null)
+  const tasksHeading = useRef<HTMLHeadingElement>(null)
   const confirmedSubmission = useRef<{ accountId: string; result: ProjectSubmissionResult; actorName: string | null; outcomeActorName: string | null } | null>(null)
   const confirmedReview = useRef<{ accountId: string; result: ProjectReviewResult } | null>(null)
   useLayoutEffect(() => {
@@ -477,6 +459,7 @@ export default function ProjectWorkspace() {
   async function createTask() {
     if (!projectId || !user?.id || !taskForm.title.trim() || !capabilities.canCreateTask) return
     const context = creationNavigation.begin(JSON.stringify(['task', taskForm]))
+    const dueDate = projectTaskDeadlineFromDate(taskForm.dueDate)
     let createdId: string | null = null
     setSaving(true)
     try {
@@ -484,7 +467,7 @@ export default function ProjectWorkspace() {
         const result = await queueProjectTaskCreate({
           accountId: user.id, projectId, authorId: user.id, title: taskForm.title,
           description: taskForm.description, priority: taskForm.priority,
-          dueDate: taskForm.dueDate || null, assignedTo: taskForm.assignedTo || null,
+          dueDate, assignedTo: taskForm.assignedTo || null,
           snapshot: workspaceSnapshot(),
         })
         setTasks(current => [...current, result.task])
@@ -497,7 +480,7 @@ export default function ProjectWorkspace() {
           id: createdId,
           project_id: projectId, created_by: user.id, title: taskForm.title.trim(),
           description: taskForm.description.trim() || null, priority: taskForm.priority,
-          due_date: taskForm.dueDate || null, assigned_to: taskForm.assignedTo || null, status: 'todo',
+          due_date: dueDate, assigned_to: taskForm.assignedTo || null, status: 'todo',
         })
 
         await logActivity('added_task', `added task "${taskForm.title.trim()}"`)
@@ -514,7 +497,7 @@ export default function ProjectWorkspace() {
     }
   }
 
-  async function handleTaskStatusChange(taskId: string, newStatus: string) {
+  async function handleTaskStatusChange(taskId: string, newStatus: ProjectTask['status']) {
     if (isArchived || project?.status === 'inactive') {
       toast.error('This project is inactive. Restore or reactivate it before updating tasks.')
       return
@@ -524,20 +507,20 @@ export default function ProjectWorkspace() {
       toast.error('You can only move tasks you created or are assigned to.')
       return
     }
-    if (!projectId || !user?.id) return
+    if (!projectId || !user?.id || task.status === newStatus) return
     try {
       try {
         await queueProjectTaskStatus({
           accountId: user.id, projectId, task,
-          status: newStatus as ProjectTask['status'], snapshot: workspaceSnapshot(),
+          status: newStatus, snapshot: workspaceSnapshot(),
         })
-        setTasks(current => current.map(item => item.id === taskId ? { ...item, status: newStatus as ProjectTask['status'], offlineMutationState: 'pending' } : item))
+        setTasks(current => current.map(item => item.id === taskId ? { ...item, status: newStatus, offlineMutationState: 'pending' } : item))
       } catch (cacheError) {
         if (!isOnline) throw cacheError
         const { error, count } = await supabase.from('tasks').update({ status: newStatus }, { count: 'exact' }).eq('id', taskId).eq('updated_at', task.updated_at ?? '')
         if (error) throw error
         if (count !== 1) throw new Error('This task can no longer be updated.')
-        setTasks(current => current.map(item => item.id === taskId ? { ...item, status: newStatus as ProjectTask['status'] } : item))
+        setTasks(current => current.map(item => item.id === taskId ? { ...item, status: newStatus } : item))
         void loadWorkspace(true)
       }
     } catch (error) {
@@ -778,7 +761,7 @@ export default function ProjectWorkspace() {
       return
     }
     if (!projectId || !canManageStandaloneLifecycle) return
-    if (!window.confirm('Delete this project permanently? This also removes its project board tasks.')) return
+    if (!window.confirm('Delete this project permanently? This also removes its tasks.')) return
 
     setSaving(true)
     try {
@@ -854,7 +837,7 @@ export default function ProjectWorkspace() {
 
   return (
     <div data-ds-ui="" className="ds-project-page tw:flex tw:flex-col tw:gap-8">
-      {editingTask && <ProjectTaskEditor task={editingTask} members={assignableMembers} onSave={saveTask} onDelete={deleteTask} onClose={() => setEditingTask(null)} focusFallbackRef={boardHeading} disabledReason={project.submission_state === 'submitted' ? 'Project is submitted. Unsubmit before saving task changes.' : !capabilities.canCreateTask ? 'Task editing is unavailable with your current permissions.' : undefined} />}
+      {editingTask && <ProjectTaskEditor task={editingTask} members={assignableMembers} onSave={saveTask} onDelete={deleteTask} onClose={() => setEditingTask(null)} focusFallbackRef={tasksHeading} disabledReason={project.submission_state === 'submitted' ? 'Project is submitted. Unsubmit before saving task changes.' : !capabilities.canCreateTask ? 'Task editing is unavailable with your current permissions.' : undefined} />}
       <Card>
         <Link to={user?.role === 'instructor' ? '/instructor-dashboard?tab=projects' : '/projects'} className="tw:mb-6 tw:inline-flex tw:items-center tw:gap-2 tw:font-semibold tw:no-underline" style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>
           <ArrowLeft style={{ width: 14, height: 14 }} />
@@ -866,7 +849,7 @@ export default function ProjectWorkspace() {
               {isIndividualProject ? 'Individual Project Workspace' : 'Group Project Workspace'}
             </Pill>
             <h2 id={`project-${project.id}`} tabIndex={-1} className="tw:mt-4 tw:text-3xl tw:font-semibold tw:mb-0" style={{ letterSpacing: '-.025em', color: 'var(--foreground)' }}>{project.name}</h2>
-            <p className="tw:mt-1 tw:mb-0" style={{ maxWidth: '42rem', fontSize: 'var(--text-sm)', color: 'var(--muted-foreground)' }}>{project.description || (isIndividualProject ? 'Solo project board, milestones, comments, activity, and workload tracking.' : 'Team board, milestones, comments, activity, and workload tracking.')}</p>
+            {project.description && <p className="tw:mt-1 tw:mb-0" style={{ maxWidth: '42rem', fontSize: 'var(--text-sm)', color: 'var(--muted-foreground)' }}>{project.description}</p>}
             <div className="tw:mt-4 tw:flex tw:flex-wrap tw:gap-2">
               <Pill size="sm" color="neutral">Type: {isIndividualProject ? 'Individual Project' : 'Group Project'}</Pill>
               {project.profiles?.role !== 'student' && (
@@ -886,7 +869,7 @@ export default function ProjectWorkspace() {
               </Link>
               <Pill size="sm" color="neutral">Year: {project.course_sections?.year_level || 'No year'}</Pill>
               <Pill size="sm" color="neutral">Section: {project.course_sections?.section || 'No section'}</Pill>
-              <Pill size="sm" color="neutral" dot>Due {formatAcademicDate(project.due_date)}</Pill>
+              <Pill size="sm" color="neutral" dot>{project.due_date ? `Due ${formatProjectDeadline(project.due_date)}` : 'No due date'}</Pill>
               <Pill title={statusInfo.reason} size="sm" color={isArchived ? 'neutral' : statusInfo.color} uppercase dot>{isArchived ? 'Archived' : statusInfo.label}</Pill>
             </div>
           </div>
@@ -966,7 +949,7 @@ export default function ProjectWorkspace() {
       <div className="workspace-layout">
         <WorkspaceNavigation label="Project sections" activeId={activeSection} items={[
           { id: 'overview', label: 'Overview', icon: BookOpen },
-          { id: 'board', label: 'Board', icon: LayoutGrid, count: tasks.length },
+          { id: 'board', label: 'Tasks', icon: ListChecks, count: tasks.length },
           { id: 'comments', label: 'Comments', icon: MessageSquare, count: comments.length },
           { id: 'announcements', label: 'Announcements', icon: Megaphone, count: announcements.length },
           { id: 'activity', label: 'Activity', icon: Activity },
@@ -975,19 +958,15 @@ export default function ProjectWorkspace() {
         ].map(item => ({ ...item, href: workspaceSectionHref(location.pathname, location.search, item.id) }))} />
         <div className="workspace-content" key={`${user?.id}:${projectId}`}>
           <WorkspaceSection active={activeSection === 'overview'} label="Project overview">
-            <Card>
-              <h2 className="tw:font-semibold tw:mb-2 tw:text-sm">Project overview</h2>
-              <p className="tw:mb-4 tw:text-muted-foreground">Use the board to organize work, comments for project feedback, and activity to follow changes.</p>
-              <ProgressBar color="success" label="Project progress" showValue value={progress} />
-              <Button className="tw:mt-4" href={workspaceSectionHref(location.pathname, location.search, 'board')}>Open board</Button>
-            </Card>
+            <ProjectOverview deadline={project.submission_state === 'submitted' ? null : project.due_date} tasks={tasks} now={healthNow}
+              progress={progress} showUnassigned={canUseWorkspace}
+              tasksHref={workspaceSectionHref(location.pathname, location.search, 'board')} />
           </WorkspaceSection>
-          <WorkspaceSection active={activeSection === 'board'} label="Project board">
+          <WorkspaceSection active={activeSection === 'board'} label="Project tasks">
             <Card>
-              <div className="tw:mb-6 tw:flex tw:items-center tw:justify-between tw:gap-4">
+              <div className="tw:mb-5 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3">
                 <div>
-                  <h2 ref={boardHeading} tabIndex={-1} className="tw:font-semibold tw:mb-0 tw:text-sm" style={{ color: 'var(--foreground)' }}>Project Board</h2>
-                  <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>Monday-style task flow from backlog to done.</p>
+                  <h2 ref={tasksHeading} tabIndex={-1} className="tw:font-semibold tw:mb-0 tw:text-sm" style={{ color: 'var(--foreground)' }}>Project tasks</h2>
                 </div>
                 {capabilities.canCreateTask && (
                   <Button color="primary" size="sm" iconLeading={Plus} onClick={() => setShowTaskForm(value => !value)}>
@@ -1051,41 +1030,11 @@ export default function ProjectWorkspace() {
                 </div>
               )}
 
-              <ProjectBoard
-                tasks={tasks.map(t => ({ id: t.id, title: t.title, status: t.status, due_date: t.due_date, assigned_to: t.assigned_to, created_by: t.created_by }))}
-                columns={boardColumns}
-                focusedTaskId={linkedTaskId}
-                canDragTask={(task) => canMoveProjectTask(task, user?.id, capabilities)}
-                onStatusChange={handleTaskStatusChange}
-                renderTaskDetails={(boardTask) => {
-                  const task = tasks.find(item => item.id === boardTask.id)
-                  if (!task) return null
-                  const editable = canEditProjectTask(task, user?.id, capabilities)
-                  const assignedToCurrentUser = task.assigned_to === user?.id
-                  const accessLabel = assignedToCurrentUser ? 'Your task' : editable ? 'Manage' : 'View only'
-                  return (
-                    <div style={{ minWidth: 0 }}>
-                      <div className="tw:flex tw:items-start tw:justify-between tw:gap-1">
-                        <h4 className="tw:truncate tw:font-semibold tw:mb-0" style={{ fontSize: '0.75rem', lineHeight: '1.25rem', color: 'var(--foreground)' }}>{task.title}</h4>
-                        <Pill size="sm" color={priorityPillColor[task.priority]} uppercase className="tw:shrink-0">{task.priority}</Pill>
-                      </div>
-                      {task.description && <p className="tw:mt-1 tw:mb-0" style={{ ...clamp2, fontSize: '.8125rem', lineHeight: '1.25rem', color: 'var(--muted-foreground)' }}>{task.description}</p>}
-                      <div className="tw:mt-2 tw:flex tw:flex-wrap tw:items-center tw:gap-2" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>
-                        <span className="tw:flex tw:items-center tw:gap-1"><CalendarDays style={{ width: 12, height: 12 }} />{formatAcademicDate(task.due_date)}</span>
-                        <TaskAssigneeDetail
-                          projectId={project.id}
-                          projectSectionId={project.section_id}
-                          assigneeName={task.profiles?.full_name || task.profiles?.email}
-                          showOnPersonalProject
-                        />
-                        <Pill size="sm" color={assignedToCurrentUser ? 'success' : 'neutral'}>{accessLabel}</Pill>
-                        {task.offlineMutationState && <Pill size="sm" color={task.offlineMutationState === 'needs-attention' ? 'error' : 'warning'}>{task.offlineMutationState === 'needs-attention' ? 'Sync issue' : 'Saving'}</Pill>}
-                        {editable && <UiButton variant="outline" type="button" className="tw:text-sm tw:border tw:rounded-md tw:px-3 tw:py-2" aria-label={`Edit task: ${task.title}`} onClick={() => setEditingTask(task)}>Edit</UiButton>}
-                      </div>
-                    </div>
-                  )
-                }}
-              />
+              <ProjectTaskList tasks={tasks} members={studentMembers} now={healthNow} userId={userId}
+                defaultToMine={Boolean(currentUserMember && !isIndividualProject && (!isStudentLeader || tasks.some(task => task.assigned_to === userId)))}
+                linkedTaskId={linkedTaskId} capabilities={capabilities}
+                onClearTaskLink={() => navigate(workspaceSectionHref(location.pathname, location.search, 'board'), { replace: true })}
+                headingRef={tasksHeading} onStatusChange={handleTaskStatusChange} onEdit={setEditingTask} />
             </Card>
           </WorkspaceSection>
           <WorkspaceSection active={activeSection === 'comments'} label="Project comments">

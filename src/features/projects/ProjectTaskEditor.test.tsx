@@ -28,7 +28,7 @@ it('submits all editable fields without authority fields', async () => {
   fireEvent.change(screen.getByLabelText('Assignee'), { target: { value: 'member' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save task' }))
   await waitFor(() => expect(onSave).toHaveBeenCalledWith('task-1', {
-    title: 'Final draft', description: 'Updated', priority: 'high', due_date: '2026-10-01', assigned_to: 'member',
+    title: 'Final draft', description: 'Updated', priority: 'high', due_date: '2026-10-01T23:59:59.999+08:00', assigned_to: 'member',
   }))
   expect(onSave.mock.calls[0]?.[1]).not.toHaveProperty('created_by')
   expect(onSave.mock.calls[0]?.[1]).not.toHaveProperty('project_id')

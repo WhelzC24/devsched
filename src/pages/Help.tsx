@@ -11,7 +11,7 @@ const faqs = [
   },
   {
     q: 'How do I add tasks to a project?',
-    a: 'Personal tasks are created from My Tasks and stay private to their owner. In a group Project Workspace, the student Group Leader creates project tasks and assigns them only to student members or themselves. Instructors monitor the board but do not create or receive project tasks.',
+    a: 'Personal tasks are created from My Tasks and stay private to their owner. In a group Project Workspace, the student Group Leader creates project tasks and assigns them only to student members or themselves. Instructors monitor the task list but do not create or receive project tasks.',
   },
   {
     q: 'Where do instructors manage course and project work?',
@@ -19,11 +19,11 @@ const faqs = [
   },
   {
     q: 'What can an instructor do inside a Project Workspace?',
-    a: 'The assigned instructor can monitor the student task board, progress, workload, and activity. They can post official project announcements and participate in project comments. Task, member, leader, archive, and delete controls remain with the student workflow or the parent Course Workspace.',
+    a: 'The assigned instructor can monitor the student task list, progress, workload, and activity. They can post official project announcements and participate in project comments. Task, member, leader, archive, and delete controls remain with the student workflow or the parent Course Workspace.',
   },
   {
-    q: 'What is the Priority Matrix?',
-    a: 'The Priority Matrix uses the Eisenhower method to sort your tasks into four quadrants based on priority and due date. Urgent/Important tasks go first; Not Urgent/Not Important get deprioritized automatically.',
+    q: 'How does the Priority view in My Tasks work?',
+    a: 'Choose Priority in Coursework to find overdue work, revisions, and upcoming deadlines. In Teaching Work, Priority highlights grading, project reviews, and follow-ups. Choose Priority under Personal to sort your private tasks into four quadrants by due date and importance.',
   },
   {
     q: 'How does the Dashboard work?',
@@ -31,7 +31,7 @@ const faqs = [
   },
   {
     q: 'Can I collaborate with others?',
-    a: 'Yes. Group projects have a student Group Leader, student members, a shared task board, project announcements, comments, and an activity feed. The instructor manages the official group roster from the Course Workspace, while the student leader coordinates tasks inside the Project Workspace.',
+    a: 'Yes. Group projects have a student Group Leader, student members, a shared task list, project announcements, comments, and an activity feed. The instructor manages the official group roster from the Course Workspace, while the student leader coordinates tasks inside the Project Workspace.',
   },
   {
     q: 'How do I reset my password?',

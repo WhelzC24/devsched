@@ -37,6 +37,7 @@ export function useAcademicWork(actor: AcademicActor | null) {
   const cards = useMemo(() => data ? deriveAcademicWork(data, now) : [], [data, now])
   return {
     cards,
+    now,
     courses: data?.courses ?? [],
     loading: resource.loading,
     error: resource.error,

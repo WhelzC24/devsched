@@ -17,6 +17,34 @@
 .ds-project-page { min-width:0; }
 .ds-project-page :is(h2,h3,p,article,form) { overflow-wrap:anywhere; }
 .ds-project-page :is(.tw\:flex,.ds-project-grid) > * { min-width:0; }
+.ds-project-task-list {
+  display:grid;
+  gap:.625rem;
+  margin:0;
+  padding:0;
+  list-style:none;
+}
+.ds-project-task-row {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:.75rem 1.25rem;
+  padding:.875rem;
+  border:1px solid var(--border);
+  border-radius:.625rem;
+}
+.ds-project-task-row[data-linked], .ds-project-task-row:focus-visible {
+  border-color:var(--ring);
+  outline:2px solid var(--ring);
+  outline-offset:2px;
+}
+.ds-project-task-summary { flex:1 1 16rem; min-width:0; }
+.ds-project-overview-counts {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr));
+  gap:.5rem;
+  margin:1rem 0;
+}
 .ds-project-grid.ds-project-cols-1 { grid-template-columns:minmax(0,1fr); }
 .ds-project-grid.ds-project-cols-2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .ds-project-grid.ds-project-cols-3 { grid-template-columns:repeat(3,minmax(0,1fr)); }

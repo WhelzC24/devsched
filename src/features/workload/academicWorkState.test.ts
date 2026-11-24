@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { deriveAcademicWork } from './academicWorkState'
+import { deriveAcademicWork, groupAcademicPriority } from './academicWorkState'
 import type { AcademicWorkSnapshot } from './academicWorkTypes'
 const now = new Date('2026-11-02T08:00:00Z')
 const base = (): AcademicWorkSnapshot => ({
@@ -85,4 +85,62 @@ it('keeps date-only deadlines through the end of the Manila day and invalid date
 it('sorts critical before high and uses stable keys for source navigation', () => {
   const input = base(); input.assignments.push({ ...input.assignments[0], id: 'critical', priority: 'critical' })
   expect(deriveAcademicWork(input, now).map(card => card.key)).toEqual(['assignment:critical', 'assignment:assignment'])
+})
+
+it('places each student card in one actionable priority group and keeps submission states visible', () => {
+  const input = base()
+  const assignment = input.assignments[0]
+  input.assignments.push(
+    { ...assignment, id: 'revision' },
+    { ...assignment, id: 'future-z', priority: 'medium', dueAt: '2026-11-04' },
+    { ...assignment, id: 'future-a', priority: 'medium', dueAt: '2026-11-04' },
+    { ...assignment, id: 'upcoming', priority: 'low', dueAt: '2026-11-03' },
+    { ...assignment, id: 'later', dueAt: '2026-11-25' },
+    { ...assignment, id: 'submitted' },
+    { ...assignment, id: 'graded' },
+  )
+  input.submissions.push(
+    { assignmentId: 'revision', studentId: 'student', status: 'returned', grade: null, updatedAt: '' },
+    { assignmentId: 'submitted', studentId: 'student', status: 'submitted', grade: null, updatedAt: '' },
+    { assignmentId: 'graded', studentId: 'student', status: 'graded', grade: 90, updatedAt: '' },
+  )
+  const groups = groupAcademicPriority(deriveAcademicWork(input, now), 'student', now)
+  expect(groups.map(({ title, items }) => [title, items.map(card => card.sourceId)])).toEqual([
+    ['Overdue', ['assignment']],
+    ['Needs revision', ['revision']],
+    ['Due in the next 7 days', ['upcoming', 'future-a', 'future-z']],
+    ['Other coursework', ['later']],
+    ['Submitted', ['submitted']],
+    ['Completed', ['graded']],
+  ])
+})
+
+it('prioritizes instructor grading, project review and follow-up separately from upcoming deadlines', () => {
+  const input = base()
+  input.actor = { id: 'teacher', role: 'instructor' }
+  const assignment = input.assignments[0]
+  input.assignments.push(
+    { ...assignment, id: 'grading' },
+    { ...assignment, id: 'upcoming', dueAt: '2026-11-04' },
+    { ...assignment, id: 'completed', dueAt: '2026-11-04' },
+  )
+  input.submissions.push(
+    { assignmentId: 'grading', studentId: 'student', status: 'submitted', grade: null, updatedAt: '' },
+    { assignmentId: 'completed', studentId: 'student', status: 'graded', grade: 90, updatedAt: '' },
+    { assignmentId: 'completed', studentId: 'peer', status: 'graded', grade: 80, updatedAt: '' },
+  )
+  input.projects.push({ id: 'project', courseId: 'course', title: 'Group work', dueAt: '2026-11-04', priority: null, archivedAt: null, inactive: false, ownerId: 'peer', memberIds: ['peer'], submissionState: 'submitted', submissionRevision: 1, review: null })
+  const groups = groupAcademicPriority(deriveAcademicWork(input, now), 'instructor', now)
+  expect(groups.map(({ title, items }) => [title, items.map(card => card.sourceId)])).toEqual([
+    ['Ready to grade', ['grading']],
+    ['Ready to review', ['project']],
+    ['Needs follow-up', ['assignment']],
+    ['Due in the next 7 days', ['upcoming']],
+    ['Completed', ['completed']],
+  ])
+  expect(groups[0].items[0].flags).toContain('needs_follow_up')
+
+  input.enrollments = []
+  expect(groupAcademicPriority(deriveAcademicWork(input, now), 'instructor', now)
+    .find(group => group.title === 'Due in the next 7 days')).toBeUndefined()
 })

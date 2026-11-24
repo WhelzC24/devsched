@@ -35,7 +35,7 @@ import { canDragTask } from '../lib/taskDragPermission'
 import { compareTaskPriority } from '../lib/taskPriority'
 import { PersonalTaskEditor } from '../features/tasks/PersonalTaskEditor'
 import { canManagePersonalTask } from '../features/tasks/personalTaskPermissions'
-import { taskDisplayStatus } from '../features/tasks/studentTaskState'
+import { needsStudentAction, taskDisplayStatus } from '../features/tasks/studentTaskState'
 import { TaskLoadError } from '../features/tasks/TaskLoadError'
 import { PageLayout } from '../components/PageLayout'
 import { PageSidebar } from '../components/PageSidebar'
@@ -44,6 +44,7 @@ import { useLinkedElementFocus, taskWorkspaceHref } from '../features/tasks/task
 import { AcademicWorkBoard } from '../features/workload/AcademicWorkBoard'
 import { useAcademicWork } from '../features/workload/useAcademicWork'
 import type { AcademicActor } from '../features/workload/academicWorkTypes'
+import { TaskPriorityQuadrants } from '../features/tasks/TaskPriorityQuadrants'
 
 
 const COLUMNS = [
@@ -150,7 +151,7 @@ function DroppableColumn({
   return <>{children({ setNodeRef, isOver })}</>
 }
 
-function PersonalTasks() {
+function PersonalTasks({ priorityView }: { priorityView: boolean }) {
   const { tasks, createTask, updateTask, deleteTask, publishDraft, discardDraft, loading, error, refresh } = useTasks(undefined, { includeLocalDrafts: true })
   const [editingTask, setEditingTask] = useState<Task | null>(null)
   const { user } = useAuth()
@@ -245,6 +246,7 @@ function PersonalTasks() {
     const params = new URLSearchParams(location.search)
     params.delete('new')
     params.delete('focus')
+    params.delete('mode')
     params.set('task', id)
     creationNavigation.reveal(context, { id, href: `${location.pathname}?${params}`, elementId: `task-${id}`, label: 'Task' })
   }
@@ -253,6 +255,7 @@ function PersonalTasks() {
     if (!linkedTaskId) return
     const params = new URLSearchParams(location.search)
     params.delete('task')
+    params.set('view', 'personal')
     navigate(`${location.pathname}${params.size ? `?${params}` : ''}`, { replace: true })
   }
 
@@ -270,6 +273,8 @@ function PersonalTasks() {
     if (search && !t.title.toLowerCase().includes(search.toLowerCase())) return false
     return true
   })
+  const openTasks = filteredTasks.filter(task => task.offlineMutationState !== 'draft' && needsStudentAction(task))
+  const visibleCount = priorityView ? openTasks.length : filteredTasks.length
 
   const columns = COLUMNS.map((col) => ({
     ...col,
@@ -310,7 +315,7 @@ function PersonalTasks() {
         <PageSidebar title="Task tools"
           mobileToolbar={<>
             <Input ref={searchRef} icon={Search} placeholder="Search tasks..." aria-label="Search tasks" value={search} onChange={event => { setSearch(event.target.value); clearTaskSelection() }} className="tw:w-full" />
-            <span className="tw:text-sm" style={{ color: 'var(--muted-foreground)' }}>{filteredTasks.length} visible</span>
+            <span className="tw:text-sm" style={{ color: 'var(--muted-foreground)' }}>{visibleCount} visible</span>
             <Button color="primary" size="sm" iconLeading={Plus} onClick={() => { setShowForm(true); setFormError(null) }}>Add Task</Button>
           </>}
         >
@@ -329,7 +334,7 @@ function PersonalTasks() {
             </Card>
             <Card>
               <p className="ds-eyebrow tw:mb-2">Visible tasks</p>
-              <p className="tw:mb-4 tw:font-semibold" style={{ fontSize: '14px', color: 'var(--foreground)' }}>{filteredTasks.length}</p>
+              <p className="tw:mb-4 tw:font-semibold" style={{ fontSize: '14px', color: 'var(--foreground)' }}>{visibleCount}</p>
               <Button color="primary" size="md" iconLeading={Plus} onClick={() => { setShowForm(true); setFormError(null) }} className="tw:w-full tw:justify-center">Add Task</Button>
             </Card>
           </div>
@@ -421,8 +426,9 @@ function PersonalTasks() {
         </form>
       </Modal>
 
-      {/* Kanban board */}
-      {loading ? (
+      {priorityView ? (
+        <div data-tour-target="task-board"><TaskPriorityQuadrants tasks={openTasks} loading={loading} /></div>
+      ) : loading ? (
         <KanbanSkeleton />
       ) : (
       <div data-tour-target="task-board">
@@ -545,9 +551,9 @@ function PersonalTasks() {
   )
 }
 
-function AcademicTasks({ actor }: { actor: AcademicActor }) {
+function AcademicTasks({ actor, priorityView }: { actor: AcademicActor; priorityView: boolean }) {
   const work = useAcademicWork(actor)
-  return <AcademicWorkBoard actorRole={actor.role} {...work} onRetry={work.retry} />
+  return <AcademicWorkBoard actorRole={actor.role} priorityView={priorityView} {...work} onRetry={work.retry} />
 }
 
 export default function Tasks() {
@@ -556,21 +562,36 @@ export default function Tasks() {
   const navigate = useNavigate()
   const params = new URLSearchParams(location.search)
   const academicRole = user?.role === 'student' || user?.role === 'instructor' ? user.role : null
-  const personal = !academicRole || params.get('view') === 'personal' || params.has('new') || params.has('task')
+  const opensTask = params.has('new') || params.has('task')
+  const personal = !academicRole || params.get('view') === 'personal' || opensTask
+  const priorityView = Boolean(academicRole && !opensTask && params.get('mode') === 'priority')
   const academicLabel = academicRole === 'instructor' ? 'Teaching Work' : 'Coursework'
-  function changeView(id: string | number) {
+  function changeScope(id: string | number) {
     const next = new URLSearchParams(location.search)
     next.delete('task')
     next.delete('new')
     next.delete('focus')
+    next.delete('mode')
     next.set('view', String(id))
     navigate(`${location.pathname}?${next}`)
   }
+  function changeLayout(id: string | number) {
+    const next = new URLSearchParams(location.search)
+    if (id === 'priority') {
+      next.delete('task')
+      next.delete('new')
+      next.delete('focus')
+      if (personal) next.set('view', 'personal')
+      next.set('mode', 'priority')
+    } else next.delete('mode')
+    navigate({ pathname: location.pathname, search: next.size ? `?${next}` : '' })
+  }
   return <div className="tw:min-w-0 tw:space-y-5">
     <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3">
-      {academicRole && <SegmentedControl aria-label="My Tasks view" options={[{ id: 'academic', label: academicLabel }, { id: 'personal', label: 'Personal' }]} value={personal ? 'personal' : 'academic'} onChange={changeView} />}
+      {academicRole && <SegmentedControl aria-label="My Tasks scope" options={[{ id: 'academic', label: academicLabel }, { id: 'personal', label: 'Personal' }]} value={personal ? 'personal' : 'academic'} onChange={changeScope} />}
       <Link className="tw:text-sm tw:font-medium tw:text-primary tw:underline tw:underline-offset-4" to={user?.role === 'instructor' ? '/instructor-dashboard?tab=projects' : '/projects'}>Open project workspaces</Link>
     </div>
-    {personal ? <PersonalTasks key={user?.id} /> : user && academicRole && <AcademicTasks key={`${user.id}:${academicRole}`} actor={{ id: user.id, role: academicRole }} />}
+    {academicRole && <SegmentedControl aria-label="My Tasks layout" options={[{ id: 'workflow', label: 'Workflow' }, { id: 'priority', label: 'Priority' }]} value={priorityView ? 'priority' : 'workflow'} onChange={changeLayout} />}
+    {personal ? <PersonalTasks key={user?.id} priorityView={priorityView} /> : user && academicRole && <AcademicTasks key={`${user.id}:${academicRole}`} actor={{ id: user.id, role: academicRole }} priorityView={priorityView} />}
   </div>
 }

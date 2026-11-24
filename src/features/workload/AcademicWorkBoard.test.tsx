@@ -6,7 +6,7 @@ import { AcademicWorkBoard } from './AcademicWorkBoard'
 import type { AcademicWorkCard } from './academicWorkTypes'
 afterEach(cleanup)
 const card: AcademicWorkCard = { key: 'assignment:a', sourceId: 'a', kind: 'assignment', courseId: 'course', courseName: 'Data structures', title: 'Final assignment', priority: 'high', dueAt: null, href: '/courses/course#assignment-a', flags: [], counts: null, role: 'student', state: 'todo' }
-const show = (props = {}) => render(<MemoryRouter><AcademicWorkBoard actorRole="student" cards={[card]} courses={[{ id: 'course', name: 'Data structures' }]} loading={false} available cached={false} offline={false} error={null} onRetry={vi.fn()} {...props} /></MemoryRouter>)
+const show = (props = {}) => render(<MemoryRouter><AcademicWorkBoard actorRole="student" cards={[card]} courses={[{ id: 'course', name: 'Data structures' }]} loading={false} available cached={false} offline={false} error={null} onRetry={vi.fn()} now={new Date('2026-11-02T08:00:00Z')} {...props} /></MemoryRouter>)
 it('opens the exact source through a keyboard-accessible link without academic drag or status controls', () => {
   show()
   const link = screen.getByRole('link', { name: /Final assignment/ })
