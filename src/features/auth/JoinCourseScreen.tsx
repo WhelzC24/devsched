@@ -100,7 +100,7 @@ function JoinCourseForm() {
       {error && <div role="alert" className="tw:rounded-lg tw:bg-destructive/10 tw:p-3 tw:text-sm"><p className="tw:mb-0 tw:[overflow-wrap:anywhere]">{error}</p>{requested && !course && user && <Button color="secondary" isDisabled={!online || busy} onClick={() => setContextRetry(n => n + 1)}>Retry course confirmation</Button>}</div>}
       <Button href="/auth?view=intro" color="secondary" iconLeading={ArrowLeft}
         className="tw:w-full tw:justify-center tw:!text-secondary-foreground"
-        onClick={clearCourseJoinIntent}>Cancel course join</Button>
+        onClick={() => clearCourseJoinIntent()}>Cancel course join</Button>
     </section>
   </main>
 }

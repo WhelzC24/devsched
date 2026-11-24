@@ -26,6 +26,13 @@ it('confirms the course before showing authentication and never enrolls a signed
   await screen.findByText('Authentication screen')
   expect(readCourseJoinIntent()?.courseId).toBe(target.courseId)
 })
+it('clears the pending class code when the visitor cancels', async () => {
+  saveCourseJoinIntent(target)
+  show()
+  fireEvent.click(screen.getByRole('link', { name: 'Cancel course join' }))
+  await screen.findByText('Authentication screen')
+  expect(readCourseJoinIntent()).toBeNull()
+})
 it('resumes a pending join only after authenticated student readiness and clears it after success', async () => {
   saveCourseJoinIntent(target); mock.user = { id: 'student', role: 'student', email: 'student@bisu.edu.ph' }
   show(); await screen.findByText('Exact course workspace')
