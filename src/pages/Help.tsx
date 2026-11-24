@@ -7,7 +7,7 @@ import { useGuidance } from '../features/guidance/useGuidance'
 const faqs = [
   {
     q: 'How do I create a project?',
-    a: 'Go to the Projects page and click "New Project." Fill in the project name, choose the course it belongs to, and pick a project type (individual or group), then click "Create." Your project will appear on the Projects page and on the Dashboard under "Group Project Progress."',
+    a: 'Instructors create individual or group projects from the Projects tab in a Course Workspace. Students can find their assigned projects under Collaborative Projects.',
   },
   {
     q: 'How do I add tasks to a project?',
