@@ -57,6 +57,9 @@ it('reuses a group creation operation after an unrelated enrollment refresh', as
   fireEvent.change(title, { target: { value: 'Unchanged group' } })
   fireEvent.click(screen.getByLabelText('Student', { exact: true }))
   fireEvent.change(screen.getByRole('combobox', { name: 'Group Leader' }), { target: { value: 'student' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Preview Group' }))
+  expect(within(screen.getByRole('region', { name: 'Group preview' })).getByText('Student (Group Leader)')).toBeTruthy()
+  expect(mock.create).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: 'Create Group Project' }))
   await waitFor(() => expect(mock.create).toHaveBeenCalledTimes(1))
   mock.enrollments = [...mock.enrollments, { id: 'extra-enrollment', student_id: 'extra' }]
@@ -124,10 +127,10 @@ it('retains authorized instructor creation controls inside Assignments', async (
   mock.user = { id: 'teacher', role: 'instructor' }
   show('/courses/section?section=assignments')
   expect(await screen.findByRole('button', { name: 'Create Assignment' })).toBeTruthy()
-  expect(within(screen.getByRole('region', { name: 'Course assignments' })).getByText(/Create the assignment first, then add activity sheets/)).toBeTruthy()
+  expect(within(screen.getByRole('region', { name: 'Course assignments' })).getByLabelText('Assignment attachments')).toBeTruthy()
   fireEvent.click(screen.getByRole('link', { name: /^Overview/ }))
   await screen.findByRole('heading', { name: 'Course Stream' })
-  expect(within(screen.getByRole('region', { name: 'Course overview' })).queryByText(/Create the assignment first, then add activity sheets/)).toBeNull()
+  expect(within(screen.getByRole('region', { name: 'Course overview' })).queryByLabelText('Assignment attachments')).toBeNull()
 })
 
 it('opens course chat as its own focused category and preserves its draft across sections', async () => {

@@ -34,7 +34,7 @@ import { reviewCourseSubmission, submitCourseAssignment, updateCourseAssignment,
 import AssignmentSubmissionEditor from './AssignmentSubmissionEditor'
 import AssignmentFiles from './AssignmentFiles'
 import AssignmentInstructionFiles from './AssignmentInstructionFiles'
-import type { AssignmentAttachment } from './assignmentAttachments'
+import { validateAssignmentFiles, type AssignmentAttachment } from './assignmentAttachments'
 import CourseGradesheet from './CourseGradesheet'
 import AssignmentPointsEditor from './AssignmentPointsEditor'
 import AssignmentReviewHistory from './AssignmentReviewHistory'
@@ -45,6 +45,13 @@ import WorkspaceNavigation, { WorkspaceSection } from '../../components/Workspac
 import { courseSectionFromLocation, workspaceSectionHref } from './courseNavigation'
 import { useCreationNavigation } from '../../hooks/useCreationNavigation'
 
+
+type CourseProjectMember = ProjectMemberSummary & { projects: Pick<CourseProject, 'name' | 'project_type' | 'archived_at' | 'status'> | null }
+
+function hasActiveGroup(member: CourseProjectMember) {
+  const project = member.projects
+  return project?.project_type === 'group' && !project.archived_at && project.status !== 'inactive'
+}
 
 function priorityPillColor(priority: string | null): PillColor {
   switch (priority) {
@@ -102,7 +109,7 @@ export default function CourseWorkspace() {
   const [attachments, setAttachments] = useState<AssignmentAttachment[]>([])
   const [projects, setProjects] = useState<CourseProject[]>([])
   const [projectTaskSummaries, setProjectTaskSummaries] = useState<ProjectTaskSummary[]>([])
-  const [projectMemberSummaries, setProjectMemberSummaries] = useState<ProjectMemberSummary[]>([])
+  const [projectMemberSummaries, setProjectMemberSummaries] = useState<CourseProjectMember[]>([])
   const [postForm, setPostForm] = useState({ title: '', body: '' })
   const [materialForm, setMaterialForm] = useState({ title: '', description: '', url: '' })
   const [assignmentForm, setAssignmentForm] = useState<AssignmentForm>({
@@ -111,6 +118,9 @@ export default function CourseWorkspace() {
     priority: 'medium',
     dueDate: '',
   })
+  const [assignmentFiles, setAssignmentFiles] = useState<File[]>([])
+  const [attachmentDrafts, setAttachmentDrafts] = useState<Record<string, File[]>>({})
+  const [groupPreview, setGroupPreview] = useState('')
   const [projectForm, setProjectForm] = useState<ProjectForm>({ name: '', projectType: 'group', dueDate: '', memberIds: [], leaderId: '' })
   const [saving, setSaving] = useState(false)
   const [editingAssignment, setEditingAssignment] = useState<string | null>(null)
@@ -142,6 +152,8 @@ export default function CourseWorkspace() {
     setRoster([])
     setSubmissions([])
     setAttachments([])
+    setAssignmentFiles([])
+    setGroupPreview('')
     setProjects([])
     setProjectTaskSummaries([])
     setProjectMemberSummaries([])
@@ -259,15 +271,15 @@ export default function CourseWorkspace() {
 
       const projectIds = projectRows.map(project => project.id)
       if (projectIds.length > 0) {
-        const [projectTasksResult, projectMembersResult, projectActivityResult] = await Promise.all([
+        const [projectTasksResult, projectMemberRows, projectActivityResult] = await Promise.all([
           supabase
             .from('tasks')
             .select('project_id, status, due_date, assigned_to')
             .in('project_id', projectIds),
-          supabase
+          loadAllCourseworkRows((start, end) => supabase
             .from('project_members')
-            .select('project_id, user_id, role')
-            .in('project_id', projectIds),
+            .select('project_id, user_id, role, projects!inner(name, section_id, project_type, status, archived_at)')
+            .eq('projects.section_id', courseId).order('id', { ascending: true }).range(start, end)),
           supabase
             .from('project_activity')
             .select('project_id, summary, created_at')
@@ -276,12 +288,11 @@ export default function CourseWorkspace() {
         ])
 
         if (projectTasksResult.error) throw projectTasksResult.error
-        if (projectMembersResult.error) throw projectMembersResult.error
         if (projectActivityResult.error) throw projectActivityResult.error
         if (request !== loadRequest.current) return
 
         const projectTasks = (projectTasksResult.data ?? []) as ProjectTaskSummary[]
-        const projectMembers = (projectMembersResult.data ?? []) as unknown as ProjectMemberSummary[]
+        const projectMembers = projectMemberRows as unknown as CourseProjectMember[]
         const projectActivities = (projectActivityResult.data ?? []) as ProjectActivitySummary[]
         setProjectTaskSummaries(projectTasks)
         setProjectMemberSummaries(projectMembers)
@@ -439,6 +450,15 @@ export default function CourseWorkspace() {
     }
   }
 
+  function updateAttachmentDraft(key: string, files: File[]) {
+    setAttachmentDrafts(current => {
+      const next = { ...current }
+      if (files.length) next[key] = files
+      else delete next[key]
+      return next
+    })
+  }
+
   async function createAssignment() {
     if (!isOnline) {
       toast.error('Requires an internet connection to create an assignment.')
@@ -466,6 +486,8 @@ export default function CourseWorkspace() {
       })
 
 
+      if (assignmentFiles.length) updateAttachmentDraft(`${user.id}:${id}`, assignmentFiles)
+      setAssignmentFiles([])
       toast.success('Assignment created')
       setAssignmentForm({ title: '', description: '', priority: 'medium', dueDate: '' })
       await loadWorkspace()
@@ -476,6 +498,17 @@ export default function CourseWorkspace() {
       setSaving(false)
     }
   }
+
+  const groupedStudents = new Map<string, string>()
+  for (const member of projectMemberSummaries) {
+    if (member.user_id && member.projects && hasActiveGroup(member)) groupedStudents.set(member.user_id, member.projects.name)
+  }
+  const selectedGroup = roster.filter(enrollment => projectForm.memberIds.includes(enrollment.student_id))
+  const validGroup = selectedGroup.length === projectForm.memberIds.length
+    && selectedGroup.some(student => student.student_id === projectForm.leaderId)
+    && selectedGroup.every(student => !groupedStudents.has(student.student_id))
+  const groupPreviewKey = JSON.stringify([courseId, user?.id, projectForm])
+  const reviewingGroup = validGroup && groupPreview === groupPreviewKey
 
   function toggleProjectMember(studentId: string) {
     setProjectForm(form => {
@@ -494,7 +527,7 @@ export default function CourseWorkspace() {
       return
     }
     if (!courseId || !user?.id || !projectForm.name.trim()) return
-    if (projectForm.projectType === 'group' && !projectForm.leaderId) return
+    if (projectForm.projectType === 'group' && !reviewingGroup) return
     if (projectForm.projectType === 'individual' && roster.length === 0) return
     const projectName = projectForm.name.trim()
     const names = roster.map(enrollment => `${projectName} - ${enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'}`)
@@ -530,6 +563,7 @@ export default function CourseWorkspace() {
         leaderId: projectForm.leaderId,
       })
 
+      setGroupPreview('')
       toast.success('Group project created')
       setProjectForm({ name: '', projectType: 'group', dueDate: '', memberIds: [], leaderId: '' })
       creationNavigation.reveal(context, { id, href: `/projects/${id}`, elementId: `project-${id}`, label: 'Project' })
@@ -897,7 +931,22 @@ export default function CourseWorkspace() {
                     value={assignmentForm.description}
                     onChange={e => setAssignmentForm(form => ({ ...form, description: e.target.value }))}
                   />
-                  <p className="tw:text-sm tw:mt-2 tw:mb-0">Create the assignment first, then add activity sheets or templates in its file editor. DevSched opens the new assignment for you.</p>
+                  <div className="tw:mt-3 tw:space-y-2 tw:rounded-lg tw:border tw:p-3">
+                    <label htmlFor="new-assignment-attachments" className="tw:block tw:text-sm tw:font-medium">Assignment attachments</label>
+                    <UiInput id="new-assignment-attachments" type="file" multiple accept=".pdf,.docx,.xlsx,.pptx,.jpg,.jpeg,.png" disabled={!isOnline || saving}
+                      onChange={event => {
+                        const files = Array.from(event.target.files ?? [])
+                        const error = validateAssignmentFiles(files)
+                        if (error) toast.error(error)
+                        else setAssignmentFiles(files)
+                        event.target.value = ''
+                      }} />
+                    <p className="tw:mb-0 tw:text-sm tw:text-muted-foreground">Select up to five files (10 MB each). After creating the assignment, choose Save Files to publish them.</p>
+                    {!!assignmentFiles.length && <div className="tw:flex tw:flex-wrap tw:items-start tw:gap-2">
+                      <ul className="tw:mb-0 tw:min-w-0 tw:flex-1 tw:pl-5 tw:text-sm tw:[overflow-wrap:anywhere]">{assignmentFiles.map((file, index) => <li key={index}>{file.name}</li>)}</ul>
+                      <Button color="secondary" size="sm" isDisabled={saving} onClick={() => setAssignmentFiles([])}>Clear files</Button>
+                    </div>}
+                  </div>
                   <Button color="primary" size="sm" iconLeading={Plus} className="tw:mt-2" onClick={createAssignment} isDisabled={!isOnline || saving || !assignmentForm.title.trim()} title={!isOnline ? 'Requires an internet connection.' : undefined} isLoading={saving}>
                     Create Assignment
                   </Button>
@@ -944,7 +993,7 @@ export default function CourseWorkspace() {
                         <h4 className="tw:text-sm tw:font-semibold tw:mb-0">Activity Sheets / Templates</h4>
                         <AssignmentFiles files={attachments.filter(file => file.task_id === assignment.id && file.purpose === 'instruction' && file.instruction_attached_at)} online={isOnline} />
                       </div>}
-                      {canTeach && <AssignmentInstructionFiles key={`${user?.id}:${assignment.id}`} assignment={assignment} files={attachments.filter(file => file.task_id === assignment.id && file.purpose === 'instruction' && file.instruction_attached_at)} online={isOnline} readOnly={isArchived} onSaved={loadWorkspace} />}
+                      {canTeach && <AssignmentInstructionFiles key={`${user?.id}:${assignment.id}`} assignment={assignment} files={attachments.filter(file => file.task_id === assignment.id && file.purpose === 'instruction' && file.instruction_attached_at)} online={isOnline} readOnly={isArchived} initialFiles={attachmentDrafts[`${user?.id}:${assignment.id}`]} onDraftChange={files => updateAttachmentDraft(`${user?.id}:${assignment.id}`, files)} onSaved={loadWorkspace} />}
 
                       {!canTeach && (
                         <div className="tw:mt-6 tw:rounded-lg tw:p-4" style={{ border: '1px solid var(--border)', backgroundColor: 'color-mix(in srgb, var(--muted) 30%, transparent)' }}>
@@ -1061,6 +1110,7 @@ export default function CourseWorkspace() {
 
               {canWrite && (
                 <div className="tw:mb-6 tw:flex tw:flex-col tw:gap-4 tw:rounded-lg tw:p-4" style={{ border: '1px solid var(--border)', backgroundColor: 'color-mix(in srgb, var(--muted) 30%, transparent)' }}>
+                  <h3 className="tw:mb-0 tw:text-base tw:font-semibold">Create a project manually</h3>
                   <Input
                     aria-label="Project title"
                     placeholder="Project title"
@@ -1096,8 +1146,10 @@ export default function CourseWorkspace() {
                               <Checkbox
                                 label={enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'}
                                 checked={projectForm.memberIds.includes(enrollment.student_id)}
+                                disabled={groupedStudents.has(enrollment.student_id) && !projectForm.memberIds.includes(enrollment.student_id)}
                                 onChange={() => toggleProjectMember(enrollment.student_id)}
                               />
+                              {groupedStudents.has(enrollment.student_id) && <p className="tw:mb-0 tw:text-sm tw:text-muted-foreground tw:[overflow-wrap:anywhere]">In {groupedStudents.get(enrollment.student_id)}</p>}
                             </div>
                           ))}
                         </div>
@@ -1120,16 +1172,27 @@ export default function CourseWorkspace() {
                         .map(enrollment => <SelectItem key={enrollment.student_id} id={enrollment.student_id} label={enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'} />)}
                     </Select>
                   )}
+                  {projectForm.projectType === 'group' && reviewingGroup && <section aria-label="Group preview" className="tw:rounded-lg tw:border tw:bg-card tw:p-4">
+                    <h4 className="tw:mb-1 tw:font-semibold">Group preview</h4>
+                    <p className="tw:mb-2 tw:[overflow-wrap:anywhere]">{projectForm.name.trim()} · {projectForm.dueDate || 'No due date'}</p>
+                    <ul className="tw:mb-3 tw:pl-5 tw:text-sm">{selectedGroup.map(student => <li className="tw:[overflow-wrap:anywhere]" key={student.student_id}>
+                      {student.profiles?.full_name || student.profiles?.email || 'Student'}{student.student_id === projectForm.leaderId ? ' (Group Leader)' : ''}
+                    </li>)}</ul>
+                    <Button size="sm" color="secondary" isDisabled={saving} onClick={() => setGroupPreview('')}>Back to editing</Button>
+                  </section>}
                   <Button
                     color="primary"
                     size="sm"
                     iconLeading={Plus}
-                    onClick={createCourseProject}
-                    isDisabled={!isOnline || saving || !projectForm.name.trim() || (projectForm.projectType === 'group' ? !projectForm.leaderId : roster.length === 0)}
+                    onClick={() => {
+                      if (projectForm.projectType === 'group' && !reviewingGroup) setGroupPreview(groupPreviewKey)
+                      else void createCourseProject()
+                    }}
+                    isDisabled={!isOnline || saving || !projectForm.name.trim() || (projectForm.projectType === 'group' ? !validGroup : roster.length === 0)}
                     title={!isOnline ? 'Requires an internet connection.' : undefined}
                     isLoading={saving}
                   >
-                    {projectForm.projectType === 'individual' ? 'Create for All Enrolled Students' : 'Create Group Project'}
+                    {projectForm.projectType === 'individual' ? 'Create for All Enrolled Students' : reviewingGroup ? 'Create Group Project' : 'Preview Group'}
                   </Button>
                 </div>
               )}
@@ -1183,6 +1246,7 @@ export default function CourseWorkspace() {
                         project={project}
                         roster={roster}
                         members={projectMemberSummaries}
+                        unavailableStudentIds={projectMemberSummaries.filter(member => member.project_id !== project.id && hasActiveGroup(member)).map(member => member.user_id ?? '')}
                         isOnline={isOnline}
                         onSaveRoster={saveCourseProjectRoster}
                         onArchive={archiveCourseProject}

@@ -6,13 +6,13 @@ import { saveInstructionFiles, uploadInstructionFile } from './assignmentFileSer
 import { validateAssignmentFiles, type AssignmentAttachment } from './assignmentAttachments'
 
 type SaveRequest = { taskId: string; expectedUpdatedAt: string; attachmentIds: string[]; operationId: string }
-type Props = { assignment: { id: string; updated_at?: string }; files: AssignmentAttachment[]; online: boolean; readOnly?: boolean; onSaved: () => void | Promise<void> }
+type Props = { assignment: { id: string; updated_at?: string }; files: AssignmentAttachment[]; online: boolean; readOnly?: boolean; initialFiles?: File[]; onDraftChange?: (files: File[]) => void; onSaved: () => void | Promise<void> }
 
-export default function AssignmentInstructionFiles({ assignment, files: published, online, readOnly = false, onSaved }: Props) {
-  const [open, setOpen] = useState(false)
+export default function AssignmentInstructionFiles({ assignment, files: published, online, readOnly = false, initialFiles, onDraftChange, onSaved }: Props) {
+  const [open, setOpen] = useState(Boolean(initialFiles?.length))
   const [base, setBase] = useState({ version: assignment.updated_at, files: published })
   const [kept, setKept] = useState(published)
-  const [files, setFiles] = useState<File[]>([])
+  const [files, setFiles] = useState<File[]>(initialFiles ?? [])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -24,8 +24,13 @@ export default function AssignmentInstructionFiles({ assignment, files: publishe
   const dirty = files.length > 0 || kept.map(file => file.id).join() !== base.files.map(file => file.id).join()
   const changed = base.version !== assignment.updated_at || base.files.map(file => file.id).join() !== published.map(file => file.id).join()
   useEffect(() => { alive.current = true; return () => { alive.current = false; controller.current?.abort() } }, [])
+  function updateSelectedFiles(next: File[]) {
+    setFiles(next)
+    onDraftChange?.(next)
+  }
+
   function reload() {
-    setBase({ version: assignment.updated_at, files: published }); setKept(published); setFiles([]); setRetry(null); setError(''); setNotice(''); uploaded.current.clear()
+    setBase({ version: assignment.updated_at, files: published }); setKept(published); updateSelectedFiles([]); setRetry(null); setError(''); setNotice(''); uploaded.current.clear()
   }
   async function save(event: React.FormEvent) {
     event.preventDefault()
@@ -61,7 +66,7 @@ export default function AssignmentInstructionFiles({ assignment, files: publishe
     if (!confirmed || !alive.current) return
     // A replay confirms the prior operation, then fetches current files instead
     // of overwriting a newer remote selection with the old operation's payload.
-    setRetry(null); setFiles([]); setBase({ version: assignment.updated_at, files: published }); setKept(published); uploaded.current.clear(); setOpen(false); setNotice('Activity sheet changes confirmed.')
+    setRetry(null); updateSelectedFiles([]); setBase({ version: assignment.updated_at, files: published }); setKept(published); uploaded.current.clear(); setOpen(false); setNotice('Activity sheet changes confirmed.')
     try { await onSaved() }
     catch { if (alive.current) setError('Files were saved. Refresh the assignment to see the latest list.') }
   }
@@ -76,12 +81,12 @@ export default function AssignmentInstructionFiles({ assignment, files: publishe
         const selected = [...files, ...Array.from(event.target.files ?? [])]
         const invalid = validateAssignmentFiles(selected)
         if (invalid || selected.length + kept.length > 5) setError(invalid ?? 'Choose at most five files.')
-        else { setFiles(selected); setRetry(null); setError('') }
+        else { updateSelectedFiles(selected); setRetry(null); setError('') }
         event.target.value = ''
       }} />
       <p className="tw:text-sm tw:mb-0">Up to five files, 10 MB each. PDF, Office documents, JPG or PNG. Uploads require internet.</p>
       {kept.map(file => <div key={file.id} className="tw:flex tw:flex-wrap tw:items-center tw:gap-2"><span className="tw:text-sm tw:text-muted-foreground">Published</span><span className="tw:[overflow-wrap:anywhere]">{file.original_name}</span><Button className="tw:max-w-full tw:whitespace-normal tw:[overflow-wrap:anywhere] tw:text-left tw:h-auto tw:py-2" size="sm" color="secondary" isDisabled={readOnly || busy} onClick={() => { setKept(current => current.filter(item => item.id !== file.id)); setRetry(null) }}>Remove {file.original_name}</Button></div>)}
-      {files.map((file, index) => <div key={index} className="tw:flex tw:flex-wrap tw:items-center tw:gap-2"><span className="tw:text-sm tw:text-muted-foreground">Selected</span><span className="tw:[overflow-wrap:anywhere]">{file.name}</span><Button className="tw:max-w-full tw:whitespace-normal tw:[overflow-wrap:anywhere] tw:text-left tw:h-auto tw:py-2" size="sm" color="secondary" isDisabled={readOnly || busy} onClick={() => { setFiles(current => current.filter((_, i) => i !== index)); setRetry(null) }}>Remove {file.name}</Button></div>)}
+      {files.map((file, index) => <div key={index} className="tw:flex tw:flex-wrap tw:items-center tw:gap-2"><span className="tw:text-sm tw:text-muted-foreground">Selected</span><span className="tw:[overflow-wrap:anywhere]">{file.name}</span><Button className="tw:max-w-full tw:whitespace-normal tw:[overflow-wrap:anywhere] tw:text-left tw:h-auto tw:py-2" size="sm" color="secondary" isDisabled={readOnly || busy} onClick={() => { updateSelectedFiles(files.filter((_, i) => i !== index)); setRetry(null) }}>Remove {file.name}</Button></div>)}
       {progress && <p role="status" className="tw:text-sm tw:mb-0 tw:[overflow-wrap:anywhere]">{progress}</p>}
       <div className="tw:flex tw:flex-wrap tw:gap-2">
         <Button className="tw:max-w-full tw:whitespace-normal tw:[overflow-wrap:anywhere] tw:text-left tw:h-auto tw:py-2" type="submit" size="sm" isLoading={busy} isDisabled={!online || readOnly || busy || !base.version || (!dirty && !retry) || (changed && !retry)}>{retry ? 'Retry Save Files' : 'Save Files'}</Button>

@@ -1,4 +1,5 @@
-import { Input as UiInput } from '@/components/ui/input'
+import { Search } from 'lucide-react'
+import { Input } from '@/components/base/input/input'
 import './course-presentation.css'
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/base/buttons/button'
@@ -14,18 +15,20 @@ export default function CourseGradesheet({ assignments, students, submissions, c
     event.preventDefault()
     onOpenAssignment(assignmentId)
   }}>{label}</a>
-  return <section data-ds-ui="" aria-label="Assignment gradesheet" className="tw:mt-6 tw:rounded-lg tw:border tw:p-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
-    <h3 className="h6">Assignment gradesheet</h3>
-    <p className="tw:text-sm">Scores for DevSched assignments. Totals include graded work with known maximum points; this is not a final course grade.</p>
-    {canExport && <div className="tw:flex tw:flex-wrap tw:items-end tw:gap-2 tw:mb-4">
-      <div className="tw:grow"><label htmlFor="gradesheet-search">Find a student</label><UiInput id="gradesheet-search" type="search" className="" value={search} onChange={event => setSearch(event.target.value)} /></div>
+  return <section data-ds-ui="" aria-label="Assignment gradesheet" className="tw:min-w-0 tw:space-y-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
+    <h3 className="tw:mb-1 tw:text-base tw:font-semibold">Assignment gradesheet</h3>
+    <p className="tw:mb-0 tw:text-sm tw:text-muted-foreground">Scores for DevSched assignments. Totals include graded work with known maximum points; this is not a final course grade.</p>
+    {canExport && assignments.length > 0 && students.length > 0 && <div className="tw:flex tw:flex-wrap tw:items-end tw:gap-3 tw:border-y tw:py-3">
+      <div className="tw:w-full tw:min-w-0 tw:sm:flex-1"><Input id="gradesheet-search" label="Find a student" icon={Search} type="search" placeholder="Name or email" value={search} onChange={event => setSearch(event.target.value)} /></div>
       <Button size="sm" color="secondary" onClick={() => {
         const url = URL.createObjectURL(new Blob([exportGradesheetCsv(rows, assignments)], { type: 'text/csv;charset=utf-8' }))
         const link = document.createElement('a'); link.href = url; link.download = 'assignment-gradesheet.csv'; link.click()
         setTimeout(() => URL.revokeObjectURL(url), 1000)
       }}>Export filtered CSV</Button>
     </div>}
-    {!assignments.length ? <p>No assignments yet.</p> : !rows.length ? <p>No students match this view.</p> : <>
+    {!assignments.length || !rows.length ? <p className="tw:mb-0 tw:rounded-lg tw:border tw:border-dashed tw:px-4 tw:py-8 tw:text-center tw:text-sm tw:text-muted-foreground">
+      {!assignments.length ? 'Create an assignment to see scores here.' : !students.length ? 'Enroll students to see their scores.' : 'No students match your search.'}
+    </p> : <>
       {/* Keyboard users need a focus target to scroll wide score tables. */}
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
       <div className="tw:hidden tw:md:block ds-course-table-scroll" role="region" tabIndex={0} aria-label="Scrollable assignment scores">

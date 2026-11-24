@@ -1,3 +1,4 @@
+import { Select } from '@/components/base/select/select'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Button } from '../../components/base/buttons/button'
 import { importCourseRoster, listCourseRoster, type CourseRosterEntry, type RosterSourceCourse } from './courseRosterService'
@@ -45,11 +46,10 @@ export function CourseRosterImport({ courseId, sources, online, onImported }: {
   return <section aria-labelledby={`${label}-title`} className="tw:min-w-0 tw:rounded-lg tw:border tw:p-4 tw:space-y-3">
     <h3 id={`${label}-title`} className="tw:font-semibold">Import roster from another course</h3>
     <p className="tw:text-sm tw:text-muted-foreground">Copy approved students only. Passwords, enrollments, groups, grades and work are not copied.</p>
-    <label htmlFor={`${label}-source`} className="tw:block tw:text-sm tw:font-medium">Import from course</label>
-    <select id={`${label}-source`} className="ds-native-select tw:w-full tw:min-w-0" value={source} disabled={!online || busy} onChange={e => choose(e.target.value)}>
+    <Select id={`${label}-source`} label="Import from course" value={source} disabled={!online || busy} onChange={e => choose(e.target.value)}>
       <option value="">Choose a course you handle</option>
       {sources.filter(item => item.id !== courseId).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-    </select>
+    </Select>
     {loading && <p role="status">Loading source roster...</p>}
     {rows && !loading && <>
       {rows.length === 0 ? <p>No approved students in this source course.</p> : <>

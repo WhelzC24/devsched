@@ -21,7 +21,6 @@ import { Button } from '@/components/base/buttons/button'
 import { Input } from '@/components/base/input/input'
 import { Label } from '@/components/base/input/label'
 import { HintText } from '@/components/base/input/hint-text'
-import { Select, SelectItem } from '@/components/base/select/select'
 import { Avatar } from '@/components/base/avatar/avatar'
 import { initialsFromName } from '../features/academic/sharedDisplay'
 
@@ -67,7 +66,6 @@ type EnrollmentCourseRow = {
 }
 
 const colorCycle: CourseColor[] = ['coral', 'purple', 'gold']
-const SECTION_OPTIONS = ['Block A', 'Block B'] as const
 const emptyWorkspaceForm: WorkspaceForm = { name: '', yearLevel: '3rd Year', section: '' }
 const courseListSubscriptions = [{ table: 'course_sections' }, { table: 'enrollments' }]
 
@@ -198,12 +196,12 @@ export default function Courses() {
     event.preventDefault()
     if (!isOnline) { toast.error('Requires an internet connection to create a course workspace.'); return }
     if (!user || user.role !== 'instructor') return
-    if (!workspaceForm.name.trim() || !workspaceForm.section) { toast.error('Add a course name and section block.'); return }
+    if (!workspaceForm.name.trim() || !workspaceForm.section.trim()) { toast.error('Add a course name and section block.'); return }
     const context = creationNavigation.begin(JSON.stringify(['course_sections', workspaceForm]))
     const id = context.ids[0]
     setCreatingWorkspace(true)
     try {
-      await insertCreatedRecord('course_sections', { id, name: workspaceForm.name.trim(), year_level: workspaceForm.yearLevel.trim() || null, section: workspaceForm.section, instructor_id: user.id, created_by: user.id, source: 'instructor' })
+      await insertCreatedRecord('course_sections', { id, name: workspaceForm.name.trim(), year_level: workspaceForm.yearLevel.trim() || null, section: workspaceForm.section.trim(), instructor_id: user.id, created_by: user.id, source: 'instructor' })
 
       toast.success('Course workspace created')
       setWorkspaceForm(emptyWorkspaceForm)
@@ -323,14 +321,13 @@ export default function Courses() {
                 />
               </div>
               <div className="ds-course-full ds-course-lg-quarter">
-                <Select
+                <Input
                   aria-label="Section"
+                  placeholder="Section / Block (e.g. Block C)"
+                  maxLength={80}
                   value={workspaceForm.section}
                   onChange={e => setWorkspaceForm(form => ({ ...form, section: e.target.value }))}
-                >
-                  <option value="">Select section</option>
-                  {SECTION_OPTIONS.map(section => <SelectItem key={section} id={section} label={section} />)}
-                </Select>
+                />
               </div>
             </div>
             <Button
@@ -338,7 +335,7 @@ export default function Courses() {
               color="primary"
               className="tw:w-full tw:justify-center"
               iconLeading={Plus}
-              isDisabled={!isOnline || creatingWorkspace || !workspaceForm.name.trim() || !workspaceForm.section}
+              isDisabled={!isOnline || creatingWorkspace || !workspaceForm.name.trim() || !workspaceForm.section.trim()}
               title={!isOnline ? 'Requires an internet connection to create a course workspace.' : undefined}
               isLoading={creatingWorkspace}
             >
