@@ -76,7 +76,7 @@ function TaskCardBody({ task, editable = true, currentUserId }: { task: Task; ed
 
       {task.description && <p className="tw:mb-2" style={{ ...clamp2, fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{task.description}</p>}
 
-      <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2 tw:mt-2 tw:pt-2 tw:border-t" style={{ borderColor: 'var(--border)' }}>
+      <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2 tw:mt-2 tw:pt-2">
         <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
           <Pill color={PRIORITY_PILL_COLOR[task.priority] || 'neutral'} size="sm" uppercase className={task.priority === 'critical' ? 'fw-bold' : undefined}>
             {task.priority ? task.priority.toUpperCase() : 'NORMAL'}
@@ -493,7 +493,7 @@ function PersonalTasks({ priorityView }: { priorityView: boolean }) {
                                 >
                                   <TaskCardBody task={task} editable={editable} currentUserId={user?.id} />
                                   {task.offlineMutationState === 'draft' && (
-                                    <div className="tw:mt-4 tw:pt-2 tw:border-t" style={{ borderColor: 'var(--border)' }}>
+                                    <div className="tw:mt-4 tw:pt-2">
                                       <p className="tw:text-sm tw:text-muted-foreground tw:mb-2">This copy stays on this device until you create it.</p>
                                       <div className="tw:flex tw:flex-wrap tw:justify-end tw:gap-2">
                                         <UiButton variant="outline" type="button" className="tw:text-sm tw:text-destructive" onPointerDown={(event) => event.stopPropagation()} onClick={() => {
@@ -504,7 +504,7 @@ function PersonalTasks({ priorityView }: { priorityView: boolean }) {
                                     </div>
                                   )}
                                   {task.offlineMutationState !== 'draft' && canManagePersonalTask(task, user?.id) && (
-                                    <div className="tw:flex tw:justify-end tw:mt-4 tw:pt-2 tw:border-t" style={{ borderColor: 'var(--border)' }}>
+                                    <div className="tw:flex tw:justify-end tw:mt-4 tw:pt-2">
                                       <UiButton variant="outline"
                                         type="button"
                                         className="tw:text-sm tw:border tw:rounded-md tw:px-3 tw:py-2"
