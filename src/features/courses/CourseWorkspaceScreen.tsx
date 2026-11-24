@@ -5,7 +5,7 @@ import { ClassCodeCopy, CourseManagement } from './CourseManagement'
 import { insertCreatedRecord } from '../../lib/createRecord'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, BookOpen, CheckCircle2, ExternalLink, FileText, Loader2, MessageSquare, Plus, Send, Users } from 'lucide-react'
+import { ArrowLeft, BookOpen, CheckCircle2, Download, ExternalLink, FileText, Loader2, MessageSquare, Plus, Send, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import useAuth from '../../hooks/useAuth'
 import useOnlineStatus from '../../hooks/useOnlineStatus'
@@ -35,6 +35,8 @@ import AssignmentSubmissionEditor from './AssignmentSubmissionEditor'
 import AssignmentFiles from './AssignmentFiles'
 import AssignmentInstructionFiles from './AssignmentInstructionFiles'
 import { validateAssignmentFiles, type AssignmentAttachment } from './assignmentAttachments'
+import { CourseFilePicker } from './CourseFilePicker'
+import { createCourseMaterial, downloadCourseMaterial, materialLink } from './courseMaterialFiles'
 import CourseGradesheet from './CourseGradesheet'
 import AssignmentPointsEditor from './AssignmentPointsEditor'
 import AssignmentReviewHistory from './AssignmentReviewHistory'
@@ -112,6 +114,8 @@ export default function CourseWorkspace() {
   const [projectMemberSummaries, setProjectMemberSummaries] = useState<CourseProjectMember[]>([])
   const [postForm, setPostForm] = useState({ title: '', body: '' })
   const [materialForm, setMaterialForm] = useState({ title: '', description: '', url: '' })
+  const [materialSource, setMaterialSource] = useState<'link' | 'file'>('link')
+  const [materialFile, setMaterialFile] = useState<{ file: File; selectionId: string } | null>(null)
   const [assignmentForm, setAssignmentForm] = useState<AssignmentForm>({
     title: '',
     description: '',
@@ -148,6 +152,9 @@ export default function CourseWorkspace() {
     setCourse(null)
     setPosts([])
     setMaterials([])
+    setMaterialForm({ title: '', description: '', url: '' })
+    setMaterialSource('link')
+    setMaterialFile(null)
     setAssignments([])
     setRoster([])
     setSubmissions([])
@@ -208,7 +215,7 @@ export default function CourseWorkspace() {
           .order('created_at', { ascending: false }),
         supabase
           .from('course_materials')
-          .select('id, title, description, url, file_path, created_at')
+          .select('id, title, description, url, file_path, file_name, created_at')
           .eq('section_id', courseId)
           .order('created_at', { ascending: false }),
         loadAllCourseworkRows((start,end)=>supabase
@@ -425,23 +432,26 @@ export default function CourseWorkspace() {
       toast.error('Requires an internet connection to add course material.')
       return
     }
-    if (!courseId || !user?.id || !materialForm.title.trim() || !materialForm.url.trim()) return
-    const context = creationNavigation.begin(JSON.stringify(['course_materials', materialForm]))
+    if (!canWrite || saving || !courseId || !user?.id || !materialForm.title.trim()) return
+    const url = materialSource === 'link' ? materialLink(materialForm.url.trim()) : null
+    const selection = materialSource === 'file' ? materialFile : null
+    if (!url && !selection) return
+
+    const context = creationNavigation.begin(JSON.stringify(['course_materials', materialForm, materialSource, selection?.selectionId]))
     const id = context.ids[0]
     setSaving(true)
     try {
-      await insertCreatedRecord('course_materials', {
-        id,
-        section_id: courseId,
-        created_by: user.id,
-        title: materialForm.title.trim(),
-        description: materialForm.description.trim() || null,
-        url: materialForm.url.trim(),
+      await createCourseMaterial({
+        id, sectionId: courseId, userId: user.id, title: materialForm.title.trim(),
+        description: materialForm.description.trim(), url, file: selection?.file ?? null,
       })
 
       toast.success('Material added')
-      setMaterialForm({ title: '', description: '', url: '' })
-      await loadWorkspace()
+      if (creationNavigation.isCurrent(context)) {
+        setMaterialForm({ title: '', description: '', url: '' })
+        setMaterialFile(null)
+        await loadWorkspace()
+      }
       creationNavigation.reveal(context, { id, href: `${workspaceSectionHref(location.pathname, location.search, 'materials')}#course-material-${id}`, elementId: `course-material-${id}`, label: 'Material' })
     } catch (error) {
       toast.error('Material was not saved', { description: error instanceof Error ? error.message : 'Please try again.' })
@@ -931,21 +941,14 @@ export default function CourseWorkspace() {
                     value={assignmentForm.description}
                     onChange={e => setAssignmentForm(form => ({ ...form, description: e.target.value }))}
                   />
-                  <div className="tw:mt-3 tw:space-y-2 tw:rounded-lg tw:border tw:p-3">
-                    <label htmlFor="new-assignment-attachments" className="tw:block tw:text-sm tw:font-medium">Assignment attachments</label>
-                    <UiInput id="new-assignment-attachments" type="file" multiple accept=".pdf,.docx,.xlsx,.pptx,.jpg,.jpeg,.png" disabled={!isOnline || saving}
-                      onChange={event => {
-                        const files = Array.from(event.target.files ?? [])
+                  <div className="tw:mt-3">
+                    <CourseFilePicker id="new-assignment-attachments" label="Assignment attachments" multiple
+                      hint="Up to five files, 10 MB each. After creating the assignment, choose Save Files to publish them."
+                      files={assignmentFiles} disabled={!isOnline || saving} onSelect={files => {
                         const error = validateAssignmentFiles(files)
                         if (error) toast.error(error)
                         else setAssignmentFiles(files)
-                        event.target.value = ''
                       }} />
-                    <p className="tw:mb-0 tw:text-sm tw:text-muted-foreground">Select up to five files (10 MB each). After creating the assignment, choose Save Files to publish them.</p>
-                    {!!assignmentFiles.length && <div className="tw:flex tw:flex-wrap tw:items-start tw:gap-2">
-                      <ul className="tw:mb-0 tw:min-w-0 tw:flex-1 tw:pl-5 tw:text-sm tw:[overflow-wrap:anywhere]">{assignmentFiles.map((file, index) => <li key={index}>{file.name}</li>)}</ul>
-                      <Button color="secondary" size="sm" isDisabled={saving} onClick={() => setAssignmentFiles([])}>Clear files</Button>
-                    </div>}
                   </div>
                   <Button color="primary" size="sm" iconLeading={Plus} className="tw:mt-2" onClick={createAssignment} isDisabled={!isOnline || saving || !assignmentForm.title.trim()} title={!isOnline ? 'Requires an internet connection.' : undefined} isLoading={saving}>
                     Create Assignment
@@ -1061,28 +1064,64 @@ export default function CourseWorkspace() {
               </div>
 
               {canWrite && (
-                <div className="tw:mb-6 tw:flex tw:flex-col tw:gap-2 tw:rounded-lg tw:p-4" style={{ border: '1px solid var(--border)', backgroundColor: 'color-mix(in srgb, var(--muted) 30%, transparent)' }}>
-                  <Input aria-label="Material title" placeholder="Material title" value={materialForm.title} onChange={e => setMaterialForm(form => ({ ...form, title: e.target.value }))} />
-                  <Input aria-label="Material link" placeholder="https://resource-link" value={materialForm.url} onChange={e => setMaterialForm(form => ({ ...form, url: e.target.value }))} />
-                  <Textarea aria-label="Material note" placeholder="Optional note" rows={2} value={materialForm.description} onChange={e => setMaterialForm(form => ({ ...form, description: e.target.value }))} />
-                  <Button color="primary" size="sm" onClick={addMaterial} isDisabled={!isOnline || saving || !materialForm.title.trim() || !materialForm.url.trim()} title={!isOnline ? 'Requires an internet connection.' : undefined} isLoading={saving}>Add Material</Button>
-                </div>
+                <form className="tw:mb-6 tw:grid tw:min-w-0 tw:gap-4 tw:rounded-xl tw:bg-muted/40 tw:p-4"
+                  onSubmit={event => { event.preventDefault(); void addMaterial() }}>
+                  <h3 className="tw:mb-0 tw:text-sm tw:font-semibold">Add material</h3>
+                  <fieldset disabled={saving} className="tw:grid tw:min-w-0 tw:gap-3">
+                    <legend className="tw:sr-only">Material type</legend>
+                    <div className="tw:flex tw:flex-wrap tw:gap-2">
+                      {(['link', 'file'] as const).map(source => <Button key={source} type="button"
+                        aria-pressed={materialSource === source} color={materialSource === source ? 'primary' : 'secondary'}
+                        size="sm" iconLeading={source === 'link' ? ExternalLink : FileText}
+                        isDisabled={saving} onClick={() => setMaterialSource(source)}>{source === 'link' ? 'Link' : 'File upload'}</Button>)}
+                    </div>
+                    <Input label="Material title" required value={materialForm.title} onChange={e => setMaterialForm(form => ({ ...form, title: e.target.value }))} />
+                    {materialSource === 'link'
+                      ? <Input label="Material link" type="url" required placeholder="https://example.com" value={materialForm.url}
+                          isInvalid={Boolean(materialForm.url.trim() && !materialLink(materialForm.url.trim()))}
+                          hint={materialForm.url.trim() && !materialLink(materialForm.url.trim()) ? 'Enter an HTTP or HTTPS link.' : undefined}
+                          onChange={e => setMaterialForm(form => ({ ...form, url: e.target.value }))} />
+                      : <CourseFilePicker id="new-course-material" label="Material file"
+                          hint="PDF, Word, Excel, PowerPoint, JPEG or PNG. Maximum 10 MB."
+                          files={materialFile ? [materialFile.file] : []} disabled={!isOnline || saving}
+                          onSelect={files => {
+                            const error = validateAssignmentFiles(files)
+                            if (error) toast.error(error)
+                            else setMaterialFile(files[0] ? { file: files[0], selectionId: crypto.randomUUID() } : null)
+                          }} />}
+                    <Textarea label="Note (optional)" rows={2} value={materialForm.description} onChange={e => setMaterialForm(form => ({ ...form, description: e.target.value }))} />
+                  </fieldset>
+                  <Button type="submit" color="primary" size="sm" iconLeading={Plus} className="tw:justify-self-start"
+                    isDisabled={!isOnline || saving || !materialForm.title.trim() || !(materialSource === 'link' ? materialLink(materialForm.url.trim()) : materialFile)}
+                    isLoading={saving}>Add Material</Button>
+                </form>
               )}
 
               <div className="tw:flex tw:flex-col tw:gap-2">
                 {materials.length === 0 ? (
-                  <div className="tw:rounded-lg tw:border tw:border-dashed tw:px-6 tw:py-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', fontSize: '.875rem', color: 'var(--muted-foreground)' }}>No materials yet.</div>
-                ) : materials.map(material => (
-                  <a id={`course-material-${material.id}`} key={material.id} href={material.url || '#'} target="_blank" rel="noopener noreferrer" className="tw:block tw:rounded-lg tw:px-4 tw:py-4 tw:no-underline" style={{ border: '1px solid var(--border)', backgroundColor: 'var(--card)' }}>
-                    <div className="tw:flex tw:items-start tw:justify-between tw:gap-2">
-                      <div>
-                        <p className="tw:font-semibold tw:mb-0" style={{ fontSize: '14px', color: 'var(--foreground)' }}>{material.title}</p>
-                        {material.description && <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.875rem', lineHeight: 1.4, color: 'var(--muted-foreground)' }}>{material.description}</p>}
-                      </div>
-                      <ExternalLink size={14} className="tw:shrink-0" style={{ color: 'var(--muted-foreground)' }} />
+                  <div className="tw:rounded-lg tw:border tw:border-dashed tw:p-6 tw:text-center tw:text-sm tw:text-muted-foreground">No materials yet.</div>
+                ) : materials.map(material => {
+                  const link = materialLink(material.url, window.location.href)
+                  return <article id={`course-material-${material.id}`} key={material.id} tabIndex={-1}
+                    className="tw:flex tw:min-w-0 tw:flex-wrap tw:items-center tw:justify-between tw:gap-3 tw:rounded-lg tw:bg-muted/40 tw:p-4">
+                    <div className="tw:min-w-0 tw:flex-1 tw:basis-40 tw:[overflow-wrap:anywhere]">
+                      <h3 className="tw:mb-0 tw:text-sm tw:font-semibold">{material.title}</h3>
+                      {material.description && <p className="tw:mb-0 tw:mt-1 tw:text-sm tw:text-muted-foreground">{material.description}</p>}
+                      {material.file_name && <p className="tw:mb-0 tw:mt-1 tw:text-xs tw:text-muted-foreground">{material.file_name}</p>}
                     </div>
-                  </a>
-                ))}
+                    <div className="tw:flex tw:flex-wrap tw:gap-2">
+                      {link && <Button color="secondary" size="sm" href={link} target="_blank" rel="noopener noreferrer" iconLeading={ExternalLink}>Open link</Button>}
+                      {material.file_path && material.file_name && <Button color="secondary" size="sm" iconLeading={Download}
+                        isDisabled={!isOnline} onClick={async () => {
+                          try {
+                            await downloadCourseMaterial(material.file_path!, material.file_name!)
+                          } catch {
+                            toast.error('Download unavailable. Check your course access and retry.')
+                          }
+                        }}>Download file</Button>}
+                    </div>
+                  </article>
+                })}
               </div>
             </Card>
           </WorkspaceSection>
