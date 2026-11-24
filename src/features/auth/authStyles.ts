@@ -8,7 +8,7 @@ export const reducedMotionCardVariants: Variants = { enter: { opacity: 0 }, acti
 
 export const authPageStyles = `
 @layer components {
-.auth-page { min-height: 100dvh; background: var(--background); color: var(--foreground); font-family: var(--tw-font-sans); }
+.auth-page { min-height: 100dvh; background: var(--page-background, var(--background)); color: var(--foreground); font-family: var(--tw-font-sans); }
 .auth-page a { color: var(--link); }
 .auth-signin-hero { display: none; width: 50%; padding: clamp(2rem, 5vw, 5rem); flex-direction: column; justify-content: center; border-right: 1px solid var(--border); background: var(--secondary); }
 .auth-form-area { display: flex; align-items: center; justify-content: center; position: relative; flex: 1; min-width: 0; padding: 2rem 1rem; }

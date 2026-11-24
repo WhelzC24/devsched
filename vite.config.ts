@@ -62,7 +62,7 @@ export default defineConfig({
         // this, skipWaiting activates the new worker but leaves the old worker
         // controlling the OAuth page until a later manual reload.
         clientsClaim: true,
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff,woff2}'],
         // Versioned icon URLs bypass old immutable HTTP entries while still
         // matching the current revision in the offline precache.
         ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^icon-version$/],

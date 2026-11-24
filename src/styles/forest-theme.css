@@ -1,6 +1,8 @@
 @layer theme {
   :root, [data-bs-theme="light"] {
     --background: #faf9f5;
+    --page-wallpaper: url('../assets/background-light.webp');
+    --page-tint: rgb(250 249 245 / 85%);
     --foreground: #192a20;
     --card: #ffffff;
     --card-foreground: #192a20;
@@ -43,6 +45,8 @@
   }
   [data-bs-theme="dark"] {
     --background: #111b15;
+    --page-wallpaper: url('../assets/background-dark.webp');
+    --page-tint: rgb(17 27 21 / 62%);
     --foreground: #edf4ea;
     --card: #19251d;
     --card-foreground: #edf4ea;
