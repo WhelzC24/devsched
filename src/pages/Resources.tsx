@@ -200,7 +200,7 @@ export default function Resources() {
           <div className="tw:flex tw:flex-col tw:gap-4">
             <Card className="border-2 tw:border-dashed tw:text-center" style={{ borderColor: 'var(--border)' }}>
               <UiInput ref={fileInputRef} type="file" accept=".pdf,.doc,.docx,.txt,.zip,.csv,.json,.png,.jpg,.svg" className="tw:hidden" onChange={handleUpload} />
-              <UiButton variant="outline" onClick={() => fileInputRef.current?.click()} disabled={uploading} aria-label="Upload a resource file" className="tw:h-auto tw:py-4 tw:flex tw:flex-col tw:items-center tw:gap-2 tw:mx-auto tw:inline-flex tw:min-h-10 tw:items-center tw:rounded-md tw:bg-transparent tw:text-link tw:underline-offset-4 tw:hover:underline tw:no-underline" style={{ color: 'var(--muted-foreground)' }}>
+              <UiButton variant="outline" onClick={() => fileInputRef.current?.click()} disabled={uploading} aria-label="Upload a resource file" className="tw:h-auto tw:w-full tw:min-w-0 tw:min-h-10 tw:flex-col tw:gap-2 tw:whitespace-normal tw:[overflow-wrap:anywhere] tw:px-2 tw:py-4 tw:bg-transparent tw:underline-offset-4 tw:hover:underline" style={{ color: 'var(--muted-foreground)' }}>
                 {uploading ? <Loader2 size={32} className="tw:text-primary tw:animate-spin" /> : <div className="tw:flex tw:items-center tw:justify-center tw:rounded-full tw:bg-secondary" style={{ width: 56, height: 56 }}><Upload size={24} className="tw:text-primary" /></div>}
                 <span className="tw:font-semibold" style={{ fontSize: '14px', color: 'var(--foreground)' }}>{uploading ? 'Uploading...' : 'Upload a file'}</span>
                 <span style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>PDF, Docs, ZIP, CSV, JSON, or images</span>
