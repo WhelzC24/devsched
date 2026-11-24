@@ -6,7 +6,7 @@ import { taskDisplayStatus, needsStudentAction } from '../features/tasks/student
 import { TaskLoadError } from '../features/tasks/TaskLoadError'
 import useTasks from '../hooks/useTasks'
 import useAuth from '../hooks/useAuth'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { format, isToday, parseISO } from 'date-fns'
 import { getCurrentProfile } from '../lib/profilePii'
 import RecentAlertsCard from './RecentAlertsCard'
@@ -14,6 +14,9 @@ import {
   daysFromToday,
   type DashboardScheduleItem,
 } from '../features/dashboard/dashboardModel'
+import { DashboardWorkloadHeatmap } from '../features/dashboard/DashboardWorkloadHeatmap'
+import { buildWorkloadHeatmap } from '../features/dashboard/workloadHeatmap'
+import { isTaskInRoleWorkload } from '../features/tasks/taskScope'
 import { DashboardSummary } from '../features/dashboard/DashboardSummary'
 import { DashboardAttention } from '../features/dashboard/DashboardAttention'
 import { DashboardTodayTasks } from '../features/dashboard/DashboardTodayTasks'
@@ -59,10 +62,25 @@ export default function Dashboard() {
   const attentionItems = tasks.filter(needsStudentAction).map(task => ({ task, days: daysFromToday(task.due_date) })).filter(({ task, days }) => days !== null && (days <= 7 || ['high', 'critical'].includes(task.priority))).sort((a, b) => (a.days ?? 99) - (b.days ?? 99)).slice(0, 5)
   const today = new Date()
 
+  const tasksUnavailable = Boolean(tasksError && !tasks.length)
+  const workload = !userId || tasksUnavailable ? undefined : buildWorkloadHeatmap(today, tasks
+    .filter(task => needsStudentAction(task) && isTaskInRoleWorkload(task, { id: userId, role: 'student' }))
+    .map(task => task.due_date))
+
   return <div data-ds-ui="" className="ds-dashboard">
     <TaskLoadError error={tasksError} onRetry={refresh} />
     <DashboardCalendar today={today} events={institutionalEvents} unavailable={events.data === undefined && !events.loading} search={search} />
     <DashboardSummary taskState={tasksLoading ? 'loading' : tasksError && tasks.length === 0 ? 'unavailable' : 'ready'} projectState={projects.data === undefined ? projects.loading ? 'loading' : 'unavailable' : 'ready'} displayName={displayName} profileIncomplete={profileIncomplete} todayTasks={todayTasks} dueThisWeek={dueThisWeek} highPriorityThisWeek={highPriorityThisWeek} completedTasks={completedTasks} completionRate={completionRate} groupProjects={groupProjects} search={search} onNewTask={() => navigate(`/tasks?new=1${search ? '&' + search.slice(1) : ''}`)} />
+    <DashboardWorkloadHeatmap
+      now={today}
+      cells={workload}
+      loading={tasksLoading && !tasks.length}
+      title="My Workload Heatmap"
+      describeTotal={total => `${total} open task${total === 1 ? '' : 's'} due this month`}
+      emptyDescription="Open coursework and personal tasks with due dates appear here."
+      status={tasksUnavailable && <p className="tw:text-sm tw:text-muted-foreground">Workload unavailable.</p>}
+      action={<Link to={`/tasks${search}`} className="tw:inline-flex tw:min-h-10 tw:items-center tw:font-semibold tw:text-sm tw:text-link tw:hover:underline">View My Tasks &rarr;</Link>}
+    />
     <DashboardResourceStatus label="Course project progress" resource={projects} />
     <DashboardResourceStatus label="Institutional events" resource={events} />
     <DashboardAttention items={attentionItems} loading={tasksLoading} unavailable={Boolean(tasksError && !tasks.length)} search={search} />
