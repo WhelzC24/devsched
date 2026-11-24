@@ -6,14 +6,17 @@ import { taskDisplayStatus, needsStudentAction } from '../features/tasks/student
 import { TaskLoadError } from '../features/tasks/TaskLoadError'
 import useTasks from '../hooks/useTasks'
 import useAuth from '../hooks/useAuth'
-import { useLocation, useNavigate } from 'react-router-dom'
-import { format, isToday, parseISO, startOfMonth, endOfMonth } from 'date-fns'
+import { Link, useLocation } from 'react-router-dom'
+import { format, isToday, parseISO } from 'date-fns'
 import { getCurrentProfile } from '../lib/profilePii'
 import RecentAlertsCard from './RecentAlertsCard'
 import {
   daysFromToday,
   type DashboardScheduleItem,
 } from '../features/dashboard/dashboardModel'
+import { DashboardWorkloadHeatmap } from '../features/dashboard/DashboardWorkloadHeatmap'
+import { buildWorkloadHeatmap } from '../features/dashboard/workloadHeatmap'
+import { isTaskInRoleWorkload } from '../features/tasks/taskScope'
 import { DashboardSummary } from '../features/dashboard/DashboardSummary'
 import { DashboardAttention } from '../features/dashboard/DashboardAttention'
 import { DashboardTodayTasks } from '../features/dashboard/DashboardTodayTasks'
@@ -27,7 +30,6 @@ export default function Dashboard() {
   const userId = user?.id
   const displayName = user?.full_name || user?.email?.split('@')[0] || 'User'
   const { search } = useLocation()
-  const navigate = useNavigate()
   const dateKey = format(new Date(), 'yyyy-MM-dd')
   const events = useDashboardMetric(userId, `student-events:${dateKey}`, () => loadDashboardEvents(dateKey), institutionEventSubscriptions)
   const projects = useDashboardMetric(userId, 'student-dashboard-projects', () => loadStudentDashboardProjects(userId!), studentProjectSubscriptions)
@@ -58,19 +60,30 @@ export default function Dashboard() {
   const completionRate = tasks.length > 0 ? Math.round((completedTasks.length / tasks.length) * 100) : 0
   const attentionItems = tasks.filter(needsStudentAction).map(task => ({ task, days: daysFromToday(task.due_date) })).filter(({ task, days }) => days !== null && (days <= 7 || ['high', 'critical'].includes(task.priority))).sort((a, b) => (a.days ?? 99) - (b.days ?? 99)).slice(0, 5)
   const today = new Date()
-  const monthStart = startOfMonth(today)
-  const monthEnd = endOfMonth(today)
-  const daysInMonth = []
-  for (let day = new Date(monthStart); day <= monthEnd; day.setDate(day.getDate() + 1)) daysInMonth.push(new Date(day))
-  const calendarDays = Array(monthStart.getDay()).fill(null).concat(daysInMonth)
+
+  const tasksUnavailable = Boolean(tasksError && !tasks.length)
+  const workload = !userId || tasksUnavailable ? undefined : buildWorkloadHeatmap(today, tasks
+    .filter(task => needsStudentAction(task) && isTaskInRoleWorkload(task, { id: userId, role: 'student' }))
+    .map(task => task.due_date))
 
   return <div data-ds-ui="" className="ds-dashboard">
     <TaskLoadError error={tasksError} onRetry={refresh} />
-    <DashboardSummary taskState={tasksLoading ? 'loading' : tasksError && tasks.length === 0 ? 'unavailable' : 'ready'} projectState={projects.data === undefined ? projects.loading ? 'loading' : 'unavailable' : 'ready'} displayName={displayName} profileIncomplete={profileIncomplete} todayTasks={todayTasks} dueThisWeek={dueThisWeek} highPriorityThisWeek={highPriorityThisWeek} completedTasks={completedTasks} completionRate={completionRate} groupProjects={groupProjects} search={search} onNewTask={() => navigate(`/tasks?new=1${search ? '&' + search.slice(1) : ''}`)} />
+    <DashboardCalendar today={today} events={institutionalEvents} unavailable={events.data === undefined && !events.loading} search={search} />
+    <DashboardSummary taskState={tasksLoading ? 'loading' : tasksError && tasks.length === 0 ? 'unavailable' : 'ready'} projectState={projects.data === undefined ? projects.loading ? 'loading' : 'unavailable' : 'ready'} displayName={displayName} profileIncomplete={profileIncomplete} todayTasks={todayTasks} dueThisWeek={dueThisWeek} highPriorityThisWeek={highPriorityThisWeek} completedTasks={completedTasks} completionRate={completionRate} groupProjects={groupProjects} search={search} />
+    <DashboardWorkloadHeatmap
+      now={today}
+      cells={workload}
+      loading={tasksLoading && !tasks.length}
+      title="My Workload Heatmap"
+      describeTotal={total => `${total} open task${total === 1 ? '' : 's'} due this month`}
+      emptyDescription="Open coursework and personal tasks with due dates appear here."
+      status={tasksUnavailable && <p className="tw:text-sm tw:text-muted-foreground">Workload unavailable.</p>}
+      action={<Link to={`/tasks${search}`} className="tw:inline-flex tw:min-h-10 tw:items-center tw:font-semibold tw:text-sm tw:text-link tw:hover:underline">View My Tasks &rarr;</Link>}
+    />
     <DashboardResourceStatus label="Course project progress" resource={projects} />
     <DashboardResourceStatus label="Institutional events" resource={events} />
     <DashboardAttention items={attentionItems} loading={tasksLoading} unavailable={Boolean(tasksError && !tasks.length)} search={search} />
-    <div className="ds-dashboard-grid ds-dashboard-cols-1 ds-dashboard-lg-2 ds-dashboard-gap-4"><div className="ds-dashboard-cell"><DashboardTodayTasks tasks={todayTasks} loading={tasksLoading} unavailable={Boolean(tasksError && !tasks.length)} search={search} /></div><div className="ds-dashboard-cell"><DashboardCalendar today={today} calendarDays={calendarDays} events={institutionalEvents} unavailable={events.data === undefined && !events.loading} search={search} /></div></div>
+    <DashboardTodayTasks tasks={todayTasks} loading={tasksLoading} unavailable={Boolean(tasksError && !tasks.length)} search={search} />
     <div className="ds-dashboard-grid ds-dashboard-cols-1 ds-dashboard-lg-3 ds-dashboard-gap-4"><div className="ds-dashboard-cell"><DashboardSchedule items={scheduleItems} loading={scheduleLoading} unavailable={events.data === undefined && !events.loading} /></div><div className="ds-dashboard-cell"><DashboardGroupProjects projects={groupProjects} loading={groupProjectsLoading} unavailable={projects.data === undefined && !projects.loading} search={search} /></div><div className="ds-dashboard-cell"><RecentAlertsCard search={search} /></div></div>
   </div>
 }

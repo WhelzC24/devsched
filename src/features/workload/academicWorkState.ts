@@ -1,11 +1,64 @@
 import { compareTaskPriority } from '../../lib/taskPriority'
 import type { AcademicSubmission, AcademicWorkCard, AcademicWorkCounts, AcademicWorkSnapshot } from './academicWorkTypes'
 
+const priorityTitles = {
+  overdue: 'Overdue',
+  revision: 'Needs revision',
+  grading: 'Ready to grade',
+  review: 'Ready to review',
+  followUp: 'Needs follow-up',
+  upcoming: 'Due in the next 7 days',
+  coursework: 'Other coursework',
+  waiting: 'Waiting',
+  submitted: 'Submitted',
+  completed: 'Completed',
+}
+
+type PriorityGroup = keyof typeof priorityTitles
+
+const priorityOrder = {
+  student: ['overdue', 'revision', 'upcoming', 'coursework', 'submitted', 'completed'],
+  instructor: ['grading', 'review', 'followUp', 'upcoming', 'waiting', 'completed'],
+} satisfies Record<AcademicWorkCard['role'], PriorityGroup[]>
+
 function deadline(value: string | null) {
   if (!value) return Number.POSITIVE_INFINITY
   const parsed = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T23:59:59.999+08:00` : value)
   return Number.isFinite(parsed) ? parsed : Number.POSITIVE_INFINITY
 }
+
+function academicPriorityGroup(card: AcademicWorkCard, now: number): PriorityGroup {
+  if (card.state === 'completed' || card.state === 'submitted') return card.state
+  const due = deadline(card.dueAt)
+  const upcoming = due >= now && due <= now + 7 * 24 * 60 * 60 * 1000
+  if (card.role === 'student') {
+    if (card.flags.includes('needs_revision')) return 'revision'
+    if (card.flags.includes('overdue')) return 'overdue'
+    return upcoming ? 'upcoming' : 'coursework'
+  }
+  if (card.state === 'needs_action') return card.kind === 'assignment' ? 'grading' : 'review'
+  if (card.flags.includes('needs_follow_up')) return 'followUp'
+  const hasOutstandingWork = card.kind === 'project' || Boolean(card.counts && card.counts.missing + card.counts.returned > 0)
+  return upcoming && hasOutstandingWork ? 'upcoming' : 'waiting'
+}
+
+export function groupAcademicPriority(cards: AcademicWorkCard[], role: AcademicWorkCard['role'], now: Date) {
+  const groups = new Map<PriorityGroup, AcademicWorkCard[]>()
+  const currentTime = now.getTime()
+  for (const card of cards) {
+    const group = academicPriorityGroup(card, currentTime)
+    const items = groups.get(group)
+    if (items) items.push(card)
+    else groups.set(group, [card])
+  }
+  return priorityOrder[role].flatMap(id => {
+    const items = groups.get(id)
+    if (!items) return []
+    items.sort((a, b) => deadline(a.dueAt) - deadline(b.dueAt) || compareTaskPriority(a, b) || a.key.localeCompare(b.key))
+    return [{ id, title: priorityTitles[id], items }]
+  })
+}
+
 export function deriveAcademicWork(snapshot: AcademicWorkSnapshot, now: Date): AcademicWorkCard[] {
   const { actor } = snapshot
   const roster = new Map<string, Set<string>>()

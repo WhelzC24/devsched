@@ -1,10 +1,9 @@
 import { taskDisplayStatus } from '../tasks/studentTaskState'
 import type { Task } from '../../hooks/useTasks'
 import type { DashboardGroupProject } from './dashboardGroupProjectsModel'
-import { ClipboardList, AlarmClock, Handshake, CheckCircle2, Plus, AlertTriangle } from 'lucide-react'
+import { ClipboardList, AlarmClock, Handshake, CheckCircle2, AlertTriangle } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Card } from '@/components/base/card/card'
-import { Button } from '@/components/base/buttons/button'
 
 type DashboardSummaryProps = {
   taskState?: 'ready' | 'loading' | 'unavailable'
@@ -18,7 +17,6 @@ type DashboardSummaryProps = {
   completionRate: number
   groupProjects: DashboardGroupProject[]
   search: string
-  onNewTask: () => void
 }
 
 export function DashboardSummary({
@@ -32,19 +30,15 @@ export function DashboardSummary({
   completedTasks,
   completionRate,
   groupProjects,
-  onNewTask,
 }: DashboardSummaryProps) {
   const greeting = new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'
 
   return <>
-    <div className="tw:flex tw:items-start tw:justify-between tw:gap-6 tw:flex-wrap">
-      <div>
-        <h2 className="tw:text-3xl tw:font-semibold tw:mb-0" style={{ letterSpacing: '-0.025em', color: 'var(--foreground)' }}>
-          Good {greeting}, {displayName.split(' ')[0]}
-        </h2>
-        <p className="tw:mt-1 tw:mb-0 tw:text-sm" style={{ color: 'var(--muted-foreground)' }}>{new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(new Date())}</p>
-      </div>
-      <Button size="sm" color="primary" iconLeading={Plus} aria-label="Create new task" onClick={onNewTask}>New Task</Button>
+    <div>
+      <h2 className="tw:text-3xl tw:font-semibold tw:mb-0" style={{ letterSpacing: '-0.025em', color: 'var(--foreground)' }}>
+        Good {greeting}, {displayName.split(' ')[0]}
+      </h2>
+      <p className="tw:mt-1 tw:mb-0 tw:text-sm" style={{ color: 'var(--muted-foreground)' }}>{new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(new Date())}</p>
     </div>
 
     {profileIncomplete && (

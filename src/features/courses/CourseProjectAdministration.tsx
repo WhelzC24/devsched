@@ -4,10 +4,11 @@ import './course-presentation.css'
 import { useState } from 'react'
 import type { CourseProject, Enrollment, ProjectMemberSummary } from './courseWorkspaceTypes'
 
-export function CourseProjectAdministration({ project, roster, members, isOnline, onSaveRoster, onArchive, onDelete, onActionError }: {
+export function CourseProjectAdministration({ project, roster, members, unavailableStudentIds = [], isOnline, onSaveRoster, onArchive, onDelete, onActionError }: {
   project: CourseProject
   roster: Enrollment[]
   members: ProjectMemberSummary[]
+  unavailableStudentIds?: string[]
   isOnline: boolean
   onSaveRoster: (projectId: string, memberIds: string[], leaderId: string) => Promise<void>
   onArchive: (projectId: string, archived: boolean) => Promise<void>
@@ -74,7 +75,7 @@ export function CourseProjectAdministration({ project, roster, members, isOnline
     {!open && error && <p role="alert" className="tw:text-destructive tw:text-sm tw:mt-2 tw:mb-0">{error}</p>}
     {open && <div className="tw:mt-4 tw:rounded-lg tw:border tw:p-4">
       <p className="tw:text-sm tw:font-semibold">Enrolled students</p>
-      {roster.map(enrollment => <label key={enrollment.student_id} className="tw:flex tw:min-h-11 tw:items-center tw:gap-2"><input className="ds-native-check tw:shrink-0" type="checkbox" disabled={!isOnline} checked={memberIds.includes(enrollment.student_id)} onChange={() => toggle(enrollment.student_id)} />{enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'}</label>)}
+      {roster.map(enrollment => <label key={enrollment.student_id} className="tw:flex tw:min-h-11 tw:items-center tw:gap-2"><input className="ds-native-check tw:shrink-0" type="checkbox" disabled={!isOnline || busy || (unavailableStudentIds.includes(enrollment.student_id) && !initialMemberIds.includes(enrollment.student_id))} checked={memberIds.includes(enrollment.student_id)} onChange={() => toggle(enrollment.student_id)} />{enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'}{unavailableStudentIds.includes(enrollment.student_id) && ' (in another active group)'}</label>)}
       <label className="tw:mt-4 tw:block">Group Leader<UiSelect className="" aria-label="Group Leader" disabled={!isOnline} value={leaderId} onChange={event => { setLeaderId(event.target.value); setError(null) }}>
         <option value="">Select Group Leader</option>
         {roster.filter(enrollment => memberIds.includes(enrollment.student_id)).map(enrollment => <option key={enrollment.student_id} value={enrollment.student_id}>{enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'}</option>)}

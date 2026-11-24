@@ -1,15 +1,11 @@
-import { Button as UiButton } from '@/components/ui/button'
 import '../features/tasks/task-overviews.css'
-import { insertCreatedRecord } from '../lib/createRecord'
 import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh'
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import { format, parseISO } from 'date-fns'
-import { Plus, Calendar, Briefcase, X } from 'lucide-react'
-import { toast } from 'sonner'
+import { Calendar, Briefcase } from 'lucide-react'
 import useAuth from '../hooks/useAuth'
 import { useOfflineResource } from '../hooks/useOfflineResource'
-import { useCreationNavigation } from '../hooks/useCreationNavigation'
 import useOnlineStatus from '../hooks/useOnlineStatus'
 import TabTransition from '../components/TabTransition'
 import { getProfiles } from '../lib/profilePii'
@@ -18,10 +14,7 @@ import { Pill } from '../components/base/badges/pill'
 import { AvatarStack } from '../components/base/avatar/avatar-stack'
 import { ProgressBar } from '../components/base/progress-bar/progress-bar'
 import { Button } from '../components/base/buttons/button'
-import { Input } from '../components/base/input/input'
-import { Select, SelectItem } from '../components/base/select/select'
 import { SegmentedControl } from '../components/application/tabs/segmented-control'
-import { Modal } from '../components/base/modal/modal'
 import { CardSkeleton } from '../components/Skeleton'
 import { deriveProjectStatus } from '../features/projects/projectStatus'
 import { useProjectHealthClock } from '../features/projects/useProjectHealthClock'
@@ -32,15 +25,6 @@ type CourseSectionRef = {
   code: string | null
   year_level: string | null
   section: string | null
-}
-
-type CourseOption = {
-  id: string
-  label: string
-}
-
-type EnrollmentCourseOptionRow = {
-  course_sections: CourseSectionRef | CourseSectionRef[] | null
 }
 
 type ProjectRow = {
@@ -102,10 +86,6 @@ function formatCourseName(course: CourseSectionRef) {
   return course.code ? `${course.code} - ${course.name}` : course.name
 }
 
-function formatCourseOption(course: CourseSectionRef) {
-  return [formatCourseName(course), course.year_level ? `Year: ${course.year_level}` : null, course.section ? `Section: ${course.section}` : null].filter(Boolean).join(' | ')
-}
-
 function initialsOf(name: string) {
   return name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase() || 'PM'
 }
@@ -157,52 +137,8 @@ const HEALTH_SUBSCRIPTIONS = [{ table: "projects" }, { table: "tasks" }]
 
 function ProjectList({ user }: { user: ReturnType<typeof useAuth>['user'] }) {
   const healthNow = useProjectHealthClock()
-  const creationNavigation = useCreationNavigation({ accountId: user?.id, scopeKey: `projects:${user?.role}` })
   const isOnline = useOnlineStatus()
   const [projectView, setProjectView] = useState<'active' | 'archived'>('active')
-
-  const [showNewProject, setShowNewProject] = useState(false)
-  const [newProjectName, setNewProjectName] = useState('')
-  const [newProjectSectionId, setNewProjectSectionId] = useState('')
-  const [newProjectType, setNewProjectType] = useState<'individual' | 'group'>('group')
-  const [creatingProject, setCreatingProject] = useState(false)
-  const [courseOptions, setCourseOptions] = useState<CourseOption[]>([])
-  const newProjectNameRef = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    if (showNewProject) newProjectNameRef.current?.focus()
-  }, [showNewProject])
-
-  useEffect(() => {
-    async function fetchCourseOptions() {
-      if (!user) return
-
-      if (user.role === 'student') {
-        const { data } = await supabase
-          .from('enrollments')
-          .select('course_sections(id, name, code, year_level, section)')
-          .eq('student_id', user.id)
-
-        setCourseOptions(((data ?? []) as unknown as EnrollmentCourseOptionRow[])
-          .map(enrollment => singleCourse(enrollment.course_sections))
-          .filter((course): course is CourseSectionRef => Boolean(course))
-          .map(course => ({ id: course.id, label: formatCourseOption(course) })))
-        return
-      }
-
-      let query = supabase
-        .from('course_sections')
-        .select('id, name, code, year_level, section')
-        .order('name', { ascending: true })
-
-      if (user.role === 'instructor') query = query.eq('instructor_id', user.id)
-
-      const { data } = await query
-      setCourseOptions(((data ?? []) as CourseSectionRef[]).map(course => ({ id: course.id, label: formatCourseOption(course) })))
-    }
-
-    void Promise.resolve().then(fetchCourseOptions)
-  }, [user])
 
   const loadProjects = useCallback(async () => {
     const { data, error } = await supabase
@@ -251,27 +187,6 @@ function ProjectList({ user }: { user: ReturnType<typeof useAuth>['user'] }) {
 
   const visibleProjects = projects.filter(project => projectView === 'archived' ? Boolean(project.archivedAt) : !project.archivedAt)
 
-  async function createProject() {
-    if (!isOnline) { toast.error('Requires an internet connection to create a project.'); return }
-    if (!newProjectName.trim() || !user?.id) return
-    const context = creationNavigation.begin(JSON.stringify(['projects', [newProjectName.trim(), newProjectSectionId, newProjectType]]))
-    const id = context.ids[0]
-    setCreatingProject(true)
-    try {
-      // Keep INSERT separate from SELECT: new personal project RLS visibility is established after the write.
-      await insertCreatedRecord('projects', { id, name: newProjectName.trim(), created_by: user.id, section_id: newProjectSectionId || null, project_type: newProjectType })
-
-      toast.success('Project created')
-      setShowNewProject(false)
-      setNewProjectName('')
-      setNewProjectSectionId('')
-      setNewProjectType('group')
-      creationNavigation.reveal(context, { id, href: `/projects/${id}`, elementId: `project-${id}`, label: 'Project' })
-    } catch (error) {
-      toast.error('Failed to create project', { description: error instanceof Error ? error.message : 'Please try again.' })
-    } finally { setCreatingProject(false) }
-  }
-
   return (
     <div data-ds-ui="" className="ds-project-overviews" data-tour-target="project-list">
       {/* Header */}
@@ -291,13 +206,9 @@ function ProjectList({ user }: { user: ReturnType<typeof useAuth>['user'] }) {
             value={projectView}
             onChange={(id) => setProjectView(id as 'active' | 'archived')}
           />
-          <Button color="primary" size="sm" iconLeading={Plus} onClick={() => setShowNewProject(true)} isDisabled={!isOnline} title={!isOnline ? 'Requires an internet connection to create a project.' : undefined}>
-            New Project
-          </Button>
         </div>
       </div>
 
-      {!isOnline && <p className="tw:mb-6 tw:text-sm tw:text-muted-foreground" role="status">Project creation requires an internet connection.</p>}
       {(resource.error || (!resource.loading && resource.data === undefined)) && <div role="alert" className="tw:mb-4 tw:flex tw:flex-wrap tw:items-center tw:gap-3 tw:rounded-lg tw:bg-warning tw:p-4 tw:text-warning-foreground"><span className="tw:min-w-0 tw:flex-1">Project list unavailable. {resource.data ? 'Showing last saved projects.' : 'Reconnect and try again.'}</span><Button color="secondary" onClick={() => void refresh()}>Retry</Button></div>}
 
       {/* Project grid */}
@@ -310,7 +221,7 @@ function ProjectList({ user }: { user: ReturnType<typeof useAuth>['user'] }) {
           <div className="tw:rounded-lg tw:border tw:border-dashed tw:px-6 tw:py-8 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
             <p className="tw:mb-0 tw:text-sm tw:font-semibold" style={{ color: 'var(--foreground)' }}>No {projectView} projects</p>
             <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>
-              {projectView === 'active' ? 'Start a new project to track tasks and milestones with your team.' : 'Archived projects will show up here.'}
+              {projectView === 'active' ? 'Projects from your courses will appear here.' : 'Archived projects will show up here.'}
             </p>
           </div>
         ) : (
@@ -384,60 +295,6 @@ function ProjectList({ user }: { user: ReturnType<typeof useAuth>['user'] }) {
           </div>
         )}
       </TabTransition>
-
-      {/* New Project Modal */}
-      <Modal isOpen={showNewProject} onClose={() => setShowNewProject(false)} maxWidth={448} ariaLabelledBy="new-project-modal-title">
-        <div className="tw:flex tw:items-center tw:justify-between tw:mb-6">
-          <h2 id="new-project-modal-title" className="tw:text-xl tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>New Project</h2>
-          <UiButton variant="outline" onClick={() => setShowNewProject(false)} className="tw:inline-flex tw:min-h-10 tw:items-center tw:rounded-md tw:bg-transparent tw:text-link tw:underline-offset-4 tw:hover:underline tw:rounded-lg tw:p-2" style={{ color: 'var(--muted-foreground)' }} aria-label="Close">
-            <X style={{ width: 20, height: 20 }} />
-          </UiButton>
-        </div>
-        <div className="tw:flex tw:flex-col tw:gap-4">
-          <Input
-            label="Project Name"
-            isRequired
-            placeholder="e.g. Thesis Project"
-            value={newProjectName}
-            onChange={(e) => setNewProjectName(e.target.value)}
-            ref={newProjectNameRef}
-          />
-          <Select
-            label="Course (optional)"
-            value={newProjectSectionId}
-            onChange={(e) => setNewProjectSectionId(e.target.value)}
-            hint={courseOptions.length === 0
-              ? 'You are not in a course section yet, so this will be a personal project.'
-              : 'Link this to a course so your instructor can see it, or leave it as a personal project.'}
-          >
-            <option value="">No course — personal project</option>
-            {courseOptions.map(course => <SelectItem key={course.id} id={course.id} label={course.label} />)}
-          </Select>
-          <Select
-            label="Project Type"
-            isRequired
-            value={newProjectType}
-            onChange={(e) => setNewProjectType(e.target.value as 'individual' | 'group')}
-            hint="Individual projects show you as Owner. Group projects use Group Leader and members."
-          >
-            <SelectItem id="individual" label="Individual Project" />
-            <SelectItem id="group" label="Group Project" />
-          </Select>
-          <div className="tw:flex tw:items-center tw:justify-end tw:gap-2 tw:pt-2">
-            <Button color="secondary" size="sm" onClick={() => setShowNewProject(false)}>Cancel</Button>
-            <Button
-              color="primary"
-              size="sm"
-              onClick={createProject}
-              isDisabled={!isOnline || creatingProject || !newProjectName.trim()}
-              title={!isOnline ? 'Requires an internet connection to create a project.' : undefined}
-              isLoading={creatingProject}
-            >
-              {creatingProject ? 'Creating...' : 'Create Project'}
-            </Button>
-          </div>
-        </div>
-      </Modal>
     </div>
   )
 }

@@ -12,8 +12,9 @@ import ScheduleTab from './instructor/ScheduleTab'
 import TabTransition from '../components/TabTransition'
 import { Card } from '@/components/base/card/card'
 import { Button } from '@/components/base/buttons/button'
-import { PageLayout } from '../components/PageLayout'
-import { PageSidebar } from '../components/PageSidebar'
+import { format } from 'date-fns'
+import { DashboardCalendar } from '../features/dashboard/DashboardCalendar'
+import { institutionEventSubscriptions, loadDashboardEvents } from '../features/dashboard/dashboardResources'
 
 const metricSubscriptions = ['course_sections', 'enrollments', 'projects', 'tasks', 'institutional_events'].map(table => ({ table }))
 
@@ -42,8 +43,14 @@ function CourseScopedWorkNotice() {
 export default function InstructorDashboard() {
   const [searchParams] = useSearchParams()
   const { user } = useAuth()
-  const tab = searchParams.get('tab') || 'dashboard'
+  const requestedTab = searchParams.get('tab') ?? ''
+  const tab = ['students', 'assignments', 'projects', 'calendar', 'schedule'].includes(requestedTab)
+    ? requestedTab
+    : 'dashboard'
 
+  const today = new Date()
+  const dateKey = format(today, 'yyyy-MM-dd')
+  const events = useDashboardMetric(tab === 'dashboard' ? user?.id : undefined, `instructor-events:${dateKey}`, () => loadDashboardEvents(dateKey), institutionEventSubscriptions)
   const metrics = useDashboardMetric(user?.id, `instructor-metrics:${currentMonthRange().from}`, () => loadInstructorMetrics(user!.id), metricSubscriptions)
   const stats = metrics.data ?? { students: '—', sections: '—', tasks: '—', events: '—' }
   const statsLoading = metrics.loading && !metrics.data
@@ -56,34 +63,19 @@ export default function InstructorDashboard() {
   ]
 
   return (
-    <PageLayout
-      sidebar={
-        <PageSidebar title="Instructor dashboard tools">
-          <div className="tw:grid tw:grid-cols-1 tw:gap-4">
-            <Card>
-              <p className="ds-eyebrow tw:mb-2">Teaching scope</p>
-              <p className="tw:mb-0" style={{ fontSize: '12px', color: 'var(--muted-foreground)' }}>{stats.sections} handled course section{stats.sections === 1 ? '' : 's'}</p>
-            </Card>
-            <Card>
-              <p className="ds-eyebrow tw:mb-4">Current totals</p>
-              <div className="tw:flex tw:flex-col tw:gap-2">
-                {statCards.map((stat) => <div key={stat.label} className="tw:flex tw:justify-between tw:gap-4" style={{ fontSize: '12px', color: 'var(--muted-foreground)' }}><span>{stat.label}</span><span className="tw:font-semibold" style={{ color: 'var(--foreground)' }}>{stat.value}</span></div>)}
-              </div>
-            </Card>
-          </div>
-        </PageSidebar>
-      }
-    >
-      <div data-tour-target="instructor-dashboard">
-      <DashboardResourceStatus label="Dashboard metrics" resource={metrics} />
-      <TabTransition tabKey={tab}>
-        {tab === 'dashboard' && <DashboardTab key={user?.id ?? 'signed-out'} stats={statCards} statsLoading={statsLoading} />}
-        {tab === 'students' && <StudentsTab />}
-        {(tab === 'assignments' || tab === 'projects') && <CourseScopedWorkNotice />}
-        {tab === 'calendar' && <CalendarTab />}
-        {tab === 'schedule' && <ScheduleTab />}
-      </TabTransition>
-      </div>
-    </PageLayout>
+    <div data-tour-target="instructor-dashboard">
+    <DashboardResourceStatus label="Dashboard metrics" resource={metrics} />
+    <TabTransition tabKey={tab}>
+      {tab === 'dashboard' && <div className="ds-dashboard">
+        <DashboardResourceStatus label="Institutional events" resource={events} />
+        <DashboardCalendar today={today} events={events.data ?? []} unavailable={events.data === undefined && !events.loading} search="" />
+        <DashboardTab key={user?.id ?? 'signed-out'} stats={statCards} statsLoading={statsLoading} />
+      </div>}
+      {tab === 'students' && <StudentsTab />}
+      {(tab === 'assignments' || tab === 'projects') && <CourseScopedWorkNotice />}
+      {tab === 'calendar' && <CalendarTab />}
+      {tab === 'schedule' && <ScheduleTab />}
+    </TabTransition>
+    </div>
   )
 }

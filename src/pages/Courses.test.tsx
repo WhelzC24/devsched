@@ -142,7 +142,7 @@ function CourseLocation() {
 it('disables student enrollment while offline', async () => {
   render(<MemoryRouter><Courses /></MemoryRouter>)
 
-  fireEvent.change(await screen.findByPlaceholderText('Class code'), { target: { value: 'ABC123' } })
+  fireEvent.change(await screen.findByLabelText('Class code'), { target: { value: 'ABC123' } })
   const button = screen.getByRole('button', { name: 'Join Course' })
   expect((button as HTMLButtonElement).disabled).toBe(true)
   expect(button.getAttribute('title')).toBe('Requires an internet connection to join a course.')

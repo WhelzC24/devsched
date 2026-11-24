@@ -203,7 +203,8 @@
 
 @layer base {
   html, body, #root { min-width:0; min-height:100%; margin:0; }
-  body { background:var(--background); color:var(--foreground); font-family:Inter,ui-sans-serif,system-ui,sans-serif; line-height:1.5; -webkit-font-smoothing:antialiased; }
+  :root { --page-background: linear-gradient(var(--page-tint), var(--page-tint)) center / cover, var(--page-wallpaper) center / cover no-repeat var(--background); }
+  body { background: var(--page-background, var(--background)); color:var(--foreground); font-family:Inter,ui-sans-serif,system-ui,sans-serif; line-height:1.5; -webkit-font-smoothing:antialiased; }
   a { color:var(--link); }
   button, input, select, textarea { font:inherit; }
   :root { --z-guidance-backdrop:1060; --z-guidance-target:1062; --z-guidance-dialog:1063; }

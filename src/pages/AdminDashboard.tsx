@@ -35,7 +35,6 @@ export type ImportedScheduleEvent = { id: string; date: string; title: string }
 
 export default function AdminDashboard() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const tab = searchParams.get('tab') || 'calendar'
   const isOnline = useOnlineStatus()
 
   const { user } = useAuth()
@@ -162,16 +161,17 @@ export default function AdminDashboard() {
     { id: 'audit', label: 'Audit Log', icon: Shield },
   ]
 
-  const currentTab = tabs.find((item) => item.id === tab)
+  const currentTab = tabs.find((item) => item.id === searchParams.get('tab')) ?? tabs[0]
+  const tab = currentTab.id
 
   return (
     <PageLayout
       sidebar={
-        <PageSidebar title="Administrative tools" mobileLabel="Details" mobileToolbar={<span className="tw:text-sm tw:font-semibold tw:grow">{currentTab?.label ?? 'Administration'}</span>}>
+        <PageSidebar title="Administrative tools" mobileLabel="Details" mobileToolbar={<span className="tw:text-sm tw:font-semibold tw:grow">{currentTab.label}</span>}>
           <div className="tw:grid tw:grid-cols-1 tw:gap-4">
             <Card>
               <p className="ds-role-eyebrow tw:mb-2">Active workspace</p>
-              <p className="tw:mb-0 tw:font-semibold" style={{ fontSize: '12px', color: 'var(--foreground)' }}>{currentTab?.label ?? 'Administration'}</p>
+              <p className="tw:mb-0 tw:font-semibold" style={{ fontSize: '12px', color: 'var(--foreground)' }}>{currentTab.label}</p>
             </Card>
             <Card>
               <p className="ds-role-eyebrow tw:mb-2">Institutional events</p>
@@ -187,7 +187,6 @@ export default function AdminDashboard() {
         <div className="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:flex-wrap">
           <div className="tw:flex tw:items-center tw:gap-2">
             {(() => {
-              if (!currentTab) return null
               const Icon = currentTab.icon
               return <><Icon size={20} className="tw:text-success-foreground" aria-hidden="true" /><h2 className="tw:text-xl tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>{currentTab.label}</h2></>
             })()}

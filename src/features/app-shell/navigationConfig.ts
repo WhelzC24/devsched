@@ -7,7 +7,6 @@ import {
   CalendarDays,
   CheckSquare,
   Folder,
-  Grid3X3,
   Info,
   LayoutDashboard,
   Megaphone,
@@ -34,7 +33,6 @@ export const MAIN_LINKS: NavigationLink[] = [
 export const ACADEMIC_LINKS: NavigationLink[] = [
   { to: '/courses', label: 'My Courses', icon: BookOpen },
   { to: '/progress', label: 'Progress', icon: BarChart3 },
-  { to: '/priority-matrix', label: 'Priority Matrix', icon: Grid3X3 },
   { to: '/resources', label: 'Resources', icon: Folder },
 ]
 
@@ -50,7 +48,6 @@ export const INSTRUCTOR_ACADEMIC_LINKS: NavigationLink[] = [
   { to: '/courses', label: 'Courses', icon: BookOpen },
   { to: '/instructor-dashboard?tab=students', label: 'My Students', icon: Users },
   { to: '/instructor-dashboard?tab=schedule', label: 'Course Schedule', icon: Calendar },
-  { to: '/priority-matrix', label: 'Priority Matrix', icon: Grid3X3 },
 ]
 
 export const ADMIN_MAIN_LINKS: NavigationLink[] = [

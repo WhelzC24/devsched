@@ -87,6 +87,17 @@ it('reveals the exact created task despite a search filter and an identical olde
   expect(screen.queryByRole('group', { name: 'Task: Same title' })).toBeNull()
 })
 
+it.each(['student', 'instructor'] as const)('keeps a linked personal task in Personal when a %s searches', async role => {
+  mock.user = { id: 'owner', role }
+  mock.tasks = [task('private-task', { created_by: 'owner' })]
+  render(<MemoryRouter initialEntries={['/tasks?task=private-task']}><Tasks /><CurrentTaskLocation /></MemoryRouter>)
+
+  fireEvent.change(screen.getAllByLabelText('Search tasks')[0], { target: { value: 'search' } })
+
+  await waitFor(() => expect(screen.getByLabelText('Task URL').textContent).toBe('/tasks?view=personal'))
+  expect(screen.getAllByLabelText('Search tasks')[0]).toHaveProperty('value', 'search')
+})
+
 it('creates an instructor personal task and exposes management only for it', async () => {
   mock.tasks = [
     task('Instructor private task'),
@@ -137,6 +148,16 @@ it('separates student personal tasks from course and project task rows', () => {
 
   render(<MemoryRouter initialEntries={['/tasks?view=personal']}><Tasks /></MemoryRouter>)
   expect(screen.queryByText('Online project task')).toBeNull()
+})
+
+it('keeps unpublished local drafts out of Personal Priority', () => {
+  mock.tasks = [
+    task('Unpublished reminder', { offlineMutationState: 'draft' }),
+    task('Published reminder'),
+  ]
+  render(<MemoryRouter initialEntries={['/tasks?view=personal&mode=priority']}><Tasks /></MemoryRouter>)
+  expect(screen.getByRole('link', { name: 'Open task: Published reminder' })).toBeTruthy()
+  expect(screen.queryByRole('link', { name: 'Open task: Unpublished reminder' })).toBeNull()
 })
 
 it('shows an explicit create action for a local draft without normal edit or drag controls', async () => {

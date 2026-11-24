@@ -33,6 +33,6 @@ it('pins a confirmed course identity on resumed joining', async () => {
 })
 it('normalizes email while leaving identity proof to the server', async () => {
   mock.rpc.mockResolvedValue({ data: { id: 'entry' }, error: null })
-  await saveCourseRosterEntry('course', { email: ' STUDENT@BISU.EDU.PH ', fullName: ' Student ', studentId: '123456' })
-  expect(mock.rpc).toHaveBeenCalledWith('save_course_roster_entry', { p_course_id: 'course', p_email: 'student@bisu.edu.ph', p_full_name: 'Student', p_student_id: '123456' })
+  await saveCourseRosterEntry('course', ' STUDENT@BISU.EDU.PH ')
+  expect(mock.rpc).toHaveBeenCalledWith('save_course_roster_entry', { p_course_id: 'course', p_email: 'student@bisu.edu.ph', p_full_name: null })
 })

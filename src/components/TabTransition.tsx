@@ -11,16 +11,20 @@ export default function TabTransition({ tabKey, children }: { tabKey: string; ch
   const prefersReduced = useReducedMotion()
 
   return (
-    <AnimatePresence mode="popLayout" initial={false}>
-      <motion.div
-        key={tabKey}
-        initial={prefersReduced ? false : { opacity: 0, scale: 0.985 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={prefersReduced ? undefined : { opacity: 0, scale: 1.01 }}
-        transition={{ duration: prefersReduced ? 0 : 0.28, ease: [0.2, 0, 0, 1] }}
-      >
-        {children}
-      </motion.div>
-    </AnimatePresence>
+    <div className="tw:relative tw:min-w-0">
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.div
+          key={tabKey}
+          // An exiting panel keeps its measured width. Bound it to the current layout after a resize.
+          className="tw:max-w-full"
+          initial={prefersReduced ? false : { opacity: 0, scale: 0.985 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={prefersReduced ? undefined : { opacity: 0 }}
+          transition={{ duration: prefersReduced ? 0 : 0.28, ease: [0.2, 0, 0, 1] }}
+        >
+          {children}
+        </motion.div>
+      </AnimatePresence>
+    </div>
   )
 }

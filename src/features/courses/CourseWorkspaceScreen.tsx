@@ -5,7 +5,7 @@ import { ClassCodeCopy, CourseManagement } from './CourseManagement'
 import { insertCreatedRecord } from '../../lib/createRecord'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, BookOpen, CheckCircle2, ExternalLink, FileText, Loader2, MessageSquare, Plus, Send, Users } from 'lucide-react'
+import { ArrowLeft, BookOpen, CheckCircle2, Download, ExternalLink, FileText, Loader2, MessageSquare, Plus, Send, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import useAuth from '../../hooks/useAuth'
 import useOnlineStatus from '../../hooks/useOnlineStatus'
@@ -34,7 +34,9 @@ import { reviewCourseSubmission, submitCourseAssignment, updateCourseAssignment,
 import AssignmentSubmissionEditor from './AssignmentSubmissionEditor'
 import AssignmentFiles from './AssignmentFiles'
 import AssignmentInstructionFiles from './AssignmentInstructionFiles'
-import type { AssignmentAttachment } from './assignmentAttachments'
+import { validateAssignmentFiles, type AssignmentAttachment } from './assignmentAttachments'
+import { CourseFilePicker } from './CourseFilePicker'
+import { createCourseMaterial, downloadCourseMaterial, materialLink } from './courseMaterialFiles'
 import CourseGradesheet from './CourseGradesheet'
 import AssignmentPointsEditor from './AssignmentPointsEditor'
 import AssignmentReviewHistory from './AssignmentReviewHistory'
@@ -45,6 +47,13 @@ import WorkspaceNavigation, { WorkspaceSection } from '../../components/Workspac
 import { courseSectionFromLocation, workspaceSectionHref } from './courseNavigation'
 import { useCreationNavigation } from '../../hooks/useCreationNavigation'
 
+
+type CourseProjectMember = ProjectMemberSummary & { projects: Pick<CourseProject, 'name' | 'project_type' | 'archived_at' | 'status'> | null }
+
+function hasActiveGroup(member: CourseProjectMember) {
+  const project = member.projects
+  return project?.project_type === 'group' && !project.archived_at && project.status !== 'inactive'
+}
 
 function priorityPillColor(priority: string | null): PillColor {
   switch (priority) {
@@ -102,15 +111,20 @@ export default function CourseWorkspace() {
   const [attachments, setAttachments] = useState<AssignmentAttachment[]>([])
   const [projects, setProjects] = useState<CourseProject[]>([])
   const [projectTaskSummaries, setProjectTaskSummaries] = useState<ProjectTaskSummary[]>([])
-  const [projectMemberSummaries, setProjectMemberSummaries] = useState<ProjectMemberSummary[]>([])
+  const [projectMemberSummaries, setProjectMemberSummaries] = useState<CourseProjectMember[]>([])
   const [postForm, setPostForm] = useState({ title: '', body: '' })
   const [materialForm, setMaterialForm] = useState({ title: '', description: '', url: '' })
+  const [materialSource, setMaterialSource] = useState<'link' | 'file'>('link')
+  const [materialFile, setMaterialFile] = useState<{ file: File; selectionId: string } | null>(null)
   const [assignmentForm, setAssignmentForm] = useState<AssignmentForm>({
     title: '',
     description: '',
     priority: 'medium',
     dueDate: '',
   })
+  const [assignmentFiles, setAssignmentFiles] = useState<File[]>([])
+  const [attachmentDrafts, setAttachmentDrafts] = useState<Record<string, File[]>>({})
+  const [groupPreview, setGroupPreview] = useState('')
   const [projectForm, setProjectForm] = useState<ProjectForm>({ name: '', projectType: 'group', dueDate: '', memberIds: [], leaderId: '' })
   const [saving, setSaving] = useState(false)
   const [editingAssignment, setEditingAssignment] = useState<string | null>(null)
@@ -138,10 +152,15 @@ export default function CourseWorkspace() {
     setCourse(null)
     setPosts([])
     setMaterials([])
+    setMaterialForm({ title: '', description: '', url: '' })
+    setMaterialSource('link')
+    setMaterialFile(null)
     setAssignments([])
     setRoster([])
     setSubmissions([])
     setAttachments([])
+    setAssignmentFiles([])
+    setGroupPreview('')
     setProjects([])
     setProjectTaskSummaries([])
     setProjectMemberSummaries([])
@@ -196,7 +215,7 @@ export default function CourseWorkspace() {
           .order('created_at', { ascending: false }),
         supabase
           .from('course_materials')
-          .select('id, title, description, url, file_path, created_at')
+          .select('id, title, description, url, file_path, file_name, created_at')
           .eq('section_id', courseId)
           .order('created_at', { ascending: false }),
         loadAllCourseworkRows((start,end)=>supabase
@@ -259,15 +278,15 @@ export default function CourseWorkspace() {
 
       const projectIds = projectRows.map(project => project.id)
       if (projectIds.length > 0) {
-        const [projectTasksResult, projectMembersResult, projectActivityResult] = await Promise.all([
+        const [projectTasksResult, projectMemberRows, projectActivityResult] = await Promise.all([
           supabase
             .from('tasks')
             .select('project_id, status, due_date, assigned_to')
             .in('project_id', projectIds),
-          supabase
+          loadAllCourseworkRows((start, end) => supabase
             .from('project_members')
-            .select('project_id, user_id, role')
-            .in('project_id', projectIds),
+            .select('project_id, user_id, role, projects!inner(name, section_id, project_type, status, archived_at)')
+            .eq('projects.section_id', courseId).order('id', { ascending: true }).range(start, end)),
           supabase
             .from('project_activity')
             .select('project_id, summary, created_at')
@@ -276,12 +295,11 @@ export default function CourseWorkspace() {
         ])
 
         if (projectTasksResult.error) throw projectTasksResult.error
-        if (projectMembersResult.error) throw projectMembersResult.error
         if (projectActivityResult.error) throw projectActivityResult.error
         if (request !== loadRequest.current) return
 
         const projectTasks = (projectTasksResult.data ?? []) as ProjectTaskSummary[]
-        const projectMembers = (projectMembersResult.data ?? []) as unknown as ProjectMemberSummary[]
+        const projectMembers = projectMemberRows as unknown as CourseProjectMember[]
         const projectActivities = (projectActivityResult.data ?? []) as ProjectActivitySummary[]
         setProjectTaskSummaries(projectTasks)
         setProjectMemberSummaries(projectMembers)
@@ -414,29 +432,41 @@ export default function CourseWorkspace() {
       toast.error('Requires an internet connection to add course material.')
       return
     }
-    if (!courseId || !user?.id || !materialForm.title.trim() || !materialForm.url.trim()) return
-    const context = creationNavigation.begin(JSON.stringify(['course_materials', materialForm]))
+    if (!canWrite || saving || !courseId || !user?.id || !materialForm.title.trim()) return
+    const url = materialSource === 'link' ? materialLink(materialForm.url.trim()) : null
+    const selection = materialSource === 'file' ? materialFile : null
+    if (!url && !selection) return
+
+    const context = creationNavigation.begin(JSON.stringify(['course_materials', materialForm, materialSource, selection?.selectionId]))
     const id = context.ids[0]
     setSaving(true)
     try {
-      await insertCreatedRecord('course_materials', {
-        id,
-        section_id: courseId,
-        created_by: user.id,
-        title: materialForm.title.trim(),
-        description: materialForm.description.trim() || null,
-        url: materialForm.url.trim(),
+      await createCourseMaterial({
+        id, sectionId: courseId, userId: user.id, title: materialForm.title.trim(),
+        description: materialForm.description.trim(), url, file: selection?.file ?? null,
       })
 
       toast.success('Material added')
-      setMaterialForm({ title: '', description: '', url: '' })
-      await loadWorkspace()
+      if (creationNavigation.isCurrent(context)) {
+        setMaterialForm({ title: '', description: '', url: '' })
+        setMaterialFile(null)
+        await loadWorkspace()
+      }
       creationNavigation.reveal(context, { id, href: `${workspaceSectionHref(location.pathname, location.search, 'materials')}#course-material-${id}`, elementId: `course-material-${id}`, label: 'Material' })
     } catch (error) {
       toast.error('Material was not saved', { description: error instanceof Error ? error.message : 'Please try again.' })
     } finally {
       setSaving(false)
     }
+  }
+
+  function updateAttachmentDraft(key: string, files: File[]) {
+    setAttachmentDrafts(current => {
+      const next = { ...current }
+      if (files.length) next[key] = files
+      else delete next[key]
+      return next
+    })
   }
 
   async function createAssignment() {
@@ -466,6 +496,8 @@ export default function CourseWorkspace() {
       })
 
 
+      if (assignmentFiles.length) updateAttachmentDraft(`${user.id}:${id}`, assignmentFiles)
+      setAssignmentFiles([])
       toast.success('Assignment created')
       setAssignmentForm({ title: '', description: '', priority: 'medium', dueDate: '' })
       await loadWorkspace()
@@ -476,6 +508,17 @@ export default function CourseWorkspace() {
       setSaving(false)
     }
   }
+
+  const groupedStudents = new Map<string, string>()
+  for (const member of projectMemberSummaries) {
+    if (member.user_id && member.projects && hasActiveGroup(member)) groupedStudents.set(member.user_id, member.projects.name)
+  }
+  const selectedGroup = roster.filter(enrollment => projectForm.memberIds.includes(enrollment.student_id))
+  const validGroup = selectedGroup.length === projectForm.memberIds.length
+    && selectedGroup.some(student => student.student_id === projectForm.leaderId)
+    && selectedGroup.every(student => !groupedStudents.has(student.student_id))
+  const groupPreviewKey = JSON.stringify([courseId, user?.id, projectForm])
+  const reviewingGroup = validGroup && groupPreview === groupPreviewKey
 
   function toggleProjectMember(studentId: string) {
     setProjectForm(form => {
@@ -494,7 +537,7 @@ export default function CourseWorkspace() {
       return
     }
     if (!courseId || !user?.id || !projectForm.name.trim()) return
-    if (projectForm.projectType === 'group' && !projectForm.leaderId) return
+    if (projectForm.projectType === 'group' && !reviewingGroup) return
     if (projectForm.projectType === 'individual' && roster.length === 0) return
     const projectName = projectForm.name.trim()
     const names = roster.map(enrollment => `${projectName} - ${enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'}`)
@@ -530,6 +573,7 @@ export default function CourseWorkspace() {
         leaderId: projectForm.leaderId,
       })
 
+      setGroupPreview('')
       toast.success('Group project created')
       setProjectForm({ name: '', projectType: 'group', dueDate: '', memberIds: [], leaderId: '' })
       creationNavigation.reveal(context, { id, href: `/projects/${id}`, elementId: `project-${id}`, label: 'Project' })
@@ -897,7 +941,15 @@ export default function CourseWorkspace() {
                     value={assignmentForm.description}
                     onChange={e => setAssignmentForm(form => ({ ...form, description: e.target.value }))}
                   />
-                  <p className="tw:text-sm tw:mt-2 tw:mb-0">Create the assignment first, then add activity sheets or templates in its file editor. DevSched opens the new assignment for you.</p>
+                  <div className="tw:mt-3">
+                    <CourseFilePicker id="new-assignment-attachments" label="Assignment attachments" multiple
+                      hint="Up to five files, 10 MB each. After creating the assignment, choose Save Files to publish them."
+                      files={assignmentFiles} disabled={!isOnline || saving} onSelect={files => {
+                        const error = validateAssignmentFiles(files)
+                        if (error) toast.error(error)
+                        else setAssignmentFiles(files)
+                      }} />
+                  </div>
                   <Button color="primary" size="sm" iconLeading={Plus} className="tw:mt-2" onClick={createAssignment} isDisabled={!isOnline || saving || !assignmentForm.title.trim()} title={!isOnline ? 'Requires an internet connection.' : undefined} isLoading={saving}>
                     Create Assignment
                   </Button>
@@ -944,7 +996,7 @@ export default function CourseWorkspace() {
                         <h4 className="tw:text-sm tw:font-semibold tw:mb-0">Activity Sheets / Templates</h4>
                         <AssignmentFiles files={attachments.filter(file => file.task_id === assignment.id && file.purpose === 'instruction' && file.instruction_attached_at)} online={isOnline} />
                       </div>}
-                      {canTeach && <AssignmentInstructionFiles key={`${user?.id}:${assignment.id}`} assignment={assignment} files={attachments.filter(file => file.task_id === assignment.id && file.purpose === 'instruction' && file.instruction_attached_at)} online={isOnline} readOnly={isArchived} onSaved={loadWorkspace} />}
+                      {canTeach && <AssignmentInstructionFiles key={`${user?.id}:${assignment.id}`} assignment={assignment} files={attachments.filter(file => file.task_id === assignment.id && file.purpose === 'instruction' && file.instruction_attached_at)} online={isOnline} readOnly={isArchived} initialFiles={attachmentDrafts[`${user?.id}:${assignment.id}`]} onDraftChange={files => updateAttachmentDraft(`${user?.id}:${assignment.id}`, files)} onSaved={loadWorkspace} />}
 
                       {!canTeach && (
                         <div className="tw:mt-6 tw:rounded-lg tw:p-4" style={{ border: '1px solid var(--border)', backgroundColor: 'color-mix(in srgb, var(--muted) 30%, transparent)' }}>
@@ -1012,28 +1064,64 @@ export default function CourseWorkspace() {
               </div>
 
               {canWrite && (
-                <div className="tw:mb-6 tw:flex tw:flex-col tw:gap-2 tw:rounded-lg tw:p-4" style={{ border: '1px solid var(--border)', backgroundColor: 'color-mix(in srgb, var(--muted) 30%, transparent)' }}>
-                  <Input aria-label="Material title" placeholder="Material title" value={materialForm.title} onChange={e => setMaterialForm(form => ({ ...form, title: e.target.value }))} />
-                  <Input aria-label="Material link" placeholder="https://resource-link" value={materialForm.url} onChange={e => setMaterialForm(form => ({ ...form, url: e.target.value }))} />
-                  <Textarea aria-label="Material note" placeholder="Optional note" rows={2} value={materialForm.description} onChange={e => setMaterialForm(form => ({ ...form, description: e.target.value }))} />
-                  <Button color="primary" size="sm" onClick={addMaterial} isDisabled={!isOnline || saving || !materialForm.title.trim() || !materialForm.url.trim()} title={!isOnline ? 'Requires an internet connection.' : undefined} isLoading={saving}>Add Material</Button>
-                </div>
+                <form className="tw:mb-6 tw:grid tw:min-w-0 tw:gap-4 tw:rounded-xl tw:bg-muted/40 tw:p-4"
+                  onSubmit={event => { event.preventDefault(); void addMaterial() }}>
+                  <h3 className="tw:mb-0 tw:text-sm tw:font-semibold">Add material</h3>
+                  <fieldset disabled={saving} className="tw:grid tw:min-w-0 tw:gap-3">
+                    <legend className="tw:sr-only">Material type</legend>
+                    <div className="tw:flex tw:flex-wrap tw:gap-2">
+                      {(['link', 'file'] as const).map(source => <Button key={source} type="button"
+                        aria-pressed={materialSource === source} color={materialSource === source ? 'primary' : 'secondary'}
+                        size="sm" iconLeading={source === 'link' ? ExternalLink : FileText}
+                        isDisabled={saving} onClick={() => setMaterialSource(source)}>{source === 'link' ? 'Link' : 'File upload'}</Button>)}
+                    </div>
+                    <Input label="Material title" required value={materialForm.title} onChange={e => setMaterialForm(form => ({ ...form, title: e.target.value }))} />
+                    {materialSource === 'link'
+                      ? <Input label="Material link" type="url" required placeholder="https://example.com" value={materialForm.url}
+                          isInvalid={Boolean(materialForm.url.trim() && !materialLink(materialForm.url.trim()))}
+                          hint={materialForm.url.trim() && !materialLink(materialForm.url.trim()) ? 'Enter an HTTP or HTTPS link.' : undefined}
+                          onChange={e => setMaterialForm(form => ({ ...form, url: e.target.value }))} />
+                      : <CourseFilePicker id="new-course-material" label="Material file"
+                          hint="PDF, Word, Excel, PowerPoint, JPEG or PNG. Maximum 10 MB."
+                          files={materialFile ? [materialFile.file] : []} disabled={!isOnline || saving}
+                          onSelect={files => {
+                            const error = validateAssignmentFiles(files)
+                            if (error) toast.error(error)
+                            else setMaterialFile(files[0] ? { file: files[0], selectionId: crypto.randomUUID() } : null)
+                          }} />}
+                    <Textarea label="Note (optional)" rows={2} value={materialForm.description} onChange={e => setMaterialForm(form => ({ ...form, description: e.target.value }))} />
+                  </fieldset>
+                  <Button type="submit" color="primary" size="sm" iconLeading={Plus} className="tw:justify-self-start"
+                    isDisabled={!isOnline || saving || !materialForm.title.trim() || !(materialSource === 'link' ? materialLink(materialForm.url.trim()) : materialFile)}
+                    isLoading={saving}>Add Material</Button>
+                </form>
               )}
 
               <div className="tw:flex tw:flex-col tw:gap-2">
                 {materials.length === 0 ? (
-                  <div className="tw:rounded-lg tw:border tw:border-dashed tw:px-6 tw:py-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', fontSize: '.875rem', color: 'var(--muted-foreground)' }}>No materials yet.</div>
-                ) : materials.map(material => (
-                  <a id={`course-material-${material.id}`} key={material.id} href={material.url || '#'} target="_blank" rel="noopener noreferrer" className="tw:block tw:rounded-lg tw:px-4 tw:py-4 tw:no-underline" style={{ border: '1px solid var(--border)', backgroundColor: 'var(--card)' }}>
-                    <div className="tw:flex tw:items-start tw:justify-between tw:gap-2">
-                      <div>
-                        <p className="tw:font-semibold tw:mb-0" style={{ fontSize: '14px', color: 'var(--foreground)' }}>{material.title}</p>
-                        {material.description && <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.875rem', lineHeight: 1.4, color: 'var(--muted-foreground)' }}>{material.description}</p>}
-                      </div>
-                      <ExternalLink size={14} className="tw:shrink-0" style={{ color: 'var(--muted-foreground)' }} />
+                  <div className="tw:rounded-lg tw:border tw:border-dashed tw:p-6 tw:text-center tw:text-sm tw:text-muted-foreground">No materials yet.</div>
+                ) : materials.map(material => {
+                  const link = materialLink(material.url, window.location.href)
+                  return <article id={`course-material-${material.id}`} key={material.id} tabIndex={-1}
+                    className="tw:flex tw:min-w-0 tw:flex-wrap tw:items-center tw:justify-between tw:gap-3 tw:rounded-lg tw:bg-muted/40 tw:p-4">
+                    <div className="tw:min-w-0 tw:flex-1 tw:basis-40 tw:[overflow-wrap:anywhere]">
+                      <h3 className="tw:mb-0 tw:text-sm tw:font-semibold">{material.title}</h3>
+                      {material.description && <p className="tw:mb-0 tw:mt-1 tw:text-sm tw:text-muted-foreground">{material.description}</p>}
+                      {material.file_name && <p className="tw:mb-0 tw:mt-1 tw:text-xs tw:text-muted-foreground">{material.file_name}</p>}
                     </div>
-                  </a>
-                ))}
+                    <div className="tw:flex tw:flex-wrap tw:gap-2">
+                      {link && <Button color="secondary" size="sm" href={link} target="_blank" rel="noopener noreferrer" iconLeading={ExternalLink}>Open link</Button>}
+                      {material.file_path && material.file_name && <Button color="secondary" size="sm" iconLeading={Download}
+                        isDisabled={!isOnline} onClick={async () => {
+                          try {
+                            await downloadCourseMaterial(material.file_path!, material.file_name!)
+                          } catch {
+                            toast.error('Download unavailable. Check your course access and retry.')
+                          }
+                        }}>Download file</Button>}
+                    </div>
+                  </article>
+                })}
               </div>
             </Card>
           </WorkspaceSection>
@@ -1061,6 +1149,7 @@ export default function CourseWorkspace() {
 
               {canWrite && (
                 <div className="tw:mb-6 tw:flex tw:flex-col tw:gap-4 tw:rounded-lg tw:p-4" style={{ border: '1px solid var(--border)', backgroundColor: 'color-mix(in srgb, var(--muted) 30%, transparent)' }}>
+                  <h3 className="tw:mb-0 tw:text-base tw:font-semibold">Create a project manually</h3>
                   <Input
                     aria-label="Project title"
                     placeholder="Project title"
@@ -1096,8 +1185,10 @@ export default function CourseWorkspace() {
                               <Checkbox
                                 label={enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'}
                                 checked={projectForm.memberIds.includes(enrollment.student_id)}
+                                disabled={groupedStudents.has(enrollment.student_id) && !projectForm.memberIds.includes(enrollment.student_id)}
                                 onChange={() => toggleProjectMember(enrollment.student_id)}
                               />
+                              {groupedStudents.has(enrollment.student_id) && <p className="tw:mb-0 tw:text-sm tw:text-muted-foreground tw:[overflow-wrap:anywhere]">In {groupedStudents.get(enrollment.student_id)}</p>}
                             </div>
                           ))}
                         </div>
@@ -1120,16 +1211,27 @@ export default function CourseWorkspace() {
                         .map(enrollment => <SelectItem key={enrollment.student_id} id={enrollment.student_id} label={enrollment.profiles?.full_name || enrollment.profiles?.email || 'Student'} />)}
                     </Select>
                   )}
+                  {projectForm.projectType === 'group' && reviewingGroup && <section aria-label="Group preview" className="tw:rounded-lg tw:border tw:bg-card tw:p-4">
+                    <h4 className="tw:mb-1 tw:font-semibold">Group preview</h4>
+                    <p className="tw:mb-2 tw:[overflow-wrap:anywhere]">{projectForm.name.trim()} · {projectForm.dueDate || 'No due date'}</p>
+                    <ul className="tw:mb-3 tw:pl-5 tw:text-sm">{selectedGroup.map(student => <li className="tw:[overflow-wrap:anywhere]" key={student.student_id}>
+                      {student.profiles?.full_name || student.profiles?.email || 'Student'}{student.student_id === projectForm.leaderId ? ' (Group Leader)' : ''}
+                    </li>)}</ul>
+                    <Button size="sm" color="secondary" isDisabled={saving} onClick={() => setGroupPreview('')}>Back to editing</Button>
+                  </section>}
                   <Button
                     color="primary"
                     size="sm"
                     iconLeading={Plus}
-                    onClick={createCourseProject}
-                    isDisabled={!isOnline || saving || !projectForm.name.trim() || (projectForm.projectType === 'group' ? !projectForm.leaderId : roster.length === 0)}
+                    onClick={() => {
+                      if (projectForm.projectType === 'group' && !reviewingGroup) setGroupPreview(groupPreviewKey)
+                      else void createCourseProject()
+                    }}
+                    isDisabled={!isOnline || saving || !projectForm.name.trim() || (projectForm.projectType === 'group' ? !validGroup : roster.length === 0)}
                     title={!isOnline ? 'Requires an internet connection.' : undefined}
                     isLoading={saving}
                   >
-                    {projectForm.projectType === 'individual' ? 'Create for All Enrolled Students' : 'Create Group Project'}
+                    {projectForm.projectType === 'individual' ? 'Create for All Enrolled Students' : reviewingGroup ? 'Create Group Project' : 'Preview Group'}
                   </Button>
                 </div>
               )}
@@ -1183,6 +1285,7 @@ export default function CourseWorkspace() {
                         project={project}
                         roster={roster}
                         members={projectMemberSummaries}
+                        unavailableStudentIds={projectMemberSummaries.filter(member => member.project_id !== project.id && hasActiveGroup(member)).map(member => member.user_id ?? '')}
                         isOnline={isOnline}
                         onSaveRoster={saveCourseProjectRoster}
                         onArchive={archiveCourseProject}

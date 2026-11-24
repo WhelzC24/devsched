@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { ArrowLeft, ArrowRight, BookOpen, KeyRound } from 'lucide-react'
+import DevSchedIcon from '../../components/DevSchedIcon'
 import useAuth from '../../hooks/useAuth'
 import useOnlineStatus from '../../hooks/useOnlineStatus'
 import { Button } from '../../components/base/buttons/button'
@@ -67,14 +69,24 @@ function JoinCourseForm() {
   function changeCourse() { clearCourseJoinIntent(); setCourse(null); setCode(''); setResume(false); setError(''); attempted.current = ''; navigate('/auth/join-course', { replace: true }) }
   return <main data-ds-ui="" className="auth-page tw:min-h-dvh tw:flex tw:items-center tw:justify-center tw:p-4">
     <style>{authPageStyles}</style>
-    <section aria-labelledby="join-course-title" className="auth-mode-card tw:w-full tw:max-w-lg tw:min-w-0 tw:rounded-xl tw:border tw:bg-card tw:p-6 tw:space-y-4">
-      <h1 id="join-course-title" className="tw:text-2xl tw:font-semibold">Join a course</h1>
-      <p>Use the class code your instructor shared, then verify your student account.</p>
+    <section aria-labelledby="join-course-title" className="auth-recovery-card tw:w-full tw:max-w-lg tw:min-w-0 tw:space-y-6 tw:rounded-2xl tw:border tw:bg-card tw:p-5 tw:shadow-xl tw:sm:p-8">
+      <header className="tw:space-y-4">
+        <div className="tw:flex tw:items-center tw:gap-2 tw:text-sm tw:font-semibold">
+          <DevSchedIcon variant="primary" size={28} /> DevSched
+        </div>
+        <div className="tw:flex tw:size-12 tw:items-center tw:justify-center tw:rounded-xl tw:bg-accent tw:text-accent-foreground">
+          <BookOpen size={22} aria-hidden="true" />
+        </div>
+        <div>
+          <h1 id="join-course-title" className="tw:mb-2 tw:text-3xl tw:font-semibold tw:tracking-tight">Join a course</h1>
+          <p className="tw:mb-0 tw:text-sm tw:text-muted-foreground">Enter the class code from your instructor. Then sign in with your student account to join.</p>
+        </div>
+      </header>
       {!course ? <form onSubmit={event => void find(event)} className="tw:space-y-4">
-        <Input label="Class code" aria-label="Class code" value={code} autoComplete="off" maxLength={32} disabled={!online || busy} onChange={e => setCode(e.target.value)} />
-        <Button type="submit" color="primary" isDisabled={!online || busy || !code.trim()} isLoading={busy}>Find course</Button>
+        <Input label="Class code" aria-label="Class code" icon={KeyRound} placeholder="Enter class code" value={code} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={32} disabled={!online || busy} onChange={e => setCode(e.target.value)} />
+        <Button type="submit" color="primary" className="tw:w-full" iconTrailing={ArrowRight} isDisabled={!online || busy || !code.trim()} isLoading={busy}>Find course</Button>
       </form> : <>
-        <div className="tw:rounded-lg tw:border tw:p-4 tw:space-y-1 tw:break-words"><h2 className="tw:text-lg tw:font-semibold">{course.name}</h2><p>{course.instructorName}</p><p className="tw:text-sm tw:text-muted-foreground">Sign-in and instructor roster approval are required.</p></div>
+        <div className="tw:break-words tw:rounded-xl tw:bg-muted tw:p-4 tw:[overflow-wrap:anywhere]"><h2 className="tw:text-lg tw:font-semibold">{course.name}</h2><p className="tw:mb-2 tw:text-sm">{course.instructorName}</p><p className="tw:mb-0 tw:text-sm tw:text-muted-foreground">Sign-in and instructor roster approval are required.</p></div>
         {loading || (user && (admissionLoading || profileLoading)) ? <p role="status">Checking your account...</p> : !user ? <div className="tw:flex tw:flex-col tw:gap-3">
           <Button color="primary" onClick={() => navigate('/auth?view=signin')}>Sign in to join</Button>
           <Button color="secondary" onClick={() => navigate('/auth?view=signup')}>Register to join</Button>
@@ -84,9 +96,11 @@ function JoinCourseForm() {
             : <><p className="tw:text-sm tw:break-all">Joining as {user.email}</p><Button color="primary" isDisabled={!online || busy} isLoading={busy} onClick={() => void join()}>{error ? 'Retry joining' : 'Join course'}</Button></>}
         <Button color="secondary" isDisabled={busy} onClick={changeCourse}>Use another class code</Button>
       </>}
-      {!online && <p role="status">Connect to join a course. Enrollment is not queued offline.</p>}
-      {error && <div role="alert"><p>{error}</p>{requested && !course && user && <Button color="secondary" isDisabled={!online || busy} onClick={() => setContextRetry(n => n + 1)}>Retry course confirmation</Button>}</div>}
-      <Link className="tw:block" to="/auth?view=intro" onClick={() => clearCourseJoinIntent()}>Cancel course join</Link>
+      {!online && <p role="status" className="tw:mb-0 tw:rounded-lg tw:bg-warning tw:p-3 tw:text-sm tw:text-warning-foreground">Connect to join a course. Enrollment is not queued offline.</p>}
+      {error && <div role="alert" className="tw:rounded-lg tw:bg-destructive/10 tw:p-3 tw:text-sm"><p className="tw:mb-0 tw:[overflow-wrap:anywhere]">{error}</p>{requested && !course && user && <Button color="secondary" isDisabled={!online || busy} onClick={() => setContextRetry(n => n + 1)}>Retry course confirmation</Button>}</div>}
+      <Button href="/auth?view=intro" color="secondary" iconLeading={ArrowLeft}
+        className="tw:w-full tw:justify-center tw:!text-secondary-foreground"
+        onClick={() => clearCourseJoinIntent()}>Cancel course join</Button>
     </section>
   </main>
 }

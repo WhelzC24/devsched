@@ -49,6 +49,8 @@ describe('welcome storage', () => {
 describe('safeGuidanceReturnTo', () => {
   it('keeps a role-allowed internal route and drops unsafe task creation query state', () => {
     expect(safeGuidanceReturnTo('/tasks?new=1', 'student')).toBe('/tasks')
+    expect(safeGuidanceReturnTo('/tasks?view=personal&mode=priority&new=1', 'instructor')).toBe('/tasks?view=personal&mode=priority')
+    expect(safeGuidanceReturnTo('/tasks?view=unknown&mode=priority', 'student')).toBe('/tasks?mode=priority')
     expect(safeGuidanceReturnTo('/admin-dashboard?tab=users', 'admin')).toBe('/admin-dashboard?tab=users')
   })
 

@@ -293,7 +293,12 @@ export async function queueProjectCommentDelete({ accountId, projectId, comment,
 }
 
 function taskMatchesUpdates(task: ProjectTask, updates: Partial<ProjectTask>) {
-  return Object.entries(updates).every(([key, value]) => task[key as keyof ProjectTask] === value)
+  return Object.entries(updates).every(([key, value]) => {
+    if (key === 'due_date' && typeof value === 'string' && task.due_date) {
+      return Date.parse(task.due_date) === Date.parse(value)
+    }
+    return task[key as keyof ProjectTask] === value
+  })
 }
 
 function commentMatchesBody(comment: ProjectComment, body: string) {

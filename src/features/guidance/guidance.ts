@@ -143,6 +143,11 @@ export function safeGuidanceReturnTo(candidate: string | null | undefined, role:
   const tab = url.searchParams.get('tab')
   if (permittedTabs && tab && permittedTabs.has(tab)) safeSearch.set('tab', tab)
 
+  if (url.pathname === '/tasks' && (role === 'student' || role === 'instructor')) {
+    if (url.searchParams.get('view') === 'personal') safeSearch.set('view', 'personal')
+    if (url.searchParams.get('mode') === 'priority') safeSearch.set('mode', 'priority')
+  }
+
   const taskId = url.searchParams.get('task')
   const isTaskRoute = url.pathname === '/tasks'
     || (url.pathname.startsWith('/projects/') && detailGuidancePath.test(url.pathname))

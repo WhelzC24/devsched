@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh'
 import { CourseManagement, type CourseManagementResult } from '../features/courses/CourseManagement'
 import { joinApprovedCourse } from '../features/courses/courseRosterService'
-import { BookOpen, GraduationCap, Plus, UserPlus, Users } from 'lucide-react'
+import { BookOpen, GraduationCap, KeyRound, Plus, UserPlus, Users } from 'lucide-react'
 import useAuth from '../hooks/useAuth'
 import { useCreationNavigation } from '../hooks/useCreationNavigation'
 import useOnlineStatus from '../hooks/useOnlineStatus'
@@ -21,7 +21,6 @@ import { Button } from '@/components/base/buttons/button'
 import { Input } from '@/components/base/input/input'
 import { Label } from '@/components/base/input/label'
 import { HintText } from '@/components/base/input/hint-text'
-import { Select, SelectItem } from '@/components/base/select/select'
 import { Avatar } from '@/components/base/avatar/avatar'
 import { initialsFromName } from '../features/academic/sharedDisplay'
 
@@ -67,7 +66,6 @@ type EnrollmentCourseRow = {
 }
 
 const colorCycle: CourseColor[] = ['coral', 'purple', 'gold']
-const SECTION_OPTIONS = ['Block A', 'Block B'] as const
 const emptyWorkspaceForm: WorkspaceForm = { name: '', yearLevel: '3rd Year', section: '' }
 const courseListSubscriptions = [{ table: 'course_sections' }, { table: 'enrollments' }]
 
@@ -198,12 +196,12 @@ export default function Courses() {
     event.preventDefault()
     if (!isOnline) { toast.error('Requires an internet connection to create a course workspace.'); return }
     if (!user || user.role !== 'instructor') return
-    if (!workspaceForm.name.trim() || !workspaceForm.section) { toast.error('Add a course name and section block.'); return }
+    if (!workspaceForm.name.trim() || !workspaceForm.section.trim()) { toast.error('Add a course name and section block.'); return }
     const context = creationNavigation.begin(JSON.stringify(['course_sections', workspaceForm]))
     const id = context.ids[0]
     setCreatingWorkspace(true)
     try {
-      await insertCreatedRecord('course_sections', { id, name: workspaceForm.name.trim(), year_level: workspaceForm.yearLevel.trim() || null, section: workspaceForm.section, instructor_id: user.id, created_by: user.id, source: 'instructor' })
+      await insertCreatedRecord('course_sections', { id, name: workspaceForm.name.trim(), year_level: workspaceForm.yearLevel.trim() || null, section: workspaceForm.section.trim(), instructor_id: user.id, created_by: user.id, source: 'instructor' })
 
       toast.success('Course workspace created')
       setWorkspaceForm(emptyWorkspaceForm)
@@ -279,24 +277,37 @@ export default function Courses() {
 
       {user?.role === 'student' && (
         <Card>
-          <form onSubmit={joinCourse} className="tw:flex tw:flex-col tw:gap-1">
-            <Label htmlFor="join-course-code">Join Course</Label>
-            <div className="tw:flex tw:flex-col tw:sm:flex-row tw:sm:items-stretch tw:gap-4">
-              <Input
-                id="join-course-code"
-                aria-describedby="join-course-hint"
-                placeholder="Class code"
-                value={classCode}
-                onChange={e => setClassCode(e.target.value.toUpperCase())}
-                inputClassName="tw:uppercase"
-                style={{ letterSpacing: '0.05em' }}
-              />
-              <Button type="submit" color="primary" iconLeading={UserPlus} className="tw:shrink-0 tw:whitespace-nowrap" isDisabled={!isOnline || joining || !classCode.trim()} isLoading={joining} title={!isOnline ? 'Requires an internet connection to join a course.' : undefined}>
-                {joining ? 'Joining...' : 'Join Course'}
-              </Button>
+          <section aria-labelledby="join-course-heading" className="tw:space-y-4">
+            <div className="tw:flex tw:items-start tw:gap-3">
+              <div className="tw:flex tw:size-10 tw:shrink-0 tw:items-center tw:justify-center tw:rounded-lg tw:bg-accent tw:text-accent-foreground">
+                <BookOpen size={20} aria-hidden="true" />
+              </div>
+              <div>
+                <h2 id="join-course-heading" className="tw:mb-1 tw:text-base tw:font-semibold">Join a course</h2>
+                <HintText id="join-course-hint">Use the class code shared by your instructor or administrator.</HintText>
+              </div>
             </div>
-            <HintText id="join-course-hint">Enter the class code shared by your instructor or administrator.</HintText>
-          </form>
+            <form onSubmit={joinCourse} className="tw:space-y-2">
+              <Label htmlFor="join-course-code">Class code</Label>
+              <div className="tw:flex tw:min-w-0 tw:flex-col tw:gap-3 tw:sm:flex-row tw:sm:items-center">
+                <Input
+                  id="join-course-code"
+                  aria-describedby="join-course-hint"
+                  icon={KeyRound}
+                  placeholder="Enter class code"
+                  value={classCode}
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  onChange={e => setClassCode(e.target.value.toUpperCase())}
+                  inputClassName="tw:tracking-wider"
+                />
+                <Button type="submit" color="primary" iconLeading={UserPlus} className="tw:w-full tw:shrink-0 tw:sm:w-auto" isDisabled={!isOnline || joining || !classCode.trim()} isLoading={joining} title={!isOnline ? 'Requires an internet connection to join a course.' : undefined}>
+                  {joining ? 'Joining...' : 'Join Course'}
+                </Button>
+              </div>
+            </form>
+          </section>
         </Card>
       )}
 
@@ -323,14 +334,13 @@ export default function Courses() {
                 />
               </div>
               <div className="ds-course-full ds-course-lg-quarter">
-                <Select
+                <Input
                   aria-label="Section"
+                  placeholder="Section / Block (e.g. Block C)"
+                  maxLength={80}
                   value={workspaceForm.section}
                   onChange={e => setWorkspaceForm(form => ({ ...form, section: e.target.value }))}
-                >
-                  <option value="">Select section</option>
-                  {SECTION_OPTIONS.map(section => <SelectItem key={section} id={section} label={section} />)}
-                </Select>
+                />
               </div>
             </div>
             <Button
@@ -338,7 +348,7 @@ export default function Courses() {
               color="primary"
               className="tw:w-full tw:justify-center"
               iconLeading={Plus}
-              isDisabled={!isOnline || creatingWorkspace || !workspaceForm.name.trim() || !workspaceForm.section}
+              isDisabled={!isOnline || creatingWorkspace || !workspaceForm.name.trim() || !workspaceForm.section.trim()}
               title={!isOnline ? 'Requires an internet connection to create a course workspace.' : undefined}
               isLoading={creatingWorkspace}
             >

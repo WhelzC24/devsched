@@ -5,6 +5,7 @@ import { Input as UiInput } from '@/components/ui/input'
 import { Button as UiButton } from '@/components/ui/button'
 import { useState, type RefObject } from 'react'
 import { Modal } from '../../components/base/modal/modal'
+import { projectTaskDeadlineFromDate } from './projectStatus'
 import type { ProjectMember, ProjectTask } from './projectWorkspaceTypes'
 
 export type ProjectTaskUpdate = Pick<ProjectTask, 'title' | 'description' | 'priority' | 'due_date' | 'assigned_to'>
@@ -35,7 +36,7 @@ export function ProjectTaskEditor({ task, members, onSave, onDelete, onClose, di
     try {
       await onSave(task.id, {
         title: title.trim(), description: description.trim() || null, priority,
-        due_date: dueDate || null, assigned_to: assignedTo || null,
+        due_date: dueDate === (task.due_date?.slice(0, 10) ?? '') ? task.due_date : projectTaskDeadlineFromDate(dueDate), assigned_to: assignedTo || null,
       })
       onClose()
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Task was not saved') }

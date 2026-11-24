@@ -22,13 +22,13 @@ try {
   await db.exec(await read('supabase/tests/fixtures/project_authority_schema.sql'))
   await db.exec(`create role service_role; create schema storage;
     create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
-    create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text,metadata jsonb);
+    create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text,metadata jsonb,owner_id text,created_at timestamptz default now());
     create table private.inactive_accounts(id uuid primary key);
     create function private.is_active_account(u uuid) returns boolean language sql stable security definer set search_path='' as $$ select u is not null and not exists(select 1 from private.inactive_accounts where id=u) $$;
     alter table course_sections add name text not null default 'Course QA',add code text default 'QA1',add year_level text,add section text,add source text default 'admin',add created_by uuid,add class_code text default 'QA1234';
     grant insert,update,delete on course_sections to authenticated;
     create table course_posts(id uuid primary key default gen_random_uuid(),section_id uuid references course_sections on delete cascade);
-    create table course_materials(id uuid primary key default gen_random_uuid(),section_id uuid references course_sections on delete cascade,file_path text);
+    create table course_materials(id uuid primary key default gen_random_uuid(),section_id uuid references course_sections on delete cascade,file_path text,created_by uuid);
     create table course_calendar_events(id uuid primary key default gen_random_uuid(),section_id uuid references course_sections on delete cascade);
     create table assignment_submissions(id uuid primary key default gen_random_uuid(),task_id uuid references tasks on delete cascade,student_id uuid references profiles);
     create table assignment_review_history(id uuid primary key default gen_random_uuid(),submission_id uuid references assignment_submissions on delete cascade);
@@ -47,6 +47,10 @@ try {
   await db.exec(await read('supabase/migrations/20261025070000_workspace_chat.sql'))
   try { await db.exec(await read('supabase/migrations/20261026080000_course_lifecycle.sql')) }
   catch (error) { if (error.code !== 'ENOENT') throw error }
+  await db.exec(`create function storage.foldername(text) returns text[] language sql immutable
+    as $$ select (string_to_array($1, '/'))[1:cardinality(string_to_array($1, '/'))-1] $$;`)
+  await db.exec(await read('supabase/migrations/20261124150000_course_material_files.sql'))
+  await db.exec(await read('supabase/migrations/20261124151000_course_material_file_cleanup.sql'))
 
   // Admin-origin course: assignment, not creator/source, grants authority.
   const editId = randomUUID()
@@ -98,15 +102,43 @@ try {
   const personal = randomUUID()
   await db.query("insert into projects(id,name,created_by) values($1,'Personal',$2)", [personal, student])
   await db.query("insert into tasks(section_id,title,created_by) select $1,'History '||n,$2 from generate_series(1,1001) n", [course, teacher])
+  const material = randomUUID()
+  const materialPath = `${course}/${teacher}/${material}/pdf`
+  const draftPath = `${course}/${teacher}/${randomUUID()}/pdf`
+  await db.query("insert into storage.objects(bucket_id,name,owner_id) values('course-material-files',$1,$3),('course-material-files',$2,$3),('resources',$1,$3)", [materialPath, draftPath, teacher])
+  await db.query("insert into course_materials(id,section_id,created_by,file_path,file_name) values($1,$2,$3,$4,'guide.pdf')", [material, course, teacher, materialPath])
+  const expiredUpload = randomUUID()
+  const expiredPath = `${course}/${teacher}/${expiredUpload}/pdf`
+  await db.query("insert into storage.objects(bucket_id,name,owner_id,created_at) values('course-material-files',$1,$2,now()-interval '25 hours')", [expiredPath, teacher])
+  await db.query("update storage.objects set created_at=now()-interval '25 hours' where name=$1", [materialPath])
+  assert.deepEqual((await db.query('select * from queued_course_material_files()')).rows, [{ storage_path: expiredPath }])
+  await assert.rejects(db.query("insert into course_materials(id,section_id,created_by,file_path,file_name) values($1,$2,$3,$4,'guide.pdf')",
+    [expiredUpload, course, teacher, expiredPath]), /file is unavailable/)
+  await db.query("delete from storage.objects where bucket_id='course-material-files' and name=$1", [expiredPath])
+  await db.query('select finish_course_material_file_cleanup($1)', [expiredPath])
+  const legacy = randomUUID()
+  await db.query('alter table course_materials disable trigger check_course_material_file')
+  await db.query("insert into course_materials(id,section_id,created_by,file_path) values($1,$2,$3,'legacy/shared.pdf')", [legacy, course, teacher])
+  await db.query('alter table course_materials enable trigger check_course_material_file')
   await manage(teacher, 'archive', 3)
   const preview = (await asUser(teacher, () => db.query('select public.course_deletion_preview($1) r', [course]))).rows[0].r
   assert.ok(preview.counts.assignments >= 1001)
   const upload = (await db.query('select id from tasks where section_id=$1 limit 1', [course])).rows[0].id
   await db.query("insert into assignment_uploads(task_id,student_id,storage_path,original_name,content_type,size_bytes) values($1,$2,'owned/test','answer.pdf','application/pdf',10)", [upload, student])
   const deleteId = randomUUID()
+  await assert.rejects(manage(teacher, 'delete', 4, { name: details.name }, deleteId), /private material ownership/i)
+  await db.query('delete from course_materials where id=$1', [legacy])
   const deleted = await manage(teacher, 'delete', 4, { name: details.name }, deleteId)
   assert.equal(deleted.deleted, true)
   assert.deepEqual(await manage(teacher, 'delete', 4, { name: details.name }, deleteId), deleted)
+  await assert.rejects(asUser(teacher, () => db.query('select * from queued_course_material_files()')), /permission/i)
+  assert.deepEqual((await db.query('select storage_path from queued_course_material_files() order by storage_path')).rows.map(row => row.storage_path), [materialPath, draftPath].sort())
+  await db.query('select finish_course_material_file_cleanup($1)', [materialPath])
+  assert.equal((await db.query('select * from queued_course_material_files()')).rows.length, 2, 'retain queued metadata until the Storage API removes the object')
+  await db.query("delete from storage.objects where bucket_id='course-material-files' and name=$1", [materialPath])
+  await db.query('select finish_course_material_file_cleanup($1)', [materialPath])
+  assert.deepEqual((await db.query('select storage_path from queued_course_material_files()')).rows, [{ storage_path: draftPath }])
+  assert.equal((await db.query("select 1 from storage.objects where bucket_id='resources' and name=$1", [materialPath])).rows.length, 1)
   assert.equal((await db.query('select count(*)::int n from projects where section_id=$1', [course])).rows[0].n, 0)
   assert.equal((await db.query('select count(*)::int n from projects where id=$1', [personal])).rows[0].n, 1)
   const retained = (await db.query("select task_id,expires_at<clock_timestamp() expired from assignment_uploads where storage_path='owned/test'")).rows[0]

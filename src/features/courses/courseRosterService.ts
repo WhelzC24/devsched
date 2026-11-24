@@ -17,8 +17,8 @@ export function listCourseRoster(courseId: string) {
 export function listRosterSourceCourses() {
   return command<RosterSourceCourse[]>('list_roster_source_courses', {})
 }
-export function saveCourseRosterEntry(courseId: string, entry: { email: string; fullName: string; studentId?: string }) {
-  return command<CourseRosterEntry>('save_course_roster_entry', { p_course_id: courseId, p_email: entry.email.trim().toLowerCase(), p_full_name: entry.fullName.trim(), p_student_id: entry.studentId?.trim() || null })
+export function saveCourseRosterEntry(courseId: string, email: string) {
+  return command<CourseRosterEntry>('save_course_roster_entry', { p_course_id: courseId, p_email: email.trim().toLowerCase(), p_full_name: null })
 }
 export async function removeCourseRosterEntry(courseId: string, entryId: string) {
   const { error } = await supabase.rpc('remove_course_roster_entry', { p_course_id: courseId, p_entry_id: entryId })
