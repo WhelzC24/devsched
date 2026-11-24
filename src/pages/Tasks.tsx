@@ -1,7 +1,7 @@
 import { Button as UiButton } from '@/components/ui/button'
 import '../features/tasks/task-overviews.css'
 import { useState, useEffect, useRef } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import useTasks from '../hooks/useTasks'
 import useAuth from '../hooks/useAuth'
 import { useCreationNavigation, type CreationContext } from '../hooks/useCreationNavigation'
@@ -16,7 +16,7 @@ import { Select, SelectItem } from '../components/base/select/select'
 import { Label } from '../components/base/input/label'
 import { SegmentedControl } from '../components/application/tabs/segmented-control'
 import { Modal } from '../components/base/modal/modal'
-import { Plus, Search, Clock, AlertCircle, CheckCircle2, User, X } from 'lucide-react'
+import { Plus, Search, Clock, AlertCircle, CheckCircle2, FolderKanban, User, X } from 'lucide-react'
 import {
   DndContext,
   DragOverlay,
@@ -589,7 +589,7 @@ export default function Tasks() {
   return <div className="tw:min-w-0 tw:space-y-5">
     <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3">
       {academicRole && <SegmentedControl aria-label="My Tasks scope" options={[{ id: 'academic', label: academicLabel }, { id: 'personal', label: 'Personal' }]} value={personal ? 'personal' : 'academic'} onChange={changeScope} />}
-      <Link className="tw:text-sm tw:font-medium tw:text-primary tw:underline tw:underline-offset-4" to={user?.role === 'instructor' ? '/instructor-dashboard?tab=projects' : '/projects'}>Open project workspaces</Link>
+      <Button color="secondary" size="sm" iconLeading={FolderKanban} className="tw:min-h-11" href={user?.role === 'instructor' ? '/instructor-dashboard?tab=projects' : '/projects'}>Open project workspaces</Button>
     </div>
     {academicRole && <SegmentedControl aria-label="My Tasks layout" options={[{ id: 'workflow', label: 'Workflow' }, { id: 'priority', label: 'Priority' }]} value={priorityView ? 'priority' : 'workflow'} onChange={changeLayout} />}
     {personal ? <PersonalTasks key={user?.id} priorityView={priorityView} /> : user && academicRole && <AcademicTasks key={`${user.id}:${academicRole}`} actor={{ id: user.id, role: academicRole }} priorityView={priorityView} />}

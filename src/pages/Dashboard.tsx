@@ -66,11 +66,12 @@ export default function Dashboard() {
 
   return <div data-ds-ui="" className="ds-dashboard">
     <TaskLoadError error={tasksError} onRetry={refresh} />
+    <DashboardCalendar today={today} calendarDays={calendarDays} events={institutionalEvents} unavailable={events.data === undefined && !events.loading} search={search} />
     <DashboardSummary taskState={tasksLoading ? 'loading' : tasksError && tasks.length === 0 ? 'unavailable' : 'ready'} projectState={projects.data === undefined ? projects.loading ? 'loading' : 'unavailable' : 'ready'} displayName={displayName} profileIncomplete={profileIncomplete} todayTasks={todayTasks} dueThisWeek={dueThisWeek} highPriorityThisWeek={highPriorityThisWeek} completedTasks={completedTasks} completionRate={completionRate} groupProjects={groupProjects} search={search} onNewTask={() => navigate(`/tasks?new=1${search ? '&' + search.slice(1) : ''}`)} />
     <DashboardResourceStatus label="Course project progress" resource={projects} />
     <DashboardResourceStatus label="Institutional events" resource={events} />
     <DashboardAttention items={attentionItems} loading={tasksLoading} unavailable={Boolean(tasksError && !tasks.length)} search={search} />
-    <div className="ds-dashboard-grid ds-dashboard-cols-1 ds-dashboard-lg-2 ds-dashboard-gap-4"><div className="ds-dashboard-cell"><DashboardTodayTasks tasks={todayTasks} loading={tasksLoading} unavailable={Boolean(tasksError && !tasks.length)} search={search} /></div><div className="ds-dashboard-cell"><DashboardCalendar today={today} calendarDays={calendarDays} events={institutionalEvents} unavailable={events.data === undefined && !events.loading} search={search} /></div></div>
+    <DashboardTodayTasks tasks={todayTasks} loading={tasksLoading} unavailable={Boolean(tasksError && !tasks.length)} search={search} />
     <div className="ds-dashboard-grid ds-dashboard-cols-1 ds-dashboard-lg-3 ds-dashboard-gap-4"><div className="ds-dashboard-cell"><DashboardSchedule items={scheduleItems} loading={scheduleLoading} unavailable={events.data === undefined && !events.loading} /></div><div className="ds-dashboard-cell"><DashboardGroupProjects projects={groupProjects} loading={groupProjectsLoading} unavailable={projects.data === undefined && !projects.loading} search={search} /></div><div className="ds-dashboard-cell"><RecentAlertsCard search={search} /></div></div>
   </div>
 }
