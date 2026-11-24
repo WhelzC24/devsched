@@ -6,7 +6,7 @@ import { taskDisplayStatus, needsStudentAction } from '../features/tasks/student
 import { TaskLoadError } from '../features/tasks/TaskLoadError'
 import useTasks from '../hooks/useTasks'
 import useAuth from '../hooks/useAuth'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { format, isToday, parseISO } from 'date-fns'
 import { getCurrentProfile } from '../lib/profilePii'
 import RecentAlertsCard from './RecentAlertsCard'
@@ -30,7 +30,6 @@ export default function Dashboard() {
   const userId = user?.id
   const displayName = user?.full_name || user?.email?.split('@')[0] || 'User'
   const { search } = useLocation()
-  const navigate = useNavigate()
   const dateKey = format(new Date(), 'yyyy-MM-dd')
   const events = useDashboardMetric(userId, `student-events:${dateKey}`, () => loadDashboardEvents(dateKey), institutionEventSubscriptions)
   const projects = useDashboardMetric(userId, 'student-dashboard-projects', () => loadStudentDashboardProjects(userId!), studentProjectSubscriptions)
@@ -70,7 +69,7 @@ export default function Dashboard() {
   return <div data-ds-ui="" className="ds-dashboard">
     <TaskLoadError error={tasksError} onRetry={refresh} />
     <DashboardCalendar today={today} events={institutionalEvents} unavailable={events.data === undefined && !events.loading} search={search} />
-    <DashboardSummary taskState={tasksLoading ? 'loading' : tasksError && tasks.length === 0 ? 'unavailable' : 'ready'} projectState={projects.data === undefined ? projects.loading ? 'loading' : 'unavailable' : 'ready'} displayName={displayName} profileIncomplete={profileIncomplete} todayTasks={todayTasks} dueThisWeek={dueThisWeek} highPriorityThisWeek={highPriorityThisWeek} completedTasks={completedTasks} completionRate={completionRate} groupProjects={groupProjects} search={search} onNewTask={() => navigate(`/tasks?new=1${search ? '&' + search.slice(1) : ''}`)} />
+    <DashboardSummary taskState={tasksLoading ? 'loading' : tasksError && tasks.length === 0 ? 'unavailable' : 'ready'} projectState={projects.data === undefined ? projects.loading ? 'loading' : 'unavailable' : 'ready'} displayName={displayName} profileIncomplete={profileIncomplete} todayTasks={todayTasks} dueThisWeek={dueThisWeek} highPriorityThisWeek={highPriorityThisWeek} completedTasks={completedTasks} completionRate={completionRate} groupProjects={groupProjects} search={search} />
     <DashboardWorkloadHeatmap
       now={today}
       cells={workload}
