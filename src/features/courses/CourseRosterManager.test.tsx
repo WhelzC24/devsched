@@ -41,9 +41,10 @@ it('shows persistent failure and Retry instead of pretending the roster is empty
 it('adds an approved identity without claiming to enroll the student', async () => {
   show(); await screen.findByText('No approved students yet.')
   fireEvent.change(screen.getByLabelText('BISU email'), { target: { value: row.email } })
-  fireEvent.change(screen.getByLabelText('Student name'), { target: { value: row.full_name } })
+  expect(screen.queryByLabelText('Student name')).toBeNull()
+  expect(screen.queryByLabelText('Student ID (optional)')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Approve student' }))
-  await waitFor(() => expect(mock.save).toHaveBeenCalledWith('destination', expect.objectContaining({ email: row.email, fullName: row.full_name })))
+  await waitFor(() => expect(mock.save).toHaveBeenCalledWith('destination', row.email))
   expect(screen.getByText(/Approval allows joining/)).toBeTruthy()
 })
 it('previews selected source students and retains operation identity after an ambiguous failure', async () => {

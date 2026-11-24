@@ -10,7 +10,7 @@ export function CourseRosterManager({ courseId, active, online, readOnly = false
   const label = useId()
   const [rows, setRows] = useState<CourseRosterEntry[] | null>(null)
   const [sources, setSources] = useState<RosterSourceCourse[]>([])
-  const [draft, setDraft] = useState({ email: '', fullName: '', studentId: '' })
+  const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -57,7 +57,7 @@ export function CourseRosterManager({ courseId, active, online, readOnly = false
   }
   async function save(event: FormEvent) {
     event.preventDefault()
-    await mutate(() => saveCourseRosterEntry(courseId, draft), 'Student approved to join. Existing enrollment was not changed.')
+    await mutate(() => saveCourseRosterEntry(courseId, email), 'Student approved to join. Existing enrollment was not changed.')
   }
   async function activate(row: CourseRosterEntry) {
     const operation = activationOperations.current[row.id] ??= crypto.randomUUID()
@@ -107,10 +107,9 @@ export function CourseRosterManager({ courseId, active, online, readOnly = false
       <Button color="secondary" size="sm" isDisabled={!online || busy} onClick={() => void refresh()}>Refresh roster</Button>
     </>}
     <form onSubmit={event => void save(event)} className="tw:grid tw:gap-3 tw:lg:grid-cols-2">
-      <Input label="Student name" value={draft.fullName} maxLength={200} disabled={!writable || busy} onChange={e => setDraft(value => ({ ...value, fullName: e.target.value }))} />
-      <Input label="BISU email" aria-label="BISU email" type="email" value={draft.email} isRequired maxLength={254} disabled={!writable || busy} onChange={e => setDraft(value => ({ ...value, email: e.target.value }))} />
-      <Input label="Student ID (optional)" value={draft.studentId} maxLength={50} disabled={!writable || busy} onChange={e => setDraft(value => ({ ...value, studentId: e.target.value }))} />
-      <div className="tw:flex tw:items-end"><Button type="submit" color="primary" isDisabled={!writable || busy || !draft.email.trim()} isLoading={busy}>Approve student</Button></div>
+      <Input label="BISU email" aria-label="BISU email" type="email" value={email} isRequired maxLength={254} disabled={!writable || busy} onChange={e => setEmail(e.target.value)} />
+      <p className="tw:mb-0 tw:text-sm tw:text-muted-foreground">Name and Student ID appear from the student’s account after they join.</p>
+      <div className="tw:flex tw:items-end"><Button type="submit" color="primary" isDisabled={!writable || busy || !email.trim()} isLoading={busy}>Approve student</Button></div>
     </form>
     {!readOnly && <CourseRosterImport courseId={courseId} sources={sources} online={online && !busy} onImported={refresh} />}
   </section>
