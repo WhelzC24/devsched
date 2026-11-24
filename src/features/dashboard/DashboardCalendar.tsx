@@ -1,11 +1,16 @@
-import { format, isToday } from 'date-fns'
+import { eachDayOfInterval, endOfMonth, format, isToday, startOfMonth } from 'date-fns'
 import { Link } from 'react-router-dom'
 import { Card } from '@/components/base/card/card'
 import type { InstitutionEvent } from './dashboardModel'
 
-type DashboardCalendarProps = { unavailable?: boolean; today: Date; calendarDays: Array<Date | null>; events: InstitutionEvent[]; search: string }
+type DashboardCalendarProps = { unavailable?: boolean; today: Date; events: InstitutionEvent[]; search: string }
 
-export function DashboardCalendar({ unavailable = false, today, calendarDays, events, search }: DashboardCalendarProps) {
+export function DashboardCalendar({ unavailable = false, today, events, search }: DashboardCalendarProps) {
+  const start = startOfMonth(today)
+  const calendarDays: Array<Date | null> = [
+    ...Array<null>(start.getDay()).fill(null),
+    ...eachDayOfInterval({ start, end: endOfMonth(today) }),
+  ]
   return <Card className="tw:h-full">
     <div className="ds-dashboard-panel-heading tw:mb-6"><h3 className="tw:font-semibold tw:mb-0 tw:text-sm" style={{ color: 'var(--foreground)' }}>{format(today, 'MMMM yyyy')}</h3><Link to={`/calendar${search}`} className="tw:font-medium tw:no-underline" style={{ fontSize: '.8125rem', color: 'var(--primary)' }}>Full View &rarr;</Link></div>
     <div className="tw:grid tw:mb-6" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>

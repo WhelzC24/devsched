@@ -7,7 +7,7 @@ import { TaskLoadError } from '../features/tasks/TaskLoadError'
 import useTasks from '../hooks/useTasks'
 import useAuth from '../hooks/useAuth'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { format, isToday, parseISO, startOfMonth, endOfMonth } from 'date-fns'
+import { format, isToday, parseISO } from 'date-fns'
 import { getCurrentProfile } from '../lib/profilePii'
 import RecentAlertsCard from './RecentAlertsCard'
 import {
@@ -58,15 +58,10 @@ export default function Dashboard() {
   const completionRate = tasks.length > 0 ? Math.round((completedTasks.length / tasks.length) * 100) : 0
   const attentionItems = tasks.filter(needsStudentAction).map(task => ({ task, days: daysFromToday(task.due_date) })).filter(({ task, days }) => days !== null && (days <= 7 || ['high', 'critical'].includes(task.priority))).sort((a, b) => (a.days ?? 99) - (b.days ?? 99)).slice(0, 5)
   const today = new Date()
-  const monthStart = startOfMonth(today)
-  const monthEnd = endOfMonth(today)
-  const daysInMonth = []
-  for (let day = new Date(monthStart); day <= monthEnd; day.setDate(day.getDate() + 1)) daysInMonth.push(new Date(day))
-  const calendarDays = Array(monthStart.getDay()).fill(null).concat(daysInMonth)
 
   return <div data-ds-ui="" className="ds-dashboard">
     <TaskLoadError error={tasksError} onRetry={refresh} />
-    <DashboardCalendar today={today} calendarDays={calendarDays} events={institutionalEvents} unavailable={events.data === undefined && !events.loading} search={search} />
+    <DashboardCalendar today={today} events={institutionalEvents} unavailable={events.data === undefined && !events.loading} search={search} />
     <DashboardSummary taskState={tasksLoading ? 'loading' : tasksError && tasks.length === 0 ? 'unavailable' : 'ready'} projectState={projects.data === undefined ? projects.loading ? 'loading' : 'unavailable' : 'ready'} displayName={displayName} profileIncomplete={profileIncomplete} todayTasks={todayTasks} dueThisWeek={dueThisWeek} highPriorityThisWeek={highPriorityThisWeek} completedTasks={completedTasks} completionRate={completionRate} groupProjects={groupProjects} search={search} onNewTask={() => navigate(`/tasks?new=1${search ? '&' + search.slice(1) : ''}`)} />
     <DashboardResourceStatus label="Course project progress" resource={projects} />
     <DashboardResourceStatus label="Institutional events" resource={events} />
