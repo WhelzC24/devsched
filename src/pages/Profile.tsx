@@ -17,34 +17,6 @@ import { Select, SelectItem } from '@/components/base/select/select'
 import { Card } from '@/components/base/card/card'
 import { ProfilePictureField } from '../components/ProfilePictureField'
 
-type StudentSectionRow = {
-  course_sections: {
-    name: string
-    code: string | null
-    year_level: string | null
-    section: string | null
-  } | Array<{
-    name: string
-    code: string | null
-    year_level: string | null
-    section: string | null
-  }> | null
-}
-
-function singleSection(section: StudentSectionRow['course_sections']) {
-  return Array.isArray(section) ? section[0] ?? null : section
-}
-
-function courseName(section: NonNullable<ReturnType<typeof singleSection>>) {
-  return section.code ? `${section.code} - ${section.name}` : section.name
-}
-
-const SECTION_OPTIONS = ['Block A', 'Block B'] as const
-
-function sectionSelectValue(section: string | null | undefined) {
-  return section && SECTION_OPTIONS.includes(section as (typeof SECTION_OPTIONS)[number]) ? section : ''
-}
-
 const YEAR_OPTIONS = [
   { id: '1', label: '1st Year' },
   { id: '2', label: '2nd Year' },
@@ -68,7 +40,10 @@ export default function Profile() {
   const [department, setDepartment] = useState('')
   const [studentId, setStudentId] = useState('')
   const [yearLevel, setYearLevel] = useState('')
-  const [studentSection, setStudentSection] = useState<ReturnType<typeof singleSection>>(null)
+  const [program, setProgram] = useState('')
+  const [section, setSection] = useState('')
+  const [loadedProfileId, setLoadedProfileId] = useState<string>()
+  const [loadError, setLoadError] = useState(false)
   const [memberSince, setMemberSince] = useState('')
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -89,17 +64,16 @@ export default function Profile() {
     if (!user?.id) return
     const userId = user.id
     const userFullName = user.full_name || ''
+    let cancelled = false
     async function loadProfile() {
-      const [profileData, enrollmentResult] = await Promise.all([
+      const [profileData, academicResult] = await Promise.all([
         getCurrentProfile(),
         role === 'student'
-          ? supabase
-            .from('enrollments')
-            .select('course_sections(name, code, year_level, section)')
-            .eq('student_id', userId)
-            .limit(1)
-          : Promise.resolve({ data: [] }),
+          ? supabase.from('student_profile_academics').select('program, section').eq('student_id', userId).maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
       ])
+      if (cancelled) return
+      if (academicResult.error) throw academicResult.error
 
       if (profileData) {
         setFullName(profileData.full_name || userFullName)
@@ -110,14 +84,19 @@ export default function Profile() {
         setAvatarUrl(profileData.avatar_url ?? null)
       }
 
-      const row = (enrollmentResult.data?.[0] ?? null) as unknown as StudentSectionRow | null
-      setStudentSection(singleSection(row?.course_sections ?? null))
+      setProgram(academicResult.data?.program ?? '')
+      setSection(academicResult.data?.section ?? '')
+      setLoadedProfileId(userId)
+      setLoadError(false)
     }
-    void Promise.resolve().then(loadProfile)
+    void loadProfile().catch(() => {
+      if (!cancelled) setLoadError(true)
+    })
+    return () => { cancelled = true }
   }, [role, user?.id, user?.full_name])
 
   const handleSaveProfile = async () => {
-    if (!user?.id) return
+    if (!user?.id || loadedProfileId !== user.id || loadError) return
 
     const normalizedStudentId = studentId.trim()
 
@@ -129,16 +108,24 @@ export default function Profile() {
     setSaving(true)
     setSaved(false)
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .update({ full_name: fullName, department, student_id: role === 'student' ? normalizedStudentId : null, year_level: yearLevel })
-        .eq('id', user.id)
+      const { error } = role === 'student'
+        ? await supabase.rpc('save_student_profile_academics', {
+          p_full_name: fullName,
+          p_department: department,
+          p_student_id: normalizedStudentId,
+          p_year_level: yearLevel,
+          p_program: program,
+          p_section: section,
+        })
+        : await supabase.from('profiles')
+          .update({ full_name: fullName, department, student_id: null, year_level: yearLevel })
+          .eq('id', user.id)
       if (error) throw error
       window.dispatchEvent(new Event('devsched-profile-updated'))
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
     } catch {
-      // silent
+      toast.error('Could not save profile. Please try again.')
     } finally {
       setSaving(false)
     }
@@ -311,17 +298,12 @@ export default function Profile() {
                 </Select>
               </div>
               <div className="ds-role-full ds-role-sm-half">
-                <Select
-                  label="Section"
-                  value={sectionSelectValue(studentSection?.section)}
-                  disabled
-                  hint="Admins manage official section assignment."
-                >
-                  <option value="" disabled>Not assigned</option>
-                  {SECTION_OPTIONS.map((section) => (
-                    <SelectItem key={section} id={section} label={section} />
-                  ))}
-                </Select>
+                <Input label="Section" value={section} onChange={event => setSection(event.target.value)}
+                  placeholder="e.g. Block A" maxLength={60} />
+              </div>
+              <div className="ds-role-full ds-role-sm-half">
+                <Input label="Program" value={program} onChange={event => setProgram(event.target.value)}
+                  placeholder="e.g. BS Computer Science" maxLength={120} />
               </div>
             </>
           )}
@@ -333,10 +315,11 @@ export default function Profile() {
             size="sm"
             iconLeading={Save}
             onClick={handleSaveProfile}
-            isDisabled={saving}
+            isDisabled={saving || loadedProfileId !== user?.id || loadError}
           >
             {saving ? 'Saving...' : saved ? 'Saved!' : 'Save Changes'}
           </Button>
+          {loadError && <p role="alert">Could not load your profile. Reload the page to try again.</p>}
           {saved && (
             <span className="tw:text-sm tw:font-medium tw:text-success-foreground">Profile updated.</span>
           )}
@@ -353,10 +336,10 @@ export default function Profile() {
         <div className="ds-role-grid ds-role-gap-4">
           {[
             { label: 'Role', value: roleLabel },
-            { label: role === 'student' ? 'Course' : 'Department', value: role === 'student' ? (studentSection ? courseName(studentSection) : department || '—') : department || '—' },
+            { label: role === 'student' ? 'Program' : 'Department', value: (role === 'student' ? program.trim() : department) || '—' },
             ...(role === 'student' ? [
-              { label: 'Year', value: studentSection?.year_level || yearLevel || '—' },
-              { label: 'Section', value: studentSection?.section || '—' },
+              { label: 'Year', value: yearLevel || '—' },
+              { label: 'Section', value: section.trim() || '—' },
             ] : []),
             { label: 'Member Since', value: memberSince || '—' },
             { label: 'Status', value: 'Active' },
@@ -364,7 +347,7 @@ export default function Profile() {
             <div key={item.label} className="ds-role-half ds-role-sm-quarter">
               <div className="tw:rounded-md tw:px-4 tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 40%, transparent)' }}>
                 <div className="tw:uppercase tw:font-semibold" style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>{item.label}</div>
-                <div className="tw:text-sm tw:font-medium tw:mt-1" style={{ color: 'var(--foreground)' }}>{item.value}</div>
+                <div className="tw:text-sm tw:font-medium tw:mt-1 tw:[overflow-wrap:anywhere]" style={{ color: 'var(--foreground)' }}>{item.value}</div>
               </div>
             </div>
           ))}
