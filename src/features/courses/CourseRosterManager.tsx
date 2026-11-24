@@ -107,7 +107,7 @@ export function CourseRosterManager({ courseId, active, online, readOnly = false
       <Button color="secondary" size="sm" isDisabled={!online || busy} onClick={() => void refresh()}>Refresh roster</Button>
     </>}
     <form onSubmit={event => void save(event)} className="tw:grid tw:gap-3 tw:lg:grid-cols-2">
-      <Input label="BISU email" aria-label="BISU email" type="email" value={email} isRequired maxLength={254} disabled={!writable || busy} onChange={e => setEmail(e.target.value)} />
+      <Input label="Student's BISU email" aria-label="Student's BISU email" type="email" value={email} isRequired maxLength={254} disabled={!writable || busy} onChange={e => setEmail(e.target.value)} />
       <p className="tw:mb-0 tw:text-sm tw:text-muted-foreground">Name and Student ID appear from the student’s account after they join.</p>
       <div className="tw:flex tw:items-end"><Button type="submit" color="primary" isDisabled={!writable || busy || !email.trim()} isLoading={busy}>Approve student</Button></div>
     </form>

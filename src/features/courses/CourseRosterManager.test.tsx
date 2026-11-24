@@ -40,7 +40,7 @@ it('shows persistent failure and Retry instead of pretending the roster is empty
 })
 it('adds an approved identity without claiming to enroll the student', async () => {
   show(); await screen.findByText('No approved students yet.')
-  fireEvent.change(screen.getByLabelText('BISU email'), { target: { value: row.email } })
+  fireEvent.change(screen.getByLabelText("Student's BISU email"), { target: { value: row.email } })
   expect(screen.queryByLabelText('Student name')).toBeNull()
   expect(screen.queryByLabelText('Student ID (optional)')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Approve student' }))
@@ -64,7 +64,7 @@ it('keeps mutations disabled while offline', () => {
   expect((screen.getByRole('button', { name: 'Approve student' }) as HTMLButtonElement).disabled).toBe(true)
   expect(screen.getByText(/Connect to manage/)).toBeTruthy()
   expect(mock.list).not.toHaveBeenCalled()
-  expect((screen.getByLabelText('BISU email') as HTMLInputElement).disabled).toBe(true)
+  expect((screen.getByLabelText("Student's BISU email") as HTMLInputElement).disabled).toBe(true)
 })
 
 it('ignores a delayed roster from the previously selected source', async () => {
