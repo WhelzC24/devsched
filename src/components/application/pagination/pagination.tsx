@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/base/buttons/button'
 
 interface PaginationProps {
     /** Current page, 1-based. */
@@ -27,15 +27,15 @@ export const Pagination = ({ page, pageCount, onPageChange, label, className }: 
     return (
         <div data-ds-ui="" className={cn('tw:mt-4 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3 tw:border-t tw:pt-4', className)}>
             <span className="tw:text-xs tw:text-muted-foreground">{label}</span>
-            <nav className="tw:flex tw:items-center tw:gap-2" aria-label="Pagination">
+            <nav className="tw:flex tw:flex-wrap tw:items-center tw:gap-2" aria-label="Pagination">
                 <Button
                     type="button"
                     onClick={() => hasPrevious && onPageChange(current - 1)}
-                    disabled={!hasPrevious}
+                    isDisabled={!hasPrevious}
                     aria-label="Previous page"
-                    variant="outline" size="icon"
+                    color="secondary" size="sm"
                 >
-                    <ChevronLeft size={14} aria-hidden="true" />
+                    <ChevronLeft size={14} aria-hidden="true" /> Previous
                 </Button>
                 <span className="tw:px-1 tw:text-xs tw:text-muted-foreground" aria-current="page">
                     Page {current} of {total}
@@ -43,11 +43,11 @@ export const Pagination = ({ page, pageCount, onPageChange, label, className }: 
                 <Button
                     type="button"
                     onClick={() => hasNext && onPageChange(current + 1)}
-                    disabled={!hasNext}
+                    isDisabled={!hasNext}
                     aria-label="Next page"
-                    variant="outline" size="icon"
+                    color="secondary" size="sm"
                 >
-                    <ChevronRight size={14} aria-hidden="true" />
+                    Next <ChevronRight size={14} aria-hidden="true" />
                 </Button>
             </nav>
         </div>

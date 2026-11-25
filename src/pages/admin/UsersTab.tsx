@@ -57,13 +57,12 @@ export default function UsersTab() {
     return () => window.removeEventListener('devsched-admin-users-updated', refresh)
   }, [])
 
-  const filtered = users.filter(u =>
+  const filtered = useMemo(() => users.filter(u =>
     !searchQuery ||
     u.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
     u.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
     u.role?.toLowerCase().includes(searchQuery.toLowerCase())
-  )
-
+  ), [users, searchQuery])
 
   function csvRow(values: Array<string | null | undefined>) {
     return values.map(v => `"${(v || '').replace(/"/g, '""')}"`).join(',')
@@ -159,7 +158,7 @@ export default function UsersTab() {
     <div data-ds-ui="" className="tw:flex tw:flex-col tw:gap-8">
       <InstructorRequestsPanel />
       {/* Stats */}
-      <div className="ds-role-grid ds-role-gap-3">
+      <div className="tw:grid tw:grid-cols-2 tw:gap-3 tw:md:grid-cols-4">
         {[
           { icon: UsersIcon, value: String(totalUsers), label: 'Total Users', sub: 'Registered', color: 'tw:text-primary', bg: 'tw:bg-secondary' },
           { icon: UserCheck, value: String(counts.students), label: 'Students', sub: 'Registered', color: 'tw:text-success-foreground', bg: 'tw:bg-success' },
@@ -168,12 +167,12 @@ export default function UsersTab() {
           { icon: BookOpen, value: String(counts.instructors), label: 'Instructors', sub: 'Faculty', color: 'tw:text-info-foreground', bg: '', bgStyle: { backgroundColor: 'color-mix(in srgb, var(--info-foreground) 22%, transparent)' } },
           { icon: Settings, value: String(counts.admins), label: 'Admins', sub: 'System', color: 'tw:text-info-foreground', bg: 'tw:bg-info' },
         ].map((s, i) => (
-          <div key={i} className="ds-role-half ds-role-lg-quarter">
-            <Card>
+          <div key={i} className="tw:min-w-0">
+            <Card noPadding className="tw:h-full tw:p-4">
               <div className={`tw:flex tw:items-center tw:justify-center tw:rounded-lg ${s.bg}`} style={{ width: '2.25rem', height: '2.25rem', ...s.bgStyle }}>
                 <s.icon size={18} className={s.color} />
               </div>
-              <div className="tw:text-2xl tw:font-semibold tw:mt-4 tw:mb-1" style={{ color: 'var(--foreground)' }}>{s.value}</div>
+              <div className="tw:text-2xl tw:font-semibold tw:mt-2 tw:mb-1" style={{ color: 'var(--foreground)' }}>{s.value}</div>
               <div style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{s.label}</div>
               <div className="tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{s.sub}</div>
             </Card>
@@ -185,13 +184,13 @@ export default function UsersTab() {
       <Card>
         <div className="tw:flex tw:items-center tw:justify-between tw:mb-6">
           <h3 className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>User Directory</h3>
-          <Button color="tertiary" size="sm" iconLeading={Download} onClick={exportList}>
+          <Button color="secondary" size="sm" iconLeading={Download} onClick={exportList}>
             Export CSV
           </Button>
         </div>
 
         <div className="tw:mb-6" style={{ maxWidth: '20rem' }}>
-          <Input icon={Search} placeholder="Search users..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+          <Input icon={Search} aria-label="Search users" placeholder="Search users..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
         </div>
 
         {filtered.length === 0 ? (

@@ -59,12 +59,12 @@ export default function ScheduleTab({
       <Card>
         <div className="tw:mb-6 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3">
           <h3 className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>Bulk Schedule Upload</h3>
-          <Button color="tertiary" size="sm" onClick={onDownloadTemplate}>
+          <Button color="secondary" size="sm" onClick={onDownloadTemplate}>
             Download Template
           </Button>
         </div>
         <div
-          className="tw:relative tw:flex tw:flex-col tw:items-center tw:justify-center tw:rounded-lg tw:border tw:border-2 tw:border-dashed tw:p-8"
+          className="tw:relative tw:flex tw:flex-col tw:items-center tw:justify-center tw:rounded-lg tw:border tw:border-2 tw:border-dashed tw:p-4 tw:sm:p-6"
           style={{
             borderColor: uploadDrag ? 'var(--primary)' : 'color-mix(in srgb, var(--border) 50%, transparent)',
             backgroundColor: uploadDrag ? 'color-mix(in srgb, var(--primary) 5%, transparent)' : 'color-mix(in srgb, var(--muted) 20%, transparent)',

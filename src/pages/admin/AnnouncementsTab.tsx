@@ -190,7 +190,7 @@ export default function AnnouncementsTab({ accountId }: { accountId?: string }) 
             <Card
               interactive
               onClick={() => { setType(btn.type); setShowNewModal(true) }}
-              className={`tw:h-auto tw:flex tw:flex-col tw:items-center tw:gap-2 tw:py-6 ${TYPE_CONFIG[btn.type].color}`}
+              className={`tw:h-full tw:flex tw:flex-wrap tw:items-center tw:justify-start tw:gap-3 tw:px-4 tw:py-4 ${TYPE_CONFIG[btn.type].color}`}
             >
               <btn.icon size={20} />
               <span className="tw:text-sm tw:font-medium">{btn.label}</span>

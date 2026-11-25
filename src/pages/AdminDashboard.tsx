@@ -14,9 +14,6 @@ import { supabase } from '../lib/supabase'
 import TabTransition from '../components/TabTransition'
 import { useState, useRef } from 'react'
 import { toast } from 'sonner'
-import { Card } from '@/components/base/card/card'
-import { PageLayout } from '../components/PageLayout'
-import { PageSidebar } from '../components/PageSidebar'
 import { CALENDAR_EVENT_TYPES, parseScheduleCsv } from '../features/academic-calendar/scheduleCsv'
 import useOnlineStatus from '../hooks/useOnlineStatus'
 import useAuth from '../hooks/useAuth'
@@ -165,33 +162,20 @@ export default function AdminDashboard() {
   const tab = currentTab.id
 
   return (
-    <PageLayout
-      sidebar={
-        <PageSidebar title="Administrative tools" mobileLabel="Details" mobileToolbar={<span className="tw:text-sm tw:font-semibold tw:grow">{currentTab.label}</span>}>
-          <div className="tw:grid tw:grid-cols-1 tw:gap-4">
-            <Card>
-              <p className="ds-role-eyebrow tw:mb-2">Active workspace</p>
-              <p className="tw:mb-0 tw:font-semibold" style={{ fontSize: '12px', color: 'var(--foreground)' }}>{currentTab.label}</p>
-            </Card>
-            <Card>
-              <p className="ds-role-eyebrow tw:mb-2">Institutional events</p>
-              <p className="tw:mb-0" style={{ fontSize: '12px', color: 'var(--muted-foreground)' }}>{liveEvents === undefined
-                ? eventsStatus === 'loading' ? 'Loading recent events...' : 'Recent events unavailable'
-                : `${liveEvents.length} recent event${liveEvents.length === 1 ? '' : 's'}${eventsStatus === 'saved' ? ' (saved)' : ''}`}</p>
-            </Card>
-          </div>
-        </PageSidebar>
-      }
-    >
-      <div className="tw:flex tw:flex-col tw:gap-8" data-tour-target="admin-workspace">
-        <div className="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:flex-wrap">
-          <div className="tw:flex tw:items-center tw:gap-2">
-            {(() => {
-              const Icon = currentTab.icon
-              return <><Icon size={20} className="tw:text-success-foreground" aria-hidden="true" /><h2 className="tw:text-xl tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>{currentTab.label}</h2></>
-            })()}
-          </div>
-        </div>
+    <div data-tour-target="admin-workspace" className="tw:min-w-0 tw:space-y-5">
+      <header className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3">
+        <h2 className="tw:flex tw:items-center tw:gap-3 tw:text-xl tw:font-semibold">
+          <span className="tw:inline-flex tw:rounded-lg tw:bg-secondary tw:p-2 tw:text-primary">
+            <currentTab.icon size={20} aria-hidden="true" />
+          </span>
+          {currentTab.label}
+        </h2>
+        {(tab === 'calendar' || tab === 'schedule') && <span className="tw:text-sm tw:text-muted-foreground">
+          {liveEvents === undefined
+            ? eventsStatus === 'loading' ? 'Loading recent events...' : 'Recent events unavailable'
+            : `${liveEvents.length} recent event${liveEvents.length === 1 ? '' : 's'}${eventsStatus === 'saved' ? ' (saved)' : ''}`}
+        </span>}
+      </header>
         <TabTransition tabKey={tab}>
           {tab === 'calendar' && <CalendarTab />}
           {tab === 'schedule' && <ScheduleTab uploadDrag={uploadDrag} setUploadDrag={setUploadDrag} fileInputRef={fileInputRef} onFileSelected={handleFileSelected} onFileDropped={importScheduleFile} onDownloadTemplate={handleDownloadTemplate} importing={importing} importResult={importResult} recentEvents={liveEvents} isOnline={isOnline} eventsStatus={eventsStatus} eventsError={eventsError} onRefreshEvents={loadEvents} onViewImported={item => creationNavigation.reveal(creationNavigation.begin(), { id: item.id, href: `/admin-dashboard?tab=calendar&date=${encodeURIComponent(item.date)}&view=day`, elementId: `calendar-event-${item.id}`, label: 'Calendar entry' })} />}
@@ -202,7 +186,6 @@ export default function AdminDashboard() {
           {tab === 'users' && <UsersTab />}
           {tab === 'audit' && <AuditLogsTab />}
         </TabTransition>
-      </div>
-    </PageLayout>
+    </div>
   )
 }
