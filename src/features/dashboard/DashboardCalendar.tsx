@@ -1,5 +1,6 @@
 import { eachDayOfInterval, endOfMonth, format, isToday, startOfMonth } from 'date-fns'
-import { Link } from 'react-router-dom'
+import { ArrowRight } from 'lucide-react'
+import { Button } from '@/components/base/buttons/button'
 import { Card } from '@/components/base/card/card'
 import type { InstitutionEvent } from './dashboardModel'
 
@@ -12,7 +13,7 @@ export function DashboardCalendar({ unavailable = false, today, events, search }
     ...eachDayOfInterval({ start, end: endOfMonth(today) }),
   ]
   return <Card className="tw:h-full">
-    <div className="ds-dashboard-panel-heading tw:mb-6"><h3 className="tw:font-semibold tw:mb-0 tw:text-sm" style={{ color: 'var(--foreground)' }}>{format(today, 'MMMM yyyy')}</h3><Link to={`/calendar${search}`} className="tw:font-medium tw:no-underline" style={{ fontSize: '.8125rem', color: 'var(--primary)' }}>Full View &rarr;</Link></div>
+    <div className="ds-dashboard-panel-heading tw:mb-6"><h3 className="tw:font-semibold tw:mb-0 tw:text-sm" style={{ color: 'var(--foreground)' }}>{format(today, 'MMMM yyyy')}</h3><Button href={`/calendar${search}`} color="secondary" size="sm" iconTrailing={ArrowRight}>Full View</Button></div>
     <div className="tw:grid tw:mb-6" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
       {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, index) => <div key={`${day}-${index}`} className="tw:text-center tw:font-semibold tw:py-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{day}</div>)}
       {calendarDays.map((day, index) => {
