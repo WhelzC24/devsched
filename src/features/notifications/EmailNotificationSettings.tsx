@@ -37,7 +37,7 @@ export default function EmailNotificationSettings() {
           <div className="ds-role-grid ds-role-gap-y ds-role-gap-x">
             {(Object.keys(NOTIFICATION_TYPE_META) as NotificationType[]).map(type => (
               <div key={type} className="ds-role-full ds-role-sm-half tw:flex tw:items-center tw:justify-between tw:gap-4">
-                <span className="tw:font-medium" style={{ fontSize: '0.75rem', color: 'var(--foreground)' }}>{NOTIFICATION_TYPE_META[type].label}</span>
+                <span className="tw:font-medium" style={{ fontSize: '.875rem', color: 'var(--foreground)' }}>{NOTIFICATION_TYPE_META[type].label}</span>
                 <Toggle size="sm" aria-label={`Email ${NOTIFICATION_TYPE_META[type].label}`} aria-disabled={saving || undefined} checked={settings?.prefs[type] ?? false} disabled={disabled} onChange={event => { if (!saving) void setType(type, event.target.checked) }} />
               </div>
             ))}

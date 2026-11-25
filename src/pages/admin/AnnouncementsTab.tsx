@@ -212,7 +212,7 @@ export default function AnnouncementsTab({ accountId }: { accountId?: string }) 
         ) : announcements.length === 0 && !historyError ? (
           <div className="tw:border tw:border-dashed tw:rounded-lg tw:p-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
             <Bell size={24} className="tw:block tw:mx-auto tw:mb-2" style={{ color: 'var(--muted-foreground)', opacity: 0.5 }} aria-hidden="true" />
-            <p className="tw:mb-4" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>No broadcasts sent yet. Announcements you send appear here with their audience.</p>
+            <p className="tw:mb-4" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>No broadcasts sent yet. Announcements you send appear here with their audience.</p>
             <Button color="tertiary" size="sm" iconLeading={Megaphone} onClick={() => setShowNewModal(true)}>
               New Announcement
             </Button>
@@ -232,13 +232,13 @@ export default function AnnouncementsTab({ accountId }: { accountId?: string }) 
                       <span className="tw:text-sm tw:font-semibold" style={{ color: 'var(--foreground)' }}>{a.title}</span>
                       <Pill color={cfg.pillColor} size="sm" uppercase>{typeLabels[a.type]}</Pill>
                     </div>
-                    <p className="tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{a.message}</p>
+                    <p className="tw:mb-0" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{a.message}</p>
                     <div className="tw:flex tw:items-center tw:gap-4 tw:mt-1">
-                      <span className="tw:flex tw:items-center tw:gap-1" style={{ fontSize: '9px', color: 'var(--muted-foreground)' }}>
+                      <span className="tw:flex tw:items-center tw:gap-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>
                         <Users size={12} />
                         {audienceLabels[a.audience]}
                       </span>
-                      <span style={{ fontSize: '9px', color: 'var(--muted-foreground)' }}>{a.sentAt}</span>
+                      <span style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{a.sentAt}</span>
                       <Pill color="success" size="sm" uppercase>Sent</Pill>
                     </div>
                   </div>
@@ -253,7 +253,7 @@ export default function AnnouncementsTab({ accountId }: { accountId?: string }) 
       <Modal open={showNewModal} onClose={() => setShowNewModal(false)} title="New Announcement">
         <div className="tw:flex tw:flex-col tw:gap-4">
           <div>
-            <span className="tw:font-semibold tw:uppercase" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)', letterSpacing: '0.05em' }}>Type</span>
+            <span className="tw:font-semibold tw:uppercase" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)', letterSpacing: '0.05em' }}>Type</span>
             <div className="ds-role-grid ds-role-cols-2 ds-role-gap-2 tw:mt-1">
               {ANNOUNCEMENT_TYPES.map(({ type: key, label }) => {
                 const cfg = TYPE_CONFIG[key]

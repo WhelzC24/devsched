@@ -52,7 +52,7 @@ export default function RecentAlertsCard({ search = '' }: RecentAlertsCardProps)
         ) : alerts.length === 0 ? (
           <div className="tw:rounded-lg tw:border tw:border-dashed tw:px-6 tw:py-8 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
             <p className="tw:mb-0 tw:text-sm tw:font-medium" style={{ color: 'var(--foreground)' }}>No unread alerts</p>
-            <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>New announcements and deadlines will appear here.</p>
+            <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>New announcements and deadlines will appear here.</p>
           </div>
         ) : (
           alerts.map((alert) => {
@@ -65,8 +65,8 @@ export default function RecentAlertsCard({ search = '' }: RecentAlertsCardProps)
                 </div>
                 <div style={{ flex: '1 1 0%', minWidth: 0 }}>
                   <div className="tw:text-sm tw:font-semibold" style={{ color: 'var(--foreground)' }}>{alert.title}</div>
-                  {alert.message && <div className="tw:mt-1" style={{ ...clamp2Style, fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{alert.message}</div>}
-                  <div className="tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{formatAlertTime(alert.created_at)}</div>
+                  {alert.message && <div className="tw:mt-1" style={{ ...clamp2Style, fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{alert.message}</div>}
+                  <div className="tw:mt-1" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{formatAlertTime(alert.created_at)}</div>
                 </div>
               </div>
             )

@@ -94,7 +94,7 @@ export default function ScheduleTab({
             <Upload size={24} className="tw:text-primary" />
           </div>
           <p className="tw:text-sm tw:font-medium tw:mb-1" style={{ color: 'var(--foreground)' }}>Drop your schedule CSV here</p>
-          <p className="tw:text-center tw:mb-6" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)', maxWidth: '20rem' }}>
+          <p className="tw:text-center tw:mb-6" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)', maxWidth: '20rem' }}>
             Columns: Title, Type, Date (YYYY-MM-DD), Start Time, End Time, Location, Description. Imported events appear on every user&apos;s Institutional Calendar.
           </p>
           {!isOnline && <p className="tw:text-sm tw:text-center tw:text-muted-foreground tw:mb-4" role="status">An internet connection is required to import a schedule.</p>}
@@ -127,7 +127,7 @@ export default function ScheduleTab({
             {importResult.errors.length > 0 && (
               <ul className="tw:mb-0 tw:pl-6">
                 {importResult.errors.map((err, i) => (
-                  <li key={i} style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{err}</li>
+                  <li key={i} style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>{err}</li>
                 ))}
               </ul>
             )}
@@ -152,7 +152,7 @@ export default function ScheduleTab({
           {recentEvents?.length === 0 && eventsStatus === 'fresh' ? (
             <div className="tw:border tw:border-dashed tw:rounded-lg tw:p-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
               <CalendarDays size={24} className="tw:block mx-auto tw:mb-2" style={{ color: 'var(--muted-foreground)', opacity: 0.5 }} aria-hidden="true" />
-              <p className="tw:mb-4" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>No institutional events yet. Upload a CSV to publish them to every calendar.</p>
+              <p className="tw:mb-4" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>No institutional events yet. Upload a CSV to publish them to every calendar.</p>
               <Button color="tertiary" size="sm" iconLeading={Upload} onClick={() => fileInputRef.current?.click()} isDisabled={!canImport} title={!isOnline ? 'Requires an internet connection to import a schedule.' : undefined}>
                 Choose CSV File
               </Button>
@@ -168,9 +168,9 @@ export default function ScheduleTab({
                   <div className="tw:grow" style={{ minWidth: 0 }}>
                     <span className="tw:text-sm tw:font-medium" style={{ color: 'var(--foreground)' }}>{ev.title}</span>
                     <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-3 tw:mt-1">
-                      <span style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{formatDate(ev.event_date)}</span>
+                      <span style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{formatDate(ev.event_date)}</span>
                       {ev.created_at && (
-                        <span style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>Added {formatDateTime(ev.created_at)}</span>
+                        <span style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>Added {formatDateTime(ev.created_at)}</span>
                       )}
                     </div>
                   </div>

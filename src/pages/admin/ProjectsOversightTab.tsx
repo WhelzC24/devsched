@@ -176,8 +176,8 @@ export default function ProjectsOversightTab() {
                 <stat.icon size={18} />
               </div>
               <div className="tw:mt-2 tw:text-3xl tw:font-semibold" style={{ color: 'var(--foreground)' }}>{stat.value}</div>
-              <div style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{stat.label}</div>
-              <div className="tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{stat.sub}</div>
+              <div style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>{stat.label}</div>
+              <div className="tw:mt-1" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{stat.sub}</div>
             </Card>
           </div>
         ))}
@@ -193,7 +193,7 @@ export default function ProjectsOversightTab() {
             <div className="ds-role-full">
               <div className="tw:border tw:border-dashed tw:rounded-lg tw:p-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
                 <Briefcase size={24} className="tw:block tw:mx-auto tw:mb-2" style={{ color: 'var(--muted-foreground)', opacity: 0.5 }} aria-hidden="true" />
-                <p className="tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>No project boards have been created yet. Students and instructors create them from their own workspaces.</p>
+                <p className="tw:mb-0" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>No project boards have been created yet. Students and instructors create them from their own workspaces.</p>
               </div>
             </div>
           ) : projects.map(project => {
@@ -204,7 +204,7 @@ export default function ProjectsOversightTab() {
                 <div className="tw:flex tw:flex-col tw:items-start tw:justify-between tw:gap-4 tw:sm:flex-row">
                   <div className="tw:min-w-0 tw:flex-1 tw:[overflow-wrap:anywhere]">
                     <div className="tw:text-sm tw:font-semibold" style={{ color: 'var(--foreground)' }}>{project.name}</div>
-                    <div className="tw:mt-1" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Owner: {project.owner?.full_name || project.owner?.email || 'Unassigned'} · {project.archived_at ? 'Archived' : project.status || 'active'}</div>
+                    <div className="tw:mt-1" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>Owner: {project.owner?.full_name || project.owner?.email || 'Unassigned'} · {project.archived_at ? 'Archived' : project.status || 'active'}</div>
                     <div className="tw:mt-2 tw:flex tw:flex-wrap tw:gap-2">
                       <Pill color="neutral" size="sm" className="tw:max-w-full tw:whitespace-normal tw:[overflow-wrap:anywhere]">{project.courseName || 'Not assigned'}</Pill>
                       <Pill color={project.project_type === 'individual' ? 'purple' : 'coral'} size="sm">{project.project_type === 'individual' ? 'Individual Project' : 'Group Project'}</Pill>
@@ -227,7 +227,7 @@ export default function ProjectsOversightTab() {
                 <div className="tw:mt-6">
                   <ProgressBar value={progress} showValue label={project.deadlineLabel} />
                 </div>
-                <div className="tw:mt-6 ds-role-grid ds-role-cols-2 ds-role-sm-4 ds-role-gap-2" style={{ fontSize: '.8125rem' }}>
+                <div className="tw:mt-6 ds-role-grid ds-role-cols-2 ds-role-sm-4 ds-role-gap-2" style={{ fontSize: '.9375rem' }}>
                   <div className="ds-role-cell">
                     <div className="tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'var(--card)' }}>
                       <Users size={14} className="tw:mb-1 tw:text-success-foreground" />

@@ -92,7 +92,7 @@ export default function Notifications() {
         <Card className="border-2 tw:border-dashed tw:text-center tw:py-8" style={{ borderColor: 'var(--border)' }}>
           <Bell size={40} className="tw:mx-auto tw:mb-4" style={{ color: 'var(--muted-foreground)', opacity: 0.5 }} />
           <p className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>No notifications{tab !== 'All' ? ` in ${tab}` : ''}</p>
-          <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>{tab === 'All' ? 'New notifications will appear here.' : 'Try another category or view all notifications.'}</p>
+          <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{tab === 'All' ? 'New notifications will appear here.' : 'Try another category or view all notifications.'}</p>
           {tab !== 'All' && <Button size="sm" color="secondary" className="tw:mt-3 tw:min-h-11" onClick={showAllNotifications}>Show all notifications</Button>}
         </Card>
       ) : (
@@ -118,12 +118,12 @@ export default function Notifications() {
                       <h4 className="tw:min-w-0 tw:flex-1 tw:basis-32 tw:text-sm tw:font-semibold tw:mb-0 tw:text-foreground tw:[overflow-wrap:anywhere]">
                         {n.title}
                       </h4>
-                      <span className="tw:shrink-0" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{formatTime(n.created_at)}</span>
+                      <span className="tw:shrink-0" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{formatTime(n.created_at)}</span>
                     </div>
                     {n.message && (
                       <p
                         className="tw:mt-1 tw:mb-0 tw:[overflow-wrap:anywhere]"
-                        style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
+                        style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
                       >
                         {n.message}
                       </p>
@@ -138,7 +138,7 @@ export default function Notifications() {
                           to={n.link}
                           onKeyDown={event => event.stopPropagation()}
                           className="tw:ml-auto tw:text-link tw:no-underline tw:flex tw:items-center tw:gap-1 tw:font-medium"
-                          style={{ fontSize: '.75rem' }}
+                          style={{ fontSize: '.875rem' }}
                         >
                           <ExternalLink size={12} />
                           Open

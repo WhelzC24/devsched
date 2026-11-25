@@ -68,10 +68,10 @@ export default class RouteErrorBoundary extends Component<RouteErrorBoundaryProp
         style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
       >
         <AlertTriangle size={24} className="tw:block tw:mx-auto tw:mb-2" style={{ color: 'var(--muted-foreground)', opacity: 0.6 }} aria-hidden="true" />
-        <h2 className="tw:font-semibold tw:mb-1" style={{ fontSize: '.875rem', color: 'var(--foreground)' }}>
+        <h2 className="tw:font-semibold tw:mb-1" style={{ fontSize: '1rem', color: 'var(--foreground)' }}>
           {this.state.chunkLoadFailed && !navigator.onLine ? 'This page is unavailable while offline' : `Something went wrong loading ${this.props.surface}`}
         </h2>
-        <p className="tw:mx-auto tw:mb-4" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)', maxWidth: '26rem' }}>
+        <p className="tw:mx-auto tw:mb-4" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)', maxWidth: '26rem' }}>
           {this.state.chunkLoadFailed
             ? 'The page could not finish loading. Reconnect to reload it, or reload now if you are already online.'
             : 'This page could not be displayed. Nothing you saved has been lost - you can try again, or move on to another part of DevSched.'}

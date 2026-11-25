@@ -55,7 +55,7 @@ export default function Preferences() {
                   </div>
                   <div style={{ minWidth: 0 }}>
                     <p className="tw:text-sm tw:font-medium tw:mb-0" style={{ color: 'var(--foreground)' }}>{setting.label}</p>
-                    <p className="tw:mb-0 tw:mt-1" style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>{setting.description}</p>
+                    <p className="tw:mb-0 tw:mt-1" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{setting.description}</p>
                   </div>
                 </div>
                 <Toggle
@@ -69,7 +69,7 @@ export default function Preferences() {
         </div>
 
         {saved && (
-          <p className="tw:text-right tw:mb-0" style={{ fontSize: '0.75rem', color: 'var(--primary)', fontWeight: 500 }}>Preferences saved</p>
+          <p className="tw:text-right tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--primary)', fontWeight: 500 }}>Preferences saved</p>
         )}
 
         <div>
@@ -85,7 +85,7 @@ export default function Preferences() {
                 </div>
                 <div style={{ minWidth: 0 }}>
                   <p className="tw:text-sm tw:font-medium tw:mb-0" style={{ color: 'var(--foreground)' }}>Push notifications</p>
-                  <p className="tw:mb-0 tw:mt-1" style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>
+                  <p className="tw:mb-0 tw:mt-1" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>
                     {!pushSupported ? 'Not available on this browser. On iOS, add DevSched to your Home Screen first.' : permission === 'denied' ? 'Blocked in your browser settings.' : 'Get notified about due dates, assignments, and announcements.'}
                   </p>
                 </div>
@@ -105,7 +105,7 @@ export default function Preferences() {
               <div className="ds-role-grid ds-role-gap-y ds-role-gap-x tw:px-6 tw:py-4">
                 {(Object.keys(NOTIFICATION_TYPE_META) as NotificationType[]).map((type) => (
                   <div key={type} className="ds-role-full ds-role-sm-half tw:flex tw:items-center tw:justify-between tw:gap-4">
-                    <span className="tw:font-medium" style={{ fontSize: '0.75rem', color: 'var(--foreground)' }}>{NOTIFICATION_TYPE_META[type].label}</span>
+                    <span className="tw:font-medium" style={{ fontSize: '.875rem', color: 'var(--foreground)' }}>{NOTIFICATION_TYPE_META[type].label}</span>
                     <Toggle
                       size="sm"
                       aria-label={NOTIFICATION_TYPE_META[type].label}

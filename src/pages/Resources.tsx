@@ -221,7 +221,7 @@ export default function Resources() {
       {/* Uploaded files */}
       <div>
         <div className="tw:flex tw:items-center tw:gap-2 tw:mb-4">
-          <h3 className="tw:flex tw:items-center tw:gap-2 tw:font-semibold tw:uppercase tw:mb-0" style={{ fontSize: '.8125rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>
+          <h3 className="tw:flex tw:items-center tw:gap-2 tw:font-semibold tw:uppercase tw:mb-0" style={{ fontSize: '.9375rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>
             <FileText size={14} />
             Uploaded Files
           </h3>
@@ -231,8 +231,8 @@ export default function Resources() {
           <ListSkeleton items={3} />
         ) : files.length === 0 ? (
           <Card className="border-2 tw:border-dashed tw:text-center tw:py-6" style={{ borderColor: 'var(--border)' }}>
-            <p className="tw:font-semibold tw:mb-0" style={{ fontSize: '12px', color: 'var(--foreground)' }}>No files uploaded yet</p>
-            <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Upload PDFs, documents, and other academic resources above.</p>
+            <p className="tw:font-semibold tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--foreground)' }}>No files uploaded yet</p>
+            <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>Upload PDFs, documents, and other academic resources above.</p>
           </Card>
         ) : (
           <div className="ds-role-grid ds-role-cols-1 ds-role-sm-2 ds-role-lg-3 ds-role-gap-3">
@@ -245,7 +245,7 @@ export default function Resources() {
                     <div className="tw:flex tw:items-start tw:justify-between tw:gap-2">
                       <div className="tw:flex tw:items-center tw:gap-2 tw:truncate" style={{ minWidth: 0 }}>
                         <CategoryIcon size={16} className="tw:shrink-0 tw:text-primary" />
-                        <span className="tw:font-medium tw:truncate" style={{ fontSize: '12px', color: 'var(--foreground)' }}>{f.name}</span>
+                        <span className="tw:font-medium tw:truncate" style={{ fontSize: '.875rem', color: 'var(--foreground)' }}>{f.name}</span>
                       </div>
                       <div className="tw:flex tw:items-center tw:gap-1 tw:shrink-0">
                         <UiButton variant="outline"
@@ -268,7 +268,7 @@ export default function Resources() {
                     </div>
                     <div className="tw:mt-2 tw:flex tw:items-center tw:gap-2">
                       <Pill size="sm" color={category.color}>{category.label}</Pill>
-                      <span style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{formatSize(f.size)}</span>
+                      <span style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{formatSize(f.size)}</span>
                     </div>
                   </Card>
                 </div>

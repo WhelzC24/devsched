@@ -46,7 +46,7 @@ export function DashboardSummary({
         <AlertTriangle className="tw:shrink-0 tw:mt-1" style={{ width: 20, height: 20, color: 'var(--warning-foreground)' }} />
         <div className="tw:flex tw:flex-col tw:gap-1">
           <p className="tw:mb-0 tw:text-sm tw:font-semibold" style={{ color: 'var(--warning-foreground)' }}>Complete your profile</p>
-          <p className="tw:mb-0" style={{ fontSize: '0.75rem', color: 'var(--warning-foreground)', lineHeight: 1.625 }}>Your profile is missing some information. <span className="tw:underline">Update it here</span> to get the most out of DevSched.</p>
+          <p className="tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--warning-foreground)', lineHeight: 1.625 }}>Your profile is missing some information. <span className="tw:underline">Update it here</span> to get the most out of DevSched.</p>
         </div>
       </Link>
     )}
@@ -62,8 +62,8 @@ export function DashboardSummary({
           <Card className="tw:h-full">
             <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg tw:mb-4" style={{ width: 36, height: 36, backgroundColor: stat.bg }}><stat.icon style={{ width: 18, height: 18, color: stat.iconColor }} /></div>
             <div className="tw:text-3xl tw:font-semibold tw:mb-1" style={{ color: 'var(--foreground)', overflowWrap: 'anywhere' }}>{(stat.label === 'Course Projects' ? projectState : taskState) === 'ready' ? stat.value : (stat.label === 'Course Projects' ? projectState : taskState) === 'loading' ? '—' : 'Unavailable'}</div>
-            <div className="tw:font-medium" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{stat.label}</div>
-            <div className="tw:font-medium tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{(stat.label === 'Course Projects' ? projectState : taskState) === 'ready' ? stat.sub : 'Waiting for workload data'}</div>
+            <div className="tw:font-medium" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{stat.label}</div>
+            <div className="tw:font-medium tw:mt-1" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{(stat.label === 'Course Projects' ? projectState : taskState) === 'ready' ? stat.sub : 'Waiting for workload data'}</div>
           </Card>
         </div>
       ))}

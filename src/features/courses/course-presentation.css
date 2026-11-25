@@ -4,7 +4,7 @@
 .ds-course-grid > .ds-course-half { grid-column:span 6; }
 .ds-course-table-scroll { max-width:100%; overflow:auto; border:1px solid var(--border); border-radius:8px; }
 .ds-course-table-scroll:focus-visible { outline:2px solid var(--ring); outline-offset:3px; }
-.ds-course-table { width:100%; border-collapse:collapse; font-size:.875rem; color:var(--foreground); }
+.ds-course-table { width:100%; border-collapse:collapse; font-size:1rem; color:var(--foreground); }
 .ds-course-table :is(th,td) { padding:12px; border-bottom:1px solid var(--border); text-align:start; overflow-wrap:anywhere; }
 .ds-course-table thead { background:var(--muted); }
 .ds-course-table caption { padding:12px; color:var(--muted-foreground); text-align:start; }

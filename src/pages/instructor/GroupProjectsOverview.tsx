@@ -114,7 +114,7 @@ function GroupProjectsOverview() {
         <div className="tw:rounded-lg tw:border tw:border-dashed tw:p-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
           <FolderKanban className="tw:mb-4" size={32} style={{ color: 'var(--muted-foreground)', opacity: 0.5 }} aria-hidden="true" />
           <p className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>No group projects yet</p>
-          <p className="tw:mt-1 tw:mb-4" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>
+          <p className="tw:mt-1 tw:mb-4" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>
             Projects your students create inside a course workspace show their status here.
           </p>
           <Button size="sm" color="secondary" onClick={() => navigate('/courses')}>
@@ -128,10 +128,10 @@ function GroupProjectsOverview() {
             return (
             <div key={proj.id || i} className="tw:rounded-md tw:border tw:px-4 tw:py-4" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
               <div className="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:mb-2">
-                <span className="tw:font-semibold tw:truncate" style={{ fontSize: '.8125rem', color: 'var(--foreground)' }}>{proj.name}</span>
+                <span className="tw:font-semibold tw:truncate" style={{ fontSize: '.9375rem', color: 'var(--foreground)' }}>{proj.name}</span>
                 <Pill color={health.color} title={health.reason} size="sm" uppercase>{health.label}</Pill>
               </div>
-              <div className="tw:flex tw:items-center tw:gap-4 tw:mb-2" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>
+              <div className="tw:flex tw:items-center tw:gap-4 tw:mb-2" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>
                 <span className="tw:inline-flex tw:items-center tw:gap-1" style={{ minWidth: 0 }}>
                   <Users size={12} className="tw:shrink-0" aria-hidden="true" />
                   <span className="tw:truncate">{proj.members}</span>

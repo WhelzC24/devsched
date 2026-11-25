@@ -4,7 +4,7 @@
 .ds-role-grid > .ds-role-half { grid-column:span 6; }
 .ds-role-table-scroll { max-width:100%; overflow:auto; border:1px solid var(--border); border-radius:8px; }
 .ds-role-table-scroll:focus-visible { outline:2px solid var(--ring); outline-offset:3px; }
-.ds-role-table { width:100%; border-collapse:collapse; font-size:.875rem; color:var(--foreground); }
+.ds-role-table { width:100%; border-collapse:collapse; font-size:1rem; color:var(--foreground); }
 .ds-role-table :is(th,td) { padding:12px; border-bottom:1px solid var(--border); text-align:start; overflow-wrap:anywhere; }
 .ds-role-table thead { background:var(--muted); }
 .ds-role-table caption { padding:12px; color:var(--muted-foreground); text-align:start; }
@@ -41,7 +41,7 @@
 .ds-role-grid .ds-role-cell { min-width:0; }
 .ds-role-gap-x { column-gap:20px; }
 .ds-role-gap-y { row-gap:16px; }
-.ds-role-eyebrow { font-size:.75rem; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--muted-foreground); }
+.ds-role-eyebrow { font-size:.875rem; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--muted-foreground); }
 @media(min-width:600px) {
 .ds-role-grid.ds-role-sm-2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .ds-role-grid.ds-role-sm-3 { grid-template-columns:repeat(3,minmax(0,1fr)); }

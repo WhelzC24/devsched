@@ -41,7 +41,7 @@ export default function Offline() {
         <h1 className="tw:text-xl tw:font-semibold" style={{ color: 'var(--foreground)' }}>
           {isOnline ? 'You\u2019re back online' : 'You\u2019re offline'}
         </h1>
-        <p className="tw:mt-2" style={{ fontSize: '0.875rem', color: 'var(--muted-foreground)' }}>
+        <p className="tw:mt-2" style={{ fontSize: '1rem', color: 'var(--muted-foreground)' }}>
           {isOnline
             ? 'Your connection is back. Continue to load the page you were trying to open.'
             : 'This page hasn\u2019t been saved for offline use yet. Pages you\u2019ve already visited stay available — reconnect to load anything new.'}

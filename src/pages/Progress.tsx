@@ -55,8 +55,8 @@ export default function Progress() {
       ) : counts.total === 0 ? (
         <Card className="border-2 tw:border-dashed tw:text-center tw:py-8" style={{ borderColor: 'var(--border)' }}>
           <BarChart3 size={40} className="tw:mx-auto tw:mb-4" style={{ color: 'var(--muted-foreground)', opacity: 0.5 }} />
-          <p className="tw:mb-0" style={{ fontSize: '14px', fontWeight: 600, color: 'var(--foreground)' }}>No tasks yet</p>
-          <p className="tw:mt-1 tw:mx-auto tw:mb-0" style={{ fontSize: '12px', color: 'var(--muted-foreground)', maxWidth: '20rem' }}>
+          <p className="tw:mb-0" style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--foreground)' }}>No tasks yet</p>
+          <p className="tw:mt-1 tw:mx-auto tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)', maxWidth: '20rem' }}>
             Create a task from My Tasks, a course assignment, or a project to start tracking your completion rate and workload here.
           </p>
         </Card>
@@ -82,8 +82,8 @@ export default function Progress() {
                     </div>
                   </div>
                   <div className="tw:text-3xl tw:font-semibold tw:mb-1" style={{ color: stat.color }}>{stat.value}</div>
-                  <div className="tw:font-medium" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{stat.label}</div>
-                  <div className="tw:font-medium tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{stat.sub}</div>
+                  <div className="tw:font-medium" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{stat.label}</div>
+                  <div className="tw:font-medium tw:mt-1" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{stat.sub}</div>
                 </Card>
               </div>
             ))}
@@ -91,7 +91,7 @@ export default function Progress() {
 
           {/* Status breakdown bar */}
           <Card>
-            <h3 className="tw:font-semibold tw:mb-6" style={{ fontSize: '14px', color: 'var(--foreground)' }}>Task Status Overview</h3>
+            <h3 className="tw:font-semibold tw:mb-6" style={{ fontSize: '1rem', color: 'var(--foreground)' }}>Task Status Overview</h3>
             {/* Segment labels live outside the fill: white-on-tint never cleared AA in either
                 theme, and the legend below already has room for counts and percentages. */}
             <div
@@ -109,7 +109,7 @@ export default function Progress() {
               <Pill color="coral" size="sm" dot>Active {counts.in_progress + counts.under_review} &middot; {inProgressRate}%</Pill>
               <Pill color="success" size="sm" dot>Completed {counts.completed} &middot; {completionRate}%</Pill>
             </div>
-            <p className="tw:mt-2 tw:mb-0" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>
+            <p className="tw:mt-2 tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>
               {counts.in_progress} in progress &middot; {counts.under_review} under review
             </p>
           </Card>
@@ -117,15 +117,15 @@ export default function Progress() {
           {/* Workload breakdown */}
           {workloadStats.length > 0 && (
             <Card>
-              <h3 className="tw:font-semibold tw:mb-6" style={{ fontSize: '14px', color: 'var(--foreground)' }}>Workload Breakdown</h3>
+              <h3 className="tw:font-semibold tw:mb-6" style={{ fontSize: '1rem', color: 'var(--foreground)' }}>Workload Breakdown</h3>
               <div className="tw:flex tw:flex-col tw:gap-4">
                 {workloadStats.map((cs) => {
                   const rate = cs.total > 0 ? Math.round((cs.completed / cs.total) * 100) : 0
                   return (
                     <div data-ds-ui="" key={cs.context}>
                       <div className="tw:flex tw:items-center tw:justify-between tw:mb-1">
-                        <span className="tw:font-medium" style={{ fontSize: '12px', color: 'var(--foreground)' }}>{cs.context}</span>
-                        <span style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{cs.completed}/{cs.total} tasks &middot; {rate}%</span>
+                        <span className="tw:font-medium" style={{ fontSize: '.875rem', color: 'var(--foreground)' }}>{cs.context}</span>
+                        <span style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{cs.completed}/{cs.total} tasks &middot; {rate}%</span>
                       </div>
                       <ProgressBar
                         value={rate}

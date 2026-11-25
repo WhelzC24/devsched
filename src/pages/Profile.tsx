@@ -181,7 +181,7 @@ export default function Profile() {
             <p className="tw:text-sm tw:font-semibold tw:mb-0 tw:text-warning-foreground">
               Complete your profile
             </p>
-            <p className="tw:mb-0 tw:leading-relaxed" style={{ fontSize: '0.75rem', color: 'var(--warning-foreground)', opacity: 0.9 }}>
+            <p className="tw:mb-0 tw:leading-relaxed" style={{ fontSize: '.875rem', color: 'var(--warning-foreground)', opacity: 0.9 }}>
               Please fill in the following:{' '}
               {emptyFields.map((f, i) => (
                 <span key={f}>
@@ -226,7 +226,7 @@ export default function Profile() {
               <h2 className="tw:text-xl tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)', fontFamily: 'var(--tw-font-sans)' }}>{displayName}</h2>
               <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2 tw:mt-1">
                 <Pill color={rolePillColor} size="sm" uppercase>{roleLabel}</Pill>
-                <span style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>{user?.email}</span>
+                <span style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{user?.email}</span>
               </div>
             </div>
           </div>
@@ -346,7 +346,7 @@ export default function Profile() {
           ].map((item) => (
             <div key={item.label} className="ds-role-half ds-role-sm-quarter">
               <div className="tw:rounded-md tw:px-4 tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 40%, transparent)' }}>
-                <div className="tw:uppercase tw:font-semibold" style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>{item.label}</div>
+                <div className="tw:uppercase tw:font-semibold" style={{ fontSize: '.875rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>{item.label}</div>
                 <div className="tw:text-sm tw:font-medium tw:mt-1 tw:[overflow-wrap:anywhere]" style={{ color: 'var(--foreground)' }}>{item.value}</div>
               </div>
             </div>
@@ -362,10 +362,10 @@ export default function Profile() {
         </div>
 
         {pwError && (
-          <div className="tw:rounded-md tw:border tw:border-destructive/30 tw:bg-destructive/10 tw:px-4 tw:py-2 tw:text-destructive" style={{ fontSize: '0.75rem' }}>{pwError}</div>
+          <div className="tw:rounded-md tw:border tw:border-destructive/30 tw:bg-destructive/10 tw:px-4 tw:py-2 tw:text-destructive" style={{ fontSize: '.875rem' }}>{pwError}</div>
         )}
         {pwSuccess && (
-          <div className="tw:rounded-md tw:border tw:border-success-foreground/30 tw:bg-success tw:px-4 tw:py-2 tw:text-success-foreground" style={{ fontSize: '0.75rem' }}>{pwSuccess}</div>
+          <div className="tw:rounded-md tw:border tw:border-success-foreground/30 tw:bg-success tw:px-4 tw:py-2 tw:text-success-foreground" style={{ fontSize: '.875rem' }}>{pwSuccess}</div>
         )}
 
         <div className="ds-role-grid ds-role-gap-4">
@@ -413,7 +413,7 @@ export default function Profile() {
         >
           <div>
             <div className="tw:text-sm tw:font-medium" style={{ color: 'var(--foreground)' }}>Preferences</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>Email notifications, dark mode, display settings</div>
+            <div style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>Email notifications, dark mode, display settings</div>
           </div>
           <span className="tw:text-sm" style={{ color: 'var(--muted-foreground)' }}>→</span>
         </UiButton>
@@ -424,7 +424,7 @@ export default function Profile() {
         >
           <div>
             <div className="tw:text-sm tw:font-medium" style={{ color: 'var(--foreground)' }}>Help & Support</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>FAQs, keyboard shortcuts, documentation</div>
+            <div style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>FAQs, keyboard shortcuts, documentation</div>
           </div>
           <span className="tw:text-sm" style={{ color: 'var(--muted-foreground)' }}>→</span>
         </UiButton>
@@ -433,7 +433,7 @@ export default function Profile() {
       {/* Danger Zone */}
       <div className="tw:rounded-lg tw:border tw:border-destructive/30 tw:bg-destructive/10 tw:p-6">
         <h3 className="tw:text-sm tw:font-semibold tw:mb-1 tw:text-destructive" style={{ fontFamily: 'var(--tw-font-sans)' }}>Sign Out</h3>
-        <p className="tw:mb-4" style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>
+        <p className="tw:mb-4" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>
           Permanent account deletion isn't self-service yet. This only signs you out of this device — your account and data stay intact. Contact an administrator if you need your data permanently deleted.
         </p>
         <Button

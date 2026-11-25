@@ -229,7 +229,7 @@ export function AppContent() {
             background: 'var(--card)',
             color: 'var(--foreground)',
             border: '1px solid var(--border)',
-            fontSize: '.875rem',
+            fontSize: '1rem',
           },
         }}
       />

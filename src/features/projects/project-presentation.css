@@ -4,7 +4,7 @@
 .ds-project-grid > .ds-project-half { grid-column:span 6; }
 .ds-project-table-scroll { max-width:100%; overflow:auto; border:1px solid var(--border); border-radius:8px; }
 .ds-project-table-scroll:focus-visible { outline:2px solid var(--ring); outline-offset:3px; }
-.ds-project-table { width:100%; border-collapse:collapse; font-size:.875rem; color:var(--foreground); }
+.ds-project-table { width:100%; border-collapse:collapse; font-size:1rem; color:var(--foreground); }
 .ds-project-table :is(th,td) { padding:12px; border-bottom:1px solid var(--border); text-align:start; overflow-wrap:anywhere; }
 .ds-project-table thead { background:var(--muted); }
 .ds-project-table caption { padding:12px; color:var(--muted-foreground); text-align:start; }

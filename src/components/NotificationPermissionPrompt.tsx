@@ -85,7 +85,7 @@ export default function NotificationPermissionPrompt({ suppressed = false, inlin
       </div>
       <div className="tw:grow" style={{ minWidth: 0 }}>
         <p className="tw:text-sm tw:font-semibold tw:mb-0">Enable Notifications</p>
-        <p className="tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Get notified about due dates, assignments, and announcements.</p>
+        <p className="tw:mb-0" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>Get notified about due dates, assignments, and announcements.</p>
       </div>
       <Button color="primary" size="sm" onClick={enable} isDisabled={enabling}>
         {enabling ? 'Enabling…' : 'Enable'}

@@ -124,7 +124,7 @@
 .ds-calendar :is(.calendar-date-button, .calendar-add-btn) { color: var(--foreground); }
 .ds-calendar .calendar-date-number { min-inline-size: 0; block-size: 24px; }
 .ds-calendar .calendar-date-button[aria-pressed="true"] { color: var(--primary); }
-.ds-calendar input { font-size: 1rem; }
+.ds-calendar input { font-size: 1.125rem; }
 .calendar-month-cell { min-width: 0; }
 .calendar-week-cell { min-width: 0; }
 [id^="academic-calendar-"][id$="-title"] { overflow-wrap: anywhere; }

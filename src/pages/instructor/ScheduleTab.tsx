@@ -247,7 +247,7 @@ export default function ScheduleTab() {
               <div className="tw:rounded-lg tw:border tw:border-dashed tw:p-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
                 <CalendarClock className="tw:mb-4" size={32} style={{ color: 'var(--muted-foreground)', opacity: 0.5 }} aria-hidden="true" />
                 <p className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>{classesIncomplete ? 'Class schedule may be incomplete' : 'No classes scheduled this week'}</p>
-                <p className="tw:mt-1 tw:mb-4" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>
+                <p className="tw:mt-1 tw:mb-4" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>
                   {classesIncomplete ? 'Retry to check classes that could not be loaded.' : 'Class sessions added to the academic calendar appear here, Monday through Friday.'}
                 </p>
                 <Button size="sm" color="primary" iconLeading={classesIncomplete ? RefreshCw : Plus} onClick={classesIncomplete ? () => { setLoading(true); setRefreshKey(key => key + 1) } : () => navigate(`/calendar${search}`)}>
@@ -258,7 +258,7 @@ export default function ScheduleTab() {
               <div className="tw:flex tw:flex-col tw:gap-6">
                 {WEEKDAY_ORDER.map((day) => (
                   <div key={day}>
-                    <h4 className="tw:font-semibold tw:uppercase tw:mb-2" style={{ fontSize: '.75rem', letterSpacing: '0.12em', color: 'var(--primary)' }}>{day}</h4>
+                    <h4 className="tw:font-semibold tw:uppercase tw:mb-2" style={{ fontSize: '.875rem', letterSpacing: '0.12em', color: 'var(--primary)' }}>{day}</h4>
                     {scheduleData[day]?.length > 0 ? (
                       <div className="tw:flex tw:flex-col tw:gap-2">
                         {scheduleData[day].map((item, i) => (
@@ -267,13 +267,13 @@ export default function ScheduleTab() {
                             className="tw:flex tw:flex-wrap tw:items-center tw:gap-4 tw:rounded-md tw:border tw:px-4 tw:py-4"
                             style={{ borderColor: 'var(--border)', backgroundColor: 'color-mix(in srgb, var(--muted) 40%, transparent)' }}
                           >
-                            <div className="tw:flex tw:shrink-0 tw:items-center tw:gap-1 tw:font-semibold" style={{ width: 112, fontSize: '.75rem', color: 'var(--muted-foreground)' }}>
+                            <div className="tw:flex tw:shrink-0 tw:items-center tw:gap-1 tw:font-semibold" style={{ width: 112, fontSize: '.875rem', color: 'var(--muted-foreground)' }}>
                               <Clock size={12} className="tw:shrink-0" aria-hidden="true" />
                               {item.time}
                             </div>
                             <div className="tw:grow" style={{ minWidth: 0 }}>
-                              <div className="tw:truncate tw:font-semibold" style={{ fontSize: '.8125rem', color: 'var(--foreground)' }}>{item.course}</div>
-                              <div className="tw:mt-1 tw:flex tw:items-center tw:gap-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>
+                              <div className="tw:truncate tw:font-semibold" style={{ fontSize: '.9375rem', color: 'var(--foreground)' }}>{item.course}</div>
+                              <div className="tw:mt-1 tw:flex tw:items-center tw:gap-1" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>
                                 <MapPin size={10} className="tw:shrink-0" aria-hidden="true" />
                                 {item.room}
                               </div>
@@ -283,7 +283,7 @@ export default function ScheduleTab() {
                         ))}
                       </div>
                     ) : (
-                      <div className="tw:rounded-md tw:border tw:border-dashed tw:px-4 tw:py-4" style={{ fontSize: '.75rem', borderColor: 'var(--border)', color: 'var(--muted-foreground)' }}>
+                      <div className="tw:rounded-md tw:border tw:border-dashed tw:px-4 tw:py-4" style={{ fontSize: '.875rem', borderColor: 'var(--border)', color: 'var(--muted-foreground)' }}>
                         No classes scheduled
                       </div>
                     )}
@@ -314,7 +314,7 @@ export default function ScheduleTab() {
               <div className="tw:rounded-lg tw:border tw:border-dashed tw:p-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
                 <CalendarClock className="tw:mb-4" size={28} style={{ color: 'var(--muted-foreground)', opacity: 0.5 }} aria-hidden="true" />
                 <p className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>{deadlinesIncomplete ? 'Upcoming deadlines unavailable' : 'No upcoming deadlines'}</p>
-                <p className="tw:mt-1 tw:mb-4" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>
+                <p className="tw:mt-1 tw:mb-4" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>
                   {deadlinesIncomplete ? 'Retry to load deadline events.' : 'Deadline events on the academic calendar will be listed here.'}
                 </p>
                 <Button size="sm" color="secondary" iconLeading={deadlinesIncomplete ? RefreshCw : Calendar} onClick={deadlinesIncomplete ? () => { setLoading(true); setRefreshKey(key => key + 1) } : () => navigate(`/calendar${search}`)}>
@@ -326,17 +326,17 @@ export default function ScheduleTab() {
                 {deadlines.map((d, i) => (
                   <div key={i} className="tw:rounded-md tw:border tw:px-4 tw:py-4" style={{ borderColor: 'var(--border)', backgroundColor: 'color-mix(in srgb, var(--muted) 40%, transparent)' }}>
                     <div className="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:mb-1">
-                      <span className="tw:truncate tw:font-semibold" style={{ fontSize: '.8125rem', color: 'var(--foreground)' }}>{d.title}</span>
-                      <span className="tw:shrink-0 tw:font-semibold" style={{ fontSize: '.75rem', color: 'var(--warning-foreground)' }}>{d.date}</span>
+                      <span className="tw:truncate tw:font-semibold" style={{ fontSize: '.9375rem', color: 'var(--foreground)' }}>{d.title}</span>
+                      <span className="tw:shrink-0 tw:font-semibold" style={{ fontSize: '.875rem', color: 'var(--warning-foreground)' }}>{d.date}</span>
                     </div>
-                    <p className="tw:mb-0" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{d.course}</p>
+                    <p className="tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{d.course}</p>
                     <div className="tw:flex tw:items-center tw:justify-between tw:mt-2">
-                      <span style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{d.submissions} submitted</span>
+                      <span style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{d.submissions} submitted</span>
                       <button
                         onClick={() => navigate(`/calendar${search}`)}
                         aria-label={`View ${d.title} on the calendar`}
                         className="ds-calendar-action tw:p-0 tw:font-semibold tw:no-underline"
-                        style={{ fontSize: '.75rem', color: 'var(--primary)' }}
+                        style={{ fontSize: '.875rem', color: 'var(--primary)' }}
                       >
                         View
                       </button>

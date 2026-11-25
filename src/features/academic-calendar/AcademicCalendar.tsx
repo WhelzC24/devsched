@@ -524,7 +524,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
               {/* Day headers */}
               <div className="tw:grid tw:text-center tw:border-b" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', borderColor: 'var(--border)' }}>
                 {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(h => (
-                  <div key={h} className="tw:py-2 tw:font-semibold tw:uppercase" style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>{h}</div>
+                  <div key={h} className="tw:py-2 tw:font-semibold tw:uppercase" style={{ fontSize: '.875rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>{h}</div>
                 ))}
               </div>
 
@@ -566,7 +566,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                           onKeyDown={event => handleGridDayKeyDown(event, cell.date)}
                           className="calendar-date-button tw:inline-flex tw:items-center tw:justify-center tw:rounded-full tw:font-medium tw:mb-1"
                           style={{
-                            height: 24, width: 24, fontSize: '0.7rem',
+                            height: 24, width: 24, fontSize: '.8125rem',
                             color: tod ? 'var(--primary-foreground)' : sel ? 'var(--primary)' : cell.inMonth ? 'var(--foreground)' : 'var(--muted-foreground)',
                             fontWeight: tod ? 700 : undefined,
                           }}
@@ -588,7 +588,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                             backgroundColor: c.bg,
                             borderColor: c.border,
                             color: c.text,
-                            fontSize: '.75rem',
+                            fontSize: '.875rem',
                             lineHeight: 1.2,
                           }
                           const task = ev.kind === 'task' ? tasksById.get(String(ev.id)) : undefined
@@ -638,7 +638,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                           )
                         })}
                         {cell.events.length > 3 && (
-                          <button type="button" className="ds-calendar-action tw:p-0 tw:pl-1 tw:text-left" style={{ fontSize: '.75rem' }} onClick={event => { event.stopPropagation(); focusDayAfterNavigation.current = true; setCalendarState({ date: cell.date, view: 'day' }) }}>+{cell.events.length - 3} more</button>
+                          <button type="button" className="ds-calendar-action tw:p-0 tw:pl-1 tw:text-left" style={{ fontSize: '.875rem' }} onClick={event => { event.stopPropagation(); focusDayAfterNavigation.current = true; setCalendarState({ date: cell.date, view: 'day' }) }}>+{cell.events.length - 3} more</button>
                         )}
                       </div>
 
@@ -651,7 +651,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                           />
                         ))}
                         {cell.events.length > 4 && (
-                          <span style={{ fontSize: '0.5rem', color: 'var(--muted-foreground)' }}>+{cell.events.length - 4}</span>
+                          <span style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>+{cell.events.length - 4}</span>
                         )}
                         {/* Dots alone encode meaning in colour and position, which a screen reader
                             cannot convey — this restores the count in text. */}
@@ -676,7 +676,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                   <div
                     key={h}
                     className="tw:py-2 tw:font-semibold tw:uppercase"
-                    style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: isSameDay(weekDays[i], today) ? 'var(--primary)' : 'var(--muted-foreground)' }}
+                    style={{ fontSize: '.875rem', letterSpacing: '0.06em', color: isSameDay(weekDays[i], today) ? 'var(--primary)' : 'var(--muted-foreground)' }}
                   >{h}</div>
                 ))}
               </div>
@@ -710,7 +710,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                             onKeyDown={event => handleGridDayKeyDown(event, d)}
                             className="calendar-date-button tw:inline-flex tw:items-center tw:justify-center tw:rounded-full tw:font-medium tw:shrink-0"
                             style={{
-                              height: 24, width: 24, fontSize: '0.7rem',
+                              height: 24, width: 24, fontSize: '.8125rem',
                               // Same theme-inverting foreground as the month-view roundel above.
                               color: tod ? 'var(--primary-foreground)' : sel ? 'var(--primary)' : 'var(--foreground)',
                               fontWeight: tod ? 700 : undefined,
@@ -723,7 +723,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                           {/* Replaces the 7-column header, which is hidden once the grid stacks. */}
                           <span
                             className="tw:lg:hidden tw:font-semibold tw:uppercase"
-                            style={{ fontSize: '.75rem', letterSpacing: '.04em', color: tod ? 'var(--primary)' : 'var(--muted-foreground)' }}
+                            style={{ fontSize: '.875rem', letterSpacing: '.04em', color: tod ? 'var(--primary)' : 'var(--muted-foreground)' }}
                           >
                             {format(d, 'EEEE')}
                           </span>
@@ -732,7 +732,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                       <div className="tw:flex tw:flex-col tw:gap-1">
                         {dayEvents.slice(0, 6).map((ev: CalendarEvent, i: number) => {
                           const c = MOCKUP_COLORS[ev.type] || MOCKUP_COLORS.class
-                          const chipStyle: React.CSSProperties = { backgroundColor: c.bg, borderColor: c.border, color: c.text, fontSize: '.75rem', lineHeight: 1.2 }
+                          const chipStyle: React.CSSProperties = { backgroundColor: c.bg, borderColor: c.border, color: c.text, fontSize: '.875rem', lineHeight: 1.2 }
                           const task = ev.kind === 'task' ? tasksById.get(String(ev.id)) : undefined
                           const body = (
                             <>
@@ -772,7 +772,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
           )}
           <DragOverlay>
             {activeDragTitle ? (
-              <div className="tw:rounded-md tw:border tw:px-2 tw:py-1 shadow-lg" style={{ borderColor: 'color-mix(in srgb, var(--primary) 45%, transparent)', backgroundColor: 'var(--card)', fontSize: '.75rem' }}>{activeDragTitle}</div>
+              <div className="tw:rounded-md tw:border tw:px-2 tw:py-1 shadow-lg" style={{ borderColor: 'color-mix(in srgb, var(--primary) 45%, transparent)', backgroundColor: 'var(--card)', fontSize: '.875rem' }}>{activeDragTitle}</div>
             ) : null}
           </DragOverlay>
           </DndContext>
@@ -795,7 +795,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                       const c = MOCKUP_COLORS[type]
                       return (
                         <div key={type}>
-                          <h4 className="tw:flex tw:items-center tw:gap-2 tw:font-semibold tw:uppercase tw:mb-2" style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>
+                          <h4 className="tw:flex tw:items-center tw:gap-2 tw:font-semibold tw:uppercase tw:mb-2" style={{ fontSize: '.875rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>
                             <span className="tw:rounded-full" style={{ height: 8, width: 8, backgroundColor: c.dot }} />
                             {LEGEND_LABELS[type]}
                           </h4>
@@ -830,7 +830,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                                     )}
                                   </div>
                                 </div>
-                                {ev.time && <div className="tw:mt-1 tw:text-muted-foreground" style={{ fontSize: '.75rem' }}>{ev.time}</div>}
+                                {ev.time && <div className="tw:mt-1 tw:text-muted-foreground" style={{ fontSize: '.875rem' }}>{ev.time}</div>}
                                 {ev.kind === 'task' && canDragTask(ev) && <button type="button" className="ds-calendar-action tw:p-0 tw:mt-1 tw:text-sm" aria-label={`Move ${ev.title} to another date`} onClick={() => setMoveTask({ id: String(ev.id), title: ev.title, date: ev.date })}>Move date</button>}
                               </div>
                             ))}
@@ -849,7 +849,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
         <div className="ds-calendar-full ds-calendar-aside tw:flex tw:flex-col tw:gap-4">
           {view === 'month' && (
             <section key={format(selectedDate, 'yyyy-MM-dd')} className="calendar-selected-agenda tw:rounded-lg tw:border tw:p-4 tw:shadow-sm tw:order-0" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
-              <h3 className="tw:font-semibold tw:mb-2" style={{ fontSize: '0.8rem', color: 'var(--foreground)' }}>Selected day: {format(selectedDate, 'EEEE, MMMM d')}</h3>
+              <h3 className="tw:font-semibold tw:mb-2" style={{ fontSize: '.875rem', color: 'var(--foreground)' }}>Selected day: {format(selectedDate, 'EEEE, MMMM d')}</h3>
               {selectedDayEvents.length === 0 ? (
                 <p className="tw:text-sm tw:text-muted-foreground tw:mb-0">{calendarError ? 'Calendar data is incomplete. Retry above.' : calendarLoading ? 'Loading events for this day...' : 'Nothing scheduled for this day.'}</p>
               ) : (
@@ -870,7 +870,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
           )}
           {/* Legend */}
           <Card noPadding className="tw:p-4 tw:order-2 tw:xl:order-1">
-            <h3 className="tw:font-semibold tw:uppercase tw:mb-4" style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>Event Legend</h3>
+            <h3 className="tw:font-semibold tw:uppercase tw:mb-4" style={{ fontSize: '.875rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>Event Legend</h3>
             <div className="tw:flex tw:flex-col tw:gap-2">
               <div className="tw:flex tw:items-center tw:gap-2 tw:text-sm">
                 <span className="tw:rounded-full tw:shrink-0" style={{ height: 10, width: 10, backgroundColor: 'var(--primary)' }} />
@@ -892,25 +892,25 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
           <section className="tw:flex tw:flex-col tw:gap-4 tw:order-3 tw:xl:order-2">
             <div className="tw:rounded-lg tw:border tw:p-4 tw:shadow-sm" style={{ borderColor: 'color-mix(in srgb, var(--primary) 28%, transparent)', backgroundColor: 'color-mix(in srgb, var(--primary) 9%, transparent)' }}>
               <div className="tw:text-2xl tw:font-semibold" style={{ color: 'var(--primary)' }}>{tasksThisMonth}</div>
-              <div className="tw:font-medium tw:uppercase" style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: 'var(--foreground)' }}>Tasks This Month</div>
+              <div className="tw:font-medium tw:uppercase" style={{ fontSize: '.875rem', letterSpacing: '0.06em', color: 'var(--foreground)' }}>Tasks This Month</div>
             </div>
             <div className="tw:rounded-lg tw:border tw:p-4 tw:shadow-sm" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
               <div className="tw:text-2xl tw:font-semibold" style={{ color: 'var(--destructive)' }}>{examsThisMonth}</div>
-              <div className="tw:font-medium tw:uppercase" style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>Exams This Month</div>
+              <div className="tw:font-medium tw:uppercase" style={{ fontSize: '.875rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>Exams This Month</div>
             </div>
             <div className="tw:rounded-lg tw:border tw:p-4 tw:shadow-sm" style={{ borderColor: 'color-mix(in srgb, var(--info-foreground) 28%, transparent)', backgroundColor: 'color-mix(in srgb, var(--info-foreground) 11%, transparent)' }}>
               <div className="tw:text-2xl tw:font-semibold" style={{ color: 'var(--info-foreground)' }}>{totalEventsThisMonth}</div>
-              <div className="tw:font-medium tw:uppercase" style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: 'var(--foreground)' }}>Events This Month</div>
+              <div className="tw:font-medium tw:uppercase" style={{ fontSize: '.875rem', letterSpacing: '0.06em', color: 'var(--foreground)' }}>Events This Month</div>
             </div>
           </section>
 
           {/* Upcoming events */}
           <section className="tw:rounded-lg tw:border tw:p-4 tw:shadow-sm tw:order-1 tw:xl:order-3" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
-            <h3 className="tw:font-semibold tw:uppercase tw:mb-4" style={{ fontSize: '.75rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>Upcoming</h3>
+            <h3 className="tw:font-semibold tw:uppercase tw:mb-4" style={{ fontSize: '.875rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>Upcoming</h3>
             {upcomingEvents.length === 0 ? (
               <div className="tw:rounded-xl tw:border tw:border-dashed tw:px-4 tw:py-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
                 <p className="tw:text-sm tw:font-medium tw:mb-0" style={{ color: 'var(--foreground)' }}>{calendarError ? 'Upcoming events unavailable' : calendarLoading ? 'Loading upcoming events...' : 'No upcoming events'}</p>
-                {!calendarError && !calendarLoading && <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>Deadlines and campus events will appear here.</p>}
+                {!calendarError && !calendarLoading && <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>Deadlines and campus events will appear here.</p>}
               </div>
             ) : (
               <div className="tw:flex tw:flex-col tw:gap-4">
@@ -920,7 +920,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                   return (
                     <div key={`${ev.kind}:${ev.id}:${i}`} className="tw:flex tw:gap-2">
                       <div className="tw:flex tw:flex-col tw:items-center tw:shrink-0" style={{ width: 32 }}>
-                        <span className="tw:font-semibold" style={{ fontSize: '.75rem', lineHeight: 1.2, color: 'var(--foreground)' }}>{format(d, 'MMM')}</span>
+                        <span className="tw:font-semibold" style={{ fontSize: '.875rem', lineHeight: 1.2, color: 'var(--foreground)' }}>{format(d, 'MMM')}</span>
                         <span className="tw:text-sm tw:font-semibold" style={{ lineHeight: 1.2, color: 'var(--foreground)' }}>{format(d, 'd')}</span>
                       </div>
                       <div className="tw:grow" style={{ minWidth: 0 }}>
@@ -931,8 +931,8 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                         )}
                         <div className="tw:flex tw:items-center tw:gap-2 tw:mt-1">
                           <span className="tw:rounded-full tw:shrink-0" style={{ height: 6, width: 6, backgroundColor: c.dot }} />
-                          <span className="tw:text-muted-foreground tw:truncate" style={{ fontSize: '.75rem' }}>{LEGEND_LABELS[ev.type]}</span>
-                          {ev.time && <span className="tw:text-muted-foreground" style={{ fontSize: '.75rem' }}>· {ev.time}</span>}
+                          <span className="tw:text-muted-foreground tw:truncate" style={{ fontSize: '.875rem' }}>{LEGEND_LABELS[ev.type]}</span>
+                          {ev.time && <span className="tw:text-muted-foreground" style={{ fontSize: '.875rem' }}>· {ev.time}</span>}
                         </div>
                       </div>
                     </div>

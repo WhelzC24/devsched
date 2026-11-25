@@ -16,7 +16,7 @@ const authCardStyle: React.CSSProperties = {
   padding: '2rem',
 }
 
-const fieldLabelStyle: React.CSSProperties = { fontSize: '0.6875rem', letterSpacing: '0.05em', color: 'var(--muted-foreground)' }
+const fieldLabelStyle: React.CSSProperties = { fontSize: '.8125rem', letterSpacing: '0.05em', color: 'var(--muted-foreground)' }
 
 export default function ForgotPassword() {
   const navigate = useNavigate()
@@ -68,7 +68,7 @@ export default function ForgotPassword() {
             </div>
 
             {/* Headline */}
-            <h1 className="tw:mb-12" style={{ fontFamily: 'var(--tw-font-sans)', fontSize: '3.25rem', fontWeight: 700, lineHeight: 1.1, color: 'var(--foreground)' }}>
+            <h1 className="tw:mb-12" style={{ fontFamily: 'var(--tw-font-sans)', fontSize: '3.5rem', fontWeight: 700, lineHeight: 1.1, color: 'var(--foreground)' }}>
               Plan smarter.<br />Deliver on time.
             </h1>
 
@@ -96,7 +96,7 @@ export default function ForgotPassword() {
                   color="ghost"
                   size="sm"
                   className="tw:mb-6"
-                  style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}
+                  style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}
                   iconLeading={<ArrowRight size={14} style={{ transform: 'rotate(180deg)' }} />}
                   onClick={() => navigate('/auth?view=signin')}
                 >
@@ -132,7 +132,7 @@ export default function ForgotPassword() {
                     </div>
 
                     {error && (
-                      <div role="alert" className="tw:rounded-xl tw:border tw:border-destructive tw:bg-destructive/10 tw:px-4 tw:py-2 tw:text-destructive" style={{ fontSize: '0.75rem' }}>
+                      <div role="alert" className="tw:rounded-xl tw:border tw:border-destructive tw:bg-destructive/10 tw:px-4 tw:py-2 tw:text-destructive" style={{ fontSize: '.875rem' }}>
                         {error}
                       </div>
                     )}
@@ -159,7 +159,7 @@ export default function ForgotPassword() {
                     <Mail size={32} className="tw:text-success-foreground" />
                   </div>
                   <h3 className="tw:font-semibold tw:mb-2" style={{ color: 'var(--foreground)', fontFamily: 'var(--tw-font-sans)' }}>Check your inbox</h3>
-                  <p className="tw:mb-6" style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)', lineHeight: 1.625 }}>
+                  <p className="tw:mb-6" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)', lineHeight: 1.625 }}>
                     We sent a password reset link to<br />
                     <span className="tw:font-medium" style={{ color: 'var(--foreground)' }}>{email}</span>
                   </p>
@@ -167,7 +167,7 @@ export default function ForgotPassword() {
                     type="button"
                     color="ghost"
                     size="sm"
-                    style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}
+                    style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}
                     iconLeading={<ArrowRight size={14} style={{ transform: 'rotate(180deg)' }} />}
                     onClick={() => navigate('/auth?view=signin')}
                   >

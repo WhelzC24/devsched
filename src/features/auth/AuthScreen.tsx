@@ -80,7 +80,7 @@ export default function Auth() {
             </div>
 
             {/* Headline */}
-            <h1 className="tw:mb-12" style={{ fontFamily: 'var(--tw-font-sans)', fontSize: '3.25rem', fontWeight: 700, lineHeight: 1.1, color: 'var(--foreground)' }}>
+            <h1 className="tw:mb-12" style={{ fontFamily: 'var(--tw-font-sans)', fontSize: '3.5rem', fontWeight: 700, lineHeight: 1.1, color: 'var(--foreground)' }}>
               Plan smarter.<br />Deliver on time.
             </h1>
 
@@ -111,7 +111,7 @@ export default function Auth() {
               <div className="tw:rounded-xl tw:border tw:shadow-sm" style={authCardStyle}>
                 <div className="tw:mb-6 tw:text-center tw:lg:text-left">
                   <div className="tw:flex tw:items-center tw:gap-2 tw:mb-4 tw:justify-center tw:lg:justify-start">
-                    <span className="tw:flex tw:items-center tw:justify-center tw:rounded-full tw:bg-secondary tw:text-primary tw:font-semibold" style={{ width: '1.5rem', height: '1.5rem', fontSize: '0.625rem' }}>1</span>
+                    <span className="tw:flex tw:items-center tw:justify-center tw:rounded-full tw:bg-secondary tw:text-primary tw:font-semibold" style={{ width: '1.5rem', height: '1.5rem', fontSize: '.75rem' }}>1</span>
                     <span className="tw:uppercase tw:font-semibold" style={fieldLabelStyle}>Student account setup</span>
                   </div>
                   <h2 ref={focusHeading} tabIndex={-1} className="tw:text-2xl tw:font-semibold tw:mb-2" style={{ color: 'var(--foreground)', fontFamily: 'var(--tw-font-sans)' }}>Student ID</h2>
@@ -135,11 +135,11 @@ export default function Auth() {
                       value={studentId}
                       onChange={(e) => setStudentId(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     />
-                    <p className="tw:mt-2 tw:mb-0" style={{ fontSize: '0.625rem', color: 'var(--muted-foreground)' }}>Your official 6-digit BISU student identification number</p>
+                    <p className="tw:mt-2 tw:mb-0" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>Your official 6-digit BISU student identification number</p>
                   </div>
 
                   {error && (
-                    <div role="alert" className="tw:rounded-xl tw:border tw:border-destructive tw:bg-destructive/10 tw:px-4 tw:py-2 tw:text-destructive" style={{ fontSize: '0.75rem' }}>
+                    <div role="alert" className="tw:rounded-xl tw:border tw:border-destructive tw:bg-destructive/10 tw:px-4 tw:py-2 tw:text-destructive" style={{ fontSize: '.875rem' }}>
                       {error}
                     </div>
                   )}
@@ -162,7 +162,7 @@ export default function Auth() {
                     color="ghost"
                     size="sm"
                     className="tw:w-full"
-                    style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}
+                    style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}
                     iconLeading={<ArrowRight size={14} style={{ transform: 'rotate(180deg)' }} />}
                     onClick={() => {
                       if (onboardingParam) {
@@ -235,7 +235,7 @@ export default function Auth() {
                       >
                         Continue with Google
                       </Button>
-                      <p className="tw:text-center tw:mt-2 tw:mb-0" style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>
+                      <p className="tw:text-center tw:mt-2 tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>
                         Use your <span className="tw:font-semibold" style={{ color: 'var(--foreground)' }}>@bisu.edu.ph</span> account.
                       </p>
 
@@ -243,7 +243,7 @@ export default function Auth() {
                         <div className="tw:absolute tw:flex tw:items-center" style={{ inset: 0 }}>
                           <div className="tw:w-full tw:border-t" style={{ borderColor: 'var(--border)' }} />
                         </div>
-                        <div className="tw:relative tw:flex tw:justify-center" style={{ fontSize: '0.75rem' }}>
+                        <div className="tw:relative tw:flex tw:justify-center" style={{ fontSize: '.875rem' }}>
                           <span className="tw:px-6 tw:font-medium" style={{ backgroundColor: 'var(--card)', color: 'var(--muted-foreground)' }}>
                             {mode === 'signin' ? 'or sign in with email' : 'or register with email'}
                           </span>
@@ -263,9 +263,9 @@ export default function Auth() {
                             <div className="tw:flex tw:items-center tw:gap-2 tw:mb-1">
                               <BookOpen size={14} className="tw:text-primary" />
                               <Pill color="coral" size="sm" uppercase>Student demo</Pill>
-                              <span className="tw:ml-auto auth-demo-hint tw:font-medium" style={{ fontSize: '0.5625rem', color: 'var(--muted-foreground)' }}>Click to autofill</span>
+                              <span className="tw:ml-auto auth-demo-hint tw:font-medium" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>Click to autofill</span>
                             </div>
-                            <p className="tw:mb-0" style={{ fontSize: '0.6875rem', color: 'var(--muted-foreground)' }}>
+                            <p className="tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>
                               <span className="tw:font-mono" style={{ color: 'var(--foreground)' }}>visual.student@bisu.edu.ph</span>
                               {' / '}
                               <span className="tw:font-mono" style={{ color: 'var(--foreground)' }}>VisualTest123!</span>
@@ -281,9 +281,9 @@ export default function Auth() {
                             <div className="tw:flex tw:items-center tw:gap-2 tw:mb-1">
                               <GraduationCap size={14} className="tw:text-primary" />
                               <Pill color="gold" size="sm" uppercase>Instructor demo</Pill>
-                              <span className="tw:ml-auto auth-demo-hint tw:font-medium" style={{ fontSize: '0.5625rem', color: 'var(--muted-foreground)' }}>Click to autofill</span>
+                              <span className="tw:ml-auto auth-demo-hint tw:font-medium" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>Click to autofill</span>
                             </div>
-                            <p className="tw:mb-0" style={{ fontSize: '0.6875rem', color: 'var(--muted-foreground)' }}>
+                            <p className="tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>
                               <span className="tw:font-mono" style={{ color: 'var(--foreground)' }}>visual.instructor@bisu.edu.ph</span>
                               {' / '}
                               <span className="tw:font-mono" style={{ color: 'var(--foreground)' }}>VisualTest123!</span>
@@ -299,9 +299,9 @@ export default function Auth() {
                             <div className="tw:flex tw:items-center tw:gap-2 tw:mb-1">
                               <Shield size={14} className="tw:text-success-foreground" />
                               <Pill color="success" size="sm" uppercase>Admin demo</Pill>
-                              <span className="tw:ml-auto auth-demo-hint tw:font-medium" style={{ fontSize: '0.5625rem', color: 'var(--muted-foreground)' }}>Click to autofill</span>
+                              <span className="tw:ml-auto auth-demo-hint tw:font-medium" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>Click to autofill</span>
                             </div>
-                            <p className="tw:mb-0" style={{ fontSize: '0.6875rem', color: 'var(--muted-foreground)' }}>
+                            <p className="tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>
                               <span className="tw:font-mono" style={{ color: 'var(--foreground)' }}>visual.admin@bisu.edu.ph</span>
                               {' / '}
                               <span className="tw:font-mono" style={{ color: 'var(--foreground)' }}>VisualTest123!</span>
@@ -393,7 +393,7 @@ export default function Auth() {
                               type="button"
                               color="link-color"
                               size="sm"
-                              style={{ fontSize: '0.75rem' }}
+                              style={{ fontSize: '.875rem' }}
                               onClick={() => navigate('/auth/forgot-password')}
                             >
                               Forgot password?
@@ -405,7 +405,7 @@ export default function Auth() {
                           <div
                             role="alert"
                             className="tw:flex tw:items-start tw:gap-2 tw:rounded-xl tw:px-4 tw:py-2 tw:border tw:bg-destructive/10 tw:border-destructive tw:text-destructive"
-                            style={{ fontSize: '0.75rem', transition: 'background-color .2s ease, border-color .2s ease, color .2s ease' }}
+                            style={{ fontSize: '.875rem', transition: 'background-color .2s ease, border-color .2s ease, color .2s ease' }}
                           >
                             <span>{error}</span>
                           </div>
@@ -426,14 +426,14 @@ export default function Auth() {
 
                       {/* Footer */}
                       <div className="tw:mt-6 tw:pt-6 tw:border-t" style={{ borderColor: 'var(--border)' }}>
-                        <p className="tw:text-center tw:mb-0" style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>
+                        <p className="tw:text-center tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>
                           {mode === 'signin' ? (
                             <>New to DevSched?{' '}
                               <Button
                                 type="button"
                                 color="link-color"
                                 size="sm"
-                                style={{ fontSize: '0.75rem', fontWeight: 600 }}
+                                style={{ fontSize: '.875rem', fontWeight: 600 }}
                                 onClick={() => openAuth('signup')}
                               >
                                 Create an account
@@ -445,7 +445,7 @@ export default function Auth() {
                                 type="button"
                                 color="link-color"
                                 size="sm"
-                                style={{ fontSize: '0.75rem', fontWeight: 600 }}
+                                style={{ fontSize: '.875rem', fontWeight: 600 }}
                                 onClick={() => openAuth('signin')}
                               >
                                 Sign in
@@ -453,7 +453,7 @@ export default function Auth() {
                             </>
                           )}
                         </p>
-                        <p className="tw:text-center tw:mb-0 tw:mt-4" style={{ fontSize: '0.625rem', color: 'var(--muted-foreground)' }}>
+                        <p className="tw:text-center tw:mb-0 tw:mt-4" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>
                           DevSched v1.0 — BISU Calape Campus
                         </p>
                       </div>

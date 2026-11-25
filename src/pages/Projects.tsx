@@ -197,7 +197,7 @@ function ProjectList({ user }: { user: ReturnType<typeof useAuth>['user'] }) {
           </div>
           <div>
             <h2 className="tw:text-xl tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>Collaborative Projects</h2>
-            <p className="tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Real-time team task tracking & milestone management</p>
+            <p className="tw:mb-0" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>Real-time team task tracking & milestone management</p>
           </div>
         </div>
         <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
@@ -220,7 +220,7 @@ function ProjectList({ user }: { user: ReturnType<typeof useAuth>['user'] }) {
         ) : resource.data === undefined ? null : visibleProjects.length === 0 ? (
           <div className="tw:rounded-lg tw:border tw:border-dashed tw:px-6 tw:py-8 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
             <p className="tw:mb-0 tw:text-sm tw:font-semibold" style={{ color: 'var(--foreground)' }}>No {projectView} projects</p>
-            <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>
+            <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>
               {projectView === 'active' ? 'Projects from your courses will appear here.' : 'Archived projects will show up here.'}
             </p>
           </div>
@@ -233,8 +233,8 @@ function ProjectList({ user }: { user: ReturnType<typeof useAuth>['user'] }) {
                   <Card className="tw:flex tw:h-full tw:w-full tw:flex-col">
                     <div className="tw:flex tw:items-start tw:justify-between tw:gap-4">
                       <div style={{ minWidth: 0 }}>
-                        <h3 className="tw:truncate tw:font-semibold tw:mb-0" style={{ fontSize: '1rem', color: 'var(--foreground)' }}>{project.name}</h3>
-                        {project.description && <p className="tw:mt-1 tw:mb-0" style={{ ...clamp2, fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{project.description}</p>}
+                        <h3 className="tw:truncate tw:font-semibold tw:mb-0" style={{ fontSize: '1.125rem', color: 'var(--foreground)' }}>{project.name}</h3>
+                        {project.description && <p className="tw:mt-1 tw:mb-0" style={{ ...clamp2, fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>{project.description}</p>}
                       </div>
                       <Pill color={statusInfo.color} title={statusInfo.reason} size="sm" uppercase dot>{statusInfo.label}</Pill>
                     </div>
@@ -254,15 +254,15 @@ function ProjectList({ user }: { user: ReturnType<typeof useAuth>['user'] }) {
                     <div className="tw:mt-4 ds-overview-grid ds-overview-cols-3 ds-overview-gap-2 tw:text-center">
                       <div className="ds-overview-cell">
                         <div className="tw:text-sm tw:font-semibold" style={{ color: 'var(--foreground)' }}>{project.taskCount}</div>
-                        <div className="tw:uppercase" style={{ fontSize: '.75rem', letterSpacing: '.04em', color: 'var(--muted-foreground)' }}>Tasks</div>
+                        <div className="tw:uppercase" style={{ fontSize: '.875rem', letterSpacing: '.04em', color: 'var(--muted-foreground)' }}>Tasks</div>
                       </div>
                       <div className="ds-overview-cell">
                         <div className="tw:text-sm tw:font-semibold" style={{ color: 'var(--foreground)' }}>{project.completedCount}</div>
-                        <div className="tw:uppercase" style={{ fontSize: '.75rem', letterSpacing: '.04em', color: 'var(--muted-foreground)' }}>Done</div>
+                        <div className="tw:uppercase" style={{ fontSize: '.875rem', letterSpacing: '.04em', color: 'var(--muted-foreground)' }}>Done</div>
                       </div>
                       <div className="ds-overview-cell">
                         <div className="tw:text-sm tw:font-semibold" style={{ color: 'var(--foreground)' }}>{project.members.length}</div>
-                        <div className="tw:uppercase" style={{ fontSize: '.75rem', letterSpacing: '.04em', color: 'var(--muted-foreground)' }}>{project.projectType === 'individual' ? 'Owner' : 'Members'}</div>
+                        <div className="tw:uppercase" style={{ fontSize: '.875rem', letterSpacing: '.04em', color: 'var(--muted-foreground)' }}>{project.projectType === 'individual' ? 'Owner' : 'Members'}</div>
                       </div>
                     </div>
 
@@ -270,10 +270,10 @@ function ProjectList({ user }: { user: ReturnType<typeof useAuth>['user'] }) {
                       {project.members.length > 0 ? (
                         <AvatarStack members={project.members.map(member => ({ initials: member.initials, alt: member.name, src: member.avatarUrl ?? undefined }))} size="sm" max={4} />
                       ) : (
-                        <span style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>No members yet</span>
+                        <span style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>No members yet</span>
                       )}
                       {project.nextDueDate && (
-                        <span className="tw:flex tw:items-center tw:gap-1 tw:whitespace-nowrap" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>
+                        <span className="tw:flex tw:items-center tw:gap-1 tw:whitespace-nowrap" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>
                           <Calendar style={{ width: 12, height: 12 }} />
                           Due {format(parseISO(project.nextDueDate), 'MMM d')}
                         </span>
