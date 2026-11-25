@@ -54,7 +54,9 @@ function formatDate(d: Date) {
 export default function ScheduleTab() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const search = searchParams.toString() ? `?${searchParams.toString()}` : ''
+  const calendarParams = new URLSearchParams(searchParams)
+  calendarParams.delete('tab')
+  const calendarUrl = { pathname: '/calendar', search: calendarParams.toString() }
   const [scheduleData, setScheduleData] = useState<Record<string, ScheduleEntry[]>>({})
   const [deadlines, setDeadlines] = useState<DeadlineEntry[]>([])
   const [loading, setLoading] = useState(true)
@@ -214,7 +216,7 @@ export default function ScheduleTab() {
           </Button>
           <Pill color="gold" size="sm">{weekLabel}</Pill>
         </div>
-        <Button size="sm" color="primary" iconLeading={Plus} onClick={() => navigate(`/calendar${search}`)}>
+        <Button size="sm" color="primary" iconLeading={Plus} onClick={() => navigate(calendarUrl)}>
           Add Schedule
         </Button>
       </div>
@@ -250,7 +252,7 @@ export default function ScheduleTab() {
                 <p className="tw:mt-1 tw:mb-4" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>
                   {classesIncomplete ? 'Retry to check classes that could not be loaded.' : 'Class sessions added to the academic calendar appear here, Monday through Friday.'}
                 </p>
-                <Button size="sm" color="primary" iconLeading={classesIncomplete ? RefreshCw : Plus} onClick={classesIncomplete ? () => { setLoading(true); setRefreshKey(key => key + 1) } : () => navigate(`/calendar${search}`)}>
+                <Button size="sm" color="primary" iconLeading={classesIncomplete ? RefreshCw : Plus} onClick={classesIncomplete ? () => { setLoading(true); setRefreshKey(key => key + 1) } : () => navigate(calendarUrl)}>
                   {classesIncomplete ? 'Retry Schedule' : 'Add Schedule'}
                 </Button>
               </div>
@@ -317,7 +319,7 @@ export default function ScheduleTab() {
                 <p className="tw:mt-1 tw:mb-4" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>
                   {deadlinesIncomplete ? 'Retry to load deadline events.' : 'Deadline events on the academic calendar will be listed here.'}
                 </p>
-                <Button size="sm" color="secondary" iconLeading={deadlinesIncomplete ? RefreshCw : Calendar} onClick={deadlinesIncomplete ? () => { setLoading(true); setRefreshKey(key => key + 1) } : () => navigate(`/calendar${search}`)}>
+                <Button size="sm" color="secondary" iconLeading={deadlinesIncomplete ? RefreshCw : Calendar} onClick={deadlinesIncomplete ? () => { setLoading(true); setRefreshKey(key => key + 1) } : () => navigate(calendarUrl)}>
                   {deadlinesIncomplete ? 'Retry Deadlines' : 'Open Calendar'}
                 </Button>
               </div>
@@ -333,7 +335,7 @@ export default function ScheduleTab() {
                     <div className="tw:flex tw:items-center tw:justify-between tw:mt-2">
                       <span style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{d.submissions} submitted</span>
                       <button
-                        onClick={() => navigate(`/calendar${search}`)}
+                        onClick={() => navigate(calendarUrl)}
                         aria-label={`View ${d.title} on the calendar`}
                         className="ds-calendar-action tw:p-0 tw:font-semibold tw:no-underline"
                         style={{ fontSize: '.875rem', color: 'var(--primary)' }}
@@ -352,8 +354,8 @@ export default function ScheduleTab() {
             <h3 className="tw:text-sm tw:font-semibold tw:mb-4" style={{ color: 'var(--foreground)' }}>Quick Actions</h3>
             <div className="tw:flex tw:flex-col tw:gap-1">
               {[
-                { icon: Plus, label: 'Schedule Make-up Class', action: () => navigate(`/calendar${search}`) },
-                { icon: Calendar, label: 'View Full Calendar', action: () => navigate(`/calendar${search}`) },
+                { icon: Plus, label: 'Schedule Make-up Class', action: () => navigate(calendarUrl) },
+                { icon: Calendar, label: 'View Full Calendar', action: () => navigate(calendarUrl) },
                 { icon: Download, label: 'Export Schedule', action: handleExportSchedule },
               ].map((action, i) => (
                 <Button

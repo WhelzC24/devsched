@@ -30,7 +30,7 @@ const ResetPasswordScreen = lazy(() => import('./features/auth/ResetPasswordScre
 const ConfirmRecoveryScreen = lazy(() => import('./features/auth/ConfirmRecoveryScreen'))
 const ActivateAccountScreen = lazy(() => import('./features/auth/ActivateAccountScreen'))
 const JoinCourseScreen = lazy(() => import('./features/auth/JoinCourseScreen'))
-const Calendar = lazy(() => import('./features/academic-calendar/AcademicCalendar'))
+const Calendar = lazy(() => import('./pages/AcademicCalendarPage'))
 const Notifications = lazy(() => import('./pages/Notifications'))
 const Courses = lazy(() => import('./pages/Courses'))
 const CourseWorkspace = lazy(() => import('./features/courses/CourseWorkspaceScreen'))

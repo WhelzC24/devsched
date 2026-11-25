@@ -18,8 +18,6 @@ vi.mock('../hooks/useTasks', () => ({ default: () => ({
 }) }))
 vi.mock('./instructor/DashboardTab', () => ({ default: ({ stats }: { stats: Array<{ label: string; value: string }> }) => <>{stats.map(s => <output key={s.label} aria-label={s.label}>{s.value}</output>)}</> }))
 vi.mock('./instructor/StudentsTab', () => ({ default: () => null }))
-vi.mock('./instructor/CalendarTab', () => ({ default: () => null }))
-vi.mock('./instructor/ScheduleTab', () => ({ default: () => null }))
 vi.mock('../lib/profilePii', () => ({ getProfiles: async () => new Map() }))
 vi.mock('../lib/supabase', () => ({ supabase: { from: (table: string) => {
   let rows = [...(mock.rows[table] ?? [])]
