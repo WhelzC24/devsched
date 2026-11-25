@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import type { AcademicWorkCard } from '../features/workload/academicWorkTypes'
@@ -27,10 +27,6 @@ afterEach(() => {
   mock.loading = false
 })
 
-function task(id: string, overrides: Partial<Task> = {}): Task {
-  return { id, title: 'Same task title', status: 'todo', priority: 'high', created_by: 'demo', assigned_to: null, section_id: null, project_id: null, course: null, due_date: null, description: null, created_at: '', updated_at: '', ...overrides }
-}
-
 function show(href: string) {
   return render(<MemoryRouter initialEntries={[href]}><Routes>
     <Route path="/priority-matrix" element={<PriorityMatrix />} />
@@ -38,10 +34,9 @@ function show(href: string) {
   </Routes></MemoryRouter>)
 }
 
-it.each([['student', 'Coursework'], ['instructor', 'Personal']])('opens the intended Priority scope from the old URL for %s', (role, scope) => {
+it.each(['student', 'instructor'])('opens the intended Priority scope from the old URL for %s', role => {
   mock.role = role
   show('/priority-matrix')
-  expect((screen.getByRole('radio', { name: scope }) as HTMLInputElement).checked).toBe(true)
   expect((screen.getByRole('radio', { name: 'Priority' }) as HTMLInputElement).checked).toBe(true)
 })
 
@@ -64,63 +59,4 @@ it('shares academic search and course filters across Workflow and Priority', () 
   expect(within(screen.getByRole('region', { name: 'To Do, 1 item' })).getByRole('link')).toBeTruthy()
   expect((screen.getByLabelText('Search coursework') as HTMLInputElement).value).toBe('exam')
   expect((screen.getByLabelText('Filter by course') as HTMLSelectElement).value).toBe('section-1')
-})
-
-it.each(['student', 'instructor'])('keeps personal Priority private and opens the chosen board card for %s', async role => {
-  mock.role = role
-  mock.tasks = [
-    task('first'), task('second'),
-    task('assignment', { title: 'Class assignment', section_id: 'section-1' }),
-    task('project', { title: 'Project subtask', project_id: 'project-1', assigned_to: 'demo' }),
-    task('other', { title: 'Another person’s task', created_by: 'other' }),
-  ]
-  show('/tasks?view=personal&mode=priority')
-  expect(screen.queryByText('Class assignment')).toBeNull()
-  expect(screen.queryByText('Project subtask')).toBeNull()
-  expect(screen.queryByText('Another person’s task')).toBeNull()
-  const links = screen.getAllByRole('link', { name: 'Open task: Same task title' })
-  expect(links[1].getAttribute('href')).toBe('/tasks?task=second')
-  fireEvent.click(links[1])
-  await waitFor(() => expect(document.activeElement?.id).toBe('task-second'))
-  expect(scroll).toHaveBeenCalledOnce()
-  expect(document.getElementById('task-second')?.className).toContain('task-linked')
-})
-
-it('shares the personal search and counts only open matches in Priority', () => {
-  mock.tasks = [
-    task('first', { title: 'Plan lecture' }),
-    task('complete', { title: 'Plan vacation', status: 'completed' }),
-    task('second', { title: 'Travel' }),
-  ]
-  show('/tasks?view=personal')
-  fireEvent.change(screen.getByLabelText('Search tasks'), { target: { value: 'Plan' } })
-  fireEvent.click(screen.getByRole('radio', { name: 'Priority' }))
-  expect(screen.getAllByRole('link', { name: /^Open task:/ }).map(link => link.getAttribute('aria-label'))).toEqual(['Open task: Plan lecture'])
-  expect(screen.getByText('Visible tasks').nextElementSibling?.textContent).toBe('1')
-})
-
-it('waits for tasks to load before focusing a direct link', async () => {
-  mock.loading = true
-  const tree = <MemoryRouter initialEntries={['/tasks?task=second']}><Tasks /></MemoryRouter>
-  const { rerender } = render(tree)
-  expect(scroll).not.toHaveBeenCalled()
-  mock.tasks = [task('second')]
-  mock.loading = false
-  rerender(<MemoryRouter initialEntries={['/tasks?task=second']}><Tasks /></MemoryRouter>)
-  await waitFor(() => expect(document.activeElement?.id).toBe('task-second'))
-  expect(scroll).toHaveBeenCalledOnce()
-})
-
-it('preserves administrator access and sorts Critical before High in the legacy matrix', () => {
-  mock.role = 'admin'
-  mock.tasks = [
-    task('high', { title: 'High planning', priority: 'high' }),
-    task('critical', { title: 'Critical planning', priority: 'critical' }),
-    task('assignment', { title: 'Class assignment', section_id: 'section-1' }),
-  ]
-  show('/priority-matrix')
-  expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['All Tasks', 'Personal Task'])
-  expect(screen.getAllByRole('link', { name: /^Open task:/ }).map(link => link.getAttribute('aria-label'))).toEqual([
-    'Open task: Critical planning', 'Open task: High planning',
-  ])
 })

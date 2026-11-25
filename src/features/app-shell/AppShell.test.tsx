@@ -29,7 +29,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 it('describes the two task views without mixing personal rows with academic aggregate cards', () => {
   render(<MemoryRouter initialEntries={['/tasks']}><Layout /></MemoryRouter>)
   expect(screen.getByRole('heading', { name: 'My Tasks' })).toBeTruthy()
-  expect(screen.getByText('Automatic coursework and private personal tasks')).toBeTruthy()
+  expect(screen.getByText('Course assignments and projects')).toBeTruthy()
   expect(screen.queryByText('3 tasks in your workload')).toBeNull()
 })
 
@@ -38,7 +38,7 @@ it('does not report an unavailable first load as a confirmed empty workload', ()
   mock.error = 'Offline cache unavailable'
   render(<MemoryRouter initialEntries={['/tasks']}><Layout /></MemoryRouter>)
   expect(screen.queryByText('0 tasks in your workload')).toBeNull()
-  expect(screen.getByText('Automatic coursework and private personal tasks')).toBeTruthy()
+  expect(screen.getByText('Course assignments and projects')).toBeTruthy()
 })
 
 it('provides a keyboard skip link targeting the main content', () => {
@@ -54,7 +54,7 @@ it('keeps task row counts out of the academic board header', () => {
   mock.tasks[2].project_id = 'project'
   render(<MemoryRouter initialEntries={['/tasks']}><Layout /></MemoryRouter>)
   expect(screen.queryByText('1 task in your workload')).toBeNull()
-  expect(screen.getByText('Automatic coursework and private personal tasks')).toBeTruthy()
+  expect(screen.getByText('Course assignments and projects')).toBeTruthy()
 })
 
 it('keeps the desktop drawer open across route clicks while the pointer stays inside', async () => {

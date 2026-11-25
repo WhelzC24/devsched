@@ -736,7 +736,7 @@ export default function CourseWorkspace() {
       {loadError && isOnline && course && <div role="alert" className="tw:border tw:rounded-md tw:p-4">{loadError} Your current work is kept below. <Button size="sm" color="secondary" onClick={() => void loadWorkspace()}>Retry refresh</Button></div>}
       {!isOnline && (
         <Card variant="gold" noPadding className="tw:px-6 tw:py-4" style={{ fontSize: '.875rem', color: 'var(--warning-foreground)' }}>
-          Course posts, materials, assignments, submissions, grades, and project administration require an internet connection. Personal task changes can still be saved locally.
+          Course posts, materials, assignments, submissions, grades, and project administration require an internet connection.
         </Card>
       )}
       <Card>
@@ -1148,8 +1148,11 @@ export default function CourseWorkspace() {
               </div>
 
               {canWrite && (
+                <details className="tw:mb-6">
+                <summary className="tw:w-fit tw:cursor-pointer tw:rounded-md tw:px-2 tw:py-3 tw:text-sm tw:font-medium tw:text-link">
+                  Create a project manually
+                </summary>
                 <div className="tw:mb-6 tw:flex tw:flex-col tw:gap-4 tw:rounded-lg tw:p-4" style={{ border: '1px solid var(--border)', backgroundColor: 'color-mix(in srgb, var(--muted) 30%, transparent)' }}>
-                  <h3 className="tw:mb-0 tw:text-base tw:font-semibold">Create a project manually</h3>
                   <Input
                     aria-label="Project title"
                     placeholder="Project title"
@@ -1234,6 +1237,7 @@ export default function CourseWorkspace() {
                     {projectForm.projectType === 'individual' ? 'Create for All Enrolled Students' : reviewingGroup ? 'Create Group Project' : 'Preview Group'}
                   </Button>
                 </div>
+                </details>
               )}
 
               {projects.length === 0 ? (
@@ -1242,7 +1246,7 @@ export default function CourseWorkspace() {
                 <div className="tw:flex tw:flex-col tw:gap-2">
                   {projects.map(project => (
                     <article key={project.id} className="tw:rounded-lg tw:px-4 tw:py-4" style={{ border: '1px solid var(--border)', backgroundColor: 'var(--card)' }}>
-                      <Link to={`/projects/${project.id}`} className="tw:block tw:no-underline">
+                      <Link to={`/projects/${project.id}`} className="tw:group tw:block tw:-m-2 tw:rounded-md tw:p-2 tw:no-underline tw:hover:bg-primary/10 tw:active:bg-primary/15 tw:focus-visible:bg-primary/10 tw:focus-visible:outline-2 tw:focus-visible:outline-ring">
                       <div className="tw:flex tw:items-start tw:justify-between tw:gap-4">
                         <div style={{ minWidth: 0 }}>
                           <p className="tw:truncate tw:font-semibold tw:mb-0" style={{ fontSize: '14px', color: 'var(--foreground)' }}>{project.name}</p>
@@ -1279,7 +1283,7 @@ export default function CourseWorkspace() {
                           Latest activity: {project.latestActivity}
                         </p>
                       )}
-                      <p className="tw:mt-2 tw:mb-0 tw:font-semibold tw:text-primary" style={{ fontSize: '.8125rem' }}>Open Project →</p>
+                      <p className="tw:mt-2 tw:mb-0 tw:font-semibold tw:text-primary tw:underline-offset-4 tw:group-hover:underline tw:group-focus-visible:underline" style={{ fontSize: '.8125rem' }}>Open Project →</p>
                       </Link>
                       {canWrite && <CourseProjectAdministration
                         project={project}

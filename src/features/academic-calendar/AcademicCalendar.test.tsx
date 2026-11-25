@@ -369,23 +369,14 @@ it('shows unavailable task data and allows retrying instead of silently showing 
   mock.error = null
 })
 
-it('counts a quick-created task once after the shared task list refreshes', async () => {
-  mock.tasks = []
-  mock.create.mockImplementation(async (_title: string, options: { dueDate: string }) => { mock.date = options.dueDate; mock.tasks = [newTask()]; return newTask() })
-  const { rerender } = render(<MemoryRouter><AcademicCalendar /></MemoryRouter>)
-  fireEvent.click(screen.getAllByRole('button', { name: /Add personal task on/ })[0])
-  fireEvent.change(screen.getByPlaceholderText('e.g. Review Chapter 4'), { target: { value: 'Calendar QA' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Add Task' }))
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  mock.tasks = [newTask()]
-  rerender(<MemoryRouter><AcademicCalendar /></MemoryRouter>)
-  const label = screen.getByText('Tasks This Month')
-  expect(label.parentElement?.textContent).toBe('1Tasks This Month')
+it('omits personal task creation from the calendar', () => {
+  render(<MemoryRouter><AcademicCalendar /></MemoryRouter>)
+  expect(screen.queryByRole('button', { name: /add personal task/i })).toBeNull()
 })
 
-it('routes a personal task calendar reschedule through the shared task command', async () => {
+it('routes a course task calendar reschedule through the shared task command', async () => {
   mock.date = '2026-10-01'
-  mock.tasks = [newTask()]
+  mock.tasks = [{ ...newTask(), section_id: 'course-section' }]
   mock.update.mockResolvedValue({ ...newTask(), due_date: '2026-10-02' })
   render(<MemoryRouter><AcademicCalendar /></MemoryRouter>)
 

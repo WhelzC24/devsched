@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import { Card } from '../../components/base/card/card'
@@ -14,7 +14,7 @@ const studentColumns = [{ id: 'todo', title: 'To Do' }, { id: 'submitted', title
 const instructorColumns = [{ id: 'needs_action', title: 'Needs Action' }, { id: 'waiting', title: 'Waiting' }, { id: 'completed', title: 'Completed' }]
 const flagLabels = { overdue: 'Overdue', needs_revision: 'Needs revision', needs_follow_up: 'Needs follow-up' }
 
-export function AcademicWorkBoard({ actorRole, cards, courses, loading, available, cached, offline, error, onRetry, priorityView = false, now }: {
+export function AcademicWorkBoard({ actorRole, cards, courses, loading, available, cached, offline, error, onRetry, priorityView = false, searchFocusKey, now }: {
   actorRole: 'student' | 'instructor'
   cards: AcademicWorkCard[]
   courses: { id: string; name: string }[]
@@ -24,10 +24,14 @@ export function AcademicWorkBoard({ actorRole, cards, courses, loading, availabl
   offline: boolean
   error: Error | null
   onRetry: () => void | Promise<unknown>
+  searchFocusKey?: string
   priorityView?: boolean
   now: Date
 }) {
   const searchInput = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (searchFocusKey) searchInput.current?.focus()
+  }, [searchFocusKey])
   const [search, setSearch] = useState('')
   const [courseId, setCourseId] = useState('all')
   const filtered = cards.filter(card => (courseId === 'all' || courseId === card.courseId)
@@ -59,7 +63,7 @@ export function AcademicWorkBoard({ actorRole, cards, courses, loading, availabl
     {available && <>
       {filtered.length > 0 && <p className="tw:text-sm tw:text-muted-foreground">{filtered.length} academic {filtered.length === 1 ? 'item' : 'items'} shown</p>}
       {cards.length === 0 && <p>No {workLabel} yet.</p>}
-      {cards.length > 0 && filtered.length === 0 && <Card className="tw:space-y-3">
+      {cards.length > 0 && filtered.length === 0 && <Card noPadding className="tw:p-4 tw:space-y-2 tw:bg-muted/40">
         <p role="status">No {workLabel} matches these filters.</p>
         <Button color="secondary" className="tw:min-h-11" onClick={() => {
           setSearch('')
@@ -69,10 +73,10 @@ export function AcademicWorkBoard({ actorRole, cards, courses, loading, availabl
       </Card>}
       {filtered.length > 0 && <div className={priorityView ? 'academic-priority-grid' : 'academic-work-grid'}>
         {groups.map(({ id, title, items }) => (
-          <section key={id} aria-label={`${title}, ${items.length} ${items.length === 1 ? 'item' : 'items'}`} className="tw:min-w-0 tw:rounded-xl tw:bg-muted tw:p-3 tw:space-y-3">
-            <h2 className="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:text-base tw:font-semibold">{title}<span aria-hidden="true" className="tw:rounded-full tw:bg-card tw:px-2 tw:text-sm">{items.length}</span></h2>
+          <section key={id} aria-label={`${title}, ${items.length} ${items.length === 1 ? 'item' : 'items'}`} className="tw:min-w-0 tw:self-start tw:rounded-xl tw:border tw:border-border tw:bg-card tw:p-3 tw:space-y-3">
+            <h2 className="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:text-base tw:font-semibold">{title}<span aria-hidden="true" className="tw:rounded-full tw:bg-secondary tw:px-2 tw:text-sm">{items.length}</span></h2>
             {items.map(card => <Link key={card.key} to={card.href} className="academic-work-link tw:block tw:rounded-xl">
-              <Card className="tw:space-y-3">
+              <Card noPadding className="tw:p-4 tw:space-y-2 tw:bg-muted/40">
                 <div className="tw:flex tw:items-start tw:gap-2">
                   <h3 className="tw:min-w-0 tw:flex-1 tw:text-base tw:font-semibold tw:[overflow-wrap:anywhere]">{card.title}</h3>
                   <ArrowUpRight aria-hidden="true" size={16} className="tw:shrink-0 tw:mt-1" />
@@ -94,7 +98,7 @@ export function AcademicWorkBoard({ actorRole, cards, courses, loading, availabl
                 <p className="tw:text-xs tw:font-medium tw:text-primary">Open {card.kind === 'assignment' ? 'assignment' : 'project'}</p>
               </Card>
             </Link>)}
-            {items.length === 0 && <p className="tw:py-4 tw:text-sm tw:text-muted-foreground">No items in this stage.</p>}
+            {items.length === 0 && <p className="tw:rounded-lg tw:bg-muted tw:p-4 tw:text-center tw:text-sm tw:text-muted-foreground">No items in this stage.</p>}
           </section>
         ))}
       </div>}

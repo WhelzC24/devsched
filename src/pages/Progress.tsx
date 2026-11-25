@@ -26,7 +26,7 @@ const eventSubscriptions = [{ table: 'institutional_events' }]
 
 export default function Progress() {
   const { user } = useAuth()
-  const { tasks, loading: tasksLoading, error, refresh } = useTasks()
+  const { tasks, loading: tasksLoading, error, refresh } = useTasks(undefined, { academicOnly: true })
   const counts: TaskCounts = { todo: 0, in_progress: 0, under_review: 0, completed: 0, cancelled: 0, total: tasks.length }
   const byContext: Record<string, { total: number; completed: number }> = {}
   for (const task of tasks) {

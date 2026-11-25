@@ -46,10 +46,6 @@ interface AcademicCalendarProps {
 
 type InstructorSection = { id: string; name: string; code: string; section: string | null }
 
-function isPersonalTask(task: Task) {
-  return !task.project_id && !task.section_id
-}
-
 function TaskSyncMarker({ state }: { state?: Task['offlineMutationState'] }) {
   if (state === 'pending' || state === 'pending-delete') {
     return (
@@ -79,7 +75,7 @@ function TaskSyncMarker({ state }: { state?: Task['offlineMutationState'] }) {
 }
 
 export default function AcademicCalendar({ embedded = false, showDelete = false, onEventAdded }: AcademicCalendarProps) {
-  const { tasks, createTask, updateTask, error: taskError, refresh: refreshTasks } = useTasks()
+  const { tasks, updateTask, error: taskError, refresh: refreshTasks } = useTasks(undefined, { academicOnly: true })
   const { user } = useAuth()
   const location = useLocation()
   const creationNavigation = useCreationNavigation({ accountId: user?.id, scopeKey: `calendar:${user?.role}:${embedded}` })
@@ -182,19 +178,6 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
   const [confirmDetailsDelete, setConfirmDetailsDelete] = useState(false)
   const [moveTask, setMoveTask] = useState<{ id: string; title: string; date: string } | null>(null)
 
-  // Student quick-create personal task modal state
-  const [quickCreateDate, setQuickCreateDate] = useState<string | null>(null)
-  const [quickTitle, setQuickTitle] = useState('')
-  const [quickSaving, setQuickSaving] = useState(false)
-  const quickTitleRef = useRef<HTMLInputElement>(null)
-
-  // Focus the title field when this modal first opens — equivalent to
-  // autoFocus but triggered post-mount (jsx-a11y/no-autofocus).
-  useEffect(() => {
-    if (quickCreateDate) quickTitleRef.current?.focus()
-  }, [quickCreateDate])
-
-  // Drag reschedules are optimistic; creation uses the shared task list.
   const [dueDateOverrides, setDueDateOverrides] = useState<Record<string, string>>({})
 
   useEffect(() => {
@@ -291,27 +274,6 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
     if (eventPendingDelete) void deleteCalendarEvent(eventPendingDelete)
   }
 
-  async function handleQuickCreate(e: React.FormEvent) {
-    e.preventDefault()
-    if (!user || !quickCreateDate) return
-    const title = quickTitle.trim()
-    if (!title) return
-    const context = creationNavigation.begin()
-    setQuickSaving(true)
-    try {
-      const created = await createTask(title, { dueDate: quickCreateDate })
-      toast.success('Task added', { description: `"${title}" on ${quickCreateDate}` })
-      setQuickCreateDate(null)
-      setQuickTitle('')
-      const params = writeCalendarUrlState(searchParams, { date: parseISO(quickCreateDate), view: 'day' })
-      creationNavigation.reveal(context, { id: created.id, href: `${location.pathname}?${params}`, elementId: `calendar-task-${created.id}`, label: 'Task' })
-    } catch (error) {
-      toast.error('Failed to add task', { description: error instanceof Error ? error.message : 'Please try again.' })
-    } finally {
-      setQuickSaving(false)
-    }
-  }
-
   // Live events + project due dates from DB
   const { liveEvents, projectDues, error: calendarError, loading: calendarLoading, refresh: fetchCalendarData } = useCalendarEvents(year, month, today, user?.id)
 
@@ -331,7 +293,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
 
   const canDragTask = (event: CalendarEvent) => {
     const task = event.kind === 'task' ? tasksById.get(String(event.id)) : undefined
-    return Boolean(task && event.createdBy === user?.id && (isOnline || isPersonalTask(task)))
+    return Boolean(task && event.createdBy === user?.id && isOnline)
   }
 
   const canDeleteCalendarEvent = (event: CalendarEvent) =>
@@ -480,7 +442,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
     if (!oldDate || oldDate === newDate) return true
     // Only personal task moves can be persisted while offline. Course and project
     // work stays put until its online-only authority path is available.
-    if (!isOnline && !isPersonalTask(task)) return false
+    if (!isOnline) return false
     setDueDateOverrides(cur => ({ ...cur, [taskId]: newDate }))
     try {
       await updateTask(taskId, { due_date: newDate })
@@ -613,16 +575,6 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                             {cell.day}
                           </span>
                         </button>
-                        {user?.role === 'student' && cell.inMonth && (
-                          <button
-                            onClick={(e) => { e.stopPropagation(); setQuickTitle(''); setQuickCreateDate(dateKey) }}
-                            className="calendar-add-btn ds-calendar-action tw:p-0 tw:text-muted-foreground"
-                            aria-label={`Add personal task on ${format(cell.date, 'MMMM d, yyyy')}`}
-                            title="Add personal task"
-                          >
-                            <Plus size={12} />
-                          </button>
-                        )}
                       </div>
 
                       {/* Event blocks — full chips only from lg up. A 7-column grid on a phone
@@ -776,16 +728,6 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
                             {format(d, 'EEEE')}
                           </span>
                         </div>
-                        {user?.role === 'student' && (
-                          <button
-                            onClick={(e) => { e.stopPropagation(); setQuickTitle(''); setQuickCreateDate(key) }}
-                            className="calendar-add-btn ds-calendar-action tw:p-0 tw:text-muted-foreground"
-                            aria-label={`Add personal task on ${format(d, 'MMMM d, yyyy')}`}
-                            title="Add personal task"
-                          >
-                            <Plus size={12} />
-                          </button>
-                        )}
                       </div>
                       <div className="tw:flex tw:flex-col tw:gap-1">
                         {dayEvents.slice(0, 6).map((ev: CalendarEvent, i: number) => {
@@ -844,7 +786,7 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
               {(() => {
                 const key = format(selectedDate, 'yyyy-MM-dd')
                 const dayEvents = eventsByDate[key] || []
-                if (dayEvents.length === 0) return <div><p className="tw:text-sm tw:text-muted-foreground">{calendarError ? 'Calendar data is incomplete. Retry above.' : calendarLoading ? 'Loading events for this day...' : 'No events scheduled for this day.'}</p>{user?.role === 'student' && <Button size="sm" color="primary" iconLeading={Plus} onClick={() => { setQuickTitle(''); setQuickCreateDate(key) }}>Add Personal Task</Button>}</div>
+                if (dayEvents.length === 0) return <div><p className="tw:text-sm tw:text-muted-foreground">{calendarError ? 'Calendar data is incomplete. Retry above.' : calendarLoading ? 'Loading events for this day...' : 'No events scheduled for this day.'}</p></div>
                 return (
                   <div className="tw:flex tw:flex-col tw:gap-4">
                     {(['class', 'exam', 'deadline', 'thesis', 'institutional'] as const).map(type => {
@@ -1128,36 +1070,6 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
             <Button type="button" color="secondary" size="sm" className="tw:grow" onClick={() => setShowEventModal(false)}>Cancel</Button>
             <Button type="submit" color="primary" size="sm" className="tw:grow" isDisabled={saving || !isOnline} title={!isOnline ? 'Requires an internet connection to create calendar events.' : undefined}>
               {saving ? 'Saving...' : user?.role === 'instructor' ? 'Create Class' : 'Create Event'}
-            </Button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* Quick-create personal task modal (students only) */}
-      <Modal isOpen={!!quickCreateDate && user?.role === 'student'} onClose={() => setQuickCreateDate(null)} maxWidth={360} ariaLabelledBy="academic-calendar-quick-create-title">
-        <div className="tw:flex tw:items-center tw:justify-between tw:mb-4">
-          <h2 id="academic-calendar-quick-create-title" className="tw:text-base tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>New Personal Task</h2>
-          <button onClick={() => setQuickCreateDate(null)} className="ds-calendar-action tw:p-1 tw:text-muted-foreground" aria-label="Close">
-            <X size={20} />
-          </button>
-        </div>
-        <form onSubmit={handleQuickCreate} className="tw:flex tw:flex-col tw:gap-4">
-          <Input
-            label="Title"
-            isRequired
-            ref={quickTitleRef}
-            value={quickTitle}
-            onChange={e => setQuickTitle(e.target.value)}
-            placeholder="e.g. Review Chapter 4"
-          />
-          <div>
-            <label htmlFor="academic-calendar-quick-date" className="form-label tw:text-sm">Date</label>
-            <DateInput id="academic-calendar-quick-date" type="date" readOnly value={quickCreateDate ?? ''} />
-          </div>
-          <div className="tw:flex tw:gap-2 tw:pt-1">
-            <Button type="button" color="secondary" size="sm" className="tw:grow" onClick={() => setQuickCreateDate(null)}>Cancel</Button>
-            <Button type="submit" color="primary" size="sm" className="tw:grow" isDisabled={quickSaving}>
-              {quickSaving ? 'Adding...' : 'Add Task'}
             </Button>
           </div>
         </form>

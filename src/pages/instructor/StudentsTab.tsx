@@ -1,8 +1,7 @@
 import '@/styles/role-pages.css'
-import { Button as UiButton } from '@/components/ui/button'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
-import { Search, Users, AlertTriangle, BookOpen } from 'lucide-react'
+import { Search, Users, AlertTriangle, BookOpen, Download } from 'lucide-react'
 import { toast } from 'sonner'
 import useAuth from '../../hooks/useAuth'
 import { getProfiles } from '../../lib/profilePii'
@@ -263,15 +262,11 @@ function StudentsTable() {
 
       {/* Student table */}
       <Card>
-        <div className="tw:flex tw:items-center tw:justify-between tw:mb-6">
-          <h3 className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>Handled Students</h3>
-          <UiButton variant="ghost"
-            onClick={handleExportCSV}
-            className="tw:inline-flex tw:min-h-10 tw:items-center tw:rounded-md tw:bg-transparent tw:text-link tw:underline-offset-4 tw:hover:underline tw:p-0 tw:font-semibold tw:no-underline"
-            style={{ fontSize: '.8125rem', color: 'var(--primary)' }}
-          >
+        <div className="tw:mb-3 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3">
+          <h3 className="tw:mb-0 tw:text-base tw:font-semibold">Handled Students</h3>
+          <Button color="secondary" size="sm" iconLeading={Download} onClick={handleExportCSV}>
             Export CSV
-          </UiButton>
+          </Button>
         </div>
         <p className="tw:mb-3 tw:text-sm tw:text-muted-foreground">Last successful sign-in is account-level authentication time. It refreshes about once a minute while this page is visible.</p>
         {signins.unavailable && <div role="status" className="tw:mb-3 tw:flex tw:flex-wrap tw:items-center tw:gap-2"><span>Sign-in history is unavailable.</span><Button color="secondary" size="sm" onClick={() => void signins.refresh()}>Retry sign-in history</Button></div>}
@@ -311,7 +306,7 @@ function StudentsTable() {
         ) : (
           <div className="tw:overflow-auto tw:rounded-lg tw:border" style={{ maxHeight: 420, borderColor: 'var(--border)' }}>
             <Table aria-label="Handled students">
-              <Table.Header>
+              <Table.Header className="tw:[&_th>button]:border-transparent tw:[&_th>button]:px-1">
                 <SortableHead column="full_name" label="Student" sort={sort} onToggle={toggleSort} />
                 <SortableHead column="email" label="Email" sort={sort} onToggle={toggleSort} />
                 <SortableHead column="section" label="Section" sort={sort} onToggle={toggleSort} />
@@ -325,7 +320,7 @@ function StudentsTable() {
                       <span className="tw:font-medium" style={{ color: 'var(--foreground)' }}>{student.full_name || '—'}</span>
                     </Table.Cell>
                     <Table.Cell>
-                      <span style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{student.email}</span>
+                      <span className="tw:text-sm tw:text-muted-foreground tw:[overflow-wrap:anywhere]">{student.email}</span>
                     </Table.Cell>
                     <Table.Cell>
                       <span style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{student.section}</span>

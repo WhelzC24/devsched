@@ -25,7 +25,7 @@ const welcomeContent: Record<Role, WelcomeContent> = {
   student: {
     intro: 'Your coursework, shared projects, and course updates stay together in one focused workspace.',
     capabilities: [
-      { title: 'Keep coursework moving', description: 'Follow automatic coursework updates and manage personal tasks in their own view.', icon: ClipboardList },
+      { title: 'Keep coursework moving', description: 'Track course assignments and projects as their status changes.', icon: ClipboardList },
       { title: 'Stay close to your courses', description: 'Open course workspaces for materials, assignments, and updates.', icon: BookOpen },
       { title: 'Work clearly with your group', description: 'Follow shared project progress and continue the discussion in context.', icon: Users },
     ],

@@ -140,8 +140,9 @@ async function rebasePendingPersonalTaskMutations(
 async function syncCounts(
   store: OfflineStore,
   accountId: string,
+  projectOnly = false,
 ): Promise<Pick<SyncResult, "pending" | "needsAttention">> {
-  const mutations = await store.listMutations(accountId);
+  const mutations = (await store.listMutations(accountId)).filter(m => !projectOnly || isProjectMutation(m));
   return {
     pending: mutations.filter(
       (mutation) =>
@@ -849,27 +850,29 @@ async function syncPendingMutationsWithLease(
     store = offlineStore,
     client = personalTaskSyncClient,
     projectClient,
+    projectOnly = false,
     isAccountActive = () => true,
   }: {
     store?: OfflineStore;
     client?: PersonalTaskSyncClient;
+    projectOnly?: boolean;
     projectClient?: ProjectMutationSyncClient;
     isAccountActive?: () => boolean;
   } = {},
 ): Promise<SyncResult> {
   const result: SyncResult = { completed: 0, pending: 0, needsAttention: 0 };
   if (!isAccountActive()) return result;
-  const existing = await store.listMutations(accountId);
+  const existing = (await store.listMutations(accountId)).filter(m => !projectOnly || isProjectMutation(m));
   if (!isAccountActive()) return result;
   // A rejected command may be a dependency of a later local edit. Leave the
   // whole ordered queue untouched until the user resolves that rejection.
   if (existing.some((mutation) => mutation.state === "needs-attention")) {
-    return { ...result, ...(await syncCounts(store, accountId)) };
+    return { ...result, ...(await syncCounts(store, accountId, projectOnly)) };
   }
   const interrupted = await store.listMutations(accountId, "syncing");
   if (!isAccountActive()) return result;
   await Promise.all(
-    interrupted.map((mutation) =>
+    interrupted.filter(m => !projectOnly || isProjectMutation(m)).map((mutation) =>
       store.updateMutation(accountId, mutation.id, {
         state: "pending",
         lastError: "The previous sync was interrupted. Retrying.",
@@ -881,6 +884,7 @@ async function syncPendingMutationsWithLease(
   const syncedRevisions = new Map<string, string>();
 
   for (const queuedMutation of mutations) {
+    if (projectOnly && !isProjectMutation(queuedMutation)) continue;
     if (!isAccountActive()) return result;
     // Claim and read the payload together; an edit may coalesce while this
     // loop is awaiting storage, so its earlier queue snapshot is not a claim.
@@ -970,7 +974,7 @@ async function syncPendingMutationsWithLease(
       if (!isAccountActive()) return result;
       result.completed++;
     } catch (error) {
-      if (error instanceof AccountRoleFenceError) return { ...result, ...(await syncCounts(store, accountId)) };
+      if (error instanceof AccountRoleFenceError) return { ...result, ...(await syncCounts(store, accountId, projectOnly)) };
       if (!isAccountActive()) return result;
       if (isTransientError(error)) {
         await store.updateMutation(accountId, mutation.id, {
@@ -1002,7 +1006,7 @@ async function syncPendingMutationsWithLease(
   }
 
   if (!isAccountActive()) return result;
-  return { ...result, ...(await syncCounts(store, accountId)) };
+  return { ...result, ...(await syncCounts(store, accountId, projectOnly)) };
 }
 
 export async function syncPendingMutations(
@@ -1012,7 +1016,7 @@ export async function syncPendingMutations(
   const store = options.store ?? offlineStore;
   const skipped = async (): Promise<SyncResult> => ({
     completed: 0,
-    ...(await syncCounts(store, accountId)),
+    ...(await syncCounts(store, accountId, options.projectOnly)),
   });
   if (options.isAccountActive?.() === false) return { completed: 0, pending: 0, needsAttention: 0 };
   const generation = store.getAccountWriteGeneration(accountId);

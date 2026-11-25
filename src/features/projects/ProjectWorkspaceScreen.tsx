@@ -839,9 +839,9 @@ export default function ProjectWorkspace() {
     <div data-ds-ui="" className="ds-project-page tw:flex tw:flex-col tw:gap-8">
       {editingTask && <ProjectTaskEditor task={editingTask} members={assignableMembers} onSave={saveTask} onDelete={deleteTask} onClose={() => setEditingTask(null)} focusFallbackRef={tasksHeading} disabledReason={project.submission_state === 'submitted' ? 'Project is submitted. Unsubmit before saving task changes.' : !capabilities.canCreateTask ? 'Task editing is unavailable with your current permissions.' : undefined} />}
       <Card>
-        <Link to={user?.role === 'instructor' ? '/instructor-dashboard?tab=projects' : '/projects'} className="tw:mb-6 tw:inline-flex tw:items-center tw:gap-2 tw:font-semibold tw:no-underline" style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>
+        <Link to={project.section_id ? `/courses/${project.section_id}?section=projects` : '/projects'} className="tw:mb-6 tw:inline-flex tw:items-center tw:gap-2 tw:font-semibold tw:no-underline" style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>
           <ArrowLeft style={{ width: 14, height: 14 }} />
-          Back to projects
+          {project.section_id ? 'Back to course' : 'Back to projects'}
         </Link>
         <div className="tw:flex tw:flex-col tw:xl:flex-row tw:gap-6 tw:xl:items-end tw:xl:justify-between">
           <div style={{ minWidth: 0 }}>

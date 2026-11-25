@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom'
+import { ArrowRight, CheckCheck } from 'lucide-react'
+import { Button } from '@/components/base/buttons/button'
 import useNotifications from '../hooks/useNotifications'
 import { getRecentAlerts } from './dashboardAlerts'
 import { NOTIFICATION_TYPE_META, DEFAULT_NOTIFICATION_TYPE_META } from '../lib/notificationTypeMeta'
@@ -38,9 +39,9 @@ export default function RecentAlertsCard({ search = '' }: RecentAlertsCardProps)
         <h3 className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>Recent Alerts</h3>
         <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-3">
           {alerts.length > 0 && (
-            <button type="button" onClick={markAllRead} className="tw:inline-flex tw:min-h-10 tw:items-center tw:rounded-md tw:bg-transparent tw:text-link tw:underline-offset-4 tw:hover:underline tw:text-link tw:p-0 tw:text-sm tw:font-medium tw:no-underline">Mark All Read</button>
+            <Button type="button" onClick={markAllRead} color="secondary" size="sm" iconLeading={CheckCheck}>Mark All Read</Button>
           )}
-          <Link to={`/notifications${search}`} className="tw:text-link tw:text-sm tw:font-medium tw:no-underline">View All</Link>
+          <Button href={`/notifications${search}`} color="secondary" size="sm" iconTrailing={ArrowRight} aria-label="View all alerts">View All</Button>
         </div>
       </div>
       <div className="tw:flex tw:flex-col tw:gap-4">

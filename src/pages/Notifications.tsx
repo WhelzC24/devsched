@@ -10,7 +10,7 @@ import { NOTIFICATION_TYPE_META, DEFAULT_NOTIFICATION_TYPE_META } from '../lib/n
 import { Card } from '@/components/base/card/card'
 import { Pill } from '@/components/base/badges/pill'
 import { Button } from '@/components/base/buttons/button'
-import { SegmentedControl } from '@/components/application/tabs/segmented-control'
+import { Select, SelectItem } from '@/components/base/select/select'
 import { cx } from '@/utils/cx'
 import { PageLayout } from '../components/PageLayout'
 import { PageSidebar } from '../components/PageSidebar'
@@ -41,13 +41,13 @@ function formatTime(ts: string) {
 export default function Notifications() {
   const { notifications, loading, loadFailed, markRead, markAllRead, refresh } = useNotifications()
   const [tab, setTab] = useState<Tab>('All')
-  const categoryCard = useRef<HTMLDivElement>(null)
+  const categorySelect = useRef<HTMLSelectElement>(null)
   const restoreCategoryFocus = useRef(false)
 
   useLayoutEffect(() => {
     if (tab !== 'All' || !restoreCategoryFocus.current) return
     restoreCategoryFocus.current = false
-    categoryCard.current?.querySelector<HTMLInputElement>('input[type="radio"]:checked')?.focus()
+    categorySelect.current?.focus()
   }, [tab])
 
   function showAllNotifications() {
@@ -65,16 +65,13 @@ export default function Notifications() {
     <PageLayout
       sidebar={
         <PageSidebar title="Notification tools">
-          <div className="tw:flex tw:flex-col tw:gap-4">
-            <Card>
-              <p className="ds-role-eyebrow tw:mb-2">Inbox</p>
-              <p className="tw:mb-4" style={{ fontSize: '12px', color: 'var(--muted-foreground)' }}>{unread.length} unread notification{unread.length === 1 ? '' : 's'}</p>
-              {unread.length > 0 && <Button size="sm" color="tertiary" iconLeading={CheckCheck} onClick={markAllRead} className="tw:w-full tw:justify-center">Mark All Read</Button>}
-            </Card>
-            <Card ref={categoryCard}>
-              <p className="ds-role-eyebrow tw:mb-2">Category</p>
-              <SegmentedControl options={TABS.map(t => ({ id: t, label: t }))} value={tab} onChange={(id) => setTab(id as Tab)} aria-label="Filter notifications" />
-            </Card>
+          <div className="tw:grid tw:gap-4 tw:p-2">
+            <Select ref={categorySelect} label="Filter notifications" value={tab}
+              onChange={event => setTab(event.target.value as Tab)}>
+              {TABS.map(option => <SelectItem key={option} id={option} label={option === 'All' ? 'All notifications' : option} />)}
+            </Select>
+            {unread.length > 0 && <Button size="sm" color="secondary" iconLeading={CheckCheck}
+              onClick={markAllRead} className="tw:justify-center">Mark All Read</Button>}
           </div>
         </PageSidebar>
       }

@@ -83,7 +83,7 @@ function GroupingContent({ courseId, online, onCreated }: Props) {
   }
 
   return <>
-    <Button color="secondary" isDisabled={!online} onClick={() => { completedTarget.current = null; setOpen(true); void load() }}>Automatic grouping</Button>
+    <Button color="primary" isDisabled={!online} onClick={() => { completedTarget.current = null; setOpen(true); void load() }}>Automatic grouping</Button>
     <Modal isOpen={open} onClose={() => { if (!busy) { loadVersion.current++; setOpen(false) } }} focusReturnRef={completedTarget} maxWidth={720} ariaLabel="Automatic course grouping">
       <div className="tw:space-y-4">
         <h2 className="tw:text-xl tw:font-semibold">Automatic grouping</h2>

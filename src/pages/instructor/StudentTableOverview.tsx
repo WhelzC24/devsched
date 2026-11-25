@@ -1,7 +1,7 @@
 import { useDashboardMetric } from '../../features/dashboard/useDashboardMetric'
 import { DashboardResourceStatus } from '../../features/dashboard/DashboardResourceStatus'
 import { useState, useMemo } from 'react'
-import { Users } from 'lucide-react'
+import { Download, Users } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { toast } from 'sonner'
@@ -202,7 +202,7 @@ export default function StudentTableOverview() {
     <Card id="student-workload-overview">
       <div className="ds-dashboard-panel-heading tw:mb-6">
         <h3 className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>Student Workload Overview</h3>
-        <button onClick={handleExportCSV} className="tw:inline-flex tw:min-h-10 tw:items-center tw:rounded-md tw:bg-transparent tw:text-link tw:underline-offset-4 tw:hover:underline tw:p-0 tw:font-semibold tw:no-underline" style={{ fontSize: '.8125rem', color: 'var(--primary)' }}>Export CSV</button>
+        <Button color="secondary" size="sm" iconLeading={Download} onClick={handleExportCSV}>Export CSV</Button>
       </div>
       <DashboardResourceStatus label="Student workload overview" resource={metric} />
       {loading ? (
@@ -226,7 +226,7 @@ export default function StudentTableOverview() {
       ) : (
         <div className="tw:overflow-auto tw:rounded-lg tw:border" style={{ maxHeight: 420, borderColor: 'var(--border)' }}>
           <Table aria-label="Student workload overview">
-            <Table.Header>
+            <Table.Header className="tw:[&_th>button]:border-transparent tw:[&_th>button]:px-1">
               <SortableHead column="name" label="Student" sort={sort} onToggle={toggleSort} />
               <SortableHead column="section" label="Section" sort={sort} onToggle={toggleSort} />
               <SortableHead column="tasksDue7" label="Tasks Due (7D)" sort={sort} onToggle={toggleSort} className="tw:text-center" />

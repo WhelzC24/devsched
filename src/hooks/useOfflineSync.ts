@@ -24,6 +24,7 @@ export type OfflineSyncState = SyncResult & {
   syncing: boolean;
   syncStartedAt: number | null;
   needsAttentionMutations: PendingMutation[];
+  retiredChanges: PendingMutation[];
 };
 
 type AccountScopedOfflineSyncState = OfflineSyncState & { accountId?: string };
@@ -43,6 +44,7 @@ function emptyState(): OfflineSyncState {
     pending: 0,
     needsAttention: 0,
     needsAttentionMutations: [],
+    retiredChanges: [],
     syncing: false,
     syncStartedAt: null,
   };
@@ -95,7 +97,9 @@ export function useOfflineSync({ suppressFeedback = false }: OfflineSyncOptions 
     const accountId = userId;
     if (!accountId) return;
     try {
-      const mutations = await offlineStore.listMutations(accountId);
+      const saved = await offlineStore.listMutations(accountId);
+      const mutations = saved.filter(m => m.kind !== "personal-task");
+      const retiredChanges = saved.filter(m => m.kind === "personal-task");
       const needsAttentionMutations = mutations.filter(
         (mutation) => mutation.state === "needs-attention",
       );
@@ -107,6 +111,7 @@ export function useOfflineSync({ suppressFeedback = false }: OfflineSyncOptions 
       if (activeAccountId.current === accountId) knownCounts.current = { accountId, ...counts };
       updateStateForAccount(accountId, (current) => ({
         ...current,
+        retiredChanges,
         pending: counts.pending,
         needsAttention: counts.needsAttention,
         needsAttentionMutations,
@@ -135,16 +140,18 @@ export function useOfflineSync({ suppressFeedback = false }: OfflineSyncOptions 
         syncStartedAt: Date.now(),
       }));
       const operation = syncPendingMutations(accountId, {
+        projectOnly: true,
         isAccountActive: () => isActiveAccount(accountId),
       });
       inFlight.current = { accountId, operation };
       try {
         const result = await operation;
-        const needsAttentionMutations = await offlineStore.listMutations(
+        const needsAttentionMutations = (await offlineStore.listMutations(
           accountId,
           "needs-attention",
-        );
-        updateStateForAccount(accountId, () => ({
+        )).filter(m => m.kind !== "personal-task");
+        updateStateForAccount(accountId, current => ({
+          ...current,
           ...result,
           needsAttentionMutations,
           syncing: false,
@@ -313,6 +320,20 @@ export function useOfflineSync({ suppressFeedback = false }: OfflineSyncOptions 
       );
   }, [isOnline, refreshCounts, sync]);
 
+  async function clearRetiredChanges() {
+    if (!userId || activeAccountId.current !== userId || state.accountId !== userId) return;
+    try {
+      for (const change of state.retiredChanges) {
+        if (!isActiveAccount(userId)) return;
+        await offlineStore.removeMutation(userId, change.id);
+      }
+    } catch {
+      toast.error("Could not clear all saved changes. Please try again.");
+    } finally {
+      await refreshCounts();
+    }
+  }
+
   const visibleState = state.accountId === userId ? state : emptyState();
   useEffect(() => {
     // A competing tab's lease or transient failure can leave valid work pending.
@@ -324,6 +345,7 @@ export function useOfflineSync({ suppressFeedback = false }: OfflineSyncOptions 
   }, [isOnline, sync, userId, visibleState.needsAttention, visibleState.pending, visibleState.syncing]);
   return {
     ...visibleState,
+    clearRetiredChanges,
     sync,
     refreshCounts,
     discardMutation,
