@@ -168,14 +168,14 @@ export default function ProjectsOversightTab() {
   return (
     <div data-ds-ui="" className="tw:flex tw:flex-col tw:gap-6">
       {loadError && <div role="alert" className="tw:rounded-lg tw:p-4 tw:bg-warning tw:text-warning-foreground">{loadError} <UiButton variant="outline" className="tw:text-sm tw:border tw:rounded-md tw:px-3 tw:py-2" onClick={() => void loadProjects()}>Retry</UiButton></div>}
-      <div className="ds-role-grid ds-role-gap-3">
+      <div className="tw:grid tw:grid-cols-2 tw:gap-3 tw:md:grid-cols-4">
         {statCards.map(stat => (
-          <div key={stat.label} className="ds-role-half ds-role-lg-quarter">
-            <Card>
+          <div key={stat.label} className="tw:min-w-0">
+            <Card noPadding className="tw:h-full tw:p-4">
               <div className={`tw:flex tw:items-center tw:justify-center tw:rounded-lg ${stat.tone}`} style={{ width: 36, height: 36 }}>
                 <stat.icon size={18} />
               </div>
-              <div className="tw:mt-4 tw:text-3xl tw:font-semibold" style={{ color: 'var(--foreground)' }}>{stat.value}</div>
+              <div className="tw:mt-2 tw:text-3xl tw:font-semibold" style={{ color: 'var(--foreground)' }}>{stat.value}</div>
               <div style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{stat.label}</div>
               <div className="tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{stat.sub}</div>
             </Card>

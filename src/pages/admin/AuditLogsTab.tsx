@@ -64,11 +64,11 @@ export default function AuditLogsTab() {
 
   const filterTypes = ['all', 'login', 'logout', 'failed_login', 'suspicious_login']
 
-  const filtered = logs.filter(l => {
+  const filtered = useMemo(() => logs.filter(l => {
     if (logFilter !== 'all' && l.event_type !== logFilter) return false
     if (logSearch && !l.email?.toLowerCase().includes(logSearch.toLowerCase())) return false
     return true
-  })
+  }), [logs, logFilter, logSearch])
 
   const getEventDetails = (type: string): { icon: typeof Shield; label: string; pillColor: PillColor } => {
     switch (type) {
@@ -185,43 +185,43 @@ export default function AuditLogsTab() {
       </div>
 
       {/* Stats summary */}
-      <div className="ds-role-grid ds-role-gap-3">
-        <div className="ds-role-half ds-role-lg-quarter">
-          <Card>
+      <div className="tw:grid tw:grid-cols-2 tw:gap-3 tw:md:grid-cols-4">
+        <div className="tw:min-w-0">
+          <Card noPadding className="tw:h-full tw:p-4">
             <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg tw:bg-secondary" style={{ width: '2.25rem', height: '2.25rem' }}>
               <Shield size={18} className="tw:text-primary" />
             </div>
-            <div className="tw:text-2xl tw:font-semibold tw:mt-4 tw:mb-1" style={{ color: 'var(--foreground)' }}>{totalEvents}</div>
+            <div className="tw:text-2xl tw:font-semibold tw:mt-2 tw:mb-1" style={{ color: 'var(--foreground)' }}>{totalEvents}</div>
             <div style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Total Events</div>
             <div className="tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>All time</div>
           </Card>
         </div>
-        <div className="ds-role-half ds-role-lg-quarter">
-          <Card>
+        <div className="tw:min-w-0">
+          <Card noPadding className="tw:h-full tw:p-4">
             <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg tw:bg-success" style={{ width: '2.25rem', height: '2.25rem' }}>
               <LogIn size={18} className="tw:text-success-foreground" />
             </div>
-            <div className="tw:text-2xl tw:font-semibold tw:mt-4 tw:mb-1" style={{ color: 'var(--foreground)' }}>{logs.filter(l => l.event_type === 'login').length}</div>
+            <div className="tw:text-2xl tw:font-semibold tw:mt-2 tw:mb-1" style={{ color: 'var(--foreground)' }}>{logs.filter(l => l.event_type === 'login').length}</div>
             <div style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Logins</div>
             <div className="tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>Recent 100</div>
           </Card>
         </div>
-        <div className="ds-role-half ds-role-lg-quarter">
-          <Card>
+        <div className="tw:min-w-0">
+          <Card noPadding className="tw:h-full tw:p-4">
             <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg tw:bg-muted" style={{ width: '2.25rem', height: '2.25rem' }}>
               <LogOut size={18} className="tw:text-muted-foreground" />
             </div>
-            <div className="tw:text-2xl tw:font-semibold tw:mt-4 tw:mb-1" style={{ color: 'var(--foreground)' }}>{logs.filter(l => l.event_type === 'logout').length}</div>
+            <div className="tw:text-2xl tw:font-semibold tw:mt-2 tw:mb-1" style={{ color: 'var(--foreground)' }}>{logs.filter(l => l.event_type === 'logout').length}</div>
             <div style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Logouts</div>
             <div className="tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>Recent 100</div>
           </Card>
         </div>
-        <div className="ds-role-half ds-role-lg-quarter">
-          <Card>
+        <div className="tw:min-w-0">
+          <Card noPadding className="tw:h-full tw:p-4">
             <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg tw:bg-destructive/10" style={{ width: '2.25rem', height: '2.25rem' }}>
               <ShieldAlert size={18} className="tw:text-destructive" />
             </div>
-            <div className="tw:text-2xl tw:font-semibold tw:mt-4 tw:mb-1" style={{ color: 'var(--foreground)' }}>{logs.filter(l => l.event_type === 'failed_login' || l.event_type === 'suspicious_login').length}</div>
+            <div className="tw:text-2xl tw:font-semibold tw:mt-2 tw:mb-1" style={{ color: 'var(--foreground)' }}>{logs.filter(l => l.event_type === 'failed_login' || l.event_type === 'suspicious_login').length}</div>
             <div style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Alerts</div>
             <div className="tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>Recent 100</div>
           </Card>

@@ -37,6 +37,8 @@ export default function Layout() {
   const [signingOut, setSigningOut] = useState(false)
   const [missingStudentId, setMissingStudentId] = useState(false)
   const search = location.search
+  const homePath = user?.role === 'admin' ? '/admin-dashboard?tab=overview'
+    : user?.role === 'instructor' ? '/instructor-dashboard?tab=dashboard' : '/dashboard' + search
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const mobileDrawerTrigger = useRef<HTMLElement | null>(null)
   const openMobileDrawer = useCallback((trigger?: HTMLElement | null) => {
@@ -83,7 +85,7 @@ export default function Layout() {
       switch (e.key) {
         case '1':
           e.preventDefault()
-          navigate('/dashboard' + search)
+          navigate(homePath)
           break
         case '2':
           e.preventDefault()
@@ -97,7 +99,7 @@ export default function Layout() {
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isGuidanceVisible, navigate, search])
+  }, [homePath, isGuidanceVisible, navigate, search])
 
   // Keep a keyboard user's focus in the expanded desktop drawer before the
   // duplicate compact rail becomes inert. Escape returns focus to its matching rail link.
@@ -201,7 +203,7 @@ export default function Layout() {
       <AppHeader displayName={displayName} roleSubtitle={roleSubtitle} avatarUrl={user?.avatar_url}
         email={user?.email} unreadCount={unreadCount} menuOpen={sidebarOpen} menuButtonRef={menuButtonRef}
         navigationAccessibility={navbarNavigation} onOpenMenu={() => openMobileDrawer(menuButtonRef.current)}
-        onHome={() => navigate('/dashboard' + search)} onNotifications={() => navigate('/notifications' + search)}
+        onHome={() => navigate(homePath)} onNotifications={() => navigate('/notifications' + search)}
         onNavigate={navigate} onSignOut={() => void handleSignOut()} signingOut={signingOut} />
       <div className="ds-app-frame">
         <aside ref={desktopRailRef} data-ds-ui="" aria-label="Compact primary navigation"

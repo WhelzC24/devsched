@@ -12,6 +12,7 @@ vi.mock('../../lib/profilePii', () => ({ getAdminProfiles: async () => [
   { id: 'one', full_name: 'Taylor', email: 'one@example.com', role: 'student', department: null, year_level: null },
   { id: 'two', full_name: 'Taylor', email: 'two@example.com', role: 'student', department: null, year_level: null },
   { id: 'three', full_name: null, email: 'three@example.com', role: 'instructor', department: null, year_level: null },
+  ...Array.from({ length: 25 }, (_, i) => ({ id: 'extra-' + i, full_name: 'Student ' + i, email: 'student' + i + '@example.com', role: 'student' })),
 ] }))
 import UsersTab from './UsersTab'
 
@@ -26,4 +27,12 @@ it('identifies reset recipients with duplicate or missing display names without 
   fireEvent.change(screen.getByPlaceholderText('Search users...'), { target: { value: 'three@example.com' } })
   expect(screen.queryByRole('button', { name: /one@example.com/ })).toBeNull()
   expect(mock.reset).not.toHaveBeenCalled()
+})
+
+it('keeps the selected directory page and resets to page one after filtering', async () => {
+  render(<UsersTab />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Next page' }))
+  expect(await screen.findByText('Showing 26–28 of 28 users')).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Search users'), { target: { value: 'one@example.com' } })
+  expect(await screen.findByText('Showing 1–1 of 1 users')).toBeTruthy()
 })
