@@ -62,7 +62,7 @@ function IndexRedirect() {
 
   if (readCourseJoinIntent()) return <Navigate to="/auth/join-course" replace />
 
-  if (role === 'admin') return <Navigate to="/admin-dashboard" replace />
+  if (role === 'admin') return <Navigate to="/admin-dashboard?tab=overview" replace />
   if (role === 'instructor') return <Navigate to="/instructor-dashboard" replace />
   return <Navigate to="/dashboard" replace />
 }

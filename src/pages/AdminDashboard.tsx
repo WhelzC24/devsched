@@ -148,12 +148,12 @@ export default function AdminDashboard() {
 
   // ─── Tabs (thesis-aligned: Administrative Module first) ───
   const tabs = [
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'calendar', label: 'Institutional Calendar', icon: Calendar },
     { id: 'schedule', label: 'Class Schedules', icon: Upload },
     { id: 'announcements', label: 'Announcements', icon: Megaphone },
     { id: 'courses', label: 'Course Oversight', icon: BookOpen },
     { id: 'projects', label: 'Project Oversight', icon: Briefcase },
-    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'users', label: 'Users', icon: Users },
     { id: 'audit', label: 'Audit Log', icon: Shield },
   ]
