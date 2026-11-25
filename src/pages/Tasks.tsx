@@ -48,7 +48,7 @@ export default function Tasks() {
   return <div className="tw:min-w-0 tw:space-y-5">
     <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3">
       <SegmentedControl aria-label="My Tasks layout" options={[{ id: 'workflow', label: 'Workflow' }, { id: 'priority', label: 'Priority' }]} value={priorityView ? 'priority' : 'workflow'} onChange={changeLayout} />
-      <Button color="secondary" size="sm" iconLeading={FolderKanban} className="tw:min-h-11" href={academicRole === 'instructor' ? '/instructor-dashboard?tab=projects' : '/projects'}>Open project workspaces</Button>
+      <Button color="secondary" size="sm" iconLeading={FolderKanban} className="tw:min-h-11" href="/projects">Open project workspaces</Button>
     </div>
     <AcademicTasks key={`${user.id}:${academicRole}`} actor={{ id: user.id, role: academicRole }} priorityView={priorityView} />
   </div>
