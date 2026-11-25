@@ -4,7 +4,7 @@ import { Button as UiButton } from '@/components/ui/button'
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import useAuth from '../hooks/useAuth'
-import { Upload, FileText, ExternalLink, Trash2, Loader2, Image, Archive, FileSpreadsheet } from 'lucide-react'
+import { Upload, FileText, ExternalLink, Trash2, Image, Archive, FileSpreadsheet } from 'lucide-react'
 import { toast } from 'sonner'
 import { ListSkeleton } from '../components/Skeleton'
 import { Card } from '@/components/base/card/card'
@@ -197,19 +197,21 @@ export default function Resources() {
     <PageLayout
       sidebar={
         <PageSidebar title="Resource tools">
-          <div className="tw:flex tw:flex-col tw:gap-4">
-            <Card className="border-2 tw:border-dashed tw:text-center" style={{ borderColor: 'var(--border)' }}>
+          <div className="tw:grid tw:min-w-0 tw:gap-4 tw:p-2">
+            <div className="tw:grid tw:min-w-0 tw:gap-2">
               <UiInput ref={fileInputRef} type="file" accept=".pdf,.doc,.docx,.txt,.zip,.csv,.json,.png,.jpg,.svg" className="tw:hidden" onChange={handleUpload} />
-              <UiButton variant="outline" onClick={() => fileInputRef.current?.click()} disabled={uploading} aria-label="Upload a resource file" className="tw:h-auto tw:w-full tw:min-w-0 tw:min-h-10 tw:flex-col tw:gap-2 tw:whitespace-normal tw:[overflow-wrap:anywhere] tw:px-2 tw:py-4 tw:bg-transparent tw:underline-offset-4 tw:hover:underline" style={{ color: 'var(--muted-foreground)' }}>
-                {uploading ? <Loader2 size={32} className="tw:text-primary tw:animate-spin" /> : <div className="tw:flex tw:items-center tw:justify-center tw:rounded-full tw:bg-secondary" style={{ width: 56, height: 56 }}><Upload size={24} className="tw:text-primary" /></div>}
-                <span className="tw:font-semibold" style={{ fontSize: '14px', color: 'var(--foreground)' }}>{uploading ? 'Uploading...' : 'Upload a file'}</span>
-                <span style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>PDF, Docs, ZIP, CSV, JSON, or images</span>
-              </UiButton>
-            </Card>
-            <Card>
-              <p className="ds-role-eyebrow tw:mb-2">Private library</p>
-              <p className="tw:mb-0" style={{ fontSize: '12px', color: 'var(--muted-foreground)' }}>{files.length} uploaded file{files.length === 1 ? '' : 's'}</p>
-            </Card>
+              <Button type="button" color="primary" size="md" iconLeading={Upload}
+                isDisabled={uploading} isLoading={uploading} showTextWhileLoading
+                aria-label={uploading ? 'Uploading a resource file' : 'Upload a resource file'}
+                aria-describedby="resource-file-types" onClick={() => fileInputRef.current?.click()}>
+                {uploading ? 'Uploading...' : 'Upload a file'}
+              </Button>
+              <p id="resource-file-types" className="tw:m-0 tw:text-xs tw:text-muted-foreground">PDF, documents, ZIP, CSV, JSON, or images</p>
+            </div>
+            <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2 tw:rounded-lg tw:bg-muted tw:px-3 tw:py-2 tw:text-xs">
+              <span className="tw:font-medium">Private library</span>
+              <span>{files.length} file{files.length === 1 ? '' : 's'}</span>
+            </div>
           </div>
         </PageSidebar>
       }
