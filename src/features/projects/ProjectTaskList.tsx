@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Pill, type PillColor } from '@/components/base/badges/pill'
 import { Select, SelectItem } from '@/components/base/select/select'
 import { formatProjectDeadline, isProjectDeadlineDueSoon, isProjectTaskOpen, projectDeadlineTime } from './projectStatus'
-import { canEditProjectTask, canMoveProjectTask, type ProjectCapabilities } from './projectPermissions'
+import { availableProjectStages, canEditProjectTask, canMoveProjectTask, type ProjectCapabilities } from './projectPermissions'
 import type { ProjectMember, ProjectTask } from './projectWorkspaceTypes'
 
 const filters = [
@@ -23,7 +23,7 @@ const statuses = {
   cancelled: { label: 'Cancelled', color: 'neutral' },
 } satisfies Record<ProjectTask['status'], { label: string; color: PillColor }>
 
-const movableStatuses = ['todo', 'in_progress', 'under_review', 'completed'] as const
+
 const priorityColors = { low: 'success', medium: 'neutral', high: 'warning', critical: 'error' } satisfies Record<ProjectTask['priority'], PillColor>
 
 type StatusHandler = (taskId: string, status: ProjectTask['status']) => Promise<void>
@@ -99,7 +99,7 @@ export function ProjectTaskList({ tasks, members, now, userId, defaultToMine, li
                   overdue={isProjectTaskOpen(task.status) && due !== null && due < now.getTime()}
                   isLinked={task.id === linkedTaskId} hideClosed={filter === 'soon' || filter === 'overdue'} headingRef={headingRef}
                   changingStatus={changingTasks.has(task.id)}
-                  canChangeStatus={task.status !== 'cancelled' && canMoveProjectTask(task, userId, capabilities)}
+                  availableStages={canMoveProjectTask(task, userId, capabilities) ? availableProjectStages(task.status, capabilities.canMoveAnyTask) : []}
                   onEdit={canEditProjectTask(task, userId, capabilities) ? onEdit : undefined} onStatusChange={updateStatus} />
               </li>
             )
@@ -110,7 +110,7 @@ export function ProjectTaskList({ tasks, members, now, userId, defaultToMine, li
   )
 }
 
-function ProjectTaskRow({ task, assignee, isMine, overdue, isLinked, hideClosed, headingRef, canChangeStatus, changingStatus, onStatusChange, onEdit }: {
+function ProjectTaskRow({ task, assignee, isMine, overdue, isLinked, hideClosed, headingRef, availableStages, changingStatus, onStatusChange, onEdit }: {
   task: ProjectTask
   assignee: string
   isMine: boolean
@@ -118,7 +118,7 @@ function ProjectTaskRow({ task, assignee, isMine, overdue, isLinked, hideClosed,
   isLinked: boolean
   hideClosed: boolean
   headingRef: RefObject<HTMLHeadingElement | null>
-  canChangeStatus: boolean
+  availableStages: ReturnType<typeof availableProjectStages>
   changingStatus: boolean
   onStatusChange: StatusHandler
   onEdit?: (task: ProjectTask) => void
@@ -165,12 +165,12 @@ function ProjectTaskRow({ task, assignee, isMine, overdue, isLinked, hideClosed,
         </div>
       </div>
       <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
-        {canChangeStatus ? (
+        {availableStages.length > 1 ? (
           <>
             <Select ref={statusRef} id={statusId} aria-label={`Status for ${task.title}`} disabled={changingStatus}
               className="tw:w-auto tw:max-w-full tw:[&>select]:min-h-11" value={currentStatus}
               onChange={event => void changeStatus(event.target.value as ProjectTask['status'])}>
-              {movableStatuses.map(value => <SelectItem key={value} id={value} label={statuses[value].label} />)}
+              {availableStages.map(value => <SelectItem key={value} id={value} label={statuses[value].label} />)}
             </Select>
             {isProjectTaskOpen(task.status) && <Button size="sm" className="tw:min-h-11 tw:rounded-full tw:px-4" aria-label={`${action}: ${task.title}`}
               aria-disabled={changingStatus || undefined} onClick={() => void changeStatus(actionStatus)}>{action}</Button>}

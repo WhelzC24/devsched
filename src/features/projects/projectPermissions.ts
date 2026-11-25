@@ -68,8 +68,16 @@ export function projectCapabilities(input: ProjectCapabilityInput): ProjectCapab
 
 export function canMoveProjectTask(task: ProjectTaskAuthorityInput, userId: string | undefined, capabilities: ProjectCapabilities) {
   if (!userId) return false
-  return (capabilities.canMoveAnyTask && task.created_by === userId)
+  return capabilities.canMoveAnyTask
     || (capabilities.canMoveAssignedTask && task.assigned_to === userId)
+}
+
+const progressStages = ['todo', 'in_progress', 'under_review', 'completed'] as const
+type ProgressStage = typeof progressStages[number]
+
+export function availableProjectStages(status: ProgressStage | 'cancelled' | null, canReverse: boolean) {
+  if (status === 'cancelled') return []
+  return progressStages.slice(canReverse ? 0 : progressStages.indexOf(status ?? 'todo'))
 }
 
 export function canEditProjectTask(task: ProjectTaskAuthorityInput, userId: string | undefined, capabilities: ProjectCapabilities) {
