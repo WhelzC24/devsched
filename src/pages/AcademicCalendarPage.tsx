@@ -17,7 +17,7 @@ export default function AcademicCalendarPage() {
   const showSchedule = searchParams.get('tab') === 'schedule'
 
   return (
-    <div className="tw:flex tw:min-w-0 tw:flex-col tw:items-start tw:gap-5">
+    <div className="tw:flex tw:min-w-0 tw:flex-col tw:items-start tw:gap-4">
       <SegmentedControl aria-label="Calendar section" options={calendarSections} value={showSchedule ? 'schedule' : 'calendar'}
         onChange={view => setSearchParams(current => {
           const next = new URLSearchParams(current)

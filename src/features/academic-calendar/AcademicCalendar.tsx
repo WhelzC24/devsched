@@ -480,10 +480,18 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
       {calendarLoading && liveEvents.length === 0 && !calendarError && (
         <p role="status" className="tw:text-sm tw:text-muted-foreground">Loading calendar events...</p>
       )}
-      {/* Header — only shown when not embedded */}
-      {!embedded && (
-        <header className="tw:flex tw:items-start tw:justify-end tw:gap-4 tw:flex-wrap">
-          <div className="tw:flex tw:items-center tw:justify-end tw:gap-2 tw:flex-wrap">
+      <header className="tw:mb-5 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-x-5 tw:gap-y-3">
+        {/* Date navigation steps by month, week, or day to match the active view. */}
+        <div className="tw:flex tw:min-w-0 tw:flex-1 tw:items-center tw:justify-between tw:gap-2 tw:basis-full tw:md:basis-80 tw:md:grow-0">
+          <Button size="sm" color="secondary" iconLeading={ChevronLeft} aria-label={`Previous ${view}`} onClick={() => step(-1)} />
+          <div className="tw:flex tw:min-w-0 tw:flex-wrap tw:items-center tw:justify-center tw:gap-x-3 tw:gap-y-1">
+            <h2 ref={navHeadingRef} tabIndex={-1} className="tw:text-sm tw:font-semibold tw:mb-0 tw:text-center" style={{ color: 'var(--foreground)' }}>{navLabel}</h2>
+            <Button size="sm" color="secondary" onClick={goToday}>Today</Button>
+          </div>
+          <Button size="sm" color="secondary" iconLeading={ChevronRight} aria-label={`Next ${view}`} onClick={() => step(1)} />
+        </div>
+        {!embedded && (
+          <div className="tw:flex tw:max-w-full tw:flex-wrap tw:items-center tw:gap-x-3 tw:gap-y-2">
             <SegmentedControl
               appearance="animated"
               aria-label="Calendar view"
@@ -501,22 +509,11 @@ export default function AcademicCalendar({ embedded = false, showDelete = false,
               </Button>
             )}
           </div>
-        </header>
-      )}
+        )}
+      </header>
 
-      <div className={`ds-calendar-grid ds-calendar-gap-4 ${embedded ? '' : 'mt-1'}`}>
-        {/* ===== CALENDAR GRID ===== */}
+      <div className="ds-calendar-grid ds-calendar-gap-4">
         <div className="ds-calendar-full ds-calendar-main">
-          {/* Date navigation — steps by month, week, or day to match the active view. */}
-          <div className="tw:flex tw:items-center tw:justify-between tw:mb-4">
-            <Button size="sm" color="secondary" iconLeading={ChevronLeft} aria-label={`Previous ${view}`} onClick={() => step(-1)} />
-            <div className="tw:flex tw:items-center tw:gap-4">
-              <h2 ref={navHeadingRef} tabIndex={-1} className="tw:text-sm tw:font-semibold tw:mb-0 tw:text-center" style={{ color: 'var(--foreground)' }}>{navLabel}</h2>
-              <Button size="sm" color="secondary" onClick={goToday}>Today</Button>
-            </div>
-            <Button size="sm" color="secondary" iconLeading={ChevronRight} aria-label={`Next ${view}`} onClick={() => step(1)} />
-          </div>
-
           <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
           {/* ========== MONTH VIEW ========== */}
           {view === 'month' && (

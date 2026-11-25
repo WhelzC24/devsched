@@ -46,7 +46,7 @@ export function AcademicWorkBoard({ actorRole, cards, courses, loading, availabl
     {!priorityView && <p className="tw:text-sm tw:text-muted-foreground">{actorRole === 'student'
       ? 'Assignments and course projects move automatically when you submit work and your instructor reviews it.'
       : 'Submissions and assessments automatically move assignments and course projects through the workflow.'}</p>}
-    <div className="tw:grid tw:gap-3 tw:sm:grid-cols-2">
+    <div className="tw:grid tw:gap-4 tw:sm:grid-cols-2">
       <Input ref={searchInput} label={`Search ${workLabel}`} value={search} onChange={event => setSearch(event.target.value)} placeholder="Assignment, project or course" />
       <Select label="Filter by course" value={courseId} onChange={event => setCourseId(event.target.value)}>
         <SelectItem id="all" label="All courses" />
@@ -73,7 +73,7 @@ export function AcademicWorkBoard({ actorRole, cards, courses, loading, availabl
       </Card>}
       {filtered.length > 0 && <div className={priorityView ? 'academic-priority-grid' : 'academic-work-grid'}>
         {groups.map(({ id, title, items }) => (
-          <section key={id} aria-label={`${title}, ${items.length} ${items.length === 1 ? 'item' : 'items'}`} className="tw:min-w-0 tw:self-start tw:rounded-xl tw:border tw:border-border tw:bg-card tw:p-3 tw:space-y-3">
+          <section key={id} aria-label={`${title}, ${items.length} ${items.length === 1 ? 'item' : 'items'}`} className="tw:min-w-0 tw:rounded-xl tw:border tw:border-border tw:bg-card tw:p-4 tw:space-y-3">
             <h2 className="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:text-base tw:font-semibold">{title}<span aria-hidden="true" className="tw:rounded-full tw:bg-secondary tw:px-2 tw:text-sm">{items.length}</span></h2>
             {items.map(card => <Link key={card.key} to={card.href} className="academic-work-link tw:block tw:rounded-xl">
               <Card noPadding className="tw:p-4 tw:space-y-2 tw:bg-muted/40">
