@@ -1148,8 +1148,11 @@ export default function CourseWorkspace() {
               </div>
 
               {canWrite && (
+                <details className="tw:mb-6">
+                <summary className="tw:w-fit tw:cursor-pointer tw:rounded-md tw:px-2 tw:py-3 tw:text-sm tw:font-medium tw:text-link">
+                  Create a project manually
+                </summary>
                 <div className="tw:mb-6 tw:flex tw:flex-col tw:gap-4 tw:rounded-lg tw:p-4" style={{ border: '1px solid var(--border)', backgroundColor: 'color-mix(in srgb, var(--muted) 30%, transparent)' }}>
-                  <h3 className="tw:mb-0 tw:text-base tw:font-semibold">Create a project manually</h3>
                   <Input
                     aria-label="Project title"
                     placeholder="Project title"
@@ -1234,6 +1237,7 @@ export default function CourseWorkspace() {
                     {projectForm.projectType === 'individual' ? 'Create for All Enrolled Students' : reviewingGroup ? 'Create Group Project' : 'Preview Group'}
                   </Button>
                 </div>
+                </details>
               )}
 
               {projects.length === 0 ? (

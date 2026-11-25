@@ -54,6 +54,9 @@ it('reuses a group creation operation after an unrelated enrollment refresh', as
   mock.user = { id: 'teacher', role: 'instructor' }
   show('/courses/section?section=projects')
   const title = await screen.findByPlaceholderText('Project title')
+  expect(title.closest('details')?.open).toBe(false)
+  fireEvent.click(screen.getByText('Create a project manually'))
+  expect(title.closest('details')?.open).toBe(true)
   fireEvent.change(title, { target: { value: 'Unchanged group' } })
   fireEvent.click(screen.getByLabelText('Student', { exact: true }))
   fireEvent.change(screen.getByRole('combobox', { name: 'Group Leader' }), { target: { value: 'student' } })
