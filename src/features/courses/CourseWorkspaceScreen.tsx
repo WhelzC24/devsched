@@ -1246,7 +1246,7 @@ export default function CourseWorkspace() {
                 <div className="tw:flex tw:flex-col tw:gap-2">
                   {projects.map(project => (
                     <article key={project.id} className="tw:rounded-lg tw:px-4 tw:py-4" style={{ border: '1px solid var(--border)', backgroundColor: 'var(--card)' }}>
-                      <Link to={`/projects/${project.id}`} className="tw:block tw:no-underline">
+                      <Link to={`/projects/${project.id}`} className="tw:group tw:block tw:-m-2 tw:rounded-md tw:p-2 tw:no-underline tw:hover:bg-primary/10 tw:active:bg-primary/15 tw:focus-visible:bg-primary/10 tw:focus-visible:outline-2 tw:focus-visible:outline-ring">
                       <div className="tw:flex tw:items-start tw:justify-between tw:gap-4">
                         <div style={{ minWidth: 0 }}>
                           <p className="tw:truncate tw:font-semibold tw:mb-0" style={{ fontSize: '14px', color: 'var(--foreground)' }}>{project.name}</p>
@@ -1283,7 +1283,7 @@ export default function CourseWorkspace() {
                           Latest activity: {project.latestActivity}
                         </p>
                       )}
-                      <p className="tw:mt-2 tw:mb-0 tw:font-semibold tw:text-primary" style={{ fontSize: '.8125rem' }}>Open Project →</p>
+                      <p className="tw:mt-2 tw:mb-0 tw:font-semibold tw:text-primary tw:underline-offset-4 tw:group-hover:underline tw:group-focus-visible:underline" style={{ fontSize: '.8125rem' }}>Open Project →</p>
                       </Link>
                       {canWrite && <CourseProjectAdministration
                         project={project}
