@@ -119,6 +119,7 @@ it.each(['student', 'instructor', 'admin'])('keeps navigation scoped to the %s r
 
 it('marks only the selected instructor workspace section as the current page', () => {
   render(<MemoryRouter initialEntries={['/instructor-dashboard?tab=students']}><Layout /></MemoryRouter>)
+  expect(screen.getByRole('heading', { level: 1, name: 'My Students' })).toBeTruthy()
   const rail = screen.getByRole('complementary', { name: 'Primary navigation' })
   const active = within(rail).getAllByRole('link', { current: 'page' })
   expect(active).toHaveLength(1)

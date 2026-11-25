@@ -116,7 +116,7 @@ export default function Layout() {
     '/projects': { title: 'Collaborative Projects', subtitle: 'Team task tracking & milestones' },
     '/notifications': { title: 'Notifications', subtitle: `${unreadCount} unread` },
     '/priority-matrix': { title: 'Priority Matrix', subtitle: 'Eisenhower method sorting' },
-    '/instructor-dashboard': { title: 'Instructor Dashboard' },
+    '/instructor-dashboard': { title: currentTab === 'students' ? 'My Students' : 'Instructor Dashboard' },
     '/admin-dashboard': { title: 'Admin Panel', subtitle: 'BISU Calape Campus' },
     '/resources': { title: 'Resources' },
     '/progress': { title: 'Progress' },

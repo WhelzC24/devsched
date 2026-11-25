@@ -12,8 +12,6 @@ import { Pill } from '@/components/base/badges/pill'
 import { Button } from '@/components/base/buttons/button'
 import { Select, SelectItem } from '@/components/base/select/select'
 import { cx } from '@/utils/cx'
-import { PageLayout } from '../components/PageLayout'
-import { PageSidebar } from '../components/PageSidebar'
 
 const TABS = ['All', 'Deadlines', 'Collaborative', 'System', 'Institutional', 'Read'] as const
 type Tab = typeof TABS[number]
@@ -62,22 +60,18 @@ export default function Notifications() {
   const unread = notifications.filter(n => !n.read)
 
   return (
-    <PageLayout
-      sidebar={
-        <PageSidebar title="Notification tools">
-          <div className="tw:grid tw:gap-4 tw:p-2">
-            <Select ref={categorySelect} label="Filter notifications" value={tab}
-              onChange={event => setTab(event.target.value as Tab)}>
-              {TABS.map(option => <SelectItem key={option} id={option} label={option === 'All' ? 'All notifications' : option} />)}
-            </Select>
-            {unread.length > 0 && <Button size="sm" color="secondary" iconLeading={CheckCheck}
-              onClick={markAllRead} className="tw:justify-center">Mark All Read</Button>}
-          </div>
-        </PageSidebar>
-      }
-    >
-      <div>
-      <div className="tw:md:hidden tw:mb-4"><NotificationPermissionPrompt inline /></div>
+    <section data-ds-ui="" aria-label="Notification inbox" className="tw:w-full tw:min-w-0 tw:max-w-6xl">
+      <div className="tw:mb-4 tw:md:hidden"><NotificationPermissionPrompt inline /></div>
+      <div className="tw:mb-5 tw:flex tw:flex-wrap tw:items-end tw:justify-between tw:gap-3">
+        <div className="tw:w-full tw:sm:w-64">
+          <Select ref={categorySelect} label="Filter notifications" value={tab}
+            onChange={event => setTab(event.target.value as Tab)}>
+            {TABS.map(option => <SelectItem key={option} id={option} label={option === 'All' ? 'All notifications' : option} />)}
+          </Select>
+        </div>
+        {unread.length > 0 && <Button size="sm" color="secondary" iconLeading={CheckCheck}
+          onClick={markAllRead} className="tw:min-h-10">Mark All Read</Button>}
+      </div>
       {loadFailed && (
         <Card className="tw:mb-4">
           <p role="status">Notifications couldn’t refresh. {notifications.length > 0 && 'Showing the last loaded notifications.'}</p>
@@ -89,14 +83,14 @@ export default function Notifications() {
       {loading ? (
         <ListSkeleton items={5} />
       ) : filtered.length === 0 && loadFailed ? null : filtered.length === 0 ? (
-        <Card className="border-2 tw:border-dashed tw:text-center tw:py-8" style={{ borderColor: 'var(--border)' }}>
+        <Card className="tw:border-dashed tw:text-center tw:py-8" style={{ borderColor: 'var(--border)' }}>
           <Bell size={40} className="tw:mx-auto tw:mb-4" style={{ color: 'var(--muted-foreground)', opacity: 0.5 }} />
           <p className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>No notifications{tab !== 'All' ? ` in ${tab}` : ''}</p>
           <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{tab === 'All' ? 'New notifications will appear here.' : 'Try another category or view all notifications.'}</p>
           {tab !== 'All' && <Button size="sm" color="secondary" className="tw:mt-3 tw:min-h-11" onClick={showAllNotifications}>Show all notifications</Button>}
         </Card>
       ) : (
-        <div className="tw:flex tw:flex-col tw:gap-2 stagger-in">
+        <div className="tw:flex tw:flex-col tw:gap-3 stagger-in">
           {filtered.map((n) => {
             const meta = NOTIFICATION_TYPE_META[n.type] || DEFAULT_NOTIFICATION_TYPE_META
             const Icon = meta.icon
@@ -137,7 +131,7 @@ export default function Notifications() {
                         <Link
                           to={n.link}
                           onKeyDown={event => event.stopPropagation()}
-                          className="tw:ml-auto tw:text-link tw:no-underline tw:flex tw:items-center tw:gap-1 tw:font-medium"
+                          className="tw:ml-auto tw:inline-flex tw:min-h-10 tw:items-center tw:gap-2 tw:rounded-md tw:border tw:border-input tw:px-3 tw:font-medium tw:text-link tw:no-underline tw:hover:bg-muted"
                           style={{ fontSize: '.875rem' }}
                         >
                           <ExternalLink size={12} />
@@ -153,7 +147,6 @@ export default function Notifications() {
         </div>
       )}
       </TabTransition>
-      </div>
-    </PageLayout>
+    </section>
   )
 }
