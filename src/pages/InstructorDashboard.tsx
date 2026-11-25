@@ -72,8 +72,8 @@ export default function InstructorDashboard() {
     <TabTransition tabKey={tab}>
       {tab === 'dashboard' && <div className="ds-dashboard">
         <DashboardResourceStatus label="Institutional events" resource={events} />
-        <DashboardCalendar today={today} events={events.data ?? []} unavailable={events.data === undefined && !events.loading} search="" />
-        <DashboardTab key={user?.id ?? 'signed-out'} stats={statCards} statsLoading={statsLoading} />
+        <DashboardTab key={user?.id ?? 'signed-out'} stats={statCards} statsLoading={statsLoading}
+          calendar={<DashboardCalendar today={today} events={events.data ?? []} unavailable={events.data === undefined && !events.loading} search="" />} />
       </div>}
       {tab === 'students' && <StudentsTab />}
       {(tab === 'assignments' || tab === 'projects') && <CourseScopedWorkNotice />}

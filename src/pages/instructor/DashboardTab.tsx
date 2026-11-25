@@ -1,5 +1,5 @@
 import { InputBase } from '@/components/base/input/input'
-import { useState, useEffect, type ElementType } from 'react'
+import { useState, useEffect, type ElementType, type ReactNode } from 'react'
 import { Calendar, Download, Plus, AlertTriangle, X, Save } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { format } from 'date-fns'
@@ -45,7 +45,7 @@ type DashboardStat = {
   iconBg: string
 }
 
-function DashboardTab({ stats, statsLoading }: { stats: DashboardStat[]; statsLoading: boolean }) {
+function DashboardTab({ calendar, stats, statsLoading }: { calendar: ReactNode; stats: DashboardStat[]; statsLoading: boolean }) {
   const navigate = useNavigate()
   const { user } = useAuth()
   const { updateTask } = useTasks()
@@ -183,58 +183,53 @@ function DashboardTab({ stats, statsLoading }: { stats: DashboardStat[]; statsLo
   return (
     <>
       <div data-ds-ui="" className="ds-dashboard">
-        {/* Greeting header + actions */}
-        <div className="tw:flex tw:flex-wrap tw:items-start tw:justify-between tw:gap-6">
-          <div>
-            <h2 className="ds-dashboard-greeting">
-              Good {(() => {
-                const h = new Date().getHours()
-                if (h < 12) return 'morning'
-                if (h < 17) return 'afternoon'
-                return 'evening'
-              })()}, {displayName.split(' ')[0]}
-            </h2>
-            <p className="tw:mt-1 tw:text-sm tw:mb-0" style={{ color: 'var(--muted-foreground)' }}>{format(new Date(), 'EEEE, MMMM d, yyyy')}</p>
-          </div>
-          <div className="instructor-dashboard-actions tw:flex tw:items-center tw:gap-2">
-            <Button size="sm" color="secondary" iconLeading={Calendar} onClick={() => navigate(`/calendar${search}`)}>
-              View Calendar
-            </Button>
-            <Button size="sm" color="secondary" iconLeading={Download} onClick={handleExportReport}>
-              Export Bottleneck Report
-            </Button>
-            <Button size="sm" color="primary" iconLeading={Plus} onClick={() => navigate('/courses')}>
-              Open Courses
-            </Button>
-          </div>
-        </div>
-
-        {/* Stats */}
-        <div className="ds-dashboard-grid ds-dashboard-cols-2 ds-dashboard-lg-4 ds-dashboard-gap-3">
-          {stats.map((stat, i) => (
-            <div key={i} className="ds-dashboard-cell">
-              <Card className="tw:h-full">
-                <div className="tw:flex tw:items-start tw:justify-between tw:mb-4">
-                  <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg" style={{ width: 36, height: 36, backgroundColor: stat.iconBg }}>
-                    <stat.icon size={18} style={{ color: stat.iconColor }} aria-hidden="true" />
-                  </div>
-                </div>
-                {statsLoading ? (
-                  <>
-                    <Skeleton className="tw:mb-1" style={{ height: 30, width: '48%' }} />
-                    <div className="tw:font-medium" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{stat.label}</div>
-                    <Skeleton className="tw:mt-1" style={{ height: 11, width: '70%' }} />
-                  </>
-                ) : (
-                  <>
-                    <div className="tw:text-3xl tw:font-semibold tw:mb-1" style={{ color: 'var(--foreground)' }}>{stat.value}</div>
-                    <div className="tw:font-medium" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{stat.label}</div>
-                    <div className="tw:font-medium tw:mt-1" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{stat.sub}</div>
-                  </>
-                )}
-              </Card>
+        <div className="ds-instructor-overview">
+          <div className="tw:min-w-0">{calendar}</div>
+          <div className="tw:flex tw:min-w-0 tw:flex-col tw:gap-4">
+            <div>
+              <h2 className="ds-dashboard-greeting">
+                Good {(() => {
+                  const h = new Date().getHours()
+                  if (h < 12) return 'morning'
+                  if (h < 17) return 'afternoon'
+                  return 'evening'
+                })()}, {displayName.split(' ')[0]}
+              </h2>
+              <p className="tw:mt-1 tw:text-sm tw:mb-0" style={{ color: 'var(--muted-foreground)' }}>{format(new Date(), 'EEEE, MMMM d, yyyy')}</p>
             </div>
-          ))}
+            <div className="instructor-dashboard-actions tw:flex tw:items-center tw:gap-2">
+              <Button size="sm" color="secondary" iconLeading={Calendar} onClick={() => navigate(`/calendar${search}`)}>
+                View Calendar
+              </Button>
+              <Button size="sm" color="secondary" iconLeading={Download} onClick={handleExportReport}>
+                Export Bottleneck Report
+              </Button>
+              <Button size="sm" color="primary" iconLeading={Plus} onClick={() => navigate('/courses')}>
+                Open Courses
+              </Button>
+            </div>
+
+            <div className="ds-dashboard-grid ds-dashboard-cols-2 ds-dashboard-gap-3">
+              {stats.map((stat, i) => (
+                <div key={i} className="ds-dashboard-cell">
+                  <Card className="tw:h-full">
+                    <div className="tw:mb-2 tw:flex tw:flex-wrap tw:items-center tw:gap-2">
+                      <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg" style={{ width: 36, height: 36, backgroundColor: stat.iconBg }}>
+                        <stat.icon size={18} style={{ color: stat.iconColor }} aria-hidden="true" />
+                      </div>
+                      {statsLoading
+                        ? <Skeleton style={{ height: 30, width: 36 }} />
+                        : <div className="tw:text-3xl tw:font-semibold">{stat.value}</div>}
+                    </div>
+                    <div className="tw:font-medium tw:text-xs tw:text-foreground">{stat.label}</div>
+                    {statsLoading
+                      ? <Skeleton className="tw:mt-1" style={{ height: 11, width: '70%' }} />
+                      : <div className="tw:mt-1 tw:text-xs tw:text-muted-foreground">{stat.sub}</div>}
+                  </Card>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
         {/* Bottleneck alert — only shown when detected */}
