@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { Outlet, NavLink, matchPath, useLocation, useNavigate } from 'react-router-dom'
 import useAuth from '../../hooks/useAuth'
 import useNotifications from '../../hooks/useNotifications'
@@ -16,7 +16,7 @@ import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/components/ui/she
 import './app-shell.css'
 import useDesktopDrawer from './useDesktopDrawer'
 import useCloseMobileDrawerOnDesktop from './useCloseMobileDrawerOnDesktop'
-import { desktopNavigationAccessibility, mobileDrawerReturnFocusTarget, navbarAccessibility } from './navigationAccessibility'
+import { mobileDrawerReturnFocusTarget, navbarAccessibility } from './navigationAccessibility'
 import { useGuidance } from '../guidance/useGuidance'
 
 
@@ -30,9 +30,7 @@ export default function Layout() {
   const closeMobileDrawer = useCallback(() => setSidebarOpen(false), [])
   useCloseMobileDrawerOnDesktop(sidebarOpen, closeMobileDrawer)
   const desktopDrawer = useDesktopDrawer()
-  const [desktopDrawerReady, setDesktopDrawerReady] = useState(false)
   const { isGuidanceVisible } = useGuidance()
-  const desktopNavigation = desktopNavigationAccessibility(desktopDrawer.isOpen, desktopDrawerReady)
   const navbarNavigation = navbarAccessibility(sidebarOpen, isGuidanceVisible)
   const [signingOut, setSigningOut] = useState(false)
   const [missingStudentId, setMissingStudentId] = useState(false)
@@ -46,9 +44,6 @@ export default function Layout() {
     setSidebarOpen(true)
   }, [])
   const desktopRailRef = useRef<HTMLElement>(null)
-  const desktopDrawerRef = useRef<HTMLElement>(null)
-  const desktopDrawerReturnHref = useRef<string | null>(null)
-  const suppressNextDesktopRailOpen = useRef(false)
 
 
   useEffect(() => {
@@ -100,35 +95,6 @@ export default function Layout() {
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [homePath, isGuidanceVisible, navigate, search])
-
-  // Keep a keyboard user's focus in the expanded desktop drawer before the
-  // duplicate compact rail becomes inert. Escape returns focus to its matching rail link.
-  useLayoutEffect(() => {
-    const rail = desktopRailRef.current
-    if (!desktopDrawer.isOpen) {
-      const returnHref = desktopDrawerReturnHref.current
-      if (!returnHref || !rail) return
-      desktopDrawerReturnHref.current = null
-      const railLinks = Array.from(rail.querySelectorAll<HTMLAnchorElement>('a[href]'))
-      const destination = railLinks.find(link => link.getAttribute('href') === returnHref) ?? railLinks[0]
-      suppressNextDesktopRailOpen.current = true
-      destination?.focus()
-      return
-    }
-
-    const focusedRailLink = document.activeElement instanceof HTMLElement
-      && rail?.contains(document.activeElement)
-      ? document.activeElement.closest<HTMLAnchorElement>('a[href]')
-      : null
-    if (focusedRailLink) {
-      const href = focusedRailLink.getAttribute('href')
-      const drawerLinks = Array.from(desktopDrawerRef.current?.querySelectorAll<HTMLAnchorElement>('a[href]') ?? [])
-      const destination = drawerLinks.find(link => link.getAttribute('href') === href) ?? drawerLinks[0]
-      destination?.focus()
-    }
-    const completeHandoff = window.requestAnimationFrame(() => setDesktopDrawerReady(true))
-    return () => window.cancelAnimationFrame(completeHandoff)
-  }, [desktopDrawer.isOpen])
 
   // Close the mobile offcanvas nav on route change
   useEffect(() => {
@@ -205,27 +171,12 @@ export default function Layout() {
         onHome={() => navigate(homePath)} onNotifications={() => navigate('/notifications' + search)}
         onNavigate={navigate} onSignOut={() => void handleSignOut()} signingOut={signingOut} />
       <div className="ds-app-frame">
-        <aside ref={desktopRailRef} data-ds-ui="" aria-label="Compact primary navigation"
-          {...desktopNavigation.rail} data-tour-target="global-navigation" className="ds-desktop-rail"
-          onPointerEnter={() => { setDesktopDrawerReady(false); desktopDrawer.onPointerEnter() }}
-          onPointerLeave={desktopDrawer.onPointerLeave}
-          onFocusCapture={() => {
-            if (suppressNextDesktopRailOpen.current) { suppressNextDesktopRailOpen.current = false; return }
-            setDesktopDrawerReady(false)
-            desktopDrawer.onFocusCapture()
-          }} onBlurCapture={desktopDrawer.onBlurCapture} tabIndex={-1}>
-          {navSections()}
-        </aside>
-        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- this non-modal drawer owns focus and pointer intent. */}
-        <aside ref={desktopDrawerRef} data-ds-ui="" aria-label="Primary navigation" {...desktopNavigation.drawer}
-          className={`ds-desktop-drawer${desktopDrawer.isOpen ? ' is-open' : ''}`}
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape collapses the rail while focus stays on its link. */}
+        <aside ref={desktopRailRef} data-ds-ui="" aria-label="Primary navigation" data-tour-target="global-navigation"
+          className={`ds-desktop-rail${desktopDrawer.isOpen ? ' is-open' : ''}`}
           onPointerEnter={desktopDrawer.onPointerEnter} onPointerLeave={desktopDrawer.onPointerLeave}
           onFocusCapture={desktopDrawer.onFocusCapture} onBlurCapture={desktopDrawer.onBlurCapture}
-          onKeyDown={event => {
-            if (event.key === 'Escape') desktopDrawerReturnHref.current = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href]')?.getAttribute('href')
-              ?? desktopDrawerRef.current?.querySelector<HTMLAnchorElement>('a[href]')?.getAttribute('href') ?? null
-            desktopDrawer.onKeyDown(event)
-          }}>
+          onKeyDown={desktopDrawer.onKeyDown} tabIndex={-1}>
           {navSections()}
         </aside>
         <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
