@@ -42,6 +42,7 @@ export const INSTRUCTOR_MAIN_LINKS: NavigationLink[] = [
   { to: '/instructor-dashboard?tab=dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/tasks', label: 'My Tasks', icon: CheckSquare },
   { to: '/calendar', label: 'Calendar', icon: CalendarDays },
+  { to: '/projects', label: 'Projects', icon: Briefcase },
 ]
 
 export const INSTRUCTOR_ACADEMIC_LINKS: NavigationLink[] = [

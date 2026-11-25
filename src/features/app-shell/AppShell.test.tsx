@@ -112,6 +112,7 @@ it.each(['student', 'instructor', 'admin'])('keeps navigation scoped to the %s r
     expect(within(rail).queryByRole('link', { name: 'My Tasks' })).toBeNull()
   } else {
     expect(within(rail).getByRole('link', { name: /My Tasks/ })).toBeTruthy()
+    expect(within(rail).getByRole('link', { name: 'Projects' }).getAttribute('href')).toBe('/projects')
     expect(within(rail).queryByRole('link', { name: /Course Oversight/ })).toBeNull()
   }
 })
