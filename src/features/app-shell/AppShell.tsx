@@ -1,5 +1,5 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react'
-import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { Outlet, NavLink, matchPath, useLocation, useNavigate } from 'react-router-dom'
 import useAuth from '../../hooks/useAuth'
 import useNotifications from '../../hooks/useNotifications'
 import { getCurrentProfile } from '../../lib/profilePii'
@@ -153,7 +153,6 @@ export default function Layout() {
     '/instructor-dashboard': { title: 'Instructor Dashboard' },
     '/admin-dashboard': { title: 'Admin Panel', subtitle: 'BISU Calape Campus' },
     '/resources': { title: 'Resources' },
-    '/courses': { title: 'My Courses' },
     '/progress': { title: 'Progress' },
     '/profile': { title: 'Profile', subtitle: 'Account settings' },
     '/preferences': { title: 'Preferences', subtitle: 'Customize your DevSched experience' },
@@ -248,10 +247,12 @@ export default function Layout() {
           </SheetContent>
         </Sheet>
         <div className="ds-content-shell" aria-hidden={sidebarOpen || undefined}>
-          <header data-ds-ui="" className="ds-page-heading">
-            <h1>{currentPage.title}</h1>
-            {currentPage.subtitle && <p>{currentPage.subtitle}</p>}
-          </header>
+          {!matchPath('/courses', location.pathname) && (
+            <header data-ds-ui="" className="ds-page-heading">
+              <h1>{currentPage.title}</h1>
+              {currentPage.subtitle && <p>{currentPage.subtitle}</p>}
+            </header>
+          )}
           <main id="main-content" tabIndex={-1} className="ds-main-content">
             {role === 'student' && missingStudentId && <div data-ds-ui="" className="ds-student-id-notice">
               <AlertTriangle size={20} aria-hidden="true" />

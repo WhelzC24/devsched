@@ -220,7 +220,7 @@ export default function Courses() {
     <div data-ds-ui="" className="ds-course-page tw:flex tw:flex-col tw:gap-6" data-tour-target="course-list">
       <header className="tw:flex tw:items-end tw:justify-between tw:gap-4">
         <div>
-          <h2 ref={listHeading} tabIndex={-1} className="tw:text-2xl tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)', fontFamily: 'var(--tw-font-sans)', letterSpacing: 'var(--tracking-tight)' }}>My Courses</h2>
+          <h1 ref={listHeading} tabIndex={-1} className="tw:text-2xl tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)', fontFamily: 'var(--tw-font-sans)', letterSpacing: 'var(--tracking-tight)' }}>My Courses</h1>
           <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '1rem', color: 'var(--muted-foreground)' }}>
             {loading
               ? 'Loading course sections...'

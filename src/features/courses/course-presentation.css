@@ -15,7 +15,7 @@
 }
 
 .ds-course-page { min-width:0; }
-.ds-course-page :is(h2,h3,p,article,form) { overflow-wrap:anywhere; }
+.ds-course-page :is(h1,h2,h3,p,article,form) { overflow-wrap:anywhere; }
 .ds-course-page :is(.tw\:flex,.ds-course-grid) > * { min-width:0; }
 .ds-course-grid.ds-course-cols-1 { grid-template-columns:minmax(0,1fr); }
 .ds-course-grid.ds-course-cols-2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
