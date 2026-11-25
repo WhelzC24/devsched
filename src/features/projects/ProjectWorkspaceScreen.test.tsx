@@ -276,7 +276,7 @@ it('lets a student leader create, edit, assign to students, and request transfer
   expect(screen.queryByRole('button', { name: 'Edit task: Historical instructor task' })).toBeNull()
   expect(screen.queryByRole('button', { name: /invite/i })).toBeNull()
   expect(screen.getByRole('combobox', { name: 'Status for Leader task' })).toBeTruthy()
-  expect(screen.queryByRole('combobox', { name: 'Status for Historical instructor task' })).toBeNull()
+  expect(screen.getByRole('combobox', { name: 'Status for Historical instructor task' })).toBeTruthy()
   fireEvent.click(screen.getByRole('link', { name: /^Members/ }))
   expect(screen.getByRole('button', { name: 'Request Transfer' })).toBeTruthy()
 })
@@ -345,21 +345,14 @@ it('defaults a student member to their tasks and filters open work by deadlines'
   expect(screen.queryByRole('combobox', { name: 'Status for Upcoming task' })).toBeNull()
 })
 
-it('lets the assignee start, finish and reopen their task without submitting the project', async () => {
+it('lets the assignee start and finish their task and leaves reopening to the leader', async () => {
   mock.user = { id: 'member', role: 'student' }
   mock.isOnline = false
   renderWorkspace()
 
   fireEvent.click(await screen.findByRole('button', { name: 'Start task: Leader task' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Mark done: Leader task' }))
-  await waitFor(() => expect((screen.getByRole('combobox', { name: 'Status for Leader task' }) as HTMLSelectElement).value).toBe('completed'))
-  const statusPicker = screen.getByRole('combobox', { name: 'Status for Leader task' })
-  statusPicker.focus()
-  fireEvent.change(statusPicker, { target: { value: 'under_review' } })
-  await waitFor(() => {
-    expect(statusPicker).toHaveProperty('value', 'under_review')
-    expect(document.activeElement).toBe(statusPicker)
-  })
+  await waitFor(() => expect(screen.queryByRole('combobox', { name: 'Status for Leader task' })).toBeNull())
   expect(mock.rpc).not.toHaveBeenCalled()
 })
 

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { canEditProjectTask, canMoveProjectTask, projectCapabilities } from './projectPermissions'
+import { availableProjectStages, canEditProjectTask, canMoveProjectTask, projectCapabilities } from './projectPermissions'
 
 it('locks submitted task work while allowing only the current student manager to unsubmit', () => {
   const input = { actorRole: 'student' as const, isResponsibleInstructor: false, isLegacyInstructorCreator: false, isStudentLeader: true, isStudentMember: true, isIndividualOwner: false, isCourseProject: true, archived: false, inactive: false, submissionState: 'submitted' as const }
@@ -35,7 +35,10 @@ it('limits project task movement and editing to student authority', () => {
   expect(canEditProjectTask(owned, 'leader', manager)).toBe(true)
   expect(canEditProjectTask(historical, 'leader', manager)).toBe(false)
   expect(canMoveProjectTask(owned, 'leader', manager)).toBe(true)
-  expect(canMoveProjectTask(historical, 'leader', manager)).toBe(false)
+  expect(canMoveProjectTask(historical, 'leader', manager)).toBe(true)
+  expect(availableProjectStages('completed', manager.canMoveAnyTask)).toContain('todo')
+  expect(availableProjectStages('under_review', member.canMoveAnyTask)).toEqual(['under_review', 'completed'])
+  expect(availableProjectStages('completed', member.canMoveAnyTask)).toEqual(['completed'])
   expect(canMoveProjectTask(historical, 'member', member)).toBe(true)
   expect(canMoveProjectTask(owned, 'instructor', instructor)).toBe(false)
 })

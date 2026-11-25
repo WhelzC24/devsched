@@ -33,7 +33,7 @@ import { useCreationNavigation } from '../../hooks/useCreationNavigation'
 import { formatAcademicDateTime } from '../academic/sharedDateFormat'
 import type { CourseSection, InviteForm, LeaderTransferRequest, Profile, Project, ProjectActivity, ProjectAnnouncement, ProjectComment, ProjectMember, ProjectQueryRow, ProjectSubmissionEvent, ProjectSubmissionResult, ProjectTask, TaskForm } from './projectWorkspaceTypes'
 import { initialsFromName } from '../academic/sharedDisplay'
-import { canEditProjectTask, canMoveProjectTask, projectCapabilities } from './projectPermissions'
+import { availableProjectStages, canEditProjectTask, canMoveProjectTask, projectCapabilities } from './projectPermissions'
 import { ProjectTaskEditor, type ProjectTaskUpdate } from './ProjectTaskEditor'
 import { ProjectComments } from './ProjectComments'
 import { ProjectAnnouncements } from './ProjectAnnouncements'
@@ -503,8 +503,9 @@ export default function ProjectWorkspace() {
       return
     }
     const task = tasks.find((item) => item.id === taskId)
-    if (!task || !canMoveProjectTask(task, user?.id, capabilities)) {
-      toast.error('You can only move tasks you created or are assigned to.')
+    if (!task || !canMoveProjectTask(task, user?.id, capabilities)
+        || !availableProjectStages(task.status, capabilities.canMoveAnyTask).some(stage => stage === newStatus)) {
+      toast.error('Only the project leader can move tasks backward. Members can advance their assigned tasks.')
       return
     }
     if (!projectId || !user?.id || task.status === newStatus) return
