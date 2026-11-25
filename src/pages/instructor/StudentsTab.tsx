@@ -1,7 +1,7 @@
 import '@/styles/role-pages.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
-import { Search, Users, AlertTriangle, BookOpen, Download } from 'lucide-react'
+import { Search, Users, AlertTriangle, BookOpen, Download, KeyRound } from 'lucide-react'
 import { toast } from 'sonner'
 import useAuth from '../../hooks/useAuth'
 import { getProfiles } from '../../lib/profilePii'
@@ -57,6 +57,29 @@ function StudentsTable() {
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [activeSection, setActiveSection] = useState('All Sections')
+
+  const [resettingId, setResettingId] = useState<string | null>(null)
+  const sendingReset = useRef(false)
+
+  async function sendReset(student: Student) {
+    if (!student.email || sendingReset.current) return
+    sendingReset.current = true
+    setResettingId(student.id)
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(student.email, {
+        redirectTo: `${window.location.origin}/auth`,
+      })
+      if (error) throw error
+      toast.success('Password reset email sent', { description: student.email })
+    } catch (error) {
+      toast.error('Password reset email was not sent', {
+        description: error instanceof Error ? error.message : 'Please try again.',
+      })
+    } finally {
+      sendingReset.current = false
+      setResettingId(null)
+    }
+  }
 
   const userId = user?.id
   const studentIds = useMemo(() => students.map(student => student.id).sort(), [students])
@@ -312,6 +335,7 @@ function StudentsTable() {
                 <SortableHead column="section" label="Section" sort={sort} onToggle={toggleSort} />
                 <SortableHead column="overdue" label="Status" sort={sort} onToggle={toggleSort} />
                 <Table.Head>Last successful sign-in</Table.Head>
+                <Table.Head>Account recovery</Table.Head>
               </Table.Header>
               <Table.Body>
                 {sortedStudents.map(student => (
@@ -336,6 +360,12 @@ function StudentsTable() {
                       {signins.loading ? 'Loading...' : signins.unavailable ? 'Unavailable' : signins.times.get(student.id)
                         ? <time dateTime={signins.times.get(student.id)!}>{formatAcademicDateTime(signins.times.get(student.id)!)}</time>
                         : 'No successful sign-in recorded'}
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Button size="sm" color="secondary" iconLeading={KeyRound}
+                        isDisabled={!student.email || resettingId !== null} isLoading={resettingId === student.id}
+                        aria-label={`Send password reset email to ${student.email || student.full_name || 'student'}`}
+                        onClick={() => void sendReset(student)}>Send reset link</Button>
                     </Table.Cell>
                   </Table.Row>
                 ))}
