@@ -25,7 +25,7 @@ import { DashboardSchedule } from '../features/dashboard/DashboardSchedule'
 import { DashboardGroupProjects } from '../features/dashboard/DashboardGroupProjects'
 
 export default function Dashboard() {
-  const { tasks, loading: tasksLoading, error: tasksError, refresh } = useTasks()
+  const { tasks, loading: tasksLoading, error: tasksError, refresh } = useTasks(undefined, { academicOnly: true })
   const { user } = useAuth()
   const userId = user?.id
   const displayName = user?.full_name || user?.email?.split('@')[0] || 'User'
@@ -76,7 +76,7 @@ export default function Dashboard() {
       loading={tasksLoading && !tasks.length}
       title="My Workload Heatmap"
       describeTotal={total => `${total} open task${total === 1 ? '' : 's'} due this month`}
-      emptyDescription="Open coursework and personal tasks with due dates appear here."
+      emptyDescription="Open course assignments and project tasks with due dates appear here."
       status={tasksUnavailable && <p className="tw:text-sm tw:text-muted-foreground">Workload unavailable.</p>}
       action={<Link to={`/tasks${search}`} className="tw:inline-flex tw:min-h-10 tw:items-center tw:font-semibold tw:text-sm tw:text-link tw:hover:underline">View My Tasks &rarr;</Link>}
     />

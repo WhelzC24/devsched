@@ -235,23 +235,17 @@ describe('useOfflineSync', () => {
     expect(mock.sync).not.toHaveBeenCalled()
   })
 
-  it('keeps local draft and discard resolution available while offline', async () => {
-    const rejected = [
-      { id: 'first-change', kind: 'personal-task', state: 'needs-attention' },
-      { id: 'second-change', kind: 'personal-task', state: 'needs-attention' },
-    ]
+  it('excludes retired personal changes from the offline project queue', async () => {
     mock.isOnline = false
-    mock.listMutations.mockResolvedValue(rejected)
-
+    mock.listMutations.mockResolvedValue([
+      { id: 'old', kind: 'personal-task', state: 'needs-attention' },
+      { id: 'current', kind: 'project-comment', state: 'needs-attention' },
+    ])
     const { result } = renderHook(() => useOfflineSync())
-    await waitFor(() => expect(result.current.needsAttention).toBe(2))
-
-    await act(async () => result.current.keepMutationAsDraft('first-change'))
-    await act(async () => result.current.discardMutation('second-change'))
-
-    expect(mock.keepAsDraft).toHaveBeenCalledWith('student-a', 'first-change')
-    expect(mock.discard).toHaveBeenCalledWith('student-a', 'second-change')
-    expect(mock.sync).not.toHaveBeenCalled()
+    await waitFor(() => expect(result.current.needsAttention).toBe(1))
+    expect(result.current.needsAttentionMutations.map(change => change.id)).toEqual(['current'])
+    expect(result.current.retiredChanges.map(change => change.id)).toEqual(['old'])
+    expect(mock.discard).not.toHaveBeenCalled()
   })
 
   it('does not expose a previous account\'s pending state after the account changes', async () => {

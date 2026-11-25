@@ -9,6 +9,8 @@ import OfflineStorageProtection from './OfflineStorageProtection'
 export default function OfflineSyncPanel({ suppressed = false }: { suppressed?: boolean }) {
   const {
     pending,
+    retiredChanges = [],
+    clearRetiredChanges,
     needsAttention,
     needsAttentionMutations,
     syncing,
@@ -27,16 +29,33 @@ export default function OfflineSyncPanel({ suppressed = false }: { suppressed?: 
     return () => window.clearTimeout(timer)
   }, [syncing, syncStartedAt])
   const longWait = syncing && syncStartedAt !== null && waitedForStart === syncStartedAt
-  if (suppressed || (!pending && !needsAttention)) return null
+  if (suppressed || (!pending && !needsAttention && !retiredChanges.length)) return null
 
   return (
     <aside data-ds-ui="" className="offline-sync-panel tw:p-4 tw:border tw:rounded-md" aria-live="polite">
-      <strong>{needsAttention ? 'Offline changes need attention' : `${pending} change${pending === 1 ? '' : 's'} saved locally`}</strong>
+      {retiredChanges.length > 0 && <section className="tw:grid tw:gap-2">
+        <strong>Saved personal task changes</strong>
+        <p>Personal tasks have been retired. You can download your unsynced changes before clearing them from this device.</p>
+        <div className="tw:flex tw:flex-wrap tw:gap-2">
+          <UiButton type="button" variant="outline" onClick={() => {
+            const url = URL.createObjectURL(new Blob([JSON.stringify(retiredChanges, null, 2)], { type: 'application/json' }))
+            const link = document.createElement('a')
+            link.href = url
+            link.download = 'personal-task-changes.json'
+            link.click()
+            window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+          }}>Download changes</UiButton>
+          <UiButton type="button" variant="outline" onClick={() => {
+            if (window.confirm('Clear these saved personal task changes from this device?')) void clearRetiredChanges()
+          }}>Clear saved changes</UiButton>
+        </div>
+      </section>}
+      {(pending > 0 || needsAttention > 0) && <><strong>{needsAttention ? 'Offline changes need attention' : `${pending} change${pending === 1 ? '' : 's'} saved locally`}</strong>
       <p className="tw:mb-2 tw:mt-1 tw:text-sm tw:text-muted-foreground">
         {needsAttention
           ? isOnline
-            ? 'Resolve a saved change by retrying it when safe, reloading the latest record, keeping a personal-task copy as a draft, or discarding it.'
-            : 'Reconnect to retry or reload the latest task. You can still keep a local draft or discard the saved change.'
+            ? 'Resolve a saved change by retrying it when safe, reloading the latest record, or discarding it.'
+            : 'Reconnect to retry or reload the latest task. You can still discard the saved change.'
           : !isOnline ? 'Changes will sync when you reconnect.'
             : longWait ? 'Still waiting for the server. Your change is saved on this device.'
               : syncing ? 'Your saved changes are syncing.' : 'Your changes are saved on this device and waiting to sync.'}
@@ -44,6 +63,7 @@ export default function OfflineSyncPanel({ suppressed = false }: { suppressed?: 
       {isOnline && pending > 0 && !needsAttention && <UiButton variant="outline" type="button" className="tw:text-sm" disabled={syncing} onClick={() => void sync()}>
         <RefreshCw size={14} className="tw:mr-1" />{syncing ? 'Syncing...' : 'Sync now'}
       </UiButton>}
+      </>}
       <OfflineStorageProtection />
       {needsAttentionMutations.length > 0 && (
         <div className="tw:grid tw:gap-2">

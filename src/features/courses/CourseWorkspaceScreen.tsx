@@ -736,7 +736,7 @@ export default function CourseWorkspace() {
       {loadError && isOnline && course && <div role="alert" className="tw:border tw:rounded-md tw:p-4">{loadError} Your current work is kept below. <Button size="sm" color="secondary" onClick={() => void loadWorkspace()}>Retry refresh</Button></div>}
       {!isOnline && (
         <Card variant="gold" noPadding className="tw:px-6 tw:py-4" style={{ fontSize: '.875rem', color: 'var(--warning-foreground)' }}>
-          Course posts, materials, assignments, submissions, grades, and project administration require an internet connection. Personal task changes can still be saved locally.
+          Course posts, materials, assignments, submissions, grades, and project administration require an internet connection.
         </Card>
       )}
       <Card>

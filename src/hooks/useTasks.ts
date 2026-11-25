@@ -244,7 +244,7 @@ function notifyOfflineMutationQueued() {
   window.dispatchEvent(new Event('devsched-offline-mutation-enqueued'))
 }
 
-export default function useTasks(projectId?: string, { includeLocalDrafts = false }: { includeLocalDrafts?: boolean } = {}): TasksState {
+export default function useTasks(projectId?: string, { includeLocalDrafts = false, academicOnly = false }: { includeLocalDrafts?: boolean; academicOnly?: boolean } = {}): TasksState {
   const { user, loading: authLoading } = useAuth()
   const userId = user?.id
   const role = user?.role
@@ -562,7 +562,7 @@ export default function useTasks(projectId?: string, { includeLocalDrafts = fals
   }
 
   const visibleTasks = loadedScope === scope && userId
-    ? tasks.filter(task => includeLocalDrafts || task.offlineMutationState !== 'draft')
+    ? tasks.filter(task => (!academicOnly || task.project_id || task.section_id) && (includeLocalDrafts || task.offlineMutationState !== 'draft'))
       .map(task => ({ ...task, ...deriveStudentTaskState(task, submissions[task.id] ?? null) }))
     : []
 

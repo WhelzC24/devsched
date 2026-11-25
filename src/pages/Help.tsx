@@ -11,7 +11,7 @@ const faqs = [
   },
   {
     q: 'How do I add tasks to a project?',
-    a: 'Personal tasks are created from My Tasks and stay private to their owner. In a group Project Workspace, the student Group Leader creates project tasks and assigns them only to student members or themselves. Instructors monitor the task list but do not create or receive project tasks.',
+    a: 'In a group Project Workspace, the student Group Leader creates project tasks and assigns them only to student members or themselves. Instructors monitor the task list but do not create or receive project tasks.',
   },
   {
     q: 'Where do instructors manage course and project work?',
@@ -23,7 +23,7 @@ const faqs = [
   },
   {
     q: 'How does the Priority view in My Tasks work?',
-    a: 'Choose Priority in Coursework to find overdue work, revisions, and upcoming deadlines. In Teaching Work, Priority highlights grading, project reviews, and follow-ups. Choose Priority under Personal to sort your private tasks into four quadrants by due date and importance.',
+    a: 'Choose Priority in Coursework to find overdue work, revisions, and upcoming deadlines. In Teaching Work, Priority highlights grading, project reviews, and follow-ups.',
   },
   {
     q: 'How does the Dashboard work?',
@@ -48,7 +48,6 @@ const faqs = [
 ]
 
 const shortcuts = [
-  { action: 'New Task', keys: 'Ctrl + T' },
   { action: 'Quick Search', keys: 'Ctrl + K' },
   { action: 'Go to Dashboard', keys: 'Ctrl + 1' },
   { action: 'Go to Tasks', keys: 'Ctrl + 2' },

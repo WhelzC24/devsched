@@ -72,7 +72,7 @@ function step(id: string, title: string, description: string, pathname: string, 
 const tourSteps: Record<Role, readonly TourStep[]> = {
   student: [
     step('navigation', 'Move between your workspaces', 'Use the navigation drawer to reach the parts of DevSched you use most.', '/dashboard', 'global-navigation'),
-    step('tasks', 'Track your coursework', 'Coursework updates automatically after submissions and reviews. Switch to Personal to manage your private tasks.', '/tasks', 'task-board'),
+    step('tasks', 'Track your coursework', 'Coursework updates automatically after submissions and reviews.', '/tasks', 'task-board'),
     step('courses', 'Stay connected to your courses', 'Course workspaces keep class posts, materials, and assignments together.', '/courses', 'course-list'),
     step('projects', 'Work with your group', 'Project workspaces show shared tasks, progress, and discussion.', '/projects', 'project-list'),
     step('notifications', 'Keep up with updates', 'Notifications collect assignment, project, and course updates.', '/notifications', 'notification-center'),
@@ -144,7 +144,6 @@ export function safeGuidanceReturnTo(candidate: string | null | undefined, role:
   if (permittedTabs && tab && permittedTabs.has(tab)) safeSearch.set('tab', tab)
 
   if (url.pathname === '/tasks' && (role === 'student' || role === 'instructor')) {
-    if (url.searchParams.get('view') === 'personal') safeSearch.set('view', 'personal')
     if (url.searchParams.get('mode') === 'priority') safeSearch.set('mode', 'priority')
   }
 

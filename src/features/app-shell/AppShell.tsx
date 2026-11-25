@@ -89,10 +89,6 @@ export default function Layout() {
           e.preventDefault()
           navigate('/tasks' + search)
           break
-        case 't':
-          e.preventDefault()
-          navigate('/tasks?new=1' + (search ? '&' + search.slice(1) : ''))
-          break
         case 'k':
           e.preventDefault()
           navigate('/tasks?focus=search' + (search ? '&' + search.slice(1) : ''))
@@ -147,7 +143,7 @@ export default function Layout() {
   const pageTitles: Record<string, { title: string; subtitle?: string }> = {
     '/': { title: role === 'admin' ? 'Admin Dashboard' : role === 'instructor' ? 'Instructor Dashboard' : 'Overview' },
     '/dashboard': { title: 'Overview' },
-    '/tasks': { title: 'My Tasks', subtitle: role === 'admin' ? 'Private personal tasks' : 'Automatic coursework and private personal tasks' },
+    '/tasks': { title: 'My Tasks', subtitle: 'Course assignments and projects' },
     '/calendar': { title: 'Academic Calendar', subtitle: 'Institutional & personal schedules' },
     '/projects': { title: 'Collaborative Projects', subtitle: 'Team task tracking & milestones' },
     '/notifications': { title: 'Notifications', subtitle: `${unreadCount} unread` },

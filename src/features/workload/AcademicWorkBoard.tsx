@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import { Card } from '../../components/base/card/card'
@@ -14,7 +14,7 @@ const studentColumns = [{ id: 'todo', title: 'To Do' }, { id: 'submitted', title
 const instructorColumns = [{ id: 'needs_action', title: 'Needs Action' }, { id: 'waiting', title: 'Waiting' }, { id: 'completed', title: 'Completed' }]
 const flagLabels = { overdue: 'Overdue', needs_revision: 'Needs revision', needs_follow_up: 'Needs follow-up' }
 
-export function AcademicWorkBoard({ actorRole, cards, courses, loading, available, cached, offline, error, onRetry, priorityView = false, now }: {
+export function AcademicWorkBoard({ actorRole, cards, courses, loading, available, cached, offline, error, onRetry, priorityView = false, searchFocusKey, now }: {
   actorRole: 'student' | 'instructor'
   cards: AcademicWorkCard[]
   courses: { id: string; name: string }[]
@@ -24,10 +24,14 @@ export function AcademicWorkBoard({ actorRole, cards, courses, loading, availabl
   offline: boolean
   error: Error | null
   onRetry: () => void | Promise<unknown>
+  searchFocusKey?: string
   priorityView?: boolean
   now: Date
 }) {
   const searchInput = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (searchFocusKey) searchInput.current?.focus()
+  }, [searchFocusKey])
   const [search, setSearch] = useState('')
   const [courseId, setCourseId] = useState('all')
   const filtered = cards.filter(card => (courseId === 'all' || courseId === card.courseId)
