@@ -5,7 +5,7 @@ const mock = vi.hoisted(() => ({ reset: vi.fn().mockResolvedValue({ error: null 
 vi.mock('../../hooks/useAuth', () => ({ default: () => ({ user: { id: mock.accountId, role: 'instructor' } }) }))
 vi.mock('./useStudentSignins', () => ({ useStudentSignins: (_account: string, ids: string[]) => { mock.requests.push(ids); return { loading: false, unavailable: mock.unavailable, times: new Map([['student', mock.timestamp]]), refresh: vi.fn() } } }))
 vi.mock('../../hooks/useRealtimeRefresh', () => ({ useRealtimeRefresh: (options: { onRefresh: () => Promise<void> }) => { mock.refresh = options.onRefresh } }))
-vi.mock('../../lib/profilePii', () => ({ getProfiles: async () => { mock.profileStarted = true; await mock.profileWait; return new Map([['student', { full_name: 'QA Student', email: 'qa@example.test' }]]) } }))
+vi.mock('../../lib/profilePii', () => ({ getProfiles: async () => { mock.profileStarted = true; await mock.profileWait; return new Map([['student', { full_name: 'QA Student', year_level: '2nd Year', email: 'qa@example.test' }]]) } }))
 vi.mock('../../lib/supabase', () => ({ supabase: { auth: { resetPasswordForEmail: mock.reset }, from: (table: string) => {
   let rows: Record<string, unknown>[] = table === 'course_sections' ? [{ id: 'course', name: 'Course', archived_at: mock.archived ? '2026-11-03' : null }, { id: 'archived', name: 'Archived', archived_at: '2026-11-01' }] : table === 'enrollments' ? [{ student_id: 'student', section_id: 'course' }, { student_id: 'archived-student', section_id: 'archived' }] : []
   const query = { select: () => query, eq: () => query, is: (key: string, value: unknown) => { rows = rows.filter(row => row[key] === value); return query }, in: (key: string, values: unknown[]) => { rows = rows.filter(row => values.includes(row[key])); return query }, lt: () => query, not: () => query, then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data: rows, error: null }).then(resolve) }
@@ -17,6 +17,8 @@ afterEach(cleanup)
 it('shows unknown authentication honestly and renders a known time semantically', async () => {
   const view = render(<StudentsTab />)
   await screen.findByText('QA Student')
+  expect(screen.getByRole('button', { name: 'Sort by Year' })).toBeTruthy()
+  expect(screen.getByRole('cell', { name: '2nd Year' })).toBeTruthy()
   expect(screen.getByText('No successful sign-in recorded')).toBeTruthy()
   mock.timestamp = '2026-11-03T01:00:00Z'; view.rerender(<StudentsTab />)
   expect(document.querySelector('time')?.dateTime).toBe(mock.timestamp)

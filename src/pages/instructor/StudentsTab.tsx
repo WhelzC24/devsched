@@ -26,6 +26,7 @@ type Student = {
   full_name: string | null
   role: string | null
   section: string
+  year: string | null
   overdue: number
 }
 
@@ -43,7 +44,7 @@ type TaskRow = {
   assigned_to: string | null
 }
 
-type SortColumn = 'full_name' | 'email' | 'section' | 'overdue'
+type SortColumn = 'full_name' | 'email' | 'year' | 'overdue'
 
 export default function StudentsTab() {
   const { user } = useAuth()
@@ -143,6 +144,7 @@ function StudentsTable() {
         email: profiles.get(id)?.email ?? null,
         full_name: profiles.get(id)?.full_name ?? null,
         role: 'student',
+        year: profiles.get(id)?.year_level || null,
         section: sectionByStudent[id] || '—',
         overdue: overdueByStudent[id] ?? 0,
       })))
@@ -201,9 +203,9 @@ function StudentsTable() {
       toast.info('No students to export')
       return
     }
-    const rows = [['Name', 'Email', 'Section', 'Overdue Tasks']]
+    const rows = [['Name', 'Email', 'Year', 'Overdue Tasks']]
     for (const s of filtered) {
-      rows.push([s.full_name || '', s.email || '', s.section || '', String(s.overdue)])
+      rows.push([s.full_name || '', s.email || '', s.year || '', String(s.overdue)])
     }
     const csv = rows.map(r => r.map(c => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n')
     const blob = new Blob([csv], { type: 'text/csv' })
@@ -332,7 +334,7 @@ function StudentsTable() {
               <Table.Header className="tw:[&_th>button]:border-transparent tw:[&_th>button]:px-1">
                 <SortableHead column="full_name" label="Student" sort={sort} onToggle={toggleSort} />
                 <SortableHead column="email" label="Email" sort={sort} onToggle={toggleSort} />
-                <SortableHead column="section" label="Section" sort={sort} onToggle={toggleSort} />
+                <SortableHead column="year" label="Year" sort={sort} onToggle={toggleSort} />
                 <SortableHead column="overdue" label="Status" sort={sort} onToggle={toggleSort} />
                 <Table.Head>Last successful sign-in</Table.Head>
                 <Table.Head>Account recovery</Table.Head>
@@ -347,7 +349,7 @@ function StudentsTable() {
                       <span className="tw:text-sm tw:text-muted-foreground tw:[overflow-wrap:anywhere]">{student.email}</span>
                     </Table.Cell>
                     <Table.Cell>
-                      <span style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{student.section}</span>
+                      <span style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{student.year || '—'}</span>
                     </Table.Cell>
                     <Table.Cell>
                       {student.overdue > 0 ? (
