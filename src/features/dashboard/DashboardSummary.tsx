@@ -35,7 +35,7 @@ export function DashboardSummary({
 
   return <>
     <div>
-      <h2 className="tw:text-3xl tw:font-semibold tw:mb-0" style={{ letterSpacing: '-0.025em', color: 'var(--foreground)' }}>
+      <h2 className="ds-dashboard-greeting">
         Good {greeting}, {displayName.split(' ')[0]}
       </h2>
       <p className="tw:mt-1 tw:mb-0 tw:text-sm" style={{ color: 'var(--muted-foreground)' }}>{new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(new Date())}</p>

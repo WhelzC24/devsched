@@ -186,7 +186,7 @@ function DashboardTab({ stats, statsLoading }: { stats: DashboardStat[]; statsLo
         {/* Greeting header + actions */}
         <div className="tw:flex tw:flex-wrap tw:items-start tw:justify-between tw:gap-6">
           <div>
-            <h2 className="tw:text-3xl tw:font-semibold tw:mb-0" style={{ letterSpacing: '-0.025em', color: 'var(--foreground)' }}>
+            <h2 className="ds-dashboard-greeting">
               Good {(() => {
                 const h = new Date().getHours()
                 if (h < 12) return 'morning'
