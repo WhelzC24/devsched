@@ -70,8 +70,12 @@ export default function Dashboard() {
 
   return <div data-ds-ui="" className="ds-dashboard">
     <TaskLoadError error={tasksError} onRetry={refresh} />
-    <DashboardCalendar today={today} events={institutionalEvents} unavailable={events.data === undefined && !events.loading} search={search} />
-    <DashboardSummary taskState={tasksLoading ? 'loading' : tasksError && tasks.length === 0 ? 'unavailable' : 'ready'} projectState={projects.data === undefined ? projects.loading ? 'loading' : 'unavailable' : 'ready'} displayName={displayName} profileIncomplete={profileIncomplete} todayTasks={todayTasks} dueThisWeek={dueThisWeek} highPriorityThisWeek={highPriorityThisWeek} completedTasks={completedTasks} completionRate={completionRate} groupProjects={groupProjects} search={search} />
+    <div className="ds-dashboard-overview">
+      <div className="tw:min-w-0">
+        <DashboardCalendar today={today} events={institutionalEvents} unavailable={events.data === undefined && !events.loading} search={search} />
+      </div>
+      <DashboardSummary taskState={tasksLoading ? 'loading' : tasksError && tasks.length === 0 ? 'unavailable' : 'ready'} projectState={projects.data === undefined ? projects.loading ? 'loading' : 'unavailable' : 'ready'} displayName={displayName} profileIncomplete={profileIncomplete} todayTasks={todayTasks} dueThisWeek={dueThisWeek} highPriorityThisWeek={highPriorityThisWeek} completedTasks={completedTasks} completionRate={completionRate} groupProjects={groupProjects} search={search} />
+    </div>
     <DashboardWorkloadHeatmap
       now={today}
       cells={workload}

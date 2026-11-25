@@ -2,7 +2,6 @@ import '../../features/academic-calendar/academic-calendar.css'
 import { AlertCircle, CalendarDays, CheckCircle2, Upload, Loader2 } from 'lucide-react'
 import { Card } from '@/components/base/card/card'
 import { Button } from '@/components/base/buttons/button'
-import { Pill } from '@/components/base/badges/pill'
 import type { ImportedScheduleEvent, ImportResult } from '../AdminDashboard'
 import type { RecentInstitutionalEvent, RecentEventsStatus } from '../../hooks/useAdminRecentEvents'
 
@@ -54,7 +53,7 @@ export default function ScheduleTab({
   const canImport = isOnline && !importing
 
   return (
-    <div data-ds-ui="" className="ds-schedule tw:flex tw:flex-col tw:gap-6">
+    <div data-ds-ui="" className="ds-schedule tw:grid tw:items-start tw:gap-6 tw:xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       {/* Bulk Upload Section */}
       <Card>
         <div className="tw:mb-6 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3">
@@ -64,7 +63,7 @@ export default function ScheduleTab({
           </Button>
         </div>
         <div
-          className="tw:relative tw:flex tw:flex-col tw:items-center tw:justify-center tw:rounded-lg tw:border tw:border-2 tw:border-dashed tw:p-4 tw:sm:p-6"
+          className="tw:relative tw:flex tw:flex-col tw:items-center tw:justify-center tw:gap-3 tw:rounded-lg tw:border-2 tw:border-dashed tw:p-5 tw:sm:p-7"
           style={{
             borderColor: uploadDrag ? 'var(--primary)' : 'color-mix(in srgb, var(--border) 50%, transparent)',
             backgroundColor: uploadDrag ? 'color-mix(in srgb, var(--primary) 5%, transparent)' : 'color-mix(in srgb, var(--muted) 20%, transparent)',
@@ -90,17 +89,14 @@ export default function ScheduleTab({
             onChange={onFileSelected}
             disabled={!canImport}
           />
-          <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg tw:bg-secondary tw:mb-6" style={{ width: 56, height: 56 }}>
+          <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg tw:bg-secondary" style={{ width: 56, height: 56 }}>
             <Upload size={24} className="tw:text-primary" />
           </div>
-          <p className="tw:text-sm tw:font-medium tw:mb-1" style={{ color: 'var(--foreground)' }}>Drop your schedule CSV here</p>
-          <p className="tw:text-center tw:mb-6" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)', maxWidth: '20rem' }}>
+          <p className="tw:text-center tw:text-sm tw:font-medium tw:mb-0" style={{ color: 'var(--foreground)' }}>Drop your schedule CSV here</p>
+          <p className="tw:text-center tw:mb-1" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)', maxWidth: '20rem' }}>
             Columns: Title, Type, Date (YYYY-MM-DD), Start Time, End Time, Location, Description. Imported events appear on every user&apos;s Institutional Calendar.
           </p>
           {!isOnline && <p className="tw:text-sm tw:text-center tw:text-muted-foreground tw:mb-4" role="status">An internet connection is required to import a schedule.</p>}
-          <div className="tw:flex tw:gap-2 tw:mb-6">
-            <Pill color="coral" size="sm" uppercase>CSV</Pill>
-          </div>
           <Button
             color="primary"
             size="sm"
@@ -140,9 +136,7 @@ export default function ScheduleTab({
       </Card>
 
       {/* Recently Added Events */}
-      <div className="ds-calendar-grid ds-calendar-gap-4">
-        <div className="ds-calendar-full">
-        <Card>
+      <Card className="tw:min-w-0">
           <h3 className="tw:text-sm tw:font-semibold tw:mb-6" style={{ color: 'var(--foreground)' }}>Recently Added Events</h3>
           {eventsStatus === 'loading' && <p role="status">Loading recent events...</p>}
           {eventsStatus === 'unavailable' && <p role="status">Recent events are unavailable. {isOnline ? 'Try loading the list again.' : 'Reconnect to load the list.'}</p>}
@@ -178,9 +172,7 @@ export default function ScheduleTab({
               ))}
             </div>
           )}
-        </Card>
-        </div>
-      </div>
+      </Card>
     </div>
   )
 }

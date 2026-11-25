@@ -287,10 +287,6 @@ export default function CoursesOversightTab({ accountId }: { accountId?: string 
 
   return (
     <div data-ds-ui="" className="tw:flex tw:flex-col tw:gap-6">
-      <div className="tw:flex tw:flex-wrap tw:gap-2" aria-label="Course lists">
-        <Button color={archivedView ? 'secondary' : 'primary'} onClick={() => setSearch(current => { const next = new URLSearchParams(current); next.delete('view'); return next })}>Active Courses ({sections.filter(row => !row.archived_at).length})</Button>
-        <Button color={archivedView ? 'primary' : 'secondary'} onClick={() => setSearch(current => { const next = new URLSearchParams(current); next.set('view', 'archived'); return next })}>Archived Courses ({sections.filter(row => row.archived_at).length})</Button>
-      </div>
       <div className="tw:grid tw:grid-cols-2 tw:gap-3 tw:md:grid-cols-4">
         {statCards.map(stat => (
           <div key={stat.label} className="tw:min-w-0">
@@ -333,17 +329,23 @@ export default function CoursesOversightTab({ accountId }: { accountId?: string 
               {instructors.map(instructor => <SelectItem key={instructor.id} id={instructor.id} label={displayName(instructor)} />)}
             </Select>
           </div>
-          <div className="ds-role-full">
-            <Button type="submit" color="primary" size="sm" iconLeading={BookOpen} isDisabled={saving || !online} className="tw:w-full tw:justify-center">
+          <div className="ds-role-full tw:flex tw:sm:justify-end">
+            <Button type="submit" color="primary" size="sm" iconLeading={BookOpen} isDisabled={saving || !online} className="tw:min-h-11 tw:justify-center">
               Add Course Section
             </Button>
           </div>
         </form>
       </Card>
       <Card>
-        <div className="tw:mb-6">
-          <h3 className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>Course Oversight</h3>
-          <p className="tw:mt-1 tw:text-sm tw:mb-0" style={{ color: 'var(--muted-foreground)' }}>Official and instructor-created course workspace management plus visibility into resources, rosters, and submission flow.</p>
+        <div className="tw:mb-5 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-4">
+          <div>
+            <h3 className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>Course Sections</h3>
+            <p className="tw:mt-1 tw:text-sm tw:mb-0" style={{ color: 'var(--muted-foreground)' }}>Official and instructor-created course workspace management plus visibility into resources, rosters, and submission flow.</p>
+          </div>
+          <div role="group" className="tw:flex tw:flex-wrap tw:gap-2" aria-label="Course lists">
+            <Button size="sm" aria-pressed={!archivedView} color={archivedView ? 'secondary' : 'primary'} onClick={() => setSearch(current => { const next = new URLSearchParams(current); next.delete('view'); return next })}>Active Courses ({sections.filter(row => !row.archived_at).length})</Button>
+            <Button size="sm" aria-pressed={archivedView} color={archivedView ? 'primary' : 'secondary'} onClick={() => setSearch(current => { const next = new URLSearchParams(current); next.set('view', 'archived'); return next })}>Archived Courses ({sections.filter(row => row.archived_at).length})</Button>
+          </div>
         </div>
         <div className="ds-role-grid ds-role-gap-3">
           {sections.filter(section => Boolean(section.archived_at) === archivedView).length === 0 ? (

@@ -183,7 +183,7 @@ function DashboardTab({ calendar, stats, statsLoading }: { calendar: ReactNode; 
   return (
     <>
       <div data-ds-ui="" className="ds-dashboard">
-        <div className="ds-instructor-overview">
+        <div className="ds-dashboard-overview">
           <div className="tw:min-w-0">{calendar}</div>
           <div className="tw:flex tw:min-w-0 tw:flex-col tw:gap-4">
             <div>
