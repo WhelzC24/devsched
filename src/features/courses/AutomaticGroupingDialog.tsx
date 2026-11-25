@@ -91,11 +91,11 @@ function GroupingContent({ courseId, online, onCreated }: Props) {
 
   return <>
     <Button color="primary" isDisabled={!online} onClick={() => { completedTarget.current = null; setOpen(true); void load() }}>Automatic grouping</Button>
-    <Modal isOpen={open} onClose={close} focusReturnRef={completedTarget} maxWidth={720} ariaLabel="Automatic course grouping">
+    <Modal isOpen={open} onClose={close} focusReturnRef={completedTarget} maxWidth={760} ariaLabel="Automatic course grouping">
       <div className="tw:grid tw:min-w-0 tw:grid-cols-1 tw:gap-5 tw:[overflow-wrap:anywhere]">
         <header>
-          <h2 className="tw:text-xl tw:font-semibold">Automatic grouping</h2>
-          <p className="tw:mt-1 tw:text-sm tw:text-muted-foreground">Group enrolled students who are outside active group projects. Preview and adjust the groups before creating workspaces.</p>
+          <h2 className="tw:text-2xl tw:font-semibold">Automatic grouping</h2>
+          <p className="tw:mt-1 tw:text-sm tw:text-muted-foreground">Group students who are outside active group projects. Review your groups before creating workspaces.</p>
         </header>
 
         {context && <div className="tw:grid tw:min-w-0 tw:grid-cols-1 tw:gap-4 tw:rounded-lg tw:bg-muted/40 tw:p-4 tw:sm:grid-cols-2">
@@ -111,8 +111,8 @@ function GroupingContent({ courseId, online, onCreated }: Props) {
         <section className="tw:grid tw:min-w-0 tw:grid-cols-1 tw:gap-3">
           <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3">
             <div>
-              <h3 className="tw:text-sm tw:font-semibold">Eligible students</h3>
-              {context && <p className="tw:text-xs tw:text-muted-foreground">{context.students.length} eligible {context.students.length === 1 ? 'student' : 'students'}{context.students.length > 0 && <span> · {selected.length} selected</span>}</p>}
+              <h3 className="tw:text-base tw:font-semibold">Eligible students</h3>
+              {context && <p className="tw:text-sm tw:text-muted-foreground">{context.students.length} eligible {context.students.length === 1 ? 'student' : 'students'}{context.students.length > 0 && <span> · {selected.length} selected</span>}</p>}
             </div>
             <Button color="secondary" size="sm" iconLeading={RefreshCw} isDisabled={loading || busy || !online} onClick={() => void load()}>Reload eligible students</Button>
           </div>
@@ -131,15 +131,15 @@ function GroupingContent({ courseId, online, onCreated }: Props) {
             <div className="tw:grid tw:justify-items-center tw:gap-2 tw:rounded-lg tw:border tw:border-dashed tw:p-4 tw:text-center">
               <Users size={22} className="tw:text-primary" aria-hidden="true" />
               <p className="tw:font-medium">No ungrouped students</p>
-              <p className="tw:text-xs tw:text-muted-foreground">Enroll students or review existing groups.</p>
+              <p className="tw:text-sm tw:text-muted-foreground">Enroll students or review existing groups.</p>
             </div>
           ))}
         </section>
 
         {context && groups.length > 0 && <section className="tw:grid tw:min-w-0 tw:grid-cols-1 tw:gap-3">
           <div>
-            <h3 className="tw:text-sm tw:font-semibold">Group preview</h3>
-            <p className="tw:mt-1 tw:text-xs tw:text-muted-foreground">Groups differ in size by at most one before adjustments. You can move students and change the proposed leader.</p>
+            <h3 className="tw:text-base tw:font-semibold">Group preview</h3>
+            <p className="tw:mt-1 tw:text-sm tw:text-muted-foreground">Groups start within one student of each other in size. Move students or change group leaders as needed.</p>
           </div>
           <div className="tw:grid tw:min-w-0 tw:grid-cols-1 tw:items-start tw:gap-3 tw:sm:grid-cols-2">
             {groups.map((group, index) => <section key={group.key} aria-label={`Group ${index + 1} preview`} className="tw:grid tw:min-w-0 tw:grid-cols-1 tw:gap-3 tw:rounded-lg tw:border tw:p-3">

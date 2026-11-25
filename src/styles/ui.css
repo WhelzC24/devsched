@@ -115,6 +115,9 @@
 
 /* Native element defaults stay scoped; the application owns its document canvas. */
 @layer base {
+  /* Scale rem-based type and its surrounding spacing together. */
+  html { font-size: 106.25%; }
+
   :where(.ds-ui, [data-ds-ui]) {
     font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
     font-size: 1rem;

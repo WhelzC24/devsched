@@ -45,8 +45,8 @@ export default function AuthIntro({ onSignIn, onRegister, onJoinCourse, titleRef
             <div className="auth-intro-preview-top">
               <div className="auth-intro-preview-mark"><ListChecks size={18} aria-hidden="true" /></div>
               <div>
-                <h2 id="auth-preview-title" className="tw:text-base tw:font-semibold">My Tasks</h2>
-                <p className="tw:text-xs tw:text-muted-foreground">Course assignments and projects</p>
+                <h2 id="auth-preview-title" className="tw:text-lg tw:font-semibold">My Tasks</h2>
+                <p className="tw:text-sm tw:text-muted-foreground">Database Systems</p>
               </div>
             </div>
             <div className="auth-intro-preview-body">
@@ -56,15 +56,14 @@ export default function AuthIntro({ onSignIn, onRegister, onJoinCourse, titleRef
               </div>
               <div className="auth-intro-board">
                 {[
-                  { stage: 'To Do', title: 'Database design worksheet', kind: 'Course assignment' },
-                  { stage: 'Submitted', title: 'Inventory app prototype', kind: 'Course project' },
-                  { stage: 'Completed', title: 'SQL practice exercise', kind: 'Course assignment' },
+                  { stage: 'To Do', title: 'Database worksheet', kind: 'Assignment' },
+                  { stage: 'Submitted', title: 'Inventory prototype', kind: 'Project' },
+                  { stage: 'Completed', title: 'SQL practice exercise', kind: 'Assignment' },
                 ].map(({ stage, title, kind }) => (
                   <div className="auth-intro-column" key={stage}>
                     <h3 className="auth-intro-column-heading">{stage}</h3>
                     <div className="auth-intro-task">
                       <strong>{title}</strong>
-                      <span>Database Systems</span>
                       <span>{kind}</span>
                     </div>
                   </div>

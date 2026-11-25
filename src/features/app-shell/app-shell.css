@@ -83,7 +83,8 @@
     .ds-student-id-notice > button { margin-left: 32px; }
   }
   @media (max-width: 350px) {
-    .ds-bottom-nav > a, .ds-bottom-nav > button { padding-inline: 0; font-size: 0.71875rem; }
+    .ds-bottom-nav { padding-inline: 0; }
+    .ds-bottom-nav > a, .ds-bottom-nav > button { padding-inline: 0; font-size: .675rem; }
   }
   @media (prefers-reduced-motion: reduce) {
     .ds-desktop-rail, .ds-desktop-rail.is-open :is(.ds-nav-heading, .ds-nav-label, .ds-nav-badge), .ds-nav-link { transition: none; }

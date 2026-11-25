@@ -47,7 +47,7 @@ export function AcademicWorkBoard({ actorRole, cards, courses, loading, availabl
       ? 'Assignments and course projects move automatically when you submit work and your instructor reviews it.'
       : 'Submissions and assessments automatically move assignments and course projects through the workflow.'}</p>}
     <div className="tw:grid tw:gap-4 tw:sm:grid-cols-2">
-      <Input ref={searchInput} label={`Search ${workLabel}`} value={search} onChange={event => setSearch(event.target.value)} placeholder="Assignment, project or course" />
+      <Input ref={searchInput} label={`Search ${workLabel}`} value={search} onChange={event => setSearch(event.target.value)} placeholder="Title or course" />
       <Select label="Filter by course" value={courseId} onChange={event => setCourseId(event.target.value)}>
         <SelectItem id="all" label="All courses" />
         {courses.map(course => <SelectItem key={course.id} id={course.id} label={course.name} />)}
