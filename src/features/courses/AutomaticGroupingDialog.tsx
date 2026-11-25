@@ -1,3 +1,4 @@
+import { RefreshCw, Users } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '../../components/base/buttons/button'
 import { Input } from '../../components/base/input/input'
@@ -82,46 +83,87 @@ function GroupingContent({ courseId, online, onCreated }: Props) {
     finally { inFlight.current = false; if (mounted.current) setBusy(false) }
   }
 
+  function close() {
+    if (busy) return
+    loadVersion.current++
+    setOpen(false)
+  }
+
   return <>
     <Button color="primary" isDisabled={!online} onClick={() => { completedTarget.current = null; setOpen(true); void load() }}>Automatic grouping</Button>
-    <Modal isOpen={open} onClose={() => { if (!busy) { loadVersion.current++; setOpen(false) } }} focusReturnRef={completedTarget} maxWidth={720} ariaLabel="Automatic course grouping">
-      <div className="tw:space-y-4">
-        <h2 className="tw:text-xl tw:font-semibold">Automatic grouping</h2>
-        <p className="tw:text-sm">Starts with enrolled students outside active group projects. Preview and adjust before creating workspaces.</p>
-        {loading && <p role="status">Loading eligible students...</p>}
-        {context && <>
-          <p>{context.students.length} eligible {context.students.length === 1 ? 'student' : 'students'}</p>
+    <Modal isOpen={open} onClose={close} focusReturnRef={completedTarget} maxWidth={720} ariaLabel="Automatic course grouping">
+      <div className="tw:grid tw:min-w-0 tw:grid-cols-1 tw:gap-5 tw:[overflow-wrap:anywhere]">
+        <header>
+          <h2 className="tw:text-xl tw:font-semibold">Automatic grouping</h2>
+          <p className="tw:mt-1 tw:text-sm tw:text-muted-foreground">Group enrolled students who are outside active group projects. Preview and adjust the groups before creating workspaces.</p>
+        </header>
+
+        {context && <div className="tw:grid tw:min-w-0 tw:grid-cols-1 tw:gap-4 tw:rounded-lg tw:bg-muted/40 tw:p-4 tw:sm:grid-cols-2">
           <Input label="Project name" value={name} maxLength={180} disabled={busy} onChange={event => setName(event.target.value)} />
           <Input label="Group project due date" type="date" value={dueDate} disabled={busy} onChange={event => setDueDate(event.target.value)} />
-          <div className="tw:grid tw:gap-3 tw:sm:grid-cols-2">
-            <Select label="Group by" value={mode} disabled={busy} onChange={event => { setMode(event.target.value as GroupingSettings['mode']); setGroups([]) }}><option value="count">Number of groups</option><option value="size">Target students per group</option></Select>
-            <Input label={mode === 'count' ? 'Group count' : 'Target group size'} type="number" min={1} max={1000} value={value} disabled={busy} onChange={event => { setValue(event.target.value); setGroups([]) }} />
+          <Select label="Group by" value={mode} disabled={busy} onChange={event => { setMode(event.target.value as GroupingSettings['mode']); setGroups([]) }}>
+            <option value="count">Number of groups</option>
+            <option value="size">Target students per group</option>
+          </Select>
+          <Input label={mode === 'count' ? 'Group count' : 'Target group size'} type="number" min={1} max={1000} value={value} disabled={busy} onChange={event => { setValue(event.target.value); setGroups([]) }} />
+        </div>}
+
+        <section className="tw:grid tw:min-w-0 tw:grid-cols-1 tw:gap-3">
+          <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3">
+            <div>
+              <h3 className="tw:text-sm tw:font-semibold">Eligible students</h3>
+              {context && <p className="tw:text-xs tw:text-muted-foreground">{context.students.length} eligible {context.students.length === 1 ? 'student' : 'students'}{context.students.length > 0 && <span> · {selected.length} selected</span>}</p>}
+            </div>
+            <Button color="secondary" size="sm" iconLeading={RefreshCw} isDisabled={loading || busy || !online} onClick={() => void load()}>Reload eligible students</Button>
           </div>
-          <fieldset disabled={busy} className="tw:max-h-48 tw:overflow-y-auto tw:rounded-lg tw:border tw:p-3">
-            <legend className="tw:text-sm tw:font-medium">Select eligible students</legend>
-            {context.students.map(student => <label key={student.id} className="tw:flex tw:min-h-11 tw:items-center tw:gap-2 tw:[overflow-wrap:anywhere]"><input type="checkbox" checked={selected.includes(student.id)} onChange={() => { setSelected(ids => ids.includes(student.id) ? ids.filter(id => id !== student.id) : [...ids, student.id]); setGroups([]) }} />{student.name}</label>)}
-            {context.students.length === 0 && <p>No ungrouped students. Enroll students or review existing groups.</p>}
-          </fieldset>
-          <Button color="secondary" isDisabled={busy || !online || selected.length === 0} onClick={preview}>Preview groups</Button>
-          {groups.length > 0 && <div className="tw:space-y-4">
-            <p className="tw:text-sm">Groups differ in size by at most one before adjustments. The proposed leader is the first member and can be changed below.</p>
-            {groups.map((group, index) => <section key={group.key} aria-label={`Group ${index + 1} preview`} className="tw:space-y-3 tw:rounded-lg tw:border tw:p-3">
-              <h3 className="tw:font-semibold">Group {index + 1} / {group.studentIds.length} students</h3>
+          {loading && <p role="status" className="tw:text-sm tw:text-muted-foreground">Loading eligible students...</p>}
+          {context && (context.students.length > 0 ? (
+            <fieldset disabled={busy} className="tw:min-w-0 tw:rounded-lg tw:border">
+              <legend className="tw:sr-only">Select eligible students</legend>
+              <div className="tw:grid tw:max-h-48 tw:gap-1 tw:overflow-y-auto tw:p-2 tw:sm:grid-cols-2">
+                {context.students.map(student => <label key={student.id} className="tw:flex tw:min-h-11 tw:min-w-0 tw:items-center tw:gap-2 tw:rounded-md tw:px-2 tw:hover:bg-muted">
+                  <input type="checkbox" className="ds-native-check tw:shrink-0" checked={selected.includes(student.id)} onChange={() => { setSelected(ids => ids.includes(student.id) ? ids.filter(id => id !== student.id) : [...ids, student.id]); setGroups([]) }} />
+                  <span className="tw:min-w-0 tw:[overflow-wrap:anywhere]">{student.name}</span>
+                </label>)}
+              </div>
+            </fieldset>
+          ) : (
+            <div className="tw:grid tw:justify-items-center tw:gap-2 tw:rounded-lg tw:border tw:border-dashed tw:p-4 tw:text-center">
+              <Users size={22} className="tw:text-primary" aria-hidden="true" />
+              <p className="tw:font-medium">No ungrouped students</p>
+              <p className="tw:text-xs tw:text-muted-foreground">Enroll students or review existing groups.</p>
+            </div>
+          ))}
+        </section>
+
+        {context && groups.length > 0 && <section className="tw:grid tw:min-w-0 tw:grid-cols-1 tw:gap-3">
+          <div>
+            <h3 className="tw:text-sm tw:font-semibold">Group preview</h3>
+            <p className="tw:mt-1 tw:text-xs tw:text-muted-foreground">Groups differ in size by at most one before adjustments. You can move students and change the proposed leader.</p>
+          </div>
+          <div className="tw:grid tw:min-w-0 tw:grid-cols-1 tw:items-start tw:gap-3 tw:sm:grid-cols-2">
+            {groups.map((group, index) => <section key={group.key} aria-label={`Group ${index + 1} preview`} className="tw:grid tw:min-w-0 tw:grid-cols-1 tw:gap-3 tw:rounded-lg tw:border tw:p-3">
+              <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-1">
+                <h4 className="tw:font-semibold">Group {index + 1}</h4>
+                <span className="tw:text-xs tw:text-muted-foreground">{group.studentIds.length} {group.studentIds.length === 1 ? 'student' : 'students'}</span>
+              </div>
               {group.studentIds.map(id => <Select key={id} label={`Place ${context.students.find(student => student.id === id)?.name ?? 'Student'}`} value={group.key} disabled={busy} onChange={event => moveStudent(id, event.target.value)}>{groups.map((target, targetIndex) => <option key={target.key} value={target.key}>Group {targetIndex + 1}</option>)}</Select>)}
               <Select label={`Group Leader ${index + 1}`} value={group.leaderId} disabled={busy} onChange={event => setGroups(current => current.map(item => item.key === group.key ? { ...item, leaderId: event.target.value } : item))}>
                 <option value="">Select Group Leader</option>
                 {group.studentIds.map(id => <option key={id} value={id}>{context.students.find(student => student.id === id)?.name ?? 'Student'}</option>)}
               </Select>
             </section>)}
-            <Button color="primary" isLoading={busy} isDisabled={busy || !online} onClick={() => void confirm()}>Create {groups.length} {groups.length === 1 ? 'group' : 'groups'}</Button>
-          </div>}
-        </>}
-        {error && <p role="alert">{error}</p>}
-        {!online && <p>Connect to preview or create groups. Group creation is not queued.</p>}
-        <div className="tw:flex tw:flex-wrap tw:gap-2">
-          <Button color="secondary" isDisabled={loading || busy || !online} onClick={() => void load()}>Reload eligible students</Button>
-          <Button color="secondary" isDisabled={busy} onClick={() => { loadVersion.current++; setOpen(false) }}>Close</Button>
-        </div>
+          </div>
+        </section>}
+
+        {error && <p role="alert" className="tw:rounded-lg tw:bg-destructive/10 tw:p-3 tw:text-sm tw:text-destructive">{error}</p>}
+        {!online && <p className="tw:text-sm tw:text-muted-foreground">Connect to preview or create groups. Group creation is not queued.</p>}
+
+        <footer className="tw:flex tw:flex-wrap tw:justify-end tw:gap-2 tw:border-t tw:pt-4">
+          <Button color="secondary" className="tw:min-h-11" isDisabled={busy} onClick={close}>Close</Button>
+          {context && <Button color={groups.length ? 'secondary' : 'primary'} className="tw:min-h-11" isDisabled={busy || !online || selected.length === 0} onClick={preview}>Preview groups</Button>}
+          {groups.length > 0 && <Button color="primary" className="tw:min-h-11 tw:w-full tw:sm:w-auto" isLoading={busy} isDisabled={busy || !online} onClick={() => void confirm()}>Create {groups.length} {groups.length === 1 ? 'group' : 'groups'}</Button>}
+        </footer>
       </div>
     </Modal>
   </>
