@@ -219,7 +219,7 @@ export default function Auth() {
                       options={[{ id: 'signin', label: 'Sign In' }, { id: 'signup', label: 'Register' }]}
                       value={mode}
                       onChange={(id) => openAuth(id as 'signin' | 'signup')}
-                      className="tw:mb-6 tw:w-full"
+                      className="tw:mb-6"
                     />
 
                     {/* Demo credentials and form */}
