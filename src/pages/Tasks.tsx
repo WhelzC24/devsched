@@ -319,8 +319,8 @@ function PersonalTasks({ priorityView }: { priorityView: boolean }) {
             <Button color="primary" size="sm" iconLeading={Plus} onClick={() => { setShowForm(true); setFormError(null) }}>Add Task</Button>
           </>}
         >
-          <div className="tw:flex tw:flex-col tw:gap-4">
-            <Card>
+          <div className="tw:grid tw:min-w-0 tw:gap-3 tw:p-2">
+            <div>
               <p className="ds-eyebrow tw:mb-2">Find tasks</p>
               <Input
                 ref={searchRef}
@@ -331,12 +331,12 @@ function PersonalTasks({ priorityView }: { priorityView: boolean }) {
                 onChange={(e) => { setSearch(e.target.value); clearTaskSelection() }}
                 className="tw:w-full"
               />
-            </Card>
-            <Card>
-              <p className="ds-eyebrow tw:mb-2">Visible tasks</p>
-              <p className="tw:mb-4 tw:font-semibold" style={{ fontSize: '14px', color: 'var(--foreground)' }}>{visibleCount}</p>
+            </div>
+            <div className="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:rounded-lg tw:bg-muted tw:px-3 tw:py-2 tw:text-sm">
+              <span>Visible tasks</span>
+              <strong>{visibleCount}</strong>
+            </div>
               <Button color="primary" size="md" iconLeading={Plus} onClick={() => { setShowForm(true); setFormError(null) }} className="tw:w-full tw:justify-center">Add Task</Button>
-            </Card>
           </div>
         </PageSidebar>
       }
