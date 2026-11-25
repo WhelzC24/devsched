@@ -92,12 +92,12 @@ export default function UsersTab() {
     {
       accessorKey: 'full_name',
       header: 'Name',
-      cell: ({ getValue }) => <span className="tw:font-medium" style={{ fontSize: '.8125rem', color: 'var(--foreground)' }}>{getValue<string | null>() || '—'}</span>,
+      cell: ({ getValue }) => <span className="tw:font-medium" style={{ fontSize: '.9375rem', color: 'var(--foreground)' }}>{getValue<string | null>() || '—'}</span>,
     },
     {
       accessorKey: 'email',
       header: 'Email',
-      cell: ({ getValue }) => <span style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{getValue<string | null>() || '—'}</span>,
+      cell: ({ getValue }) => <span style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{getValue<string | null>() || '—'}</span>,
     },
     {
       accessorKey: 'role',
@@ -112,7 +112,7 @@ export default function UsersTab() {
       id: 'department',
       header: 'Department',
       accessorFn: (row) => departmentLabel(row) || '—',
-      cell: ({ getValue }) => <span style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{getValue<string>()}</span>,
+      cell: ({ getValue }) => <span style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{getValue<string>()}</span>,
     },
     {
       id: 'actions',
@@ -173,8 +173,8 @@ export default function UsersTab() {
                 <s.icon size={18} className={s.color} />
               </div>
               <div className="tw:text-2xl tw:font-semibold tw:mt-2 tw:mb-1" style={{ color: 'var(--foreground)' }}>{s.value}</div>
-              <div style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{s.label}</div>
-              <div className="tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{s.sub}</div>
+              <div style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>{s.label}</div>
+              <div className="tw:mt-1" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{s.sub}</div>
             </Card>
           </div>
         ))}
@@ -199,7 +199,7 @@ export default function UsersTab() {
             style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
           >
             <UsersIcon size={24} className="tw:block tw:mx-auto tw:mb-2" style={{ color: 'var(--muted-foreground)', opacity: 0.5 }} aria-hidden="true" />
-            <p className="tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>
+            <p className="tw:mb-0" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>
               {searchQuery ? `No users match “${searchQuery}”.` : 'No accounts have been registered on this campus yet.'}
             </p>
             {searchQuery && (

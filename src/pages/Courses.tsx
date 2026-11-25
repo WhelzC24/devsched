@@ -218,10 +218,10 @@ export default function Courses() {
 
   return (
     <div data-ds-ui="" className="ds-course-page tw:flex tw:flex-col tw:gap-6" data-tour-target="course-list">
-      <header className="tw:flex tw:items-end tw:justify-between tw:gap-4">
+      <header className="tw:flex tw:flex-wrap tw:items-end tw:justify-between tw:gap-4">
         <div>
-          <h2 ref={listHeading} tabIndex={-1} className="tw:text-2xl tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)', fontFamily: 'var(--tw-font-sans)', letterSpacing: 'var(--tracking-tight)' }}>My Courses</h2>
-          <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>
+          <h1 ref={listHeading} tabIndex={-1} className="tw:text-2xl tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)', fontFamily: 'var(--tw-font-sans)', letterSpacing: 'var(--tracking-tight)' }}>My Courses</h1>
+          <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '1rem', color: 'var(--muted-foreground)' }}>
             {loading
               ? 'Loading course sections...'
               : unavailable ? 'Course sections unavailable'
@@ -230,11 +230,11 @@ export default function Courses() {
                 : `${activeCourses.length} active course section${activeCourses.length === 1 ? '' : 's'} · ${totalEnrollments} enrolled student${totalEnrollments === 1 ? '' : 's'}`}
           </p>
         </div>
+        <div role="group" className="tw:flex tw:flex-wrap tw:gap-2" aria-label="Course lists">
+          <Button aria-pressed={!archivedView} color={archivedView ? 'secondary' : 'primary'} onClick={() => setSearch(current => { const next = new URLSearchParams(current); next.delete('view'); return next })}>Active Courses{hasCourses ? ` (${activeCourses.length})` : ''}</Button>
+          <Button aria-pressed={archivedView} color={archivedView ? 'primary' : 'secondary'} onClick={() => setSearch(current => { const next = new URLSearchParams(current); next.set('view', 'archived'); return next })}>Archived Courses{hasCourses ? ` (${courses.length - activeCourses.length})` : ''}</Button>
+        </div>
       </header>
-      <div className="tw:flex tw:flex-wrap tw:gap-2" aria-label="Course lists">
-        <Button color={archivedView ? 'secondary' : 'primary'} onClick={() => setSearch(current => { const next = new URLSearchParams(current); next.delete('view'); return next })}>Active Courses{hasCourses ? ` (${activeCourses.length})` : ''}</Button>
-        <Button color={archivedView ? 'primary' : 'secondary'} onClick={() => setSearch(current => { const next = new URLSearchParams(current); next.set('view', 'archived'); return next })}>Archived Courses{hasCourses ? ` (${courses.length - activeCourses.length})` : ''}</Button>
-      </div>
 
       {(unavailable || resource.error || showingSaved) && <div role={unavailable || resource.error ? 'alert' : 'status'} className="tw:flex tw:flex-wrap tw:items-center tw:gap-3 tw:rounded-lg tw:bg-warning tw:p-4 tw:text-warning-foreground">
         <span className="tw:min-w-0 tw:flex-1">{hasCourses ? 'Showing last saved courses. Counts and course details may be out of date.' : 'Course list unavailable. Reconnect and try again.'}</span>
@@ -250,8 +250,8 @@ export default function Courses() {
               <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg" style={{ width: 36, height: 36, backgroundColor: 'color-mix(in srgb, var(--primary) 12%, transparent)' }}>
                 <BookOpen size={18} style={{ color: 'var(--primary)' }} />
               </div>
-              <div className="tw:mt-4 tw:font-semibold" style={{ fontSize: '1.5rem', color: 'var(--foreground)' }}>{activeCourses.length}</div>
-              <div style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Course Sections</div>
+              <div className="tw:mt-4 tw:font-semibold" style={{ fontSize: '1.625rem', color: 'var(--foreground)' }}>{activeCourses.length}</div>
+              <div style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>Course Sections</div>
             </Card>
           </div>
           <div className="ds-course-cell">
@@ -259,8 +259,8 @@ export default function Courses() {
               <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg" style={{ width: 36, height: 36, backgroundColor: 'color-mix(in srgb, var(--info-foreground) 12%, transparent)' }}>
                 <Users size={18} className="tw:text-info-foreground" />
               </div>
-              <div className="tw:mt-4 tw:font-semibold" style={{ fontSize: '1.5rem', color: 'var(--foreground)' }}>{totalEnrollments}</div>
-              <div style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Enrolled Students</div>
+              <div className="tw:mt-4 tw:font-semibold" style={{ fontSize: '1.625rem', color: 'var(--foreground)' }}>{totalEnrollments}</div>
+              <div style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>Enrolled Students</div>
             </Card>
           </div>
           <div className="ds-course-cell">
@@ -268,8 +268,8 @@ export default function Courses() {
               <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg" style={{ width: 36, height: 36, backgroundColor: 'color-mix(in srgb, var(--primary) 12%, transparent)' }}>
                 <GraduationCap size={18} className="tw:text-warning-foreground" />
               </div>
-              <div className="tw:mt-4 tw:font-semibold" style={{ fontSize: '1.5rem', color: 'var(--foreground)' }}>{averageClassSize}</div>
-              <div style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Avg. Class Size</div>
+              <div className="tw:mt-4 tw:font-semibold" style={{ fontSize: '1.625rem', color: 'var(--foreground)' }}>{averageClassSize}</div>
+              <div style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>Avg. Class Size</div>
             </Card>
           </div>
         </div>
@@ -315,12 +315,13 @@ export default function Courses() {
         <Card>
           <form onSubmit={createWorkspace} className="tw:flex tw:flex-col tw:gap-4">
             <div>
-              <h2 className="tw:font-semibold tw:mb-0" style={{ fontSize: '14px', color: 'var(--foreground)' }}>Create Course Workspace</h2>
-              <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Create a handled classroom. DevSched generates the course code and class code automatically.</p>
+              <h2 className="tw:font-semibold tw:mb-0" style={{ fontSize: '1rem', color: 'var(--foreground)' }}>Create Course Workspace</h2>
+              <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>Create a handled classroom. DevSched generates the course code and class code automatically.</p>
             </div>
             <div className="ds-course-grid ds-course-gap-3">
               <div className="ds-course-full ds-course-lg-half">
                 <Input
+                  label="Course name"
                   placeholder="Course name"
                   value={workspaceForm.name}
                   onChange={e => setWorkspaceForm(form => ({ ...form, name: e.target.value }))}
@@ -328,6 +329,7 @@ export default function Courses() {
               </div>
               <div className="ds-course-full ds-course-lg-quarter">
                 <Input
+                  label="Year level"
                   placeholder="Year level"
                   value={workspaceForm.yearLevel}
                   onChange={e => setWorkspaceForm(form => ({ ...form, yearLevel: e.target.value }))}
@@ -335,7 +337,7 @@ export default function Courses() {
               </div>
               <div className="ds-course-full ds-course-lg-quarter">
                 <Input
-                  aria-label="Section"
+                  label="Section"
                   placeholder="Section / Block (e.g. Block C)"
                   maxLength={80}
                   value={workspaceForm.section}
@@ -343,18 +345,20 @@ export default function Courses() {
                 />
               </div>
             </div>
-            <Button
-              type="submit"
-              color="primary"
-              className="tw:w-full tw:justify-center"
-              iconLeading={Plus}
-              isDisabled={!isOnline || creatingWorkspace || !workspaceForm.name.trim() || !workspaceForm.section.trim()}
-              title={!isOnline ? 'Requires an internet connection to create a course workspace.' : undefined}
-              isLoading={creatingWorkspace}
-            >
-              {creatingWorkspace ? 'Creating...' : 'Create Course Workspace'}
-            </Button>
-            <label className="tw:flex tw:items-start tw:gap-2 tw:text-sm"><input className="ds-native-check tw:mt-1" type="checkbox" checked={importRosterAfterCreate} disabled={creatingWorkspace} onChange={e => setImportRosterAfterCreate(e.target.checked)} />Import a roster after creating this course</label>
+            <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-4">
+              <label className="tw:flex tw:items-start tw:gap-2 tw:text-sm"><input className="ds-native-check tw:mt-1" type="checkbox" checked={importRosterAfterCreate} disabled={creatingWorkspace} onChange={e => setImportRosterAfterCreate(e.target.checked)} />Import a roster after creating this course</label>
+              <Button
+                type="submit"
+                color="primary"
+                className="tw:min-h-11 tw:justify-center tw:sm:ml-auto"
+                iconLeading={Plus}
+                isDisabled={!isOnline || creatingWorkspace || !workspaceForm.name.trim() || !workspaceForm.section.trim()}
+                title={!isOnline ? 'Requires an internet connection to create a course workspace.' : undefined}
+                isLoading={creatingWorkspace}
+              >
+                {creatingWorkspace ? 'Creating...' : 'Create Course Workspace'}
+              </Button>
+            </div>
           </form>
         </Card>
       )}
@@ -367,8 +371,8 @@ export default function Courses() {
         </div>
       ) : unavailable ? null : visibleCourses.length === 0 ? (
         <Card className="tw:border-2 tw:border-dashed tw:text-center tw:py-6" style={{ borderColor: 'var(--border)' }}>
-          <p className="tw:font-medium tw:mb-0" style={{ fontSize: '14px', color: 'var(--foreground)' }}>{archivedView ? 'No archived courses' : 'No active courses yet'}</p>
-          <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>
+          <p className="tw:font-medium tw:mb-0" style={{ fontSize: '1rem', color: 'var(--foreground)' }}>{archivedView ? 'No archived courses' : 'No active courses yet'}</p>
+          <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '1rem', color: 'var(--muted-foreground)' }}>
             {user?.role === 'student'
               ? 'Your enrolled course sections will appear here after you join a course or an administrator adds you.'
               : 'Your enrolled or handled course sections will appear here after joining, admin assignment, or instructor setup.'}
@@ -384,11 +388,11 @@ export default function Courses() {
                   <Pill color="neutral" size="sm">{course.enrollmentCount} enrolled</Pill>
                 </div>
 
-                <h3 className="tw:mt-4 tw:font-semibold tw:mb-0" style={{ fontSize: '16px', lineHeight: 1.3, color: 'var(--foreground)' }}>{course.name}</h3>
+                <h3 className="tw:mt-4 tw:font-semibold tw:mb-0" style={{ fontSize: '1.125rem', lineHeight: 1.3, color: 'var(--foreground)' }}>{course.name}</h3>
 
                 <div className="tw:mt-4 tw:flex tw:items-center tw:gap-2">
                   <Avatar size="xs" src={course.instructorAvatarUrl ?? undefined} alt="" initials={initialsFromName(course.instructorName || 'NA', 'IN')} />
-                  <span className="tw:truncate" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{course.instructorName || 'Instructor not assigned'}</span>
+                  <span className="tw:truncate" style={{ fontSize: '1rem', color: 'var(--muted-foreground)' }}>{course.instructorName || 'Instructor not assigned'}</span>
                 </div>
 
                 <div className="tw:mt-4 tw:flex tw:grow tw:flex-wrap tw:items-start tw:gap-2">

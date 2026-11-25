@@ -216,7 +216,7 @@ export default function StudentTableOverview() {
         <div className="tw:rounded-lg tw:border tw:border-dashed tw:p-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
           <Users className="tw:mb-4" size={32} style={{ color: 'var(--muted-foreground)', opacity: 0.5 }} aria-hidden="true" />
           <p className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>No students in your handled sections</p>
-          <p className="tw:mt-1 tw:mb-4" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>
+          <p className="tw:mt-1 tw:mb-4" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>
             Workload and completion appear here once an admin enrols students in a section you handle.
           </p>
           <Button size="sm" color="secondary" onClick={() => navigate('/courses')}>
@@ -241,7 +241,7 @@ export default function StudentTableOverview() {
                     <span className="tw:font-medium" style={{ color: 'var(--foreground)' }}>{row.name}</span>
                   </Table.Cell>
                   <Table.Cell>
-                    <span style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{row.section}</span>
+                    <span style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>{row.section}</span>
                   </Table.Cell>
                   <Table.Cell className="tw:text-center">{row.tasksDue7}</Table.Cell>
                   <Table.Cell>
@@ -249,7 +249,7 @@ export default function StudentTableOverview() {
                       <div style={{ width: 64 }}>
                         <ProgressBar value={row.workload} size="sm" color={row.workloadColor} />
                       </div>
-                      <span style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{row.workload}%</span>
+                      <span style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{row.workload}%</span>
                     </div>
                   </Table.Cell>
                   <Table.Cell>
@@ -257,7 +257,7 @@ export default function StudentTableOverview() {
                       <div style={{ width: 48 }}>
                         <ProgressBar value={row.completion} size="sm" color="success" />
                       </div>
-                      <span style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{row.completion}%</span>
+                      <span style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{row.completion}%</span>
                     </div>
                   </Table.Cell>
                   <Table.Cell>

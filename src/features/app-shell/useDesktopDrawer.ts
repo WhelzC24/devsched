@@ -53,11 +53,10 @@ export default function useDesktopDrawer() {
   }, [scheduleClose])
 
   const onKeyDown = useCallback((event: KeyboardEvent<HTMLElement>) => {
-    if (event.key !== 'Escape') return
+    if (event.key !== 'Escape' || !isOpen) return
     event.preventDefault()
-    hasFocus.current = false
     closeDrawer()
-  }, [closeDrawer])
+  }, [closeDrawer, isOpen])
 
   return { isOpen, onPointerEnter, onPointerLeave, onFocusCapture, onBlurCapture, onKeyDown }
 }

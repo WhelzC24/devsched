@@ -1,19 +1,6 @@
 import { expect, it } from 'vitest'
 
-import { desktopNavigationAccessibility, mobileDrawerReturnFocusTarget, navbarAccessibility } from './navigationAccessibility'
-
-it('keeps the rail available until focus has moved into an open desktop drawer', () => {
-  const opening = desktopNavigationAccessibility(true, false)
-  const expanded = desktopNavigationAccessibility(true)
-  const collapsed = desktopNavigationAccessibility(false)
-
-  expect(opening.rail).toEqual({ inert: false, 'aria-hidden': false })
-  expect(opening.drawer).toEqual({ inert: false, 'aria-hidden': false })
-  expect(expanded.rail).toEqual({ inert: true, 'aria-hidden': true })
-  expect(expanded.drawer).toEqual({ inert: false, 'aria-hidden': false })
-  expect(collapsed.rail).toEqual({ inert: false, 'aria-hidden': false })
-  expect(collapsed.drawer).toEqual({ inert: true, 'aria-hidden': true })
-})
+import { mobileDrawerReturnFocusTarget, navbarAccessibility } from './navigationAccessibility'
 
 it('makes navbar controls inert while a mobile drawer or guided tour is open', () => {
   expect(navbarAccessibility(false, true)).toEqual({ inert: true, 'aria-hidden': true })

@@ -33,9 +33,9 @@ export function DashboardSummary({
 }: DashboardSummaryProps) {
   const greeting = new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'
 
-  return <>
+  return <div className="tw:flex tw:min-w-0 tw:flex-col tw:gap-4">
     <div>
-      <h2 className="tw:text-3xl tw:font-semibold tw:mb-0" style={{ letterSpacing: '-0.025em', color: 'var(--foreground)' }}>
+      <h2 className="ds-dashboard-greeting">
         Good {greeting}, {displayName.split(' ')[0]}
       </h2>
       <p className="tw:mt-1 tw:mb-0 tw:text-sm" style={{ color: 'var(--muted-foreground)' }}>{new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(new Date())}</p>
@@ -46,12 +46,12 @@ export function DashboardSummary({
         <AlertTriangle className="tw:shrink-0 tw:mt-1" style={{ width: 20, height: 20, color: 'var(--warning-foreground)' }} />
         <div className="tw:flex tw:flex-col tw:gap-1">
           <p className="tw:mb-0 tw:text-sm tw:font-semibold" style={{ color: 'var(--warning-foreground)' }}>Complete your profile</p>
-          <p className="tw:mb-0" style={{ fontSize: '0.75rem', color: 'var(--warning-foreground)', lineHeight: 1.625 }}>Your profile is missing some information. <span className="tw:underline">Update it here</span> to get the most out of DevSched.</p>
+          <p className="tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--warning-foreground)', lineHeight: 1.625 }}>Your profile is missing some information. <span className="tw:underline">Update it here</span> to get the most out of DevSched.</p>
         </div>
       </Link>
     )}
 
-    <div className="ds-dashboard-grid ds-dashboard-cols-2 ds-dashboard-lg-4 ds-dashboard-gap-3">
+    <div className="ds-dashboard-grid ds-dashboard-cols-2 ds-dashboard-gap-3">
       {[
         { icon: ClipboardList, label: 'Tasks Today', value: todayTasks.length.toString(), sub: `${todayTasks.filter(task => taskDisplayStatus(task) === 'todo').length} open`, bg: 'color-mix(in srgb, var(--primary) 8%, transparent)', iconColor: 'var(--primary)' },
         { icon: AlarmClock, label: 'Due This Week', value: dueThisWeek.length.toString(), sub: `${highPriorityThisWeek.length} high priority`, bg: 'color-mix(in srgb, var(--warning-foreground) 8%, transparent)', iconColor: 'var(--warning-foreground)' },
@@ -60,13 +60,15 @@ export function DashboardSummary({
       ].map(stat => (
         <div className="ds-dashboard-cell" key={stat.label}>
           <Card className="tw:h-full">
-            <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg tw:mb-4" style={{ width: 36, height: 36, backgroundColor: stat.bg }}><stat.icon style={{ width: 18, height: 18, color: stat.iconColor }} /></div>
-            <div className="tw:text-3xl tw:font-semibold tw:mb-1" style={{ color: 'var(--foreground)', overflowWrap: 'anywhere' }}>{(stat.label === 'Course Projects' ? projectState : taskState) === 'ready' ? stat.value : (stat.label === 'Course Projects' ? projectState : taskState) === 'loading' ? '—' : 'Unavailable'}</div>
-            <div className="tw:font-medium" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{stat.label}</div>
-            <div className="tw:font-medium tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{(stat.label === 'Course Projects' ? projectState : taskState) === 'ready' ? stat.sub : 'Waiting for workload data'}</div>
+            <div className="tw:mb-2 tw:flex tw:flex-wrap tw:items-center tw:gap-2">
+              <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg" style={{ width: 36, height: 36, backgroundColor: stat.bg }}><stat.icon style={{ width: 18, height: 18, color: stat.iconColor }} /></div>
+              <div className="tw:min-w-0 tw:text-2xl tw:font-semibold" style={{ color: 'var(--foreground)', overflowWrap: 'anywhere' }}>{(stat.label === 'Course Projects' ? projectState : taskState) === 'ready' ? stat.value : (stat.label === 'Course Projects' ? projectState : taskState) === 'loading' ? '—' : 'Unavailable'}</div>
+            </div>
+            <div className="tw:font-medium" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{stat.label}</div>
+            <div className="tw:font-medium tw:mt-1" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{(stat.label === 'Course Projects' ? projectState : taskState) === 'ready' ? stat.sub : 'Waiting for workload data'}</div>
           </Card>
         </div>
       ))}
     </div>
-  </>
+  </div>
 }

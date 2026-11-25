@@ -116,13 +116,13 @@ export default function InstallPrompt({ suppressed = false }: { suppressed?: boo
       <div className="tw:grow" style={{ minWidth: 0 }}>
         <p className="tw:text-sm tw:font-semibold tw:mb-0">Install DevSched</p>
         {deferredEvent ? (
-          <p className="tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Add it to your home screen for quick, offline-ready access.</p>
+          <p className="tw:mb-0" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>Add it to your home screen for quick, offline-ready access.</p>
         ) : showIosHint ? (
-          <p className="tw:mb-0 tw:flex tw:flex-wrap tw:items-center tw:gap-1" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>
+          <p className="tw:mb-0 tw:flex tw:flex-wrap tw:items-center tw:gap-1" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>
             Tap <Share className="tw:inline" size={12} /> then <SquarePlus className="tw:inline" size={12} /> "Add to Home Screen".
           </p>
         ) : (
-          <p className="tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>
+          <p className="tw:mb-0" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>
             Open your browser menu and choose "Install DevSched" or "Install app". If unavailable, try a supported browser.
           </p>
         )}

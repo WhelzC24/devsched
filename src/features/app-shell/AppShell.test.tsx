@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
@@ -57,14 +57,27 @@ it('keeps task row counts out of the academic board header', () => {
   expect(screen.getByText('Course assignments and projects')).toBeTruthy()
 })
 
-it('keeps the desktop drawer open across route clicks while the pointer stays inside', async () => {
+it('expands the same desktop rail and keeps it open across route clicks while hovered', async () => {
   render(<MemoryRouter initialEntries={['/tasks']}><Layout /></MemoryRouter>)
-  fireEvent.pointerEnter(screen.getByRole('complementary', { name: 'Compact primary navigation' }))
-  const drawer = await screen.findByRole('complementary', { name: 'Primary navigation' })
-  fireEvent.click(within(drawer).getByRole('link', { name: 'Calendar' }), { detail: 1 })
+  const rail = screen.getByRole('complementary', { name: 'Primary navigation' })
+  const calendar = within(rail).getByRole('link', { name: 'Calendar' })
+  fireEvent.pointerEnter(rail)
+  expect(rail.classList.contains('is-open')).toBe(true)
+  fireEvent.click(calendar, { detail: 1 })
   await screen.findByRole('heading', { name: 'Academic Calendar' })
-  expect(drawer).toBe(screen.getByRole('complementary', { name: 'Primary navigation' }))
-  expect(drawer.getAttribute('aria-hidden')).toBe('false')
+  expect(within(rail).getByRole('link', { name: 'Calendar' })).toBe(calendar)
+  expect(rail.classList.contains('is-open')).toBe(true)
+})
+
+it('collapses the desktop rail with Escape and keeps the focused link', () => {
+  render(<MemoryRouter initialEntries={['/tasks']}><Layout /></MemoryRouter>)
+  const rail = screen.getByRole('complementary', { name: 'Primary navigation' })
+  const calendar = within(rail).getByRole('link', { name: 'Calendar' })
+  act(() => calendar.focus())
+  expect(rail.classList.contains('is-open')).toBe(true)
+  fireEvent.keyDown(calendar, { key: 'Escape' })
+  expect(rail.classList.contains('is-open')).toBe(false)
+  expect(document.activeElement).toBe(calendar)
 })
 
 it('closes the mobile drawer and restores focus after a route change', async () => {
@@ -93,19 +106,21 @@ it('returns focus to More when that button opened the mobile drawer', async () =
 it.each(['student', 'instructor', 'admin'])('keeps navigation scoped to the %s role', role => {
   mock.user.role = role
   render(<MemoryRouter initialEntries={['/tasks']}><Layout /></MemoryRouter>)
-  const rail = screen.getByRole('complementary', { name: 'Compact primary navigation' })
+  const rail = screen.getByRole('complementary', { name: 'Primary navigation' })
   if (role === 'admin') {
     expect(within(rail).getByRole('link', { name: /Course Oversight/ })).toBeTruthy()
     expect(within(rail).queryByRole('link', { name: 'My Tasks' })).toBeNull()
   } else {
     expect(within(rail).getByRole('link', { name: /My Tasks/ })).toBeTruthy()
+    expect(within(rail).getByRole('link', { name: 'Projects' }).getAttribute('href')).toBe('/projects')
     expect(within(rail).queryByRole('link', { name: /Course Oversight/ })).toBeNull()
   }
 })
 
 it('marks only the selected instructor workspace section as the current page', () => {
   render(<MemoryRouter initialEntries={['/instructor-dashboard?tab=students']}><Layout /></MemoryRouter>)
-  const rail = screen.getByRole('complementary', { name: 'Compact primary navigation' })
+  expect(screen.getByRole('heading', { level: 1, name: 'My Students' })).toBeTruthy()
+  const rail = screen.getByRole('complementary', { name: 'Primary navigation' })
   const active = within(rail).getAllByRole('link', { current: 'page' })
   expect(active).toHaveLength(1)
   expect(active[0].textContent).toContain('My Students')

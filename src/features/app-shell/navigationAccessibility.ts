@@ -1,17 +1,3 @@
-export function desktopNavigationAccessibility(isDrawerOpen: boolean, isDrawerReady = isDrawerOpen) {
-  const handoffPending = isDrawerOpen && !isDrawerReady
-  return {
-    rail: {
-      inert: isDrawerOpen && !handoffPending,
-      'aria-hidden': isDrawerOpen && !handoffPending,
-    },
-    drawer: {
-      inert: !isDrawerOpen,
-      'aria-hidden': !isDrawerOpen,
-    },
-  }
-}
-
 export function mobileDrawerReturnFocusTarget(
   isDesktop: boolean,
   mobileMenuButton: HTMLElement | null,

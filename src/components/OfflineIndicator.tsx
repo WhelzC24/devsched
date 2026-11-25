@@ -32,7 +32,7 @@ export default function OfflineIndicator({ suppressed = false }: { suppressed?: 
     <div data-ds-ui=""
       role="status"
       className="offline-indicator tw:flex tw:items-center tw:gap-2 tw:rounded-full tw:border tw:border-warning-foreground/30 tw:bg-warning tw:text-warning-foreground tw:px-4 tw:py-2 tw:font-semibold tw:shadow-sm"
-      style={{ fontSize: '.8125rem' }}
+      style={{ fontSize: '.9375rem' }}
     >
       <WifiOff size={14} />
       Offline - supported changes save on this device

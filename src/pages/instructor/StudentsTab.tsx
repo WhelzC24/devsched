@@ -239,7 +239,7 @@ function StudentsTable() {
             aria-label="Filter by section"
           />
         </div>
-        <p className="tw:mb-0 tw:xl:text-right" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>Admins manage official enrollments</p>
+        <p className="tw:mb-0 tw:xl:text-right" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>Admins manage official enrollments</p>
       </div>
 
       {/* Stats row */}
@@ -254,7 +254,7 @@ function StudentsTable() {
             ) : (
               <div className="tw:mt-4 tw:text-3xl tw:font-semibold tw:mb-1" style={{ color: 'var(--foreground)' }}>{filtered.length}</div>
             )}
-            <div className="tw:font-medium" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>Total Students</div>
+            <div className="tw:font-medium" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>Total Students</div>
           </Card>
         </div>
         <div className="ds-role-cell">
@@ -267,7 +267,7 @@ function StudentsTable() {
             ) : (
               <div className="tw:mt-4 tw:text-3xl tw:font-semibold tw:mb-1" style={{ color: 'var(--warning-foreground)' }}>{needsAttention}</div>
             )}
-            <div className="tw:font-medium" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>Needs Attention</div>
+            <div className="tw:font-medium" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>Needs Attention</div>
           </Card>
         </div>
         <div className="ds-role-cell">
@@ -280,7 +280,7 @@ function StudentsTable() {
             ) : (
               <div className="tw:mt-4 tw:text-3xl tw:font-semibold tw:mb-1" style={{ color: 'var(--foreground)' }}>{sectionCount}</div>
             )}
-            <div className="tw:font-medium" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>Handled Sections</div>
+            <div className="tw:font-medium" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>Handled Sections</div>
           </Card>
         </div>
       </div>
@@ -308,14 +308,14 @@ function StudentsTable() {
             {students.length === 0 ? (
               <>
                 <p className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>No students enrolled yet</p>
-                <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>
+                <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>
                   Students appear here once an admin enrols them in a section you handle.
                 </p>
               </>
             ) : (
               <>
                 <p className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>No students match your filters</p>
-                <p className="tw:mt-1 tw:mb-4" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>
+                <p className="tw:mt-1 tw:mb-4" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>
                   Try a different search term or section filter.
                 </p>
                 <Button
@@ -349,7 +349,7 @@ function StudentsTable() {
                       <span className="tw:text-sm tw:text-muted-foreground tw:[overflow-wrap:anywhere]">{student.email}</span>
                     </Table.Cell>
                     <Table.Cell>
-                      <span style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{student.year || '—'}</span>
+                      <span style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>{student.year || '—'}</span>
                     </Table.Cell>
                     <Table.Cell>
                       {student.overdue > 0 ? (

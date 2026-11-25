@@ -820,7 +820,7 @@ export default function ProjectWorkspace() {
 
   if (loading) {
     return (
-      <div className="tw:flex tw:items-center tw:justify-center" style={{ minHeight: '40vh', fontSize: '0.875rem', color: 'var(--muted-foreground)' }}>
+      <div className="tw:flex tw:items-center tw:justify-center" style={{ minHeight: '40vh', fontSize: '1rem', color: 'var(--muted-foreground)' }}>
         <Loader2 size={16} className="tw:mr-2 tw:animate-spin"  />
         Loading project workspace...
       </div>
@@ -831,26 +831,26 @@ export default function ProjectWorkspace() {
     return (
       <div className="tw:rounded-lg tw:border tw:border-dashed tw:p-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
         <p className="tw:mb-0 tw:text-sm tw:font-medium" style={{ color: 'var(--foreground)' }}>Project not found</p>
-        <Link to="/projects" className="tw:mt-4 tw:inline-flex tw:font-semibold tw:no-underline" style={{ fontSize: '0.75rem', color: 'var(--primary)' }}>Back to projects</Link>
+        <Link to="/projects" className="tw:mt-4 tw:inline-flex tw:font-semibold tw:no-underline" style={{ fontSize: '.875rem', color: 'var(--primary)' }}>Back to projects</Link>
       </div>
     )
   }
 
   return (
-    <div data-ds-ui="" className="ds-project-page tw:flex tw:flex-col tw:gap-8">
+    <div data-ds-ui="" className="ds-project-page tw:flex tw:flex-col tw:gap-6">
       {editingTask && <ProjectTaskEditor task={editingTask} members={assignableMembers} onSave={saveTask} onDelete={deleteTask} onClose={() => setEditingTask(null)} focusFallbackRef={tasksHeading} disabledReason={project.submission_state === 'submitted' ? 'Project is submitted. Unsubmit before saving task changes.' : !capabilities.canCreateTask ? 'Task editing is unavailable with your current permissions.' : undefined} />}
       <Card>
-        <Link to={project.section_id ? `/courses/${project.section_id}?section=projects` : '/projects'} className="tw:mb-6 tw:inline-flex tw:items-center tw:gap-2 tw:font-semibold tw:no-underline" style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>
+        <Link to={project.section_id ? `/courses/${project.section_id}?section=projects` : '/projects'} className="tw:mb-6 tw:inline-flex tw:items-center tw:gap-2 tw:font-semibold tw:no-underline" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>
           <ArrowLeft style={{ width: 14, height: 14 }} />
           {project.section_id ? 'Back to course' : 'Back to projects'}
         </Link>
-        <div className="tw:flex tw:flex-col tw:xl:flex-row tw:gap-6 tw:xl:items-end tw:xl:justify-between">
+        <div className="workspace-overview">
           <div style={{ minWidth: 0 }}>
             <Pill color={isIndividualProject ? 'purple' : 'coral'} size="sm" uppercase>
               {isIndividualProject ? 'Individual Project Workspace' : 'Group Project Workspace'}
             </Pill>
             <h2 id={`project-${project.id}`} tabIndex={-1} className="tw:mt-4 tw:text-3xl tw:font-semibold tw:mb-0" style={{ letterSpacing: '-.025em', color: 'var(--foreground)' }}>{project.name}</h2>
-            {project.description && <p className="tw:mt-1 tw:mb-0" style={{ maxWidth: '42rem', fontSize: 'var(--text-sm)', color: 'var(--muted-foreground)' }}>{project.description}</p>}
+            {project.description && <p className="tw:mt-1 tw:mb-0 tw:text-sm" style={{ maxWidth: '42rem', color: 'var(--muted-foreground)' }}>{project.description}</p>}
             <div className="tw:mt-4 tw:flex tw:flex-wrap tw:gap-2">
               <Pill size="sm" color="neutral">Type: {isIndividualProject ? 'Individual Project' : 'Group Project'}</Pill>
               {project.profiles?.role !== 'student' && (
@@ -885,45 +885,47 @@ export default function ProjectWorkspace() {
                 </Button>
               </div>
             )}
-            <div className="ds-project-grid ds-project-cols-3 ds-project-gap-2 tw:text-center">
-              <div className="tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)' }}>
-                <div className="tw:font-semibold" style={{ fontSize: '1.125rem', color: 'var(--foreground)' }}>{progress}%</div>
-                <div className="tw:uppercase" style={{ fontSize: '.75rem', letterSpacing: '0.05em', color: 'var(--muted-foreground)' }}>Progress</div>
+            <div className="workspace-summary">
+              <div className="tw:rounded-lg tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)' }}>
+                <div className="tw:font-semibold" style={{ fontSize: '1.25rem', color: 'var(--foreground)' }}>{progress}%</div>
+                <div className="tw:text-xs tw:text-muted-foreground">Progress</div>
               </div>
-              <div className="tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)' }}>
-                <div className="tw:font-semibold" style={{ fontSize: '1.125rem', color: 'var(--foreground)' }}>{tasks.length}</div>
-                <div className="tw:uppercase" style={{ fontSize: '.75rem', letterSpacing: '0.05em', color: 'var(--muted-foreground)' }}>Tasks</div>
+              <div className="tw:rounded-lg tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)' }}>
+                <div className="tw:font-semibold" style={{ fontSize: '1.25rem', color: 'var(--foreground)' }}>{tasks.length}</div>
+                <div className="tw:text-xs tw:text-muted-foreground">Tasks</div>
               </div>
-              <div className="tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)' }}>
-                <div className="tw:font-semibold" style={{ fontSize: '1.125rem', color: 'var(--foreground)' }}>{visibleMembers.length}</div>
-                <div className="tw:uppercase" style={{ fontSize: '.75rem', letterSpacing: '0.05em', color: 'var(--muted-foreground)' }}>{isIndividualProject ? 'Owner' : 'Members'}</div>
+              <div className="tw:rounded-lg tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)' }}>
+                <div className="tw:font-semibold" style={{ fontSize: '1.25rem', color: 'var(--foreground)' }}>{visibleMembers.length}</div>
+                <div className="tw:text-xs tw:text-muted-foreground">{isIndividualProject ? 'Owner' : 'Members'}</div>
               </div>
             </div>
           </div>
         </div>
       </Card>
 
-      {userId && <ProjectSubmissionControls key={`${userId}:${project.id}`} accountId={userId} project={project}
-        canSubmit={capabilities.canSubmit && studentMembers.filter(isGroupLeader).length === 1}
-        canUnsubmit={capabilities.canUnsubmit && studentMembers.filter(isGroupLeader).length === 1}
-        onTransition={acceptSubmission} history={submissionEvents ?? undefined} historyUnavailable={submissionEvents === null} onRefreshHistory={() => loadWorkspace(true)} />}
-      {userId && project.section_id && <ProjectReviewControls key={`review:${userId}:${project.id}`} accountId={userId} project={project}
-        canReview={capabilities.canAdministerFromCourse && !isArchived && project.status !== 'inactive'} onReviewed={acceptReview} onRefresh={() => loadWorkspace(true)} />}
+      {userId && <div className="workspace-review-panels">
+        <ProjectSubmissionControls key={`${userId}:${project.id}`} accountId={userId} project={project}
+          canSubmit={capabilities.canSubmit && studentMembers.filter(isGroupLeader).length === 1}
+          canUnsubmit={capabilities.canUnsubmit && studentMembers.filter(isGroupLeader).length === 1}
+          onTransition={acceptSubmission} history={submissionEvents ?? undefined} historyUnavailable={submissionEvents === null} onRefreshHistory={() => loadWorkspace(true)} />
+        {project.section_id && <ProjectReviewControls key={`review:${userId}:${project.id}`} accountId={userId} project={project}
+          canReview={capabilities.canAdministerFromCourse && !isArchived && project.status !== 'inactive'} onReviewed={acceptReview} onRefresh={() => loadWorkspace(true)} />}
+      </div>}
 
       {isArchived && (
-        <Card variant="gold" noPadding className="tw:px-6 tw:py-4" style={{ fontSize: '0.75rem', color: 'var(--warning-foreground)' }}>
+        <Card variant="gold" noPadding className="tw:px-6 tw:py-4" style={{ fontSize: '.875rem', color: 'var(--warning-foreground)' }}>
           This project is archived. Restore it before continuing active collaboration.
         </Card>
       )}
 
       {!isOnline && (
-        <Card variant="gold" noPadding className="tw:px-6 tw:py-4" style={{ fontSize: '0.75rem', color: 'var(--warning-foreground)' }}>
+        <Card variant="gold" noPadding className="tw:px-6 tw:py-4" style={{ fontSize: '.875rem', color: 'var(--warning-foreground)' }}>
           Project task and comment changes will be saved locally and synced when you reconnect. Announcements and project membership changes still require an internet connection.
         </Card>
       )}
 
       {!isIndividualProject && pendingLeaderTransfer && !isArchived && (
-        <Card variant="coral" noPadding className="tw:px-6 tw:py-4" style={{ fontSize: '0.75rem', color: 'var(--foreground)' }}>
+        <Card variant="coral" noPadding className="tw:px-6 tw:py-4" style={{ fontSize: '.875rem', color: 'var(--foreground)' }}>
           <div className="tw:flex tw:flex-col tw:gap-4 tw:md:flex-row tw:md:items-center tw:md:justify-between">
             <p className="tw:mb-0">
               Leadership transfer requested from {pendingLeaderTransfer.requester?.full_name || 'current Group Leader'} to {pendingLeaderTransfer.replacement?.full_name || 'replacement student'}.
@@ -942,7 +944,7 @@ export default function ProjectWorkspace() {
       )}
 
       {!canUseWorkspace && (
-        <Card variant="gold" noPadding className="tw:px-6 tw:py-4" style={{ fontSize: '0.75rem', color: 'var(--warning-foreground)' }}>
+        <Card variant="gold" noPadding className="tw:px-6 tw:py-4" style={{ fontSize: '.875rem', color: 'var(--warning-foreground)' }}>
           You can view the project summary, but project collaboration actions are limited to assigned team members.
         </Card>
       )}
@@ -1050,18 +1052,18 @@ export default function ProjectWorkspace() {
                 <Activity style={{ width: 16, height: 16, color: 'var(--primary)' }} />
                 <div>
                   <h2 className="tw:font-semibold tw:mb-0 tw:text-sm" style={{ color: 'var(--foreground)' }}>Activity Feed</h2>
-                  <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>Recent project movement.</p>
+                  <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>Recent project movement.</p>
                 </div>
               </div>
               <div className="tw:flex tw:flex-col tw:gap-4">
                 {activity.length === 0 ? (
-                  <div className="tw:rounded-lg tw:border tw:border-dashed tw:px-6 tw:py-4 tw:text-center" style={{ fontSize: '0.75rem', borderColor: 'var(--border)', backgroundColor: 'var(--card)', color: 'var(--muted-foreground)' }}>No activity yet.</div>
+                  <div className="tw:rounded-lg tw:border tw:border-dashed tw:px-6 tw:py-4 tw:text-center" style={{ fontSize: '.875rem', borderColor: 'var(--border)', backgroundColor: 'var(--card)', color: 'var(--muted-foreground)' }}>No activity yet.</div>
                 ) : activity.map(item => (
                   <div key={item.id} className="tw:flex tw:gap-4 tw:rounded-lg tw:border tw:px-4 tw:py-4" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
                     {item.action === 'moved_task' ? <CheckCircle2 className="tw:shrink-0 tw:mt-1" style={{ width: 16, height: 16, color: 'var(--success-foreground)' }} /> : <Clock className="tw:shrink-0 tw:mt-1" style={{ width: 16, height: 16, color: 'var(--primary)' }} />}
                     <div style={{ minWidth: 0 }}>
-                      <p className="tw:mb-0" style={{ fontSize: '0.75rem', color: 'var(--foreground)' }}>{item.profiles?.full_name || 'Team member'} {item.summary}</p>
-                      <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{formatAcademicDateTime(item.created_at)}</p>
+                      <p className="tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--foreground)' }}>{item.profiles?.full_name || 'Team member'} {item.summary}</p>
+                      <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{formatAcademicDateTime(item.created_at)}</p>
                     </div>
                   </div>
                 ))}
@@ -1075,7 +1077,7 @@ export default function ProjectWorkspace() {
                   <Users style={{ width: 16, height: 16, color: 'var(--primary)' }} />
                   <div>
                     <h2 className="tw:font-semibold tw:mb-0 tw:text-sm" style={{ color: 'var(--foreground)' }}>{isIndividualProject ? 'Project Owner' : 'Team Workload'}</h2>
-                    <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>{isIndividualProject ? 'Student owner and task load.' : 'Assignees and task load.'}</p>
+                    <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{isIndividualProject ? 'Student owner and task load.' : 'Assignees and task load.'}</p>
                   </div>
                 </div>
                 {capabilities.canManageMembersInWorkspace && (
@@ -1097,7 +1099,7 @@ export default function ProjectWorkspace() {
                       <SelectItem key={student.id} id={student.id} label={student.full_name || student.email || 'Student'} />
                     ))}
                   </Select>
-                  {inviteCandidates.length === 0 && <p className="tw:mt-2 tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>All available students are already on this project.</p>}
+                  {inviteCandidates.length === 0 && <p className="tw:mt-2 tw:mb-0" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>All available students are already on this project.</p>}
                   <Button color="primary" size="sm" className="tw:mt-2" onClick={inviteMember} isDisabled={!isOnline || saving || !inviteForm.userId} title={!isOnline ? 'Requires an internet connection.' : undefined}>
                     Add Member
                   </Button>
@@ -1106,7 +1108,7 @@ export default function ProjectWorkspace() {
 
               <div className="tw:flex tw:flex-col tw:gap-2">
                 {visibleMembers.length === 0 ? (
-                  <div className="tw:rounded-lg tw:border tw:border-dashed tw:px-6 tw:py-4 tw:text-center" style={{ fontSize: '0.75rem', borderColor: 'var(--border)', backgroundColor: 'var(--card)', color: 'var(--muted-foreground)' }}>No team members yet.</div>
+                  <div className="tw:rounded-lg tw:border tw:border-dashed tw:px-6 tw:py-4 tw:text-center" style={{ fontSize: '.875rem', borderColor: 'var(--border)', backgroundColor: 'var(--card)', color: 'var(--muted-foreground)' }}>No team members yet.</div>
                 ) : visibleMembers.map(member => {
                   const name = member.profiles?.full_name || member.profiles?.email || 'Team member'
                   const assigned = tasks.filter(task => task.assigned_to === member.user_id)
@@ -1125,7 +1127,7 @@ export default function ProjectWorkspace() {
                           className={member.profiles?.avatar_url ? undefined : `${roleAccent.softBg} ${roleAccent.softFg}`}
                         />
                         <div className="tw:grow" style={{ minWidth: 0 }}>
-                          <p className="tw:truncate tw:mb-0 tw:font-semibold" style={{ fontSize: '0.75rem', color: 'var(--foreground)' }}>{name}</p>
+                          <p className="tw:truncate tw:mb-0 tw:font-semibold" style={{ fontSize: '.875rem', color: 'var(--foreground)' }}>{name}</p>
                           {/* One line, not two. `isGroupLeader` is true exactly when
                               `projectRoleLabel` already returns "Group Leader", so rendering both
                               printed "Group Leader" and "Current Group Leader" stacked. Emphasis
@@ -1133,7 +1135,7 @@ export default function ProjectWorkspace() {
                           <p
                             className={`tw:mb-0 ${!isIndividualProject && isGroupLeader(member) ? 'fw-semibold' : ''}`}
                             style={{
-                              fontSize: '.75rem',
+                              fontSize: '.875rem',
                               color: !isIndividualProject && isGroupLeader(member) ? 'var(--primary)' : 'var(--muted-foreground)',
                             }}
                           >
@@ -1141,12 +1143,12 @@ export default function ProjectWorkspace() {
                           </p>
                         </div>
                         <div className="tw:flex tw:flex-col tw:items-end tw:gap-1">
-                          <span style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{done}/{assigned.length}</span>
+                          <span style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{done}/{assigned.length}</span>
                           {!isIndividualProject && canRequestLeaderTransfer && member.profiles?.role === 'student' && !isGroupLeader(member) && (
                             pendingLeaderTransfer?.requested_to === member.user_id ? (
                               <Pill size="sm" color="coral">Transfer requested</Pill>
                             ) : (
-                              <UiButton variant="outline" onClick={() => requestLeaderTransfer(member)} disabled={!isOnline || saving || Boolean(pendingLeaderTransfer)} title={!isOnline ? 'Requires an internet connection.' : undefined} className="tw:rounded-md tw:border tw:font-semibold" style={{ padding: '4px 8px', fontSize: '.75rem', color: 'var(--muted-foreground)', borderColor: 'var(--border)' }}>
+                              <UiButton variant="outline" onClick={() => requestLeaderTransfer(member)} disabled={!isOnline || saving || Boolean(pendingLeaderTransfer)} title={!isOnline ? 'Requires an internet connection.' : undefined} className="tw:rounded-md tw:border tw:font-semibold" style={{ padding: '4px 8px', fontSize: '.875rem', color: 'var(--muted-foreground)', borderColor: 'var(--border)' }}>
                                 Request Transfer
                               </UiButton>
                             )

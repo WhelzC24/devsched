@@ -42,12 +42,12 @@ export const INSTRUCTOR_MAIN_LINKS: NavigationLink[] = [
   { to: '/instructor-dashboard?tab=dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/tasks', label: 'My Tasks', icon: CheckSquare },
   { to: '/calendar', label: 'Calendar', icon: CalendarDays },
+  { to: '/projects', label: 'Projects', icon: Briefcase },
 ]
 
 export const INSTRUCTOR_ACADEMIC_LINKS: NavigationLink[] = [
   { to: '/courses', label: 'Courses', icon: BookOpen },
   { to: '/instructor-dashboard?tab=students', label: 'My Students', icon: Users },
-  { to: '/instructor-dashboard?tab=schedule', label: 'Course Schedule', icon: Calendar },
 ]
 
 export const ADMIN_MAIN_LINKS: NavigationLink[] = [

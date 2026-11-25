@@ -91,7 +91,7 @@ export default function Help() {
       </section>
 
       <section className="tw:rounded-lg tw:border tw:px-6 tw:py-6" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
-        <h2 className="tw:uppercase tw:font-semibold tw:mb-4" style={{ fontSize: '0.6875rem', letterSpacing: '0.12em', color: 'var(--muted-foreground)' }}>Keyboard Shortcuts</h2>
+        <h2 className="tw:uppercase tw:font-semibold tw:mb-4" style={{ fontSize: '.8125rem', letterSpacing: '0.12em', color: 'var(--muted-foreground)' }}>Keyboard Shortcuts</h2>
         <div className="ds-role-grid ds-role-gap-2">
           {shortcuts.map((shortcut) => (
             <div key={shortcut.action} className="ds-role-full ds-role-sm-half">

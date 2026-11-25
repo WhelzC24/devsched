@@ -108,9 +108,9 @@ export default function AuditLogsTab() {
       accessorKey: 'email',
       header: 'User',
       cell: ({ row }) => (
-        <div style={{ fontSize: '.8125rem', color: 'var(--foreground)', lineHeight: 1.3 }}>
+        <div style={{ fontSize: '.9375rem', color: 'var(--foreground)', lineHeight: 1.3 }}>
           {row.original.email || 'Unknown'}
-          <span className="tw:block" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{row.original.user_id ? `${row.original.user_id.slice(0, 8)}...` : null}</span>
+          <span className="tw:block" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{row.original.user_id ? `${row.original.user_id.slice(0, 8)}...` : null}</span>
         </div>
       ),
     },
@@ -123,14 +123,14 @@ export default function AuditLogsTab() {
           ? `${row.user_agent.slice(0, 60)}${row.user_agent.length > 60 ? '…' : ''}`
           : row.ip_address || '—',
       cell: ({ getValue }) => (
-        <span className="tw:truncate tw:inline-block" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)', maxWidth: '260px' }}>{getValue<string>()}</span>
+        <span className="tw:truncate tw:inline-block" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)', maxWidth: '260px' }}>{getValue<string>()}</span>
       ),
     },
     {
       accessorKey: 'created_at',
       header: 'Time',
       cell: ({ getValue }) => (
-        <span className="tw:whitespace-nowrap" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{formatAuditTime(getValue<string>())}</span>
+        <span className="tw:whitespace-nowrap" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{formatAuditTime(getValue<string>())}</span>
       ),
     },
   ], [])
@@ -192,8 +192,8 @@ export default function AuditLogsTab() {
               <Shield size={18} className="tw:text-primary" />
             </div>
             <div className="tw:text-2xl tw:font-semibold tw:mt-2 tw:mb-1" style={{ color: 'var(--foreground)' }}>{totalEvents}</div>
-            <div style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Total Events</div>
-            <div className="tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>All time</div>
+            <div style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>Total Events</div>
+            <div className="tw:mt-1" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>All time</div>
           </Card>
         </div>
         <div className="tw:min-w-0">
@@ -202,8 +202,8 @@ export default function AuditLogsTab() {
               <LogIn size={18} className="tw:text-success-foreground" />
             </div>
             <div className="tw:text-2xl tw:font-semibold tw:mt-2 tw:mb-1" style={{ color: 'var(--foreground)' }}>{logs.filter(l => l.event_type === 'login').length}</div>
-            <div style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Logins</div>
-            <div className="tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>Recent 100</div>
+            <div style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>Logins</div>
+            <div className="tw:mt-1" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>Recent 100</div>
           </Card>
         </div>
         <div className="tw:min-w-0">
@@ -212,8 +212,8 @@ export default function AuditLogsTab() {
               <LogOut size={18} className="tw:text-muted-foreground" />
             </div>
             <div className="tw:text-2xl tw:font-semibold tw:mt-2 tw:mb-1" style={{ color: 'var(--foreground)' }}>{logs.filter(l => l.event_type === 'logout').length}</div>
-            <div style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Logouts</div>
-            <div className="tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>Recent 100</div>
+            <div style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>Logouts</div>
+            <div className="tw:mt-1" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>Recent 100</div>
           </Card>
         </div>
         <div className="tw:min-w-0">
@@ -222,8 +222,8 @@ export default function AuditLogsTab() {
               <ShieldAlert size={18} className="tw:text-destructive" />
             </div>
             <div className="tw:text-2xl tw:font-semibold tw:mt-2 tw:mb-1" style={{ color: 'var(--foreground)' }}>{logs.filter(l => l.event_type === 'failed_login' || l.event_type === 'suspicious_login').length}</div>
-            <div style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Alerts</div>
-            <div className="tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>Recent 100</div>
+            <div style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>Alerts</div>
+            <div className="tw:mt-1" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>Recent 100</div>
           </Card>
         </div>
       </div>
@@ -231,7 +231,7 @@ export default function AuditLogsTab() {
       {/* Table */}
       <Card>
         <h3 className="tw:text-sm tw:font-semibold tw:mb-1" style={{ color: 'var(--foreground)' }}>Most Recent 100 Events</h3>
-        <p className="tw:mb-4" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>
+        <p className="tw:mb-4" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>
           Showing the {Math.min(logs.length, 100)} newest of {totalEvents} recorded events.
         </p>
 
@@ -249,7 +249,7 @@ export default function AuditLogsTab() {
             style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
           >
             <Shield className="tw:block tw:mx-auto tw:mb-2" style={{ opacity: 0.4, color: 'var(--muted-foreground)' }} size={24} aria-hidden="true" />
-            <p className="tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>
+            <p className="tw:mb-0" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>
               {logFilter !== 'all' || logSearch
                 ? 'No audit events match the current filters.'
                 : 'Sign-in activity will be recorded here as users authenticate.'}

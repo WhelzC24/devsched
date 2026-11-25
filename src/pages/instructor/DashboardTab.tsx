@@ -1,5 +1,5 @@
 import { InputBase } from '@/components/base/input/input'
-import { useState, useEffect, type ElementType } from 'react'
+import { useState, useEffect, type ElementType, type ReactNode } from 'react'
 import { Calendar, Download, Plus, AlertTriangle, X, Save } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { format } from 'date-fns'
@@ -45,7 +45,7 @@ type DashboardStat = {
   iconBg: string
 }
 
-function DashboardTab({ stats, statsLoading }: { stats: DashboardStat[]; statsLoading: boolean }) {
+function DashboardTab({ calendar, stats, statsLoading }: { calendar: ReactNode; stats: DashboardStat[]; statsLoading: boolean }) {
   const navigate = useNavigate()
   const { user } = useAuth()
   const { updateTask } = useTasks()
@@ -183,64 +183,59 @@ function DashboardTab({ stats, statsLoading }: { stats: DashboardStat[]; statsLo
   return (
     <>
       <div data-ds-ui="" className="ds-dashboard">
-        {/* Greeting header + actions */}
-        <div className="tw:flex tw:flex-wrap tw:items-start tw:justify-between tw:gap-6">
-          <div>
-            <h2 className="tw:text-3xl tw:font-semibold tw:mb-0" style={{ letterSpacing: '-0.025em', color: 'var(--foreground)' }}>
-              Good {(() => {
-                const h = new Date().getHours()
-                if (h < 12) return 'morning'
-                if (h < 17) return 'afternoon'
-                return 'evening'
-              })()}, {displayName.split(' ')[0]}
-            </h2>
-            <p className="tw:mt-1 tw:text-sm tw:mb-0" style={{ color: 'var(--muted-foreground)' }}>{format(new Date(), 'EEEE, MMMM d, yyyy')}</p>
-          </div>
-          <div className="instructor-dashboard-actions tw:flex tw:items-center tw:gap-2">
-            <Button size="sm" color="secondary" iconLeading={Calendar} onClick={() => navigate(`/calendar${search}`)}>
-              View Calendar
-            </Button>
-            <Button size="sm" color="secondary" iconLeading={Download} onClick={handleExportReport}>
-              Export Bottleneck Report
-            </Button>
-            <Button size="sm" color="primary" iconLeading={Plus} onClick={() => navigate('/courses')}>
-              Open Courses
-            </Button>
-          </div>
-        </div>
-
-        {/* Stats */}
-        <div className="ds-dashboard-grid ds-dashboard-cols-2 ds-dashboard-lg-4 ds-dashboard-gap-3">
-          {stats.map((stat, i) => (
-            <div key={i} className="ds-dashboard-cell">
-              <Card className="tw:h-full">
-                <div className="tw:flex tw:items-start tw:justify-between tw:mb-4">
-                  <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg" style={{ width: 36, height: 36, backgroundColor: stat.iconBg }}>
-                    <stat.icon size={18} style={{ color: stat.iconColor }} aria-hidden="true" />
-                  </div>
-                </div>
-                {statsLoading ? (
-                  <>
-                    <Skeleton className="tw:mb-1" style={{ height: 30, width: '48%' }} />
-                    <div className="tw:font-medium" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{stat.label}</div>
-                    <Skeleton className="tw:mt-1" style={{ height: 11, width: '70%' }} />
-                  </>
-                ) : (
-                  <>
-                    <div className="tw:text-3xl tw:font-semibold tw:mb-1" style={{ color: 'var(--foreground)' }}>{stat.value}</div>
-                    <div className="tw:font-medium" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{stat.label}</div>
-                    <div className="tw:font-medium tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{stat.sub}</div>
-                  </>
-                )}
-              </Card>
+        <div className="ds-dashboard-overview">
+          <div className="tw:min-w-0">{calendar}</div>
+          <div className="tw:flex tw:min-w-0 tw:flex-col tw:gap-4">
+            <div>
+              <h2 className="ds-dashboard-greeting">
+                Good {(() => {
+                  const h = new Date().getHours()
+                  if (h < 12) return 'morning'
+                  if (h < 17) return 'afternoon'
+                  return 'evening'
+                })()}, {displayName.split(' ')[0]}
+              </h2>
+              <p className="tw:mt-1 tw:text-sm tw:mb-0" style={{ color: 'var(--muted-foreground)' }}>{format(new Date(), 'EEEE, MMMM d, yyyy')}</p>
             </div>
-          ))}
+            <div className="instructor-dashboard-actions tw:flex tw:items-center tw:gap-2">
+              <Button size="sm" color="secondary" iconLeading={Calendar} onClick={() => navigate(`/calendar${search}`)}>
+                View Calendar
+              </Button>
+              <Button size="sm" color="secondary" iconLeading={Download} onClick={handleExportReport}>
+                Export Bottleneck Report
+              </Button>
+              <Button size="sm" color="primary" iconLeading={Plus} onClick={() => navigate('/courses')}>
+                Open Courses
+              </Button>
+            </div>
+
+            <div className="ds-dashboard-grid ds-dashboard-cols-2 ds-dashboard-gap-3">
+              {stats.map((stat, i) => (
+                <div key={i} className="ds-dashboard-cell">
+                  <Card className="tw:h-full">
+                    <div className="tw:mb-2 tw:flex tw:flex-wrap tw:items-center tw:gap-2">
+                      <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg" style={{ width: 36, height: 36, backgroundColor: stat.iconBg }}>
+                        <stat.icon size={18} style={{ color: stat.iconColor }} aria-hidden="true" />
+                      </div>
+                      {statsLoading
+                        ? <Skeleton style={{ height: 30, width: 36 }} />
+                        : <div className="tw:text-3xl tw:font-semibold">{stat.value}</div>}
+                    </div>
+                    <div className="tw:font-medium tw:text-xs tw:text-foreground">{stat.label}</div>
+                    {statsLoading
+                      ? <Skeleton className="tw:mt-1" style={{ height: 11, width: '70%' }} />
+                      : <div className="tw:mt-1 tw:text-xs tw:text-muted-foreground">{stat.sub}</div>}
+                  </Card>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
         {/* Bottleneck alert — only shown when detected */}
         {loadingBottleneck ? (
           <div className="tw:rounded-lg tw:border tw:px-6 tw:py-4" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
-            <p className="tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Checking for deadline conflicts…</p>
+            <p className="tw:mb-0" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>Checking for deadline conflicts…</p>
           </div>
         ) : bottleneck && (
           <div className="tw:flex tw:flex-wrap tw:items-start tw:gap-4 tw:rounded-lg tw:border tw:px-6 tw:py-4" style={{ borderColor: 'color-mix(in srgb, var(--destructive) 30%, transparent)', backgroundColor: 'color-mix(in srgb, var(--destructive) 8%, transparent)' }}>
@@ -249,7 +244,7 @@ function DashboardTab({ stats, statsLoading }: { stats: DashboardStat[]; statsLo
             </div>
             <div className="tw:grow" style={{ minWidth: 0 }}>
               <h3 className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--destructive)' }}>Deadline Bottleneck Detected — {bottleneck.dateLabel}</h3>
-              <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>
+              <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>
                 {bottleneck.tasks.length} deliverables due on the same day (
                 {bottleneck.tasks.map(t => t.title).join(', ')}).
                 {ownTasksInBottleneck.length > 0 && (
@@ -286,7 +281,7 @@ function DashboardTab({ stats, statsLoading }: { stats: DashboardStat[]; statsLo
             <div className="ds-dashboard-panel-heading tw:mb-6">
               <div>
                 <h2 id="reschedule-modal-title" className="tw:text-xl tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>Reschedule Deadlines</h2>
-                <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{bottleneck.dateLabel} — {bottleneck.tasks.length} deliverables</p>
+                <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>{bottleneck.dateLabel} — {bottleneck.tasks.length} deliverables</p>
               </div>
               <button
                 onClick={() => setShowReschedule(false)}
@@ -308,8 +303,8 @@ function DashboardTab({ stats, statsLoading }: { stats: DashboardStat[]; statsLo
                     : { backgroundColor: 'var(--muted)', borderColor: 'var(--border)' }}
                 >
                   <div className="tw:grow" style={{ minWidth: 0 }}>
-                    <div className="tw:font-semibold tw:truncate" style={{ fontSize: '.8125rem', color: 'var(--foreground)' }}>{task.title}</div>
-                    <div className="tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>
+                    <div className="tw:font-semibold tw:truncate" style={{ fontSize: '.9375rem', color: 'var(--foreground)' }}>{task.title}</div>
+                    <div className="tw:mt-1" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>
                       {task.creator_name} · {task.context}
                     </div>
                   </div>
@@ -323,7 +318,7 @@ function DashboardTab({ stats, statsLoading }: { stats: DashboardStat[]; statsLo
                       onChange={e => setRescheduleDate(prev => ({ ...prev, [task.id]: e.target.value }))}
                     />
                   ) : (
-                    <span className="tw:shrink-0 tw:text-right" style={{ width: 160, fontSize: '.75rem', color: 'var(--muted-foreground)' }}>
+                    <span className="tw:shrink-0 tw:text-right" style={{ width: 160, fontSize: '.875rem', color: 'var(--muted-foreground)' }}>
                       {task.due_date} · Not your task
                     </span>
                   )}
@@ -332,7 +327,7 @@ function DashboardTab({ stats, statsLoading }: { stats: DashboardStat[]; statsLo
             </div>
 
             {ownTasksInBottleneck.length === 0 && (
-              <div className="tw:rounded-md tw:border tw:px-4 tw:py-2 tw:mb-6" style={{ fontSize: '.8125rem', backgroundColor: 'color-mix(in srgb, var(--warning-foreground) 8%, transparent)', borderColor: 'color-mix(in srgb, var(--warning-foreground) 20%, transparent)', color: 'var(--warning-foreground)' }}>
+              <div className="tw:rounded-md tw:border tw:px-4 tw:py-2 tw:mb-6" style={{ fontSize: '.9375rem', backgroundColor: 'color-mix(in srgb, var(--warning-foreground) 8%, transparent)', borderColor: 'color-mix(in srgb, var(--warning-foreground) 20%, transparent)', color: 'var(--warning-foreground)' }}>
                 None of these tasks were created by you — you can only reschedule your own deliverables.
               </div>
             )}

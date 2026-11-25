@@ -11,8 +11,6 @@ import { Card } from '@/components/base/card/card'
 import { Pill, type PillColor } from '@/components/base/badges/pill'
 import { Button } from '@/components/base/buttons/button'
 import { Modal } from '@/components/base/modal/modal'
-import { PageLayout } from '../components/PageLayout'
-import { PageSidebar } from '../components/PageSidebar'
 
 interface UploadedFile {
   id: string
@@ -194,45 +192,30 @@ export default function Resources() {
   }
 
   return (
-    <PageLayout
-      sidebar={
-        <PageSidebar title="Resource tools">
-          <div className="tw:grid tw:min-w-0 tw:gap-4 tw:p-2">
-            <div className="tw:grid tw:min-w-0 tw:gap-2">
-              <UiInput ref={fileInputRef} type="file" accept=".pdf,.doc,.docx,.txt,.zip,.csv,.json,.png,.jpg,.svg" className="tw:hidden" onChange={handleUpload} />
-              <Button type="button" color="primary" size="md" iconLeading={Upload}
-                isDisabled={uploading} isLoading={uploading} showTextWhileLoading
-                aria-label={uploading ? 'Uploading a resource file' : 'Upload a resource file'}
-                aria-describedby="resource-file-types" onClick={() => fileInputRef.current?.click()}>
-                {uploading ? 'Uploading...' : 'Upload a file'}
-              </Button>
-              <p id="resource-file-types" className="tw:m-0 tw:text-xs tw:text-muted-foreground">PDF, documents, ZIP, CSV, JSON, or images</p>
-            </div>
-            <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2 tw:rounded-lg tw:bg-muted tw:px-3 tw:py-2 tw:text-xs">
-              <span className="tw:font-medium">Private library</span>
-              <span>{files.length} file{files.length === 1 ? '' : 's'}</span>
-            </div>
+    <section data-ds-ui="" aria-labelledby="resource-library-title" className="tw:min-w-0">
+      <header className="tw:mb-5 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-4">
+        <div>
+          <div className="tw:flex tw:items-center tw:gap-2">
+            <FileText size={18} className="tw:text-primary" aria-hidden="true" />
+            <h2 id="resource-library-title" className="tw:text-base tw:font-semibold">Private library</h2>
+            <Pill size="sm" color="neutral">{files.length} {files.length === 1 ? 'file' : 'files'}</Pill>
           </div>
-        </PageSidebar>
-      }
-    >
-      <div>
-
-      {/* Uploaded files */}
-      <div>
-        <div className="tw:flex tw:items-center tw:gap-2 tw:mb-4">
-          <h3 className="tw:flex tw:items-center tw:gap-2 tw:font-semibold tw:uppercase tw:mb-0" style={{ fontSize: '.8125rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>
-            <FileText size={14} />
-            Uploaded Files
-          </h3>
-          <Pill size="sm" color="neutral">{files.length}</Pill>
+          <p id="resource-file-types" className="tw:mt-1 tw:text-xs tw:text-muted-foreground">PDF, documents, ZIP, CSV, JSON, or images</p>
         </div>
+        <UiInput ref={fileInputRef} type="file" accept=".pdf,.doc,.docx,.txt,.zip,.csv,.json,.png,.jpg,.svg" className="tw:hidden" onChange={handleUpload} />
+        <Button type="button" color="primary" size="md" iconLeading={Upload} isDisabled={uploading} isLoading={uploading} showTextWhileLoading
+          aria-label={uploading ? 'Uploading a resource file' : 'Upload a resource file'}
+          aria-describedby="resource-file-types" onClick={() => fileInputRef.current?.click()}>
+          {uploading ? 'Uploading...' : 'Upload a file'}
+        </Button>
+      </header>
+      <div>
         {loading ? (
           <ListSkeleton items={3} />
         ) : files.length === 0 ? (
-          <Card className="border-2 tw:border-dashed tw:text-center tw:py-6" style={{ borderColor: 'var(--border)' }}>
-            <p className="tw:font-semibold tw:mb-0" style={{ fontSize: '12px', color: 'var(--foreground)' }}>No files uploaded yet</p>
-            <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Upload PDFs, documents, and other academic resources above.</p>
+          <Card className="tw:border-dashed tw:text-center tw:py-6" style={{ borderColor: 'var(--border)' }}>
+            <p className="tw:font-semibold tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--foreground)' }}>No files uploaded yet</p>
+            <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>Add files to keep your academic resources together.</p>
           </Card>
         ) : (
           <div className="ds-role-grid ds-role-cols-1 ds-role-sm-2 ds-role-lg-3 ds-role-gap-3">
@@ -245,7 +228,7 @@ export default function Resources() {
                     <div className="tw:flex tw:items-start tw:justify-between tw:gap-2">
                       <div className="tw:flex tw:items-center tw:gap-2 tw:truncate" style={{ minWidth: 0 }}>
                         <CategoryIcon size={16} className="tw:shrink-0 tw:text-primary" />
-                        <span className="tw:font-medium tw:truncate" style={{ fontSize: '12px', color: 'var(--foreground)' }}>{f.name}</span>
+                        <span className="tw:font-medium tw:truncate" style={{ fontSize: '.875rem', color: 'var(--foreground)' }}>{f.name}</span>
                       </div>
                       <div className="tw:flex tw:items-center tw:gap-1 tw:shrink-0">
                         <UiButton variant="outline"
@@ -268,7 +251,7 @@ export default function Resources() {
                     </div>
                     <div className="tw:mt-2 tw:flex tw:items-center tw:gap-2">
                       <Pill size="sm" color={category.color}>{category.label}</Pill>
-                      <span style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{formatSize(f.size)}</span>
+                      <span style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{formatSize(f.size)}</span>
                     </div>
                   </Card>
                 </div>
@@ -303,7 +286,6 @@ export default function Resources() {
           </Button>
         </div>
       </Modal>
-      </div>
-    </PageLayout>
+    </section>
   )
 }

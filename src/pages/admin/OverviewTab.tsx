@@ -108,8 +108,8 @@ export default function OverviewTab({ switchTab }: OverviewTabProps) {
                   </div>
                 </div>
                 <div className="tw:text-2xl tw:font-semibold tw:mb-1" style={{ color: 'var(--foreground)' }}>{value}</div>
-                <div style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{label}</div>
-                <div className="tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{sub}</div>
+                <div style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>{label}</div>
+                <div className="tw:mt-1" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{sub}</div>
               </Card>
             </div>
           ))}
@@ -144,7 +144,7 @@ export default function OverviewTab({ switchTab }: OverviewTabProps) {
               <div className="tw:flex tw:items-center tw:gap-4 tw:rounded-lg tw:px-4 tw:py-4" style={{ backgroundColor: 'var(--muted)' }}>
                 <div className="tw:rounded-full tw:shrink-0" style={{ width: '0.625rem', height: '0.625rem', backgroundColor: item.ok ? 'var(--success-foreground)' : 'var(--muted-foreground)' }} />
                 <div>
-                  <div style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{item.label}</div>
+                  <div style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{item.label}</div>
                   <div className="tw:font-medium tw:text-sm" style={{ color: item.ok ? 'var(--success-foreground)' : 'var(--muted-foreground)' }}>{item.value}</div>
                 </div>
               </div>

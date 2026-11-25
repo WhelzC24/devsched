@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { format } from 'date-fns'
 
-const data = vi.hoisted(() => ({ queried: [] as string[], failTable: null as string | null }))
+const data = vi.hoisted(() => ({ role: 'instructor', queried: [] as string[], failTable: null as string | null }))
 function thisWeekMonday() {
   const date = new Date()
   date.setDate(date.getDate() + (date.getDay() === 0 ? -6 : 1 - date.getDay()))
@@ -30,9 +30,12 @@ vi.mock('../../lib/supabase', () => ({ supabase: {
     return query
   },
 } }))
+vi.mock('../../hooks/useAuth', () => ({ default: () => ({ user: { role: data.role } }) }))
+vi.mock('../../features/academic-calendar/AcademicCalendar', () => ({ default: () => <h2>Calendar grid</h2> }))
+import AcademicCalendarPage from '../AcademicCalendarPage'
 import ScheduleTab from './ScheduleTab'
 
-afterEach(() => { cleanup(); data.queried = []; data.failTable = null })
+afterEach(() => { cleanup(); data.role = 'instructor'; data.queried = []; data.failTable = null })
 
 it('shows section classes alongside legacy campus classes in the weekly schedule', async () => {
   render(<MemoryRouter><ScheduleTab /></MemoryRouter>)
@@ -64,4 +67,19 @@ it('keeps previously loaded section classes visible when a retry fails', async (
   await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Course classes'))
   expect(screen.getAllByText('Section class').length).toBeGreaterThan(0)
   expect(screen.getAllByText('Legacy class').length).toBeGreaterThan(0)
+})
+
+it('opens the weekly schedule within Calendar and returns to the calendar grid', async () => {
+  render(<MemoryRouter initialEntries={['/calendar?view=week']}><AcademicCalendarPage /></MemoryRouter>)
+  expect(screen.getByRole('heading', { name: 'Calendar grid' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('radio', { name: 'Course Schedule' }))
+  expect(await screen.findByText('Section class')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Add Schedule' }))
+  expect(screen.getByRole('heading', { name: 'Calendar grid' })).toBeTruthy()
+})
+
+it('preserves administrator access through a direct schedule link', async () => {
+  data.role = 'admin'
+  render(<MemoryRouter initialEntries={['/calendar?tab=schedule']}><AcademicCalendarPage /></MemoryRouter>)
+  expect(await screen.findByText('Section class')).toBeTruthy()
 })

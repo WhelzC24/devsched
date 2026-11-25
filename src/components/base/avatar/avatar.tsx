@@ -122,7 +122,7 @@ const AvatarVerifiedTick = ({ size }: { size: NonNullable<AvatarProps["size"]> }
 const AvatarCountBadge = ({ count }: { count: number }) => (
     <span
         className="tw:absolute tw:bottom-0 tw:right-0 tw:-translate-y-1/2 tw:flex tw:items-center tw:justify-center tw:rounded-full tw:bg-primary tw:text-primary-foreground tw:font-semibold"
-        style={{ minWidth: 16, height: 16, fontSize: "0.625rem", padding: "0 4px", border: "1.5px solid var(--card)" }}
+        style={{ minWidth: 16, height: 16, fontSize: ".75rem", padding: "0 4px", border: "1.5px solid var(--card)" }}
     >
         {count > 99 ? "99+" : count}
     </span>

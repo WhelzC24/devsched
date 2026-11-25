@@ -287,10 +287,6 @@ export default function CoursesOversightTab({ accountId }: { accountId?: string 
 
   return (
     <div data-ds-ui="" className="tw:flex tw:flex-col tw:gap-6">
-      <div className="tw:flex tw:flex-wrap tw:gap-2" aria-label="Course lists">
-        <Button color={archivedView ? 'secondary' : 'primary'} onClick={() => setSearch(current => { const next = new URLSearchParams(current); next.delete('view'); return next })}>Active Courses ({sections.filter(row => !row.archived_at).length})</Button>
-        <Button color={archivedView ? 'primary' : 'secondary'} onClick={() => setSearch(current => { const next = new URLSearchParams(current); next.set('view', 'archived'); return next })}>Archived Courses ({sections.filter(row => row.archived_at).length})</Button>
-      </div>
       <div className="tw:grid tw:grid-cols-2 tw:gap-3 tw:md:grid-cols-4">
         {statCards.map(stat => (
           <div key={stat.label} className="tw:min-w-0">
@@ -299,8 +295,8 @@ export default function CoursesOversightTab({ accountId }: { accountId?: string 
                 <stat.icon size={18} />
               </div>
               <div className="tw:mt-2 tw:text-3xl tw:font-semibold" style={{ color: 'var(--foreground)' }}>{stat.value}</div>
-              <div style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{stat.label}</div>
-              <div className="tw:mt-1" style={{ fontSize: '.75rem', color: 'var(--muted-foreground)' }}>{stat.sub}</div>
+              <div style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>{stat.label}</div>
+              <div className="tw:mt-1" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{stat.sub}</div>
             </Card>
           </div>
         ))}
@@ -333,24 +329,30 @@ export default function CoursesOversightTab({ accountId }: { accountId?: string 
               {instructors.map(instructor => <SelectItem key={instructor.id} id={instructor.id} label={displayName(instructor)} />)}
             </Select>
           </div>
-          <div className="ds-role-full">
-            <Button type="submit" color="primary" size="sm" iconLeading={BookOpen} isDisabled={saving || !online} className="tw:w-full tw:justify-center">
+          <div className="ds-role-full tw:flex tw:sm:justify-end">
+            <Button type="submit" color="primary" size="sm" iconLeading={BookOpen} isDisabled={saving || !online} className="tw:min-h-11 tw:justify-center">
               Add Course Section
             </Button>
           </div>
         </form>
       </Card>
       <Card>
-        <div className="tw:mb-6">
-          <h3 className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>Course Oversight</h3>
-          <p className="tw:mt-1 tw:text-sm tw:mb-0" style={{ color: 'var(--muted-foreground)' }}>Official and instructor-created course workspace management plus visibility into resources, rosters, and submission flow.</p>
+        <div className="tw:mb-5 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-4">
+          <div>
+            <h3 className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>Course Sections</h3>
+            <p className="tw:mt-1 tw:text-sm tw:mb-0" style={{ color: 'var(--muted-foreground)' }}>Official and instructor-created course workspace management plus visibility into resources, rosters, and submission flow.</p>
+          </div>
+          <div role="group" className="tw:flex tw:flex-wrap tw:gap-2" aria-label="Course lists">
+            <Button size="sm" aria-pressed={!archivedView} color={archivedView ? 'secondary' : 'primary'} onClick={() => setSearch(current => { const next = new URLSearchParams(current); next.delete('view'); return next })}>Active Courses ({sections.filter(row => !row.archived_at).length})</Button>
+            <Button size="sm" aria-pressed={archivedView} color={archivedView ? 'primary' : 'secondary'} onClick={() => setSearch(current => { const next = new URLSearchParams(current); next.set('view', 'archived'); return next })}>Archived Courses ({sections.filter(row => row.archived_at).length})</Button>
+          </div>
         </div>
         <div className="ds-role-grid ds-role-gap-3">
           {sections.filter(section => Boolean(section.archived_at) === archivedView).length === 0 ? (
             <div className="ds-role-full">
               <div className="tw:border tw:border-dashed tw:rounded-lg tw:p-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
                 <BookOpen size={24} className="tw:block tw:mx-auto tw:mb-2" style={{ color: 'var(--muted-foreground)', opacity: 0.5 }} aria-hidden="true" />
-                <p className="tw:mb-0" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>{archivedView ? 'No archived courses.' : 'No active courses. Add an official section with the form above.'}</p>
+                <p className="tw:mb-0" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>{archivedView ? 'No archived courses.' : 'No active courses. Add an official section with the form above.'}</p>
               </div>
             </div>
           ) : sections.filter(section => Boolean(section.archived_at) === archivedView).map(section => {
@@ -400,7 +402,7 @@ export default function CoursesOversightTab({ accountId }: { accountId?: string 
                   </div>
                 </div>
 
-                <div className="tw:mt-6 ds-role-grid ds-role-cols-2 ds-role-sm-4 ds-role-gap-2" style={{ fontSize: '.8125rem' }}>
+                <div className="tw:mt-6 ds-role-grid ds-role-cols-2 ds-role-sm-4 ds-role-gap-2" style={{ fontSize: '.9375rem' }}>
                   <div className="ds-role-cell">
                     <div className="tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'var(--card)' }}>
                       <Users size={14} className="tw:mb-1 tw:text-success-foreground" />
@@ -426,7 +428,7 @@ export default function CoursesOversightTab({ accountId }: { accountId?: string 
                     </div>
                   </div>
                 </div>
-                <div className="tw:mt-4 tw:flex tw:flex-wrap tw:items-center tw:gap-2" style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>
+                <div className="tw:mt-4 tw:flex tw:flex-wrap tw:items-center tw:gap-2" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>
                   <span>{section.pendingAssignments} open assignments</span>
                   <span>·</span>
                   <span>{section.gradedSubmissions}/{section.submissions} graded</span>
@@ -437,7 +439,7 @@ export default function CoursesOversightTab({ accountId }: { accountId?: string 
                 <div className="tw:mt-6 tw:rounded-lg tw:border tw:p-4" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
                   <div className="tw:mb-2">
                     <div className="tw:text-sm tw:font-semibold" style={{ color: 'var(--foreground)' }}>Roster</div>
-                    <div style={{ fontSize: '.8125rem', color: 'var(--muted-foreground)' }}>Enroll or remove students from this official section.</div>
+                    <div style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>Enroll or remove students from this official section.</div>
                   </div>
                   <div className="tw:flex tw:gap-2">
                     <div className="tw:grow">
@@ -456,9 +458,9 @@ export default function CoursesOversightTab({ accountId }: { accountId?: string 
                   </div>
                   <div className="tw:mt-4 tw:flex tw:flex-col tw:gap-2">
                     {section.roster.length === 0 ? (
-                      <div className="tw:border tw:border-dashed tw:rounded-lg tw:p-6 tw:text-center" style={{ borderColor: 'var(--border)', fontSize: '.75rem', color: 'var(--muted-foreground)' }}>No students enrolled yet. Use the picker above to add one.</div>
+                      <div className="tw:border tw:border-dashed tw:rounded-lg tw:p-6 tw:text-center" style={{ borderColor: 'var(--border)', fontSize: '.875rem', color: 'var(--muted-foreground)' }}>No students enrolled yet. Use the picker above to add one.</div>
                     ) : section.roster.map(student => (
-                      <div key={student.id} className="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 40%, transparent)', fontSize: '.8125rem' }}>
+                      <div key={student.id} className="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 40%, transparent)', fontSize: '.9375rem' }}>
                         <span className="tw:truncate" style={{ color: 'var(--foreground)' }}>{displayName(student)}</span>
                         <UiButton variant="outline" type="button" onClick={() => void removeEnrollment(section, student)} disabled={saving || !online || Boolean(section.archived_at)} className="tw:inline-flex tw:min-h-10 tw:items-center tw:rounded-md tw:bg-transparent tw:text-link tw:underline-offset-4 tw:hover:underline tw:text-sm tw:text-destructive tw:font-medium tw:no-underline tw:p-0">Remove</UiButton>
                       </div>

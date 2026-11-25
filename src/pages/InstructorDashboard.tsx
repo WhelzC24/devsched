@@ -1,14 +1,12 @@
 import '../features/dashboard/dashboard.css'
 import { DashboardResourceStatus } from '../features/dashboard/DashboardResourceStatus'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { Users, ClipboardList, BarChart3, Calendar, BookOpen } from 'lucide-react'
 import { currentMonthRange, loadInstructorMetrics } from '../features/dashboard/dashboardMetrics'
 import { useDashboardMetric } from '../features/dashboard/useDashboardMetric'
 import useAuth from '../hooks/useAuth'
 import DashboardTab from './instructor/DashboardTab'
 import StudentsTab from './instructor/StudentsTab'
-import CalendarTab from './instructor/CalendarTab'
-import ScheduleTab from './instructor/ScheduleTab'
 import TabTransition from '../components/TabTransition'
 import { Card } from '@/components/base/card/card'
 import { Button } from '@/components/base/buttons/button'
@@ -55,6 +53,12 @@ export default function InstructorDashboard() {
   const stats = metrics.data ?? { students: '—', sections: '—', tasks: '—', events: '—' }
   const statsLoading = metrics.loading && !metrics.data
 
+  if (tab === 'calendar' || tab === 'schedule') {
+    const calendarParams = new URLSearchParams(searchParams)
+    if (tab === 'calendar') calendarParams.delete('tab')
+    return <Navigate to={{ pathname: '/calendar', search: calendarParams.toString() }} replace />
+  }
+
   const statCards = [
     { icon: Users, label: 'Total Students', value: String(stats.students), sub: 'Unique enrolled students', iconColor: 'var(--primary)', iconBg: 'color-mix(in srgb, var(--primary) 10%, transparent)' },
     { icon: ClipboardList, label: 'Active Tasks', value: String(stats.tasks), sub: 'Open work in handled courses', iconColor: 'var(--primary)', iconBg: 'color-mix(in srgb, var(--primary) 8%, transparent)' },
@@ -68,13 +72,11 @@ export default function InstructorDashboard() {
     <TabTransition tabKey={tab}>
       {tab === 'dashboard' && <div className="ds-dashboard">
         <DashboardResourceStatus label="Institutional events" resource={events} />
-        <DashboardCalendar today={today} events={events.data ?? []} unavailable={events.data === undefined && !events.loading} search="" />
-        <DashboardTab key={user?.id ?? 'signed-out'} stats={statCards} statsLoading={statsLoading} />
+        <DashboardTab key={user?.id ?? 'signed-out'} stats={statCards} statsLoading={statsLoading}
+          calendar={<DashboardCalendar today={today} events={events.data ?? []} unavailable={events.data === undefined && !events.loading} search="" />} />
       </div>}
       {tab === 'students' && <StudentsTab />}
       {(tab === 'assignments' || tab === 'projects') && <CourseScopedWorkNotice />}
-      {tab === 'calendar' && <CalendarTab />}
-      {tab === 'schedule' && <ScheduleTab />}
     </TabTransition>
     </div>
   )
