@@ -1,3 +1,5 @@
+import { ArrowDown } from 'lucide-react'
+import { Button } from '@/components/base/buttons/button'
 import { useDashboardMetric } from '../../features/dashboard/useDashboardMetric'
 import { DashboardResourceStatus } from '../../features/dashboard/DashboardResourceStatus'
 import { supabase } from '../../lib/supabase'
@@ -52,13 +54,11 @@ function WorkloadHeatmap() {
     emptyDescription="Density appears once students in your handled sections have tasks due this month."
     status={<DashboardResourceStatus label="Student workload heatmap" resource={metric} />}
     action={
-        <button
+        <Button color="secondary" size="sm" iconTrailing={ArrowDown}
           onClick={() => document.getElementById('student-workload-overview')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-          className="tw:inline-flex tw:min-h-10 tw:items-center tw:rounded-md tw:bg-transparent tw:text-link tw:underline-offset-4 tw:hover:underline tw:p-0 tw:font-semibold tw:no-underline tw:shrink-0"
-          style={{ fontSize: '.8125rem', color: 'var(--primary)' }}
         >
-          Full Analysis →
-        </button>
+          Full Analysis
+        </Button>
     }
   />
 }

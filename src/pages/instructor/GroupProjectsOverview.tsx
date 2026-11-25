@@ -4,7 +4,7 @@ import { DashboardResourceStatus } from '../../features/dashboard/DashboardResou
 import { deriveProjectStatus, type ProjectHealthInput } from '../../features/projects/projectStatus'
 import { useProjectHealthClock } from '../../features/projects/useProjectHealthClock'
 import { useNavigate } from 'react-router-dom'
-import { Users, CalendarDays, FolderKanban } from 'lucide-react'
+import { ArrowRight, Users, CalendarDays, FolderKanban } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { getProfiles } from '../../lib/profilePii'
 import { Card } from '@/components/base/card/card'
@@ -99,9 +99,9 @@ function GroupProjectsOverview() {
     <Card>
       <div className="ds-dashboard-panel-heading tw:mb-6">
         <h3 className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>Group Project Status</h3>
-        <button onClick={() => navigate('/courses')} className="tw:inline-flex tw:min-h-10 tw:items-center tw:rounded-md tw:bg-transparent tw:text-link tw:underline-offset-4 tw:hover:underline tw:p-0 tw:font-semibold tw:no-underline" style={{ fontSize: '.8125rem', color: 'var(--primary)' }}>
-          Manage in Courses →
-        </button>
+        <Button href="/courses" color="secondary" size="sm" iconTrailing={ArrowRight}>
+          Manage in Courses
+        </Button>
       </div>
       <DashboardResourceStatus label="Group project status" resource={metric} />
       {loading ? (
