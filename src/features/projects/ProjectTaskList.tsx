@@ -76,7 +76,7 @@ export function ProjectTaskList({ tasks, members, now, userId, defaultToMine, li
     <>
       <div role="group" aria-label="Filter project tasks" className="tw:flex tw:flex-wrap tw:gap-2 tw:mb-4">
         {filters.filter(({ id }) => id !== 'mine' || hasStudentMembership).map(({ id, label }) => (
-          <Button key={id} size="sm" variant={filter === id ? 'default' : 'outline'} className="tw:min-h-11 tw:px-3"
+          <Button key={id} size="sm" variant={filter === id ? 'default' : 'outline'} className="tw:min-h-11 tw:rounded-full tw:px-4"
             aria-pressed={filter === id} onClick={() => {
               setChoice(id)
               if (linkedTaskId) onClearTaskLink()
@@ -84,7 +84,7 @@ export function ProjectTaskList({ tasks, members, now, userId, defaultToMine, li
         ))}
       </div>
       {filteredTasks.length === 0 ? (
-        <p className="tw:rounded-lg tw:border tw:border-dashed tw:p-4 tw:mb-0 tw:text-sm tw:text-muted-foreground" role="status">
+        <p className="tw:rounded-lg tw:border tw:border-dashed tw:bg-muted/30 tw:px-4 tw:py-8 tw:text-center tw:mb-0 tw:text-sm tw:text-muted-foreground" role="status">
           {filters.find(item => item.id === filter)?.empty}
         </p>
       ) : (
@@ -172,11 +172,11 @@ function ProjectTaskRow({ task, assignee, isMine, overdue, isLinked, hideClosed,
               onChange={event => void changeStatus(event.target.value as ProjectTask['status'])}>
               {movableStatuses.map(value => <SelectItem key={value} id={value} label={statuses[value].label} />)}
             </Select>
-            {isProjectTaskOpen(task.status) && <Button size="sm" className="tw:min-h-11 tw:px-3" aria-label={`${action}: ${task.title}`}
+            {isProjectTaskOpen(task.status) && <Button size="sm" className="tw:min-h-11 tw:rounded-full tw:px-4" aria-label={`${action}: ${task.title}`}
               aria-disabled={changingStatus || undefined} onClick={() => void changeStatus(actionStatus)}>{action}</Button>}
           </>
         ) : <Pill size="sm" color={status.color}>{status.label}</Pill>}
-        {onEdit && <Button size="sm" variant="outline" className="tw:min-h-11 tw:px-3"
+        {onEdit && <Button size="sm" variant="outline" className="tw:min-h-11 tw:rounded-full tw:px-4"
           aria-label={`Edit task: ${task.title}`} onClick={() => onEdit(task)}>Edit</Button>}
       </div>
     </article>
