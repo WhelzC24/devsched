@@ -1,3 +1,4 @@
+import { RefreshCw, ShieldCheck } from 'lucide-react'
 import { Select as UiSelect } from '@/components/base/select/select'
 import { Button as UiButton } from '@/components/ui/button'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -84,14 +85,28 @@ export function ChatModerationPanel({ roomId, liveMessages, online, busy, remove
     if (accepted) await load()
     else { setError('The decision was not confirmed. Refresh and retry; removed content stays removed.'); await load() }
   }
-  return <div className="chat-moderation">
-    <label className="tw:block tw:mb-1 tw:text-sm" htmlFor={`chat-report-status-${roomId}`}>Cases</label>
-    <UiSelect id={`chat-report-status-${roomId}`} className="tw:mb-4" value={status} onChange={event => setStatus(event.target.value as 'open' | 'all')}><option value="open">Unresolved</option><option value="all">All cases</option></UiSelect>
-    {error && <p role="alert" className="tw:text-destructive tw:text-sm">{error}</p>}
-    {!reports.length && !loading && !error && <p className="tw:text-sm tw:text-muted-foreground">No reports in this view.</p>}
+  return <div className="chat-moderation tw:grid tw:min-w-0 tw:gap-4 tw:p-1">
+    <div className="tw:flex tw:flex-wrap tw:items-end tw:justify-between tw:gap-3">
+      <UiSelect id={`chat-report-status-${roomId}`} label="Cases" className="tw:w-full tw:sm:w-56"
+        value={status} onChange={event => setStatus(event.target.value as 'open' | 'all')}>
+        <option value="open">Unresolved</option>
+        <option value="all">All cases</option>
+      </UiSelect>
+      <UiButton variant="outline" className="tw:min-h-11" disabled={!online || loading} onClick={() => void load()}>
+        <RefreshCw size={16} aria-hidden="true" />Refresh reports
+      </UiButton>
+    </div>
+    {error && <p role="alert" className="tw:rounded-lg tw:bg-destructive/10 tw:p-3 tw:text-sm tw:text-destructive">{error}</p>}
+    {loading && <p role="status" className="tw:text-sm">Loading moderation...</p>}
+    {!reports.length && !loading && !error && (
+      <div className="tw:grid tw:justify-items-center tw:gap-2 tw:rounded-lg tw:border tw:border-dashed tw:p-6 tw:text-center">
+        <ShieldCheck size={24} className="tw:text-primary" aria-hidden="true" />
+        <p className="tw:text-sm tw:font-medium">No reports in this view.</p>
+      </div>
+    )}
     {reports.map(report => {
       const message = currentMessage(report.message_id)
-      return <article key={report.id} className="tw:border tw:rounded-lg tw:p-4 tw:mb-4">
+      return <article key={report.id} className="tw:min-w-0 tw:space-y-2 tw:rounded-lg tw:border tw:p-4">
         <p className="tw:text-sm tw:text-muted-foreground tw:mb-1">{report.status.replace('_', ' ')}</p>
         <p className="chat-message-body tw:font-semibold">{report.reason}</p>
         <blockquote className="chat-quoted-message">{message === undefined ? 'Loading reported message...' : !message ? 'Message unavailable' : message.deleted_at ? 'Message removed' : message.body}</blockquote>
@@ -102,7 +117,6 @@ export function ChatModerationPanel({ roomId, liveMessages, online, busy, remove
         </div>
       </article>
     })}
-    <div className="tw:flex tw:gap-2"><UiButton variant="outline" className="tw:border tw:rounded-md tw:px-3 tw:py-2 tw:text-sm" disabled={!online || loading} onClick={() => void load()}>Refresh reports</UiButton>{hasOlder && <UiButton variant="outline" className="tw:border tw:rounded-md tw:px-3 tw:py-2 tw:text-sm" disabled={!online || loading} onClick={() => void load(true)}>Older reports</UiButton>}</div>
-    {loading && <p role="status" className="tw:text-sm tw:mt-2">Loading moderation...</p>}
+    {hasOlder && <UiButton variant="outline" className="tw:min-h-11 tw:justify-self-start" disabled={!online || loading} onClick={() => void load(true)}>Older reports</UiButton>}
   </div>
 }

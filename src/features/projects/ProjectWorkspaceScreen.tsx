@@ -837,14 +837,14 @@ export default function ProjectWorkspace() {
   }
 
   return (
-    <div data-ds-ui="" className="ds-project-page tw:flex tw:flex-col tw:gap-8">
+    <div data-ds-ui="" className="ds-project-page tw:flex tw:flex-col tw:gap-6">
       {editingTask && <ProjectTaskEditor task={editingTask} members={assignableMembers} onSave={saveTask} onDelete={deleteTask} onClose={() => setEditingTask(null)} focusFallbackRef={tasksHeading} disabledReason={project.submission_state === 'submitted' ? 'Project is submitted. Unsubmit before saving task changes.' : !capabilities.canCreateTask ? 'Task editing is unavailable with your current permissions.' : undefined} />}
       <Card>
         <Link to={project.section_id ? `/courses/${project.section_id}?section=projects` : '/projects'} className="tw:mb-6 tw:inline-flex tw:items-center tw:gap-2 tw:font-semibold tw:no-underline" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>
           <ArrowLeft style={{ width: 14, height: 14 }} />
           {project.section_id ? 'Back to course' : 'Back to projects'}
         </Link>
-        <div className="tw:flex tw:flex-col tw:xl:flex-row tw:gap-6 tw:xl:items-end tw:xl:justify-between">
+        <div className="workspace-overview">
           <div style={{ minWidth: 0 }}>
             <Pill color={isIndividualProject ? 'purple' : 'coral'} size="sm" uppercase>
               {isIndividualProject ? 'Individual Project Workspace' : 'Group Project Workspace'}
@@ -885,30 +885,32 @@ export default function ProjectWorkspace() {
                 </Button>
               </div>
             )}
-            <div className="ds-project-grid ds-project-cols-3 ds-project-gap-2 tw:text-center">
-              <div className="tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)' }}>
+            <div className="workspace-summary">
+              <div className="tw:rounded-lg tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)' }}>
                 <div className="tw:font-semibold" style={{ fontSize: '1.25rem', color: 'var(--foreground)' }}>{progress}%</div>
-                <div className="tw:uppercase" style={{ fontSize: '.875rem', letterSpacing: '0.05em', color: 'var(--muted-foreground)' }}>Progress</div>
+                <div className="tw:text-xs tw:text-muted-foreground">Progress</div>
               </div>
-              <div className="tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)' }}>
+              <div className="tw:rounded-lg tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)' }}>
                 <div className="tw:font-semibold" style={{ fontSize: '1.25rem', color: 'var(--foreground)' }}>{tasks.length}</div>
-                <div className="tw:uppercase" style={{ fontSize: '.875rem', letterSpacing: '0.05em', color: 'var(--muted-foreground)' }}>Tasks</div>
+                <div className="tw:text-xs tw:text-muted-foreground">Tasks</div>
               </div>
-              <div className="tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)' }}>
+              <div className="tw:rounded-lg tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)' }}>
                 <div className="tw:font-semibold" style={{ fontSize: '1.25rem', color: 'var(--foreground)' }}>{visibleMembers.length}</div>
-                <div className="tw:uppercase" style={{ fontSize: '.875rem', letterSpacing: '0.05em', color: 'var(--muted-foreground)' }}>{isIndividualProject ? 'Owner' : 'Members'}</div>
+                <div className="tw:text-xs tw:text-muted-foreground">{isIndividualProject ? 'Owner' : 'Members'}</div>
               </div>
             </div>
           </div>
         </div>
       </Card>
 
-      {userId && <ProjectSubmissionControls key={`${userId}:${project.id}`} accountId={userId} project={project}
-        canSubmit={capabilities.canSubmit && studentMembers.filter(isGroupLeader).length === 1}
-        canUnsubmit={capabilities.canUnsubmit && studentMembers.filter(isGroupLeader).length === 1}
-        onTransition={acceptSubmission} history={submissionEvents ?? undefined} historyUnavailable={submissionEvents === null} onRefreshHistory={() => loadWorkspace(true)} />}
-      {userId && project.section_id && <ProjectReviewControls key={`review:${userId}:${project.id}`} accountId={userId} project={project}
-        canReview={capabilities.canAdministerFromCourse && !isArchived && project.status !== 'inactive'} onReviewed={acceptReview} onRefresh={() => loadWorkspace(true)} />}
+      {userId && <div className="workspace-review-panels">
+        <ProjectSubmissionControls key={`${userId}:${project.id}`} accountId={userId} project={project}
+          canSubmit={capabilities.canSubmit && studentMembers.filter(isGroupLeader).length === 1}
+          canUnsubmit={capabilities.canUnsubmit && studentMembers.filter(isGroupLeader).length === 1}
+          onTransition={acceptSubmission} history={submissionEvents ?? undefined} historyUnavailable={submissionEvents === null} onRefreshHistory={() => loadWorkspace(true)} />
+        {project.section_id && <ProjectReviewControls key={`review:${userId}:${project.id}`} accountId={userId} project={project}
+          canReview={capabilities.canAdministerFromCourse && !isArchived && project.status !== 'inactive'} onReviewed={acceptReview} onRefresh={() => loadWorkspace(true)} />}
+      </div>}
 
       {isArchived && (
         <Card variant="gold" noPadding className="tw:px-6 tw:py-4" style={{ fontSize: '.875rem', color: 'var(--warning-foreground)' }}>

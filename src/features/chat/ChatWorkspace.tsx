@@ -126,10 +126,12 @@ function ChatWorkspaceContent({ accountId, scope, active, onUnreadChange }: Chat
       {(action?.failed || changed) && <div role="alert" className="tw:rounded-lg tw:p-4 tw:bg-warning tw:text-warning-foreground tw:text-sm">{changed ? 'This message changed in another session. Review the latest text before retrying.' : 'The change was not confirmed. Your input is kept; retry when connected.'}{changed && <><p className="chat-message-body tw:mt-2">{selected?.body}</p><UiButton variant="outline" className="tw:border tw:rounded-md tw:px-3 tw:py-2 tw:text-sm" onClick={() => setAction(current => current && selected ? { ...current, message: selected, failed: false } : current)}>Use latest revision</UiButton></>}</div>}
       <div className="tw:flex tw:justify-end tw:gap-2 tw:mt-4"><UiButton variant="outline" className="tw:border tw:rounded-md tw:px-3 tw:py-2 tw:text-sm" disabled={chat.busy} onClick={() => setAction(null)}>Cancel</UiButton><UiButton variant={action?.kind === 'delete' ? 'destructive' : 'default'} disabled={!chat.online || chat.busy || changed || !validText} onClick={() => void confirmAction()}>{action?.kind === 'edit' ? 'Save message' : action?.kind === 'delete' ? 'Confirm delete' : 'Send report'}</UiButton></div>
     </Modal>
-    <Modal isOpen={active && moderation && Boolean(chat.roomState?.can_moderate)} onClose={() => setModeration(false)} ariaLabelledBy={moderationTitle} focusFallbackRef={heading}>
+    <Modal isOpen={active && moderation && Boolean(chat.roomState?.can_moderate)} onClose={() => setModeration(false)} ariaLabelledBy={moderationTitle} maxWidth={640} focusFallbackRef={heading}>
       <h2 id={moderationTitle} className="tw:text-xl tw:font-semibold tw:mb-4">Moderation</h2>
       {active && moderation && chat.room && <ChatModerationPanel roomId={chat.room.id} liveMessages={chat.messages} online={chat.online} busy={chat.busy} remove={chat.remove} resolve={chat.resolveReport} onAccessCheck={chat.refresh} />}
-      <UiButton variant="outline" className="tw:border tw:rounded-md tw:px-3 tw:py-2 tw:text-sm tw:mt-4" onClick={() => setModeration(false)}>Close moderation</UiButton>
+      <div className="tw:mt-5 tw:flex tw:justify-end">
+        <UiButton variant="outline" className="tw:min-h-11" onClick={() => setModeration(false)}>Close moderation</UiButton>
+      </div>
     </Modal>
     <Modal isOpen={active && ownReports} onClose={() => setOwnReports(false)} ariaLabelledBy={reportsTitle} focusFallbackRef={heading}>
       <h2 id={reportsTitle} className="tw:text-xl tw:font-semibold tw:mb-4">My reports</h2>

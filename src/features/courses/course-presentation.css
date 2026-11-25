@@ -20,8 +20,6 @@
 .ds-course-grid.ds-course-cols-1 { grid-template-columns:minmax(0,1fr); }
 .ds-course-grid.ds-course-cols-2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .ds-course-grid.ds-course-cols-3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
-.ds-course-grid.ds-course-summary { grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr)); }
-.ds-course-summary .tw\:uppercase { overflow-wrap:anywhere; }
 .ds-course-grid[class*="ds-course-cols-"] > .ds-course-cell { grid-column:auto; }
 .ds-course-gap-1 { gap:4px; }
 .ds-course-gap-2 { gap:8px; }

@@ -740,11 +740,18 @@ export default function CourseWorkspace() {
         </Card>
       )}
       <Card>
-        <Link to={isArchived ? '/courses?view=archived' : '/courses'} className="tw:mb-6 tw:inline-flex tw:items-center tw:gap-2 tw:font-semibold tw:no-underline" style={{ fontSize: '1rem', color: 'var(--muted-foreground)' }}>
-          <ArrowLeft size={14} />
-          Back to courses
-        </Link>
-        <div className="tw:flex tw:flex-col tw:xl:flex-row tw:xl:items-end tw:xl:justify-between tw:gap-6">
+        <div className="tw:mb-4 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3">
+          <Link to={isArchived ? '/courses?view=archived' : '/courses'} className="tw:inline-flex tw:items-center tw:gap-2 tw:font-semibold tw:no-underline" style={{ fontSize: '1rem', color: 'var(--muted-foreground)' }}>
+            <ArrowLeft size={14} />
+            Back to courses
+          </Link>
+          {canTeach && <CourseManagement course={course} online={isOnline} onChanged={result => {
+            ++loadRequest.current
+            if (result.deleted) { navigate('/courses?view=archived'); return }
+            if (result.course) setCourse(current => current && (result.course!.management_revision ?? 0) >= (current.management_revision ?? 0) ? { ...current, ...result.course } : current)
+          }} />}
+        </div>
+        <div className="workspace-overview">
           <div>
             <Pill color="coral" size="sm" uppercase>{course.code || 'COURSE'}</Pill>
             <h2 id={`course-${course.id}`} tabIndex={-1} className="tw:mt-4 tw:text-3xl tw:font-semibold tw:mb-0" style={{ letterSpacing: 'var(--tracking-tight)', color: 'var(--foreground)' }}>{course.name}</h2>
@@ -755,35 +762,24 @@ export default function CourseWorkspace() {
               <Pill size="sm" color="neutral">Instructor: {course.profiles?.full_name || 'Not assigned'}</Pill>
             </div>
           </div>
-          <div className="ds-course-grid ds-course-cols-3 ds-course-summary ds-course-gap-2 tw:text-center">
-            <div className="ds-course-cell">
-              <div className="tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)' }}>
-                <div className="tw:font-semibold" style={{ fontSize: '1.25rem', color: 'var(--foreground)' }}>{assignments.length}</div>
-                <div className="tw:uppercase" style={{ fontSize: '.875rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>Assignments</div>
-              </div>
+          <div className="workspace-summary">
+            <div className="tw:rounded-lg tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)' }}>
+              <div className="tw:font-semibold" style={{ fontSize: '1.25rem', color: 'var(--foreground)' }}>{assignments.length}</div>
+              <div className="tw:text-xs tw:text-muted-foreground">Assignments</div>
             </div>
-            <div className="ds-course-cell">
-              <div className="tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)' }}>
-                <div className="tw:font-semibold" style={{ fontSize: '1.25rem', color: 'var(--foreground)' }}>{materials.length}</div>
-                <div className="tw:uppercase" style={{ fontSize: '.875rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>Materials</div>
-              </div>
+            <div className="tw:rounded-lg tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)' }}>
+              <div className="tw:font-semibold" style={{ fontSize: '1.25rem', color: 'var(--foreground)' }}>{materials.length}</div>
+              <div className="tw:text-xs tw:text-muted-foreground">Materials</div>
             </div>
-            <div className="ds-course-cell">
-              <div className="tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)' }}>
-                <div className="tw:font-semibold" style={{ fontSize: '1.25rem', color: 'var(--foreground)' }}>{roster.length}</div>
-                <div className="tw:uppercase" style={{ fontSize: '.875rem', letterSpacing: '0.06em', color: 'var(--muted-foreground)' }}>Students</div>
-              </div>
+            <div className="tw:rounded-lg tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)' }}>
+              <div className="tw:font-semibold" style={{ fontSize: '1.25rem', color: 'var(--foreground)' }}>{roster.length}</div>
+              <div className="tw:text-xs tw:text-muted-foreground">Students</div>
             </div>
           </div>
         </div>
       </Card>
 
       {isArchived && <p role="status" className="tw:rounded-lg tw:p-4 tw:bg-muted tw:text-muted-foreground tw:mb-0">Archived course: existing work is available to read. Restore the course to make academic changes.</p>}
-      {canTeach && <CourseManagement course={course} online={isOnline} onChanged={result => {
-        ++loadRequest.current
-        if (result.deleted) { navigate('/courses?view=archived'); return }
-        if (result.course) setCourse(current => current && (result.course!.management_revision ?? 0) >= (current.management_revision ?? 0) ? { ...current, ...result.course } : current)
-      }} />}
 
       <div className="workspace-layout">
         <WorkspaceNavigation label="Course sections" activeId={activeSection} items={[
