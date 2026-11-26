@@ -1,7 +1,7 @@
 import '../features/dashboard/dashboard.css'
 import { useDashboardMetric } from '../features/dashboard/useDashboardMetric'
 import { DashboardResourceStatus } from '../features/dashboard/DashboardResourceStatus'
-import { loadDashboardEvents, loadStudentDashboardProjects, studentProjectSubscriptions, institutionEventSubscriptions } from '../features/dashboard/dashboardResources'
+import { loadDashboardEvents, loadStudentDashboardBlock, loadStudentDashboardProjects, studentProjectSubscriptions, institutionEventSubscriptions } from '../features/dashboard/dashboardResources'
 import { taskDisplayStatus, needsStudentAction } from '../features/tasks/studentTaskState'
 import { TaskLoadError } from '../features/tasks/TaskLoadError'
 import useTasks from '../hooks/useTasks'
@@ -22,7 +22,6 @@ import { isTaskInRoleWorkload } from '../features/tasks/taskScope'
 import { DashboardSummary } from '../features/dashboard/DashboardSummary'
 import { DashboardAttention } from '../features/dashboard/DashboardAttention'
 import { DashboardTodayTasks } from '../features/dashboard/DashboardTodayTasks'
-import { DashboardCalendar } from '../features/dashboard/DashboardCalendar'
 import { DashboardSchedule } from '../features/dashboard/DashboardSchedule'
 import { DashboardGroupProjects } from '../features/dashboard/DashboardGroupProjects'
 
@@ -36,6 +35,8 @@ export default function Dashboard() {
   const events = useDashboardMetric(userId, `student-events:${dateKey}`, () => loadDashboardEvents(dateKey), institutionEventSubscriptions)
   const projects = useDashboardMetric(userId, 'student-dashboard-projects', () => loadStudentDashboardProjects(userId!), studentProjectSubscriptions)
   const profile = useDashboardMetric(userId, 'dashboard-profile', getCurrentProfile, [])
+  const studentId = user?.role === 'student' ? userId : undefined
+  const block = useDashboardMetric(studentId, 'dashboard-student-block', () => loadStudentDashboardBlock(studentId!), [])
   const institutionalEvents = events.data ?? []
   const groupProjects = projects.data ?? []
   const groupProjectsLoading = projects.loading && !projects.data
@@ -70,12 +71,20 @@ export default function Dashboard() {
 
   return <div data-ds-ui="" className="ds-dashboard">
     <TaskLoadError error={tasksError} onRetry={refresh} />
-    <div className="ds-dashboard-overview">
-      <div className="tw:min-w-0">
-        <DashboardCalendar today={today} events={institutionalEvents} unavailable={events.data === undefined && !events.loading} search={search} />
-      </div>
-      <DashboardSummary taskState={tasksLoading ? 'loading' : tasksError && tasks.length === 0 ? 'unavailable' : 'ready'} projectState={projects.data === undefined ? projects.loading ? 'loading' : 'unavailable' : 'ready'} displayName={displayName} profileIncomplete={profileIncomplete} todayTasks={todayTasks} dueThisWeek={dueThisWeek} highPriorityThisWeek={highPriorityThisWeek} completedTasks={completedTasks} completionRate={completionRate} groupProjects={groupProjects} search={search} />
-    </div>
+    <DashboardSummary
+      taskState={tasksLoading ? 'loading' : tasksUnavailable ? 'unavailable' : 'ready'}
+      projectState={projects.data === undefined ? projects.loading ? 'loading' : 'unavailable' : 'ready'}
+      displayName={displayName}
+      yearLevel={studentId ? profile.data?.year_level : undefined}
+      block={block.data}
+      profileIncomplete={profileIncomplete}
+      todayTasks={todayTasks}
+      dueThisWeek={dueThisWeek}
+      highPriorityThisWeek={highPriorityThisWeek}
+      completedTasks={completedTasks}
+      completionRate={completionRate}
+      groupProjects={groupProjects}
+    />
     <DashboardWorkloadHeatmap
       now={today}
       cells={workload}

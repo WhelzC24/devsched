@@ -1,12 +1,11 @@
 import '@/styles/role-pages.css'
-import { Button as UiButton } from '@/components/ui/button'
 import { ClassCodeCopy, CourseManagement } from '../../features/courses/CourseManagement'
 import useOnlineStatus from '../../hooks/useOnlineStatus'
 import { useSearchParams } from 'react-router-dom'
 import { insertCreatedRecord } from '../../lib/createRecord'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRealtimeRefresh } from '../../hooks/useRealtimeRefresh'
-import { BookOpen, CheckCircle2, ClipboardList, FileText, MessageSquare, Save, UserPlus, Users } from 'lucide-react'
+import { BookOpen, CheckCircle2, ClipboardList, FileText, MessageSquare, Save, UserMinus, UserPlus, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card } from '@/components/base/card/card'
 import { Pill } from '@/components/base/badges/pill'
@@ -460,9 +459,19 @@ export default function CoursesOversightTab({ accountId }: { accountId?: string 
                     {section.roster.length === 0 ? (
                       <div className="tw:border tw:border-dashed tw:rounded-lg tw:p-6 tw:text-center" style={{ borderColor: 'var(--border)', fontSize: '.875rem', color: 'var(--muted-foreground)' }}>No students enrolled yet. Use the picker above to add one.</div>
                     ) : section.roster.map(student => (
-                      <div key={student.id} className="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 40%, transparent)', fontSize: '.9375rem' }}>
-                        <span className="tw:truncate" style={{ color: 'var(--foreground)' }}>{displayName(student)}</span>
-                        <UiButton variant="outline" type="button" onClick={() => void removeEnrollment(section, student)} disabled={saving || !online || Boolean(section.archived_at)} className="tw:inline-flex tw:min-h-10 tw:items-center tw:rounded-md tw:bg-transparent tw:text-link tw:underline-offset-4 tw:hover:underline tw:text-sm tw:text-destructive tw:font-medium tw:no-underline tw:p-0">Remove</UiButton>
+                      <div key={student.id} className="tw:flex tw:flex-wrap tw:items-center tw:gap-2 tw:rounded-lg tw:px-4 tw:py-2" style={{ backgroundColor: 'color-mix(in srgb, var(--muted) 40%, transparent)', fontSize: '.9375rem' }}>
+                        <span className="tw:min-w-0 tw:flex-[1_1_7rem] tw:wrap-anywhere tw:text-foreground">{displayName(student)}</span>
+                        <Button
+                          color="secondary-destructive"
+                          size="sm"
+                          className="tw:ml-auto"
+                          iconLeading={UserMinus}
+                          aria-label={`Remove ${displayName(student)} from ${section.name}`}
+                          onClick={() => void removeEnrollment(section, student)}
+                          isDisabled={saving || !online || Boolean(section.archived_at)}
+                        >
+                          Remove
+                        </Button>
                       </div>
                     ))}
                   </div>

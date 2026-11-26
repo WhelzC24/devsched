@@ -7,6 +7,15 @@ import type { InstitutionEvent } from './dashboardModel'
 export const studentProjectSubscriptions = ['projects', 'project_members', 'tasks'].map(table => ({ table }))
 export const institutionEventSubscriptions = [{ table: 'institutional_events' }]
 
+export async function loadStudentDashboardBlock(userId: string) {
+  const { data, error } = await supabase.from('student_profile_academics')
+    .select('section')
+    .eq('student_id', userId)
+    .maybeSingle()
+  if (error) throw error
+  return data?.section?.trim() || null
+}
+
 export async function loadDashboardEvents(today: string) {
   const { data, error } = await supabase.from('institutional_events').select('*')
     .gte('event_date', today)
