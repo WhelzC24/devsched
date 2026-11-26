@@ -10,9 +10,6 @@ import StudentsTab from './instructor/StudentsTab'
 import TabTransition from '../components/TabTransition'
 import { Card } from '@/components/base/card/card'
 import { Button } from '@/components/base/buttons/button'
-import { format } from 'date-fns'
-import { DashboardCalendar } from '../features/dashboard/DashboardCalendar'
-import { institutionEventSubscriptions, loadDashboardEvents } from '../features/dashboard/dashboardResources'
 
 const metricSubscriptions = ['course_sections', 'enrollments', 'projects', 'tasks', 'institutional_events'].map(table => ({ table }))
 
@@ -46,9 +43,6 @@ export default function InstructorDashboard() {
     ? requestedTab
     : 'dashboard'
 
-  const today = new Date()
-  const dateKey = format(today, 'yyyy-MM-dd')
-  const events = useDashboardMetric(tab === 'dashboard' ? user?.id : undefined, `instructor-events:${dateKey}`, () => loadDashboardEvents(dateKey), institutionEventSubscriptions)
   const metrics = useDashboardMetric(user?.id, `instructor-metrics:${currentMonthRange().from}`, () => loadInstructorMetrics(user!.id), metricSubscriptions)
   const stats = metrics.data ?? { students: '—', sections: '—', tasks: '—', events: '—' }
   const statsLoading = metrics.loading && !metrics.data
@@ -70,11 +64,7 @@ export default function InstructorDashboard() {
     <div data-tour-target="instructor-dashboard">
     <DashboardResourceStatus label="Dashboard metrics" resource={metrics} />
     <TabTransition tabKey={tab}>
-      {tab === 'dashboard' && <div className="ds-dashboard">
-        <DashboardResourceStatus label="Institutional events" resource={events} />
-        <DashboardTab key={user?.id ?? 'signed-out'} stats={statCards} statsLoading={statsLoading}
-          calendar={<DashboardCalendar today={today} events={events.data ?? []} unavailable={events.data === undefined && !events.loading} search="" />} />
-      </div>}
+      {tab === 'dashboard' && <DashboardTab key={user?.id ?? 'signed-out'} stats={statCards} statsLoading={statsLoading} />}
       {tab === 'students' && <StudentsTab />}
       {(tab === 'assignments' || tab === 'projects') && <CourseScopedWorkNotice />}
     </TabTransition>
