@@ -9,6 +9,8 @@ type DashboardSummaryProps = {
   taskState?: 'ready' | 'loading' | 'unavailable'
   projectState?: 'ready' | 'loading' | 'unavailable'
   displayName: string
+  yearLevel?: string | null
+  block?: string | null
   profileIncomplete: boolean
   todayTasks: Task[]
   dueThisWeek: Task[]
@@ -16,13 +18,14 @@ type DashboardSummaryProps = {
   completedTasks: Task[]
   completionRate: number
   groupProjects: DashboardGroupProject[]
-  search: string
 }
 
 export function DashboardSummary({
   taskState = 'ready',
   projectState = 'ready',
   displayName,
+  yearLevel,
+  block,
   profileIncomplete,
   todayTasks,
   dueThisWeek,
@@ -32,12 +35,18 @@ export function DashboardSummary({
   groupProjects,
 }: DashboardSummaryProps) {
   const greeting = new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'
+  const year = yearLevel?.trim()
+  const academicDetails = [
+    year && (/^\d+$/.test(year) ? `Year ${year}` : year),
+    block && (/^block\b/i.test(block) ? block : `Block ${block}`),
+  ].filter(Boolean).join(' · ')
 
   return <div className="tw:flex tw:min-w-0 tw:flex-col tw:gap-4">
     <div>
       <h2 className="ds-dashboard-greeting">
         Good {greeting}, {displayName.split(' ')[0]}
       </h2>
+      {academicDetails && <p className="tw:mt-1 tw:mb-0 tw:font-medium" style={{ overflowWrap: 'anywhere' }}>{academicDetails}</p>}
       <p className="tw:mt-1 tw:mb-0 tw:text-sm" style={{ color: 'var(--muted-foreground)' }}>{new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(new Date())}</p>
     </div>
 
@@ -51,7 +60,7 @@ export function DashboardSummary({
       </Link>
     )}
 
-    <div className="ds-dashboard-grid ds-dashboard-cols-2 ds-dashboard-gap-3">
+    <div className="ds-dashboard-grid ds-dashboard-cols-2 ds-dashboard-lg-4 ds-dashboard-gap-3">
       {[
         { icon: ClipboardList, label: 'Tasks Today', value: todayTasks.length.toString(), sub: `${todayTasks.filter(task => taskDisplayStatus(task) === 'todo').length} open`, bg: 'color-mix(in srgb, var(--primary) 8%, transparent)', iconColor: 'var(--primary)' },
         { icon: AlarmClock, label: 'Due This Week', value: dueThisWeek.length.toString(), sub: `${highPriorityThisWeek.length} high priority`, bg: 'color-mix(in srgb, var(--warning-foreground) 8%, transparent)', iconColor: 'var(--warning-foreground)' },
