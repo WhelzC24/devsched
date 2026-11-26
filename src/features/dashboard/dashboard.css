@@ -8,6 +8,7 @@
     letter-spacing: -0.025em;
     overflow-wrap: anywhere;
   }
+  .ds-dashboard-greeting-student { font-size: clamp(2.375rem, 5vw, 3.25rem); }
   .ds-dashboard-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; min-width: 0; }
   .ds-dashboard-grid > * { grid-column: span 12; min-width: 0; }
   .ds-dashboard-cols-2 > *, .ds-dashboard-grid > .ds-dashboard-half { grid-column: span 6; }

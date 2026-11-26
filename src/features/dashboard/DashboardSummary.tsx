@@ -43,7 +43,7 @@ export function DashboardSummary({
 
   return <div className="tw:flex tw:min-w-0 tw:flex-col tw:gap-4">
     <div>
-      <h2 className="ds-dashboard-greeting">
+      <h2 className="ds-dashboard-greeting ds-dashboard-greeting-student">
         Good {greeting}, {displayName.split(' ')[0]}
       </h2>
       {academicDetails && <p className="tw:mt-1 tw:mb-0 tw:font-medium" style={{ overflowWrap: 'anywhere' }}>{academicDetails}</p>}
