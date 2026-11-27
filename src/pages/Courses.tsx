@@ -1,3 +1,5 @@
+import { PageHeading } from '@/components/ui/page-heading'
+import { EmptyState } from '@/components/ui/empty'
 import '../features/courses/course-presentation.css'
 import { insertCreatedRecord } from '../lib/createRecord'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -218,23 +220,19 @@ export default function Courses() {
 
   return (
     <div data-ds-ui="" className="ds-course-page tw:flex tw:flex-col tw:gap-6" data-tour-target="course-list">
-      <header className="tw:flex tw:flex-wrap tw:items-end tw:justify-between tw:gap-4">
-        <div>
-          <h1 ref={listHeading} tabIndex={-1} className="tw:text-2xl tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)', fontFamily: 'var(--tw-font-sans)', letterSpacing: 'var(--tracking-tight)' }}>My Courses</h1>
-          <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '1rem', color: 'var(--muted-foreground)' }}>
-            {loading
+      <PageHeading title="My Courses" titleRef={listHeading}
+        description={loading
               ? 'Loading course sections...'
               : unavailable ? 'Course sections unavailable'
               : user?.role === 'student'
                 ? `${activeCourses.length} active enrolled course section${activeCourses.length === 1 ? '' : 's'}`
                 : `${activeCourses.length} active course section${activeCourses.length === 1 ? '' : 's'} · ${totalEnrollments} enrolled student${totalEnrollments === 1 ? '' : 's'}`}
-          </p>
-        </div>
-        <div role="group" className="tw:flex tw:flex-wrap tw:gap-2" aria-label="Course lists">
+        actions={
+          <div role="group" className="tw:flex tw:flex-wrap tw:gap-2" aria-label="Course lists">
           <Button aria-pressed={!archivedView} color={archivedView ? 'secondary' : 'primary'} onClick={() => setSearch(current => { const next = new URLSearchParams(current); next.delete('view'); return next })}>Active Courses{hasCourses ? ` (${activeCourses.length})` : ''}</Button>
           <Button aria-pressed={archivedView} color={archivedView ? 'primary' : 'secondary'} onClick={() => setSearch(current => { const next = new URLSearchParams(current); next.set('view', 'archived'); return next })}>Archived Courses{hasCourses ? ` (${courses.length - activeCourses.length})` : ''}</Button>
-        </div>
-      </header>
+          </div>
+        } />
 
       {(unavailable || resource.error || showingSaved) && <div role={unavailable || resource.error ? 'alert' : 'status'} className="tw:flex tw:flex-wrap tw:items-center tw:gap-3 tw:rounded-lg tw:bg-warning tw:p-4 tw:text-warning-foreground">
         <span className="tw:min-w-0 tw:flex-1">{hasCourses ? 'Showing last saved courses. Counts and course details may be out of date.' : 'Course list unavailable. Reconnect and try again.'}</span>
@@ -370,14 +368,12 @@ export default function Courses() {
           ))}
         </div>
       ) : unavailable ? null : visibleCourses.length === 0 ? (
-        <Card className="tw:border-2 tw:border-dashed tw:text-center tw:py-6" style={{ borderColor: 'var(--border)' }}>
-          <p className="tw:font-medium tw:mb-0" style={{ fontSize: '1rem', color: 'var(--foreground)' }}>{archivedView ? 'No archived courses' : 'No active courses yet'}</p>
-          <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '1rem', color: 'var(--muted-foreground)' }}>
-            {user?.role === 'student'
-              ? 'Your enrolled course sections will appear here after you join a course or an administrator adds you.'
-              : 'Your enrolled or handled course sections will appear here after joining, admin assignment, or instructor setup.'}
-          </p>
-        </Card>
+        <EmptyState icon={BookOpen} title={archivedView ? 'No archived courses' : 'No active courses yet'}
+          description={archivedView
+            ? 'Archived course sections will appear here.'
+            : user?.role === 'student'
+              ? 'Enter a class code above to join a course, or wait for your instructor to add you.'
+              : 'Courses you teach or are assigned to will appear here.'} />
       ) : (
         <div className="ds-course-grid ds-course-cols-1 ds-course-md-2 ds-course-lg-3 ds-course-gap-4">
           {visibleCourses.map(course => (

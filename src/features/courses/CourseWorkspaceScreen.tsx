@@ -1,3 +1,5 @@
+import { EmptyState } from '@/components/ui/empty'
+import { PageTitle } from '@/components/ui/page-heading'
 import { Input as UiInput } from '@/components/ui/input'
 import './course-presentation.css'
 import { ChatWorkspace } from '../chat/ChatWorkspace'
@@ -625,6 +627,7 @@ export default function CourseWorkspace() {
   if (loading) {
     return (
       <div className="tw:flex tw:items-center tw:justify-center" style={{ minHeight: '40vh', fontSize: '1rem', color: 'var(--muted-foreground)' }}>
+        <PageTitle className="tw:sr-only">Course Workspace</PageTitle>
         <Loader2 size={16} className="tw:mr-2 tw:animate-spin"  />
         Loading course workspace...
       </div>
@@ -634,6 +637,7 @@ export default function CourseWorkspace() {
   if (!course) {
     return (
       <div className="tw:rounded-xl tw:border tw:border-dashed tw:text-center tw:p-6" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+        <PageTitle className="tw:sr-only">Course Workspace</PageTitle>
         <p role={loadError ? 'alert' : undefined} className="tw:font-medium tw:mb-0" style={{ fontSize: '1rem', color: 'var(--foreground)' }}>{loadError ?? 'Course not found'}</p>
         {loadError && isOnline && <Button className="tw:mt-4" onClick={() => void loadWorkspace()}>Try again</Button>}
         <Link to="/courses" className="tw:mt-4 tw:inline-flex tw:font-semibold tw:text-primary" style={{ fontSize: '1rem' }}>Back to courses</Link>
@@ -746,7 +750,7 @@ export default function CourseWorkspace() {
         <div className="workspace-overview">
           <div>
             <Pill color="coral" size="sm" uppercase>{course.code || 'COURSE'}</Pill>
-            <h2 id={`course-${course.id}`} tabIndex={-1} className="tw:mt-4 tw:text-3xl tw:font-semibold tw:mb-0" style={{ letterSpacing: 'var(--tracking-tight)', color: 'var(--foreground)' }}>{course.name}</h2>
+            <PageTitle id={`course-${course.id}`} tabIndex={-1} className="tw:mt-3">{course.name}</PageTitle>
             <div className="tw:mt-4 tw:flex tw:flex-wrap tw:gap-2">
               <Pill size="sm" color="neutral">Year: {course.year_level || 'No year level'}</Pill>
               <Pill size="sm" color="neutral">Section: {course.section || 'No section'}</Pill>
@@ -818,9 +822,7 @@ export default function CourseWorkspace() {
 
               <div className="tw:flex tw:flex-col tw:gap-4">
                 {posts.length === 0 ? (
-                  <div className="tw:rounded-lg tw:border tw:border-dashed tw:px-6 tw:py-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', fontSize: '1rem', color: 'var(--muted-foreground)' }}>
-                    No course posts yet.
-                  </div>
+                  <EmptyState icon={MessageSquare} level={3} title="No course posts yet." description="Course updates from your instructor will appear here." />
                 ) : posts.map(post => (
                   <article id={`course-post-${post.id}`} tabIndex={-1} key={post.id} className="tw:rounded-lg tw:px-6 tw:py-4" style={{ border: '1px solid var(--border)', backgroundColor: 'var(--card)' }}>
                     <div className="tw:flex tw:items-start tw:justify-between tw:gap-4">
@@ -946,9 +948,7 @@ export default function CourseWorkspace() {
 
               <div className="tw:flex tw:flex-col tw:gap-4">
                 {assignments.length === 0 ? (
-                  <div className="tw:rounded-lg tw:border tw:border-dashed tw:px-6 tw:py-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', fontSize: '1rem', color: 'var(--muted-foreground)' }}>
-                    No course assignments yet.
-                  </div>
+                  <EmptyState icon={FileText} level={3} title="No course assignments yet." description="Published assignments will appear here." />
                 ) : assignments.map(assignment => {
                   const taskSubmissions = submissions.filter(submission => submission.task_id === assignment.id)
                   const mySubmission = taskSubmissions.find(submission => submission.student_id === user?.id)
@@ -1087,7 +1087,7 @@ export default function CourseWorkspace() {
 
               <div className="tw:flex tw:flex-col tw:gap-2">
                 {materials.length === 0 ? (
-                  <div className="tw:rounded-lg tw:border tw:border-dashed tw:p-6 tw:text-center tw:text-sm tw:text-muted-foreground">No materials yet.</div>
+                  <EmptyState icon={FileText} level={3} title="No materials yet." description="Course files and links will appear here." />
                 ) : materials.map(material => {
                   const link = materialLink(material.url, window.location.href)
                   return <article id={`course-material-${material.id}`} key={material.id} tabIndex={-1}
@@ -1229,7 +1229,7 @@ export default function CourseWorkspace() {
               )}
 
               {projects.length === 0 ? (
-                <div className="tw:rounded-lg tw:border tw:border-dashed tw:px-6 tw:py-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', fontSize: '1rem', color: 'var(--muted-foreground)' }}>No course projects yet.</div>
+                <EmptyState icon={Users} level={3} title="No course projects yet." description="Course project workspaces will appear here." />
               ) : (
                 <div className="tw:flex tw:flex-col tw:gap-2">
                   {projects.map(project => (

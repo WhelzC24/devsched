@@ -58,8 +58,9 @@ function AccountSetupContent({ inline }: { inline: boolean }) {
     } catch (failure) { setError(requestError(failure)) }
     finally { setBusy(false) }
   }
+  const StatusHeading = inline ? 'h2' : 'h1'
   const content = <section data-ds-ui="" className="tw:border tw:rounded-xl tw:p-6 tw:flex tw:flex-col tw:gap-6" aria-label="Account setup and status" style={{ background: 'var(--card)', color: 'var(--foreground)', overflowWrap: 'anywhere' }}>
-    <div><p className="tw:text-sm tw:uppercase tw:mb-2">DevSched account</p><h1 className="tw:text-2xl tw:font-semibold tw:mb-2">{isActive && !applying && !request ? 'Account status' : isActive ? 'Instructor access' : 'Set up your account'}</h1><p className="tw:text-sm tw:mb-0">{user.email}</p></div>
+    <div><p className="tw:text-sm tw:uppercase tw:mb-2">DevSched account</p><StatusHeading className={inline ? "tw:text-base tw:font-semibold tw:mb-2" : "tw:text-2xl tw:font-semibold tw:mb-2"}>{isActive && !applying && !request ? 'Account status' : isActive ? 'Instructor access' : 'Set up your account'}</StatusHeading><p className="tw:text-sm tw:mb-0">{user.email}</p></div>
     {admissionLoading && <p role="status" className="tw:mb-0">Checking account status...</p>}
     {rolePending && <p role="status">Updating your approved instructor access. Check status again if this takes a moment.</p>}
     {(admissionError || !admission || (isActive && !user.role)) && !admissionLoading && <p role="alert">{admissionError || 'Account profile is unavailable. Check again online before entering a portal.'}</p>}

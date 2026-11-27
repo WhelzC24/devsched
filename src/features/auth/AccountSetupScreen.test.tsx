@@ -20,11 +20,16 @@ it('shows account status without starting an instructor application for an activ
   const before = { ...mock.auth }
   Object.assign(mock.auth, { user: { id: 'student', role: 'student', email: 'student@bisu.edu.ph' }, admission: { state: 'active', request: null } })
   render(<MemoryRouter><AccountSetupScreen /></MemoryRouter>)
-  expect(screen.getByRole('heading', { name: 'Account status' })).toBeTruthy()
+  expect(screen.getByRole('heading', { level: 1, name: 'Account status' })).toBeTruthy()
   expect(screen.queryByLabelText('Department')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Request instructor access' }))
   expect(screen.getByLabelText('Department')).toBeTruthy()
   Object.assign(mock.auth, before)
+})
+it('uses a section heading when embedded in Preferences', () => {
+  render(<MemoryRouter><h1>Preferences</h1><AccountSetupScreen inline /></MemoryRouter>)
+  expect(screen.getByRole('heading', { level: 2, name: 'Set up your account' })).toBeTruthy()
+  expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
 })
 it('continues the remembered course after completing student setup', async () => {
   const values = new Map<string, string>()
