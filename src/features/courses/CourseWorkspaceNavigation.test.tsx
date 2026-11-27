@@ -3,7 +3,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-const mock = vi.hoisted(() => ({ user: { id: 'student', role: 'student' }, enrollments: [{ id: 'enrollment', student_id: 'student' }], instructionFiles: [] as Array<Record<string, unknown>>, archived: false, refresh: null as null | (() => Promise<void>), create: vi.fn() }))
+const mock = vi.hoisted(() => ({ user: { id: 'student', role: 'student' }, enrollments: [{ id: 'enrollment', student_id: 'student' }], instructionFiles: [] as Array<Record<string, unknown>>, archived: false, refresh: null as null | (() => Promise<void>), create: vi.fn(), projects: [] as Array<{ id: string; name: string; project_type: string; status: string }>,
+  read: vi.fn<(resource: string) => void | Promise<void>>(),
+}))
 vi.mock('../chat/ChatWorkspace', () => ({ ChatWorkspace: ({ scope }: { scope: { kind: string; id: string } }) => <div><h2>{scope.kind === 'course' ? 'Course chat' : 'Group chat'}</h2><textarea aria-label="Chat draft" /></div> }))
 vi.mock('../../hooks/useAuth', () => ({ default: () => ({ user: mock.user }) }))
 vi.mock('../../hooks/useOnlineStatus', () => ({ default: () => true }))
@@ -12,13 +14,17 @@ vi.mock('../../lib/profilePii', () => ({ getProfiles: async () => new Map([['stu
 vi.mock('../../lib/supabase', () => ({ supabase: {
   from: (table: string) => {
     const data = table === 'tasks' ? [{ id: 'assignment-a', title: 'Assignment A', description: 'Instructions', status: 'todo', priority: 'medium', due_date: null, created_by: 'teacher', updated_at: '2026-10-25T00:00:00Z', max_points: 100 }]
-      : table === 'enrollments' ? mock.enrollments : table === 'assignment_uploads' ? mock.instructionFiles : []
+      : table === 'enrollments' ? mock.enrollments : table === 'assignment_uploads' ? mock.instructionFiles : table === 'projects' ? mock.projects : []
     const query = { select: () => query, eq: () => query, in: () => query, not: () => query, or: () => query, order: () => query, range: () => query,
       maybeSingle: async () => ({ data: { id: 'section', name: 'Course', code: 'QA', instructor_id: 'teacher', archived_at: mock.archived ? '2026-10-26' : null }, error: null }),
-      then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data, error: null }).then(resolve) }
+      then: (resolve: (value: unknown) => unknown) => Promise.resolve(mock.read(table)).then(() => resolve({ data, error: null })) }
     return query
   },
-  rpc: async (name: string, args: unknown) => name === 'create_course_projects_once' ? mock.create(args) : ({ data: 'ABCDEF', error: null }),
+  rpc: async (name: string, args: unknown) => {
+    if (name === 'create_course_projects_once') return mock.create(args)
+    await mock.read(name)
+    return { data: 'ABCDEF', error: null }
+  },
 } }))
 import CourseWorkspace from './CourseWorkspaceScreen'
 
@@ -33,11 +39,44 @@ function show(url = '/courses/section') {
 beforeEach(() => {
   mock.user = { id: 'student', role: 'student' }
   mock.enrollments = [{ id: 'enrollment', student_id: 'student' }]
-  mock.instructionFiles = []; mock.archived = false
+  mock.instructionFiles = []; mock.archived = false; mock.projects = []; mock.read.mockReset()
   mock.create.mockReset().mockResolvedValue({ data: null, error: { message: 'Failed to fetch' } })
   HTMLElement.prototype.scrollIntoView = vi.fn()
 })
 afterEach(cleanup)
+
+it('starts independent course reads while class code and submissions are pending', async () => {
+  mock.user = { id: 'teacher', role: 'instructor' }
+  mock.projects = [{ id: 'project-a', name: 'Project A', project_type: 'group', status: 'active' }]
+  let releaseClassCode!: () => void
+  let releaseSubmissions!: () => void
+  const classCode = new Promise<void>(resolve => { releaseClassCode = resolve })
+  const submissions = new Promise<void>(resolve => { releaseSubmissions = resolve })
+  mock.read.mockImplementation(resource => {
+    if (resource === 'get_course_class_code') return classCode
+    if (resource === 'assignment_submissions') return submissions
+  })
+
+  show()
+  try {
+    await waitFor(() => {
+      expect(mock.read).toHaveBeenCalledWith('get_course_class_code')
+      expect(mock.read).toHaveBeenCalledWith('course_posts')
+      expect(mock.read).toHaveBeenCalledWith('projects')
+    })
+    releaseClassCode()
+    await waitFor(() => {
+      expect(mock.read).toHaveBeenCalledWith('assignment_submissions')
+      expect(mock.read).toHaveBeenCalledWith('assignment_uploads')
+      expect(mock.read).toHaveBeenCalledWith('project_members')
+      expect(mock.read).toHaveBeenCalledWith('project_activity')
+    })
+  } finally {
+    releaseClassCode()
+    releaseSubmissions()
+  }
+  expect(await screen.findByRole('heading', { name: 'Course Stream' })).toBeTruthy()
+})
 
 it.each(['student', 'instructor', 'admin'])('keeps published activity sheets readable in archives for %s', async role => {
   mock.user = { id: role === 'instructor' ? 'teacher' : role, role }
@@ -45,7 +84,10 @@ it.each(['student', 'instructor', 'admin'])('keeps published activity sheets rea
   mock.instructionFiles = [{ id: 'guide', task_id: 'assignment-a', student_id: 'teacher', submission_id: null, purpose: 'instruction', instruction_attached_at: '2026-10-26', original_name: 'guide.pdf', size_bytes: 8 }]
   show('/courses/section?section=assignments')
   expect(await screen.findByRole('button', { name: /Download guide\.pdf/ })).toBeTruthy()
-  if (role === 'student') expect(screen.queryByRole('button', { name: 'Manage Activity Sheets' })).toBeNull()
+  if (role === 'student') {
+    expect(screen.queryByRole('button', { name: 'Manage Activity Sheets' })).toBeNull()
+    expect(mock.read).not.toHaveBeenCalledWith('get_course_class_code')
+  }
   else expect((screen.getByRole('button', { name: 'Manage Activity Sheets' }) as HTMLButtonElement).disabled).toBe(true)
   expect(screen.queryByRole('button', { name: 'Submit work' })).toBeNull()
 })

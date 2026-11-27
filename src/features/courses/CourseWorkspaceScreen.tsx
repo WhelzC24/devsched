@@ -201,13 +201,8 @@ export default function CourseWorkspace() {
       }
 
       const normalizedCourse: CourseSection = { ...(courseData as unknown as CourseSection), class_code: null, profiles: null }
-      if (user?.role === 'admin' || (user?.role === 'instructor' && normalizedCourse.instructor_id === user.id)) {
-        const { data: classCode, error: classCodeError } = await supabase.rpc('get_course_class_code', { p_section_id: courseId })
-        if (classCodeError) throw classCodeError
-        normalizedCourse.class_code = classCode
-      }
-
-      const [postsResult, materialsResult, tasksResult, rosterResult, projectsResult] = await Promise.all([
+      const canReadClassCode = user?.role === 'admin' || (user?.role === 'instructor' && normalizedCourse.instructor_id === user.id)
+      const [postsResult, materialsResult, assignmentRows, enrollmentRows, projectsResult, classCodeResult] = await Promise.all([
         supabase
           .from('course_posts')
           .select('id, title, body, post_type, created_at, author_id')
@@ -222,28 +217,28 @@ export default function CourseWorkspace() {
           .from('tasks')
           .select('id, title, description, status, priority, due_date, assigned_to, created_by, updated_at, instructions_edited_at, max_points, max_points_locked')
           .eq('section_id', courseId)
-          .order('due_date', { ascending: true }).order('id',{ascending:true}).range(start,end)).then(data=>({data,error:null})),
+          .order('due_date', { ascending: true }).order('id',{ascending:true}).range(start,end)),
         loadAllCourseworkRows((start,end)=>supabase
           .from('enrollments')
           .select('id, student_id')
-          .eq('section_id', courseId).order('id',{ascending:true}).range(start,end)).then(data=>({data,error:null})),
+          .eq('section_id', courseId).order('id',{ascending:true}).range(start,end)),
         supabase
           .from('projects')
           .select('id, name, project_type, status, due_date, archived_at, submission_state')
           .eq('section_id', courseId)
           .order('created_at', { ascending: false }),
+        canReadClassCode ? supabase.rpc('get_course_class_code', { p_section_id: courseId }) : null,
       ])
 
+      if (classCodeResult?.error) throw classCodeResult.error
       if (postsResult.error) throw postsResult.error
       if (materialsResult.error) throw materialsResult.error
-      if (tasksResult.error) throw tasksResult.error
-      if (rosterResult.error) throw rosterResult.error
       if (projectsResult.error) throw projectsResult.error
       if (request !== loadRequest.current) return
 
-      const courseTasks = (tasksResult.data ?? []) as CourseTask[]
+      normalizedCourse.class_code = classCodeResult?.data ?? null
+      const courseTasks = assignmentRows as CourseTask[]
       const taskIds = courseTasks.map(task => task.id)
-      let submissionRows: AssignmentSubmission[] = []
       let projectRows: CourseProject[] = ((projectsResult.data ?? []) as Array<Pick<CourseProject, 'id' | 'name' | 'project_type' | 'status' | 'due_date' | 'archived_at' | 'submission_state'>>).map(project => ({
         ...project,
         project_type: project.project_type === 'individual' ? 'individual' : 'group',
@@ -259,52 +254,59 @@ export default function CourseWorkspace() {
         latestActivity: null,
       }))
 
-      if (taskIds.length > 0) {
-        const data = await loadAllCourseworkRows((start,end) => supabase
+      // These reads need the course's IDs, but do not depend on one another.
+      const projectIds = projectRows.map(project => project.id)
+      const hasTasks = taskIds.length > 0
+      const hasProjects = projectIds.length > 0
+      const [submissionsData, files, projectTasksResult, projectMemberRows, projectActivityResult] = await Promise.all([
+        hasTasks ? loadAllCourseworkRows((start, end) => supabase
           .from('assignment_submissions')
           .select('id, task_id, student_id, content, attachment_url, status, grade, feedback, submitted_at, updated_at')
           .in('task_id', taskIds)
-          .order('id', { ascending: true }).range(start,end))
-
-        if (request !== loadRequest.current) return
-        submissionRows = ((data ?? []) as unknown as AssignmentSubmission[]).map(row => ({ ...row, profiles: null }))
-      }
-
-      const files = taskIds.length ? await loadAllCourseworkRows((start,end)=>supabase.from('assignment_uploads')
-        .select('id, task_id, student_id, submission_id, storage_path, original_name, content_type, size_bytes, purpose, instruction_attached_at')
-        .in('task_id', taskIds).or('submission_id.not.is.null,instruction_attached_at.not.is.null').order('id',{ascending:true}).range(start,end)) : []
+          .order('id', { ascending: true }).range(start, end)) : [],
+        hasTasks ? loadAllCourseworkRows((start, end) => supabase
+          .from('assignment_uploads')
+          .select('id, task_id, student_id, submission_id, storage_path, original_name, content_type, size_bytes, purpose, instruction_attached_at')
+          .in('task_id', taskIds)
+          .or('submission_id.not.is.null,instruction_attached_at.not.is.null')
+          .order('id', { ascending: true }).range(start, end)) : [],
+        hasProjects ? supabase
+          .from('tasks')
+          .select('project_id, status, due_date, assigned_to')
+          .in('project_id', projectIds) : null,
+        hasProjects ? loadAllCourseworkRows((start, end) => supabase
+          .from('project_members')
+          .select('project_id, user_id, role, projects!inner(name, section_id, project_type, status, archived_at)')
+          .eq('projects.section_id', courseId).order('id', { ascending: true }).range(start, end)) : [],
+        hasProjects ? supabase
+          .from('project_activity')
+          .select('project_id, summary, created_at')
+          .in('project_id', projectIds)
+          .order('created_at', { ascending: false }) : null,
+      ])
+      if (projectTasksResult?.error) throw projectTasksResult.error
+      if (projectActivityResult?.error) throw projectActivityResult.error
       if (request !== loadRequest.current) return
-      setAttachments(files as AssignmentAttachment[])
 
-      const projectIds = projectRows.map(project => project.id)
-      if (projectIds.length > 0) {
-        const [projectTasksResult, projectMemberRows, projectActivityResult] = await Promise.all([
-          supabase
-            .from('tasks')
-            .select('project_id, status, due_date, assigned_to')
-            .in('project_id', projectIds),
-          loadAllCourseworkRows((start, end) => supabase
-            .from('project_members')
-            .select('project_id, user_id, role, projects!inner(name, section_id, project_type, status, archived_at)')
-            .eq('projects.section_id', courseId).order('id', { ascending: true }).range(start, end)),
-          supabase
-            .from('project_activity')
-            .select('project_id, summary, created_at')
-            .in('project_id', projectIds)
-          .order('created_at', { ascending: false }),
-        ])
+      const submissionRows = (submissionsData as unknown as AssignmentSubmission[]).map(row => ({ ...row, profiles: null }))
+      const projectTasks = (projectTasksResult?.data ?? []) as ProjectTaskSummary[]
+      const projectMembers = projectMemberRows as unknown as CourseProjectMember[]
+      const projectActivities = (projectActivityResult?.data ?? []) as ProjectActivitySummary[]
+      const rosterRows = (enrollmentRows as unknown as Enrollment[]).map(row => ({ ...row, profiles: null }))
+      const postRows = ((postsResult.data ?? []) as unknown as CoursePost[]).map(row => ({ ...row, profiles: null }))
+      // Keep the existing profile batches separate to preserve their row-limit behavior.
+      const [profilesById, memberProfilesById] = await Promise.all([
+        getProfiles([
+          normalizedCourse.instructor_id,
+          ...postRows.map(post => post.author_id),
+          ...rosterRows.map(enrollment => enrollment.student_id),
+          ...submissionRows.map(submission => submission.student_id),
+        ]),
+        getProfiles(projectMembers.map(member => member.user_id)),
+      ])
+      if (request !== loadRequest.current) return
 
-        if (projectTasksResult.error) throw projectTasksResult.error
-        if (projectActivityResult.error) throw projectActivityResult.error
-        if (request !== loadRequest.current) return
-
-        const projectTasks = (projectTasksResult.data ?? []) as ProjectTaskSummary[]
-        const projectMembers = projectMemberRows as unknown as CourseProjectMember[]
-        const projectActivities = (projectActivityResult.data ?? []) as ProjectActivitySummary[]
-        setProjectTaskSummaries(projectTasks)
-        setProjectMemberSummaries(projectMembers)
-        const memberProfilesById = await getProfiles(projectMembers.map(member => member.user_id))
-        if (request !== loadRequest.current) return
+      if (hasProjects) {
         const projectMembersWithProfiles = projectMembers.map(member => ({
           ...member,
           profiles: member.user_id ? memberProfilesById.get(member.user_id) ?? null : null,
@@ -336,23 +338,13 @@ export default function CourseWorkspace() {
             latestActivity: projectActivities.find(activity => activity.project_id === project.id)?.summary || null,
           }
         })
-      } else {
-        setProjectTaskSummaries([])
-        setProjectMemberSummaries([])
       }
 
-      const rosterRows = ((rosterResult.data ?? []) as unknown as Enrollment[]).map(row => ({ ...row, profiles: null }))
-      const postRows = ((postsResult.data ?? []) as unknown as CoursePost[]).map(row => ({ ...row, profiles: null }))
-      const profileIds = [
-        normalizedCourse.instructor_id,
-        ...postRows.map(post => post.author_id),
-        ...rosterRows.map(enrollment => enrollment.student_id),
-        ...submissionRows.map(submission => submission.student_id),
-      ]
-      const profilesById = await getProfiles(profileIds)
-      if (request !== loadRequest.current) return
       normalizedCourse.profiles = profilesById.get(normalizedCourse.instructor_id) ?? null
 
+      setAttachments(files as AssignmentAttachment[])
+      setProjectTaskSummaries(projectTasks)
+      setProjectMemberSummaries(projectMembers)
       setCourse(normalizedCourse)
       setPosts(postRows.map(post => ({ ...post, profiles: profilesById.get(post.author_id) ?? null })))
       setMaterials((materialsResult.data ?? []) as unknown as CourseMaterial[])
