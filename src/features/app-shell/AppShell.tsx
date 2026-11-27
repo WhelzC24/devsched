@@ -13,6 +13,7 @@ import { ACADEMIC_LINKS, ADMIN_ACADEMIC_LINKS, ADMIN_MAIN_LINKS, ADMIN_MANAGEMEN
 import { NavigationSection } from './navigation'
 import { AppHeader } from './AppHeader'
 import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/components/ui/sheet'
+import { PageHeading } from '@/components/ui/page-heading'
 import './app-shell.css'
 import useDesktopDrawer from './useDesktopDrawer'
 import useCloseMobileDrawerOnDesktop from './useCloseMobileDrawerOnDesktop'
@@ -126,11 +127,9 @@ export default function Layout() {
     '/about': { title: 'About DevSched', subtitle: 'Project and thesis information' },
   }
 
-  const currentPage = location.pathname.startsWith('/projects/')
-    ? { title: 'Project Workspace' }
-    : location.pathname.startsWith('/courses/')
-      ? { title: 'Course Workspace' }
-      : pageTitles[location.pathname] || { title: 'DevSched' }
+  const routeOwnsHeading = ['/courses', '/courses/:courseId', '/projects/:projectId']
+    .some(path => matchPath(path, location.pathname))
+  const currentPage = pageTitles[location.pathname] || { title: 'DevSched' }
 
   const handleSignOut = useCallback(async () => {
     setSigningOut(true)
@@ -198,13 +197,8 @@ export default function Layout() {
           </SheetContent>
         </Sheet>
         <div className="ds-content-shell" aria-hidden={sidebarOpen || undefined}>
-          {!matchPath('/courses', location.pathname) && (
-            <header data-ds-ui="" className="ds-page-heading">
-              <h1>{currentPage.title}</h1>
-              {currentPage.subtitle && <p>{currentPage.subtitle}</p>}
-            </header>
-          )}
           <main id="main-content" tabIndex={-1} className="ds-main-content">
+            {!routeOwnsHeading && <PageHeading title={currentPage.title} description={currentPage.subtitle} className="tw:mb-5 tw:md:mb-6" />}
             {role === 'student' && missingStudentId && <div data-ds-ui="" className="ds-student-id-notice">
               <AlertTriangle size={20} aria-hidden="true" />
               <div><p className="tw:font-semibold">Set up your Student ID</p><p className="tw:text-sm">Add your official 6-digit Student ID in Profile so your account is ready for course and data-gathering workflows.</p></div>

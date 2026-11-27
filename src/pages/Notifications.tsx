@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/ui/empty'
 import '@/styles/role-pages.css'
 import useNotifications from '../hooks/useNotifications'
 import NotificationPermissionPrompt from '../components/NotificationPermissionPrompt'
@@ -83,12 +84,9 @@ export default function Notifications() {
       {loading ? (
         <ListSkeleton items={5} />
       ) : filtered.length === 0 && loadFailed ? null : filtered.length === 0 ? (
-        <Card className="tw:border-dashed tw:text-center tw:py-8" style={{ borderColor: 'var(--border)' }}>
-          <Bell size={40} className="tw:mx-auto tw:mb-4" style={{ color: 'var(--muted-foreground)', opacity: 0.5 }} />
-          <p className="tw:text-sm tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>No notifications{tab !== 'All' ? ` in ${tab}` : ''}</p>
-          <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>{tab === 'All' ? 'New notifications will appear here.' : 'Try another category or view all notifications.'}</p>
-          {tab !== 'All' && <Button size="sm" color="secondary" className="tw:mt-3 tw:min-h-11" onClick={showAllNotifications}>Show all notifications</Button>}
-        </Card>
+        <EmptyState icon={Bell} title={tab === 'All' ? 'No notifications' : `No notifications in ${tab}`}
+          description={tab === 'All' ? 'New notifications will appear here.' : 'Try another category or view all notifications.'}
+          action={tab !== 'All' && <Button size="sm" color="secondary" className="tw:min-h-11" onClick={showAllNotifications}>Show all notifications</Button>} />
       ) : (
         <div className="tw:flex tw:flex-col tw:gap-3 stagger-in">
           {filtered.map((n) => {

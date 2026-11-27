@@ -62,10 +62,6 @@ export default function Help() {
 
   return (
     <div data-ds-ui="" className="tw:flex tw:flex-col tw:gap-6">
-      <header>
-        <h2 className="tw:text-2xl tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)', fontFamily: 'var(--tw-font-sans)', letterSpacing: '-.025em' }}>Help &amp; FAQ</h2>
-      </header>
-
       <Accordion>
         {faqs.map((faq, i) => (
           <Accordion.Item key={i} title={faq.q}>

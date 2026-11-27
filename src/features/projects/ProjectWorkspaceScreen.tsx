@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/ui/page-heading'
 import './project-presentation.css'
 import { Input as UiInput } from '@/components/ui/input'
 import { Button as UiButton } from '@/components/ui/button'
@@ -821,6 +822,7 @@ export default function ProjectWorkspace() {
   if (loading) {
     return (
       <div className="tw:flex tw:items-center tw:justify-center" style={{ minHeight: '40vh', fontSize: '1rem', color: 'var(--muted-foreground)' }}>
+        <PageTitle className="tw:sr-only">Project Workspace</PageTitle>
         <Loader2 size={16} className="tw:mr-2 tw:animate-spin"  />
         Loading project workspace...
       </div>
@@ -830,6 +832,7 @@ export default function ProjectWorkspace() {
   if (!project) {
     return (
       <div className="tw:rounded-lg tw:border tw:border-dashed tw:p-6 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
+        <PageTitle className="tw:sr-only">Project Workspace</PageTitle>
         <p className="tw:mb-0 tw:text-sm tw:font-medium" style={{ color: 'var(--foreground)' }}>Project not found</p>
         <Link to="/projects" className="tw:mt-4 tw:inline-flex tw:font-semibold tw:no-underline" style={{ fontSize: '.875rem', color: 'var(--primary)' }}>Back to projects</Link>
       </div>
@@ -849,7 +852,7 @@ export default function ProjectWorkspace() {
             <Pill color={isIndividualProject ? 'purple' : 'coral'} size="sm" uppercase>
               {isIndividualProject ? 'Individual Project Workspace' : 'Group Project Workspace'}
             </Pill>
-            <h2 id={`project-${project.id}`} tabIndex={-1} className="tw:mt-4 tw:text-3xl tw:font-semibold tw:mb-0" style={{ letterSpacing: '-.025em', color: 'var(--foreground)' }}>{project.name}</h2>
+            <PageTitle id={`project-${project.id}`} tabIndex={-1} className="tw:mt-3">{project.name}</PageTitle>
             {project.description && <p className="tw:mt-1 tw:mb-0 tw:text-sm" style={{ maxWidth: '42rem', color: 'var(--muted-foreground)' }}>{project.description}</p>}
             <div className="tw:mt-4 tw:flex tw:flex-wrap tw:gap-2">
               <Pill size="sm" color="neutral">Type: {isIndividualProject ? 'Individual Project' : 'Group Project'}</Pill>

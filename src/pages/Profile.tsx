@@ -203,8 +203,7 @@ export default function Profile() {
           iconLeading={ArrowLeft}
           onClick={() => navigate(-1)}
           aria-label="Go back"
-        />
-        <h2 className="tw:text-2xl tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)', letterSpacing: '-.025em', fontFamily: 'var(--tw-font-sans)' }}>Profile</h2>
+        >Back</Button>
       </div>
 
       {/* Profile Card */}

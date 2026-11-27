@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/ui/empty'
 import '@/styles/role-pages.css'
 import { Input as UiInput } from '@/components/ui/input'
 import { Button as UiButton } from '@/components/ui/button'
@@ -213,10 +214,8 @@ export default function Resources() {
         {loading ? (
           <ListSkeleton items={3} />
         ) : files.length === 0 ? (
-          <Card className="tw:border-dashed tw:text-center tw:py-6" style={{ borderColor: 'var(--border)' }}>
-            <p className="tw:font-semibold tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--foreground)' }}>No files uploaded yet</p>
-            <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>Add files to keep your academic resources together.</p>
-          </Card>
+          <EmptyState icon={FileText} level={3} title="No files uploaded yet"
+            description="Upload a file to keep your academic resources together." />
         ) : (
           <div className="ds-role-grid ds-role-cols-1 ds-role-sm-2 ds-role-lg-3 ds-role-gap-3">
             {files.map((f) => {

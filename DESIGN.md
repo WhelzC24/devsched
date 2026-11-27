@@ -49,6 +49,12 @@ focus indicator. Do not rely on color or hover alone to communicate a state.
   approved vector is under `docs/superpowers/specs/assets/`; platform exports
   must derive from one canonical source and preserve PWA install identity.
 
+Use the shared `PageHeading` or `PageTitle` for one page-level heading.
+The shell owns ordinary route titles; list/workspace routes that need actions
+or a data-derived name own their title. Use the shadcn `EmptyState` composition
+for confirmed empty or filtered lists, not loading, error, or offline states.
+Keep the action and focus destination useful when clearing a filter.
+
 ## Cascade isolation
 
 Entry imports are `layers.css` then `ui.css`; the legacy Bootstrap stylesheet

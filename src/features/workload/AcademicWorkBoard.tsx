@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, ClipboardList, Search } from 'lucide-react'
+import { EmptyState } from '@/components/ui/empty'
 import { Card } from '../../components/base/card/card'
 import { Button } from '../../components/base/buttons/button'
 import { Input } from '../../components/base/input/input'
@@ -62,15 +63,15 @@ export function AcademicWorkBoard({ actorRole, cards, courses, loading, availabl
     {!available && !loading && !error && <p role="status">{offline ? `Connect to load ${workLabel} on this device.` : `${scopeLabel} has not loaded yet.`}</p>}
     {available && <>
       {filtered.length > 0 && <p className="tw:text-sm tw:text-muted-foreground">{filtered.length} academic {filtered.length === 1 ? 'item' : 'items'} shown</p>}
-      {cards.length === 0 && <p>No {workLabel} yet.</p>}
-      {cards.length > 0 && filtered.length === 0 && <Card noPadding className="tw:p-4 tw:space-y-2 tw:bg-muted/40">
-        <p role="status">No {workLabel} matches these filters.</p>
-        <Button color="secondary" className="tw:min-h-11" onClick={() => {
+      {cards.length === 0 && !loading && !error && <EmptyState icon={ClipboardList} title={'No ' + workLabel + ' yet.'}
+        description={actorRole === 'student' ? 'Assignments and projects from your courses will appear here.' : 'Work from the courses you teach will appear here.'} />}
+      {cards.length > 0 && filtered.length === 0 && <EmptyState icon={Search} live title={'No ' + workLabel + ' matches these filters.'}
+        description="Try a different search or course."
+        action={<Button color="secondary" className="tw:min-h-11" onClick={() => {
           setSearch('')
           setCourseId('all')
           searchInput.current?.focus()
-        }}>Clear filters</Button>
-      </Card>}
+        }}>Clear filters</Button>} />}
       {filtered.length > 0 && <div className={priorityView ? 'academic-priority-grid' : 'academic-work-grid'}>
         {groups.map(({ id, title, items }) => (
           <section key={id} aria-label={`${title}, ${items.length} ${items.length === 1 ? 'item' : 'items'}`} className="tw:min-w-0 tw:rounded-xl tw:border tw:border-border tw:bg-card tw:p-4 tw:space-y-3">

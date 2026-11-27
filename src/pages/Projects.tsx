@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/ui/empty'
 import '../features/tasks/task-overviews.css'
 import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh'
 import { useState, useEffect, useCallback } from 'react'
@@ -189,24 +190,13 @@ function ProjectList({ user }: { user: ReturnType<typeof useAuth>['user'] }) {
 
   return (
     <div data-ds-ui="" className="ds-project-overviews" data-tour-target="project-list">
-      {/* Header */}
-      <div className="tw:flex tw:flex-col tw:sm:flex-row tw:items-start tw:sm:items-center tw:justify-between tw:gap-4 tw:mb-6">
-        <div className="tw:flex tw:items-center tw:gap-4">
-          <div className={`tw:flex tw:items-center tw:justify-center tw:rounded-lg tw:shadow-sm tw:bg-secondary tw:text-primary`} style={{ width: 40, height: 40 }}>
-            <Briefcase style={{ width: 20, height: 20 }} />
-          </div>
-          <div>
-            <h2 className="tw:text-xl tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)' }}>Collaborative Projects</h2>
-            <p className="tw:mb-0" style={{ fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>Real-time team task tracking & milestone management</p>
-          </div>
-        </div>
-        <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
-          <SegmentedControl
-            options={[{ id: 'active', label: 'Active' }, { id: 'archived', label: 'Archived' }]}
-            value={projectView}
-            onChange={(id) => setProjectView(id as 'active' | 'archived')}
-          />
-        </div>
+      <div className="tw:mb-5">
+        <SegmentedControl
+          aria-label="Project lists"
+          options={[{ id: 'active', label: 'Active' }, { id: 'archived', label: 'Archived' }]}
+          value={projectView}
+          onChange={(id) => setProjectView(id as 'active' | 'archived')}
+        />
       </div>
 
       {(resource.error || (!resource.loading && resource.data === undefined)) && <div role="alert" className="tw:mb-4 tw:flex tw:flex-wrap tw:items-center tw:gap-3 tw:rounded-lg tw:bg-warning tw:p-4 tw:text-warning-foreground"><span className="tw:min-w-0 tw:flex-1">Project list unavailable. {resource.data ? 'Showing last saved projects.' : 'Reconnect and try again.'}</span><Button color="secondary" onClick={() => void refresh()}>Retry</Button></div>}
@@ -218,12 +208,8 @@ function ProjectList({ user }: { user: ReturnType<typeof useAuth>['user'] }) {
             {[0, 1, 2].map(i => <div key={i} className="ds-overview-cell"><CardSkeleton /></div>)}
           </div>
         ) : resource.data === undefined ? null : visibleProjects.length === 0 ? (
-          <div className="tw:rounded-lg tw:border tw:border-dashed tw:px-6 tw:py-8 tw:text-center" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
-            <p className="tw:mb-0 tw:text-sm tw:font-semibold" style={{ color: 'var(--foreground)' }}>No {projectView} projects</p>
-            <p className="tw:mt-1 tw:mb-0" style={{ fontSize: '.875rem', color: 'var(--muted-foreground)' }}>
-              {projectView === 'active' ? 'Projects from your courses will appear here.' : 'Archived projects will show up here.'}
-            </p>
-          </div>
+          <EmptyState icon={Briefcase} title={`No ${projectView} projects`}
+            description={projectView === 'active' ? 'Projects from your courses will appear here.' : 'Archived projects will show up here.'} />
         ) : (
           <div className="ds-overview-grid ds-overview-cols-1 ds-overview-md-2 ds-overview-xl-3 ds-overview-gap-4">
             {visibleProjects.map((project) => {
@@ -233,7 +219,7 @@ function ProjectList({ user }: { user: ReturnType<typeof useAuth>['user'] }) {
                   <Card className="tw:flex tw:h-full tw:w-full tw:flex-col">
                     <div className="tw:flex tw:items-start tw:justify-between tw:gap-4">
                       <div style={{ minWidth: 0 }}>
-                        <h3 className="tw:truncate tw:font-semibold tw:mb-0" style={{ fontSize: '1.125rem', color: 'var(--foreground)' }}>{project.name}</h3>
+                        <h2 className="tw:truncate tw:font-semibold tw:mb-0" style={{ fontSize: '1.125rem', color: 'var(--foreground)' }}>{project.name}</h2>
                         {project.description && <p className="tw:mt-1 tw:mb-0" style={{ ...clamp2, fontSize: '.9375rem', color: 'var(--muted-foreground)' }}>{project.description}</p>}
                       </div>
                       <Pill color={statusInfo.color} title={statusInfo.reason} size="sm" uppercase dot>{statusInfo.label}</Pill>

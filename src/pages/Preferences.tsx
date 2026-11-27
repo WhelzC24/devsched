@@ -38,8 +38,6 @@ export default function Preferences() {
   return (
     <div data-ds-ui="" className="tw:mx-auto" style={{ maxWidth: '48rem' }}>
       <div className="tw:flex tw:flex-col tw:gap-6">
-        <h2 className="tw:text-2xl tw:font-semibold tw:mb-0" style={{ color: 'var(--foreground)', fontFamily: 'var(--tw-font-sans)', letterSpacing: '-.025em' }}>Preferences</h2>
-
         <div className="tw:rounded-lg tw:border overflow-hidden" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
           {settings.map((setting, i) => {
             const Icon = setting.icon

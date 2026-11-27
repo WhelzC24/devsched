@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { PageTitle } from '@/components/ui/page-heading'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 const mock = vi.hoisted(() => ({
@@ -47,6 +48,15 @@ it('provides a keyboard skip link targeting the main content', () => {
   const main = screen.getByRole('main')
   expect(link.getAttribute('href')).toBe(`#${main.id}`)
   expect(main.tabIndex).toBe(-1)
+})
+
+it.each(['/courses', '/courses/course-id', '/projects/project-id'])('keeps a route-owned page title inside main without a duplicate at %s', path => {
+  render(<MemoryRouter initialEntries={[path]}>
+    <Routes><Route element={<Layout />}><Route path={path} element={<PageTitle>Workspace name</PageTitle>} /></Route></Routes>
+  </MemoryRouter>)
+  const main = screen.getByRole('main')
+  expect(within(main).getByRole('heading', { level: 1, name: 'Workspace name' })).toBeTruthy()
+  expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
 })
 
 it('keeps task row counts out of the academic board header', () => {
