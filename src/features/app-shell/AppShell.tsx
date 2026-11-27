@@ -212,7 +212,7 @@ export default function Layout() {
             </div>}
             <Outlet />
             {location.pathname === '/about' && <footer className="ds-app-footer"><NavLink to="/about">BISU Calape Campus / BSCS Thesis 2025-2026 / Laniba &amp; Magallen</NavLink></footer>}
-            <div className="ds-mobile-nav-spacer" aria-hidden="true" />
+            <div className="ds-bottom-spacer" aria-hidden="true" />
           </main>
         </div>
       </div>
