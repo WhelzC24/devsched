@@ -54,8 +54,13 @@ PhotoCraft for supported assembly, finishing, and export operations.
 
 ## Image constraints
 
-- For YouTube thumbnails, also use `youtube-thumbnail` for composition and
-  visual acceptance criteria.
+- For YouTube thumbnails, use a clear 16:9 composition with one dominant focal
+  point and readable hierarchy at small size. Keep text to one short phrase,
+  use restrained natural color and contrast, and preserve supplied people as
+  original pixels apart from crop, uniform scale, position, and a natural
+  drop shadow. Before delivery, verify the full-resolution result and a small
+  preview for legibility, correct 16:9 dimensions, clean edges, no watermark,
+  and no changes to supplied people.
 - Preserve supplied people as original pixels when identity preservation is
   required. Use separate generated backgrounds or objects and non-generative
   compositing; do not pass the person through generative edits.

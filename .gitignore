@@ -63,6 +63,7 @@ target/
 # Local tool caches
 .cache/
 .playwright-mcp/
+.playwright-cli/
 artifacts/
 .parcel-cache/
 .turbo/

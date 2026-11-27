@@ -68,8 +68,7 @@ PhotoCraft's MCP file operations are denied.
 
 The managed global instructions route image work to the `photocraft` skill.
 It covers command discovery, stateful editing, visual verification, and delivery
-of both editable and exported files. The `youtube-thumbnail` skill uses that
-workflow for assembly while retaining its source-person preservation rules.
+of both editable and exported files.
 These skills do not start an MCP connection themselves; the installed default
 configuration starts it when a new session loads. If the connection or a required operation is
 unavailable, report that limitation before choosing another tool.

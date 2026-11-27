@@ -66,7 +66,6 @@ boundaries. The follow-up changes apply it as follows:
 - Global instructions authorize validated local commits as work progresses;
   external publication still needs authorization.
 - `pr-readiness` selects uncommitted, branch, or commit review scope.
-- `hugo` and `mdbook` inspect context relevant to the requested change.
 - `python-ai` validates affected components and routes API migrations to a
   dated [reference](../.agents/skills/python-ai/references/openai-migrations.md).
 - `autofix`, `code-review`, and `find-skills` are now repository-managed.
@@ -75,14 +74,14 @@ boundaries. The follow-up changes apply it as follows:
 - [Skill authoring guidance](SKILLS.md) covers invocation policy and behavioral
   evaluation cases. These cases are proposed checks, not claimed passing runs.
 
-All 17 skill entrypoints are in scope; bundled domain manuals are not an
+All 11 skill entrypoints are in scope; bundled domain manuals are not an
 exhaustive current-version audit. Model defaults and security settings remain
 unchanged. Plugin-owned skills remain separate and may still overlap; loading
 a plugin does not supersede repository review policy.
 
 ## September 2026 findings and changes
 
-All 14 repository skill entrypoints, global and root instructions, and the
+All 11 repository skill entrypoints, global and root instructions, and the
 planning instruction template were inspected. Conditional references were read
 where needed to reconcile a finding; bundled upstream manuals were not rewritten.
 
@@ -90,20 +89,12 @@ where needed to reconcile a finding; bundled upstream manuals were not rewritten
   authorization, scope diagnostic examples, and reuse passing evidence.
 - `python-ai` removes an environment dump that could disclose API keys and stops
   requiring speculative feature flags or provider fallbacks.
-- `homelab-admin` keeps TLS verification enabled and scopes disruptive testing.
-- `linux-sysadmin`, `forgejo-maintainer`, and `podman-operator` distinguish
-  diagnosis from mutation, target affected paths, and preserve deployment modes.
-  Container inspection must select fields rather than expose credentials.
-- `quickshell` and its build reference preserve required features when build
-  dependencies are missing.
 - `ai-project-manager` scales planning to the request and cannot mark skipped
   required checks complete. Its template reuses prior authorization.
 - `pr-readiness` distinguishes local validation from remote merge gates and
   accepts existing independent review evidence when repository policy permits.
-- `bash-scripting`, `hugo`, `mdbook`, `rust-cli`, `wayfinder`, and
-  `youtube-thumbnail` retain their domain guidance. Planning-only boundaries,
-  shell correctness, publication examples, and photographed-person preservation
-  remain intact.
+- `wayfinder` retains its domain guidance and planning-only boundaries remain
+  intact.
 
 OpenAI's [Astra instruction guidance](https://developers.openai.com/api/docs/guides/latest-model#instruction-following)
 calls for auditing conflicting skills. Its verification guidance favors relevant
